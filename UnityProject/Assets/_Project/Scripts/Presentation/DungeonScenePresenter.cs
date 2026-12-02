@@ -34,6 +34,7 @@ namespace Chu2uDungeon.Presentation
         {
             public GameObject Root;
             public GameObject PropRoot;
+            public GameObject InternalNorthFullWallRoot;
             public readonly List<Renderer> StructuralRenderers = new List<Renderer>();
             public readonly List<GameObject> OneWayBlockers = new List<GameObject>();
             public DungeonPropKind PropKind;
@@ -193,12 +194,23 @@ namespace Chu2uDungeon.Presentation
                 ? new Vector3(CellSize + 0.08f, wallHeight, thickness)
                 : new Vector3(thickness, wallHeight, CellSize + 0.08f);
 
+            // If this is an internal North full wall shared with a walkable tile to the north, group it under a
+            // toggleable root so it automatically cuts down when the player stands immediately behind (north of) it.
+            Transform edgeParent = cv.Root.transform;
+            if (!isSouthCutaway && dir == CardinalDirection.North && !neighborIsVoid)
+            {
+                var northGroup = new GameObject("InternalNorthFullWall");
+                northGroup.transform.SetParent(cv.Root.transform, false);
+                cv.InternalNorthFullWallRoot = northGroup;
+                edgeParent = northGroup.transform;
+            }
+
             if (edge == DungeonEdgeKind.Door || edge == DungeonEdgeKind.OneWayShortcut)
             {
                 Material frameMat = edge == DungeonEdgeKind.OneWayShortcut ? signalGreenMat : doorBlueMat;
                 if (isSouthCutaway)
                 {
-                    var threshold = AddBox(cv.Root.transform, $"Edge_{dir}_{edge}", offset, new Vector3(CellSize * 0.55f, 0.16f, thickness * 1.1f), frameMat);
+                    var threshold = AddBox(edgeParent, $"Edge_{dir}_{edge}", offset, new Vector3(CellSize * 0.55f, 0.16f, thickness * 1.1f), frameMat);
                     cv.StructuralRenderers.Add(threshold.GetComponent<Renderer>());
                 }
                 else
@@ -206,10 +218,10 @@ namespace Chu2uDungeon.Presentation
                     // Left & right pillars + top lintel + glowing gate bar
                     Vector3 pillarScale = horizontal ? new Vector3(0.45f, wallHeight, thickness) : new Vector3(thickness, wallHeight, 0.45f);
                     Vector3 sideAxis = horizontal ? Vector3.right : Vector3.forward;
-                    var p1 = AddBox(cv.Root.transform, $"PillarA_{dir}", offset - sideAxis * 0.78f, pillarScale, wallLightMat);
-                    var p2 = AddBox(cv.Root.transform, $"PillarB_{dir}", offset + sideAxis * 0.78f, pillarScale, wallLightMat);
+                    var p1 = AddBox(edgeParent, $"PillarA_{dir}", offset - sideAxis * 0.78f, pillarScale, wallLightMat);
+                    var p2 = AddBox(edgeParent, $"PillarB_{dir}", offset + sideAxis * 0.78f, pillarScale, wallLightMat);
                     Vector3 lintelScale = horizontal ? new Vector3(CellSize + 0.06f, 0.34f, thickness + 0.04f) : new Vector3(thickness + 0.04f, 0.34f, CellSize + 0.06f);
-                    var lintel = AddBox(cv.Root.transform, $"Lintel_{dir}", new Vector3(offset.x, wallHeight - 0.12f, offset.z), lintelScale, frameMat);
+                    var lintel = AddBox(edgeParent, $"Lintel_{dir}", new Vector3(offset.x, wallHeight - 0.12f, offset.z), lintelScale, frameMat);
                     cv.StructuralRenderers.Add(p1.GetComponent<Renderer>());
                     cv.StructuralRenderers.Add(p2.GetComponent<Renderer>());
                     cv.StructuralRenderers.Add(lintel.GetComponent<Renderer>());
@@ -217,7 +229,7 @@ namespace Chu2uDungeon.Presentation
                     if (edge == DungeonEdgeKind.OneWayShortcut)
                     {
                         Vector3 barScale = horizontal ? new Vector3(1.1f, 0.9f, 0.10f) : new Vector3(0.10f, 0.9f, 1.1f);
-                        var gate = AddBox(cv.Root.transform, $"ShortcutBarrier_{dir}", new Vector3(offset.x, 0.55f, offset.z), barScale, signalGreenMat);
+                        var gate = AddBox(edgeParent, $"ShortcutBarrier_{dir}", new Vector3(offset.x, 0.55f, offset.z), barScale, signalGreenMat);
                         cv.OneWayBlockers.Add(gate);
                         cv.StructuralRenderers.Add(gate.GetComponent<Renderer>());
                     }
@@ -226,21 +238,21 @@ namespace Chu2uDungeon.Presentation
             }
 
             // Solid wall (full height on N/E/W, sleek cutaway rim on South!)
-            var wall = AddBox(cv.Root.transform, isSouthCutaway ? "SouthCutawayRim" : $"Wall_{dir}", offset, wallScale, isSouthCutaway ? wallCapDarkMat : wallLightMat);
+            var wall = AddBox(edgeParent, isSouthCutaway ? "SouthCutawayRim" : $"Wall_{dir}", offset, wallScale, isSouthCutaway ? wallCapDarkMat : wallLightMat);
             cv.StructuralRenderers.Add(wall.GetComponent<Renderer>());
 
             // Crisp dark wall-top cap border (inspired by Rdytgy's room readability!)
             Vector3 capScale = horizontal
                 ? new Vector3(CellSize + 0.10f, 0.10f, thickness + 0.04f)
                 : new Vector3(thickness + 0.04f, 0.10f, CellSize + 0.10f);
-            var cap = AddBox(cv.Root.transform, $"WallCap_{dir}", new Vector3(offset.x, wallHeight + 0.04f, offset.z), capScale, wallCapDarkMat);
+            var cap = AddBox(edgeParent, $"WallCap_{dir}", new Vector3(offset.x, wallHeight + 0.04f, offset.z), capScale, wallCapDarkMat);
             cv.StructuralRenderers.Add(cap.GetComponent<Renderer>());
 
             if (!isSouthCutaway && dir == CardinalDirection.North)
             {
                 // Sky-blue upper trim & glowing green signal baseboard on north walls
-                var trim = AddBox(cv.Root.transform, "NorthTrim", new Vector3(0f, wallHeight - 0.18f, offset.z - 0.03f), new Vector3(CellSize, 0.14f, thickness + 0.02f), wallTrimBlueMat);
-                var sig = AddBox(cv.Root.transform, "NorthSignal", new Vector3(0f, 0.36f, offset.z - thickness * 0.52f), new Vector3(CellSize - 0.16f, 0.08f, 0.05f), signalGreenMat);
+                var trim = AddBox(edgeParent, "NorthTrim", new Vector3(0f, wallHeight - 0.18f, offset.z - 0.03f), new Vector3(CellSize, 0.14f, thickness + 0.02f), wallTrimBlueMat);
+                var sig = AddBox(edgeParent, "NorthSignal", new Vector3(0f, 0.36f, offset.z - thickness * 0.52f), new Vector3(CellSize - 0.16f, 0.08f, 0.05f), signalGreenMat);
                 cv.StructuralRenderers.Add(trim.GetComponent<Renderer>());
                 cv.StructuralRenderers.Add(sig.GetComponent<Renderer>());
             }
@@ -344,6 +356,14 @@ namespace Chu2uDungeon.Presentation
                     {
                         var r = cv.StructuralRenderers[i];
                         if (r != null) r.SetPropertyBlock(_mpb);
+                    }
+
+                    // Hide internal North wall immediately South of the player so Chu2u is NEVER occluded by divider walls!
+                    if (cv.InternalNorthFullWallRoot != null)
+                    {
+                        GridCoord p = _model.PlayerCoord;
+                        bool occludesPlayer = (y + 1 == p.Y) && (Mathf.Abs(x - p.X) <= 1);
+                        cv.InternalNorthFullWallRoot.SetActive(!occludesPlayer);
                     }
 
                     // Hide unlocked one-way shortcut barriers once opened

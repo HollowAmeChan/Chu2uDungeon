@@ -113,13 +113,30 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
-        public void WorldRelativeMovement_DoesNotRotateFacing()
+        public void StrafeMovement_PreservesFacingDirection()
         {
             var model = BuildOpenRoom(5, 5, new GridCoord(2, 2), CardinalDirection.North);
             Assert.IsTrue(model.TryMove(CardinalDirection.East, out _));
             Assert.AreEqual(new GridCoord(3, 2), model.PlayerCoord);
-            Assert.AreEqual(CardinalDirection.North, model.PlayerFacing, "WASD movement must preserve facing direction");
+            Assert.AreEqual(CardinalDirection.North, model.PlayerFacing, "Strafe/backstep movement must preserve facing direction");
             Assert.AreEqual(1, model.TurnCount);
+        }
+
+        [Test]
+        public void SetFacing_SweepsDirectionalVisionWithoutConsumingTurn()
+        {
+            var model = BuildOpenRoom(7, 7, new GridCoord(3, 3), CardinalDirection.North);
+            DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(5, 3), "East starts unexplored");
+
+            // Scheme A first-tap D: faces East (0 turns) and immediately opens East vision while greying North
+            model.SetFacing(CardinalDirection.East);
+            DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
+
+            Assert.AreEqual(0, model.TurnCount, "First-tap turn must consume 0 turns");
+            Assert.AreEqual(CardinalDirection.East, model.PlayerFacing);
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(5, 3), "East must open immediately on first tap");
+            Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 5), "Previously seen North becomes stripped grey");
         }
     }
 }

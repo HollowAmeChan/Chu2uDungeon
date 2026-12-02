@@ -71,16 +71,23 @@ namespace Chu2uDungeon.UI
             if (statusLabel != null)
             {
                 string res = pixelCamera != null ? $"{pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : "---";
-                string mode = playerController.MoveRelativeToFacing ? "Facing-Rel" : "Screen-Rel";
+                bool isSchemeA = playerController.ActiveControlScheme == DungeonPlayerController.ControlScheme.TapTurnThenStep;
+                string schemeTag = isSchemeA ? "[A] 首按转身 · 同向迈步" : "[B] 一按转向并迈步";
+                string wasdHint = isSchemeA
+                    ? "  [WASD]       首按转头开视野 / 再按或长按前进\n"
+                    : "  [WASD]       立即转向该方向并走 1 格\n";
+
                 statusLabel.text =
                     $"POS: ({m.PlayerCoord.X}, {m.PlayerCoord.Y})   FACING: {m.PlayerFacing.ToShortLabel()}\n" +
-                    $"TURN: {m.TurnCount}   CANVAS: {res}   MOVE: {mode}\n\n" +
+                    $"TURN: {m.TurnCount}   CANVAS: {res}\n" +
+                    $"MODE: {schemeTag}\n\n" +
                     "CONTROLS:\n" +
-                    "  [W/A/S/D] Step (No Turn)\n" +
-                    "  [Q / E]   Rotate 90 deg (0 Turn)\n" +
-                    "  [F/Space] Interact Chest / Shortcut\n" +
-                    "  [1/2/3/4] 320 / 384 / 480 / 640px\n" +
-                    "  [R]       Toggle Screen/Facing Move\n\n" +
+                    wasdHint +
+                    "  [Shift+WASD] / [Q/E] 原地转身观察 (0回合)\n" +
+                    "  [C+WASD] / [右键+WASD] 不转头平移/后撤\n" +
+                    "  [F / Space]  交互宝箱 / 单向捷径\n" +
+                    "  [Tab]        一键切换方案 A <-> 方案 B\n" +
+                    "  [1/2/3/4]    像素档位 320/384/480/640\n\n" +
                     "RIGHT PANEL DOCK:\n" +
                     "  Reserved for M2 Manual Map Canvas";
             }

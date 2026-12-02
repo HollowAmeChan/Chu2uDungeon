@@ -149,7 +149,13 @@ namespace Chu2uDungeon.Editor
 
         private static void BuildFloor01Scene(DungeonFloorAsset asset)
         {
+            string assetPath = asset != null ? AssetDatabase.GetAssetPath(asset) : FloorAssetPath;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Reload after NewScene so native ScriptableObject is guaranteed loaded even if previous scene held the sole reference
+            if (!string.IsNullOrEmpty(assetPath))
+            {
+                asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(assetPath);
+            }
 
             Material LoadMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat");
 
