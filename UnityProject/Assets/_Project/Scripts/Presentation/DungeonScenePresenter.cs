@@ -472,6 +472,17 @@ namespace Chu2uDungeon.Presentation
             _liveFoeRoot.SetActive(visible);
         }
 
+        /// <summary>
+        /// Toggles exploration dungeon geometry cleanly when diving into the temporary subdivided battle arena.
+        /// </summary>
+        public void SetDungeonGeometryVisible(bool visible)
+        {
+            if (_generatedRoot != null)
+            {
+                _generatedRoot.gameObject.SetActive(visible);
+            }
+        }
+
         private void Update()
         {
             if (!_hasLiveFoe || _liveFoeRoot == null || !Application.isPlaying) return;

@@ -1,0 +1,366 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Chu2uDungeon.Battle;
+using Chu2uDungeon.Dungeon;
+using Chu2uDungeon.Rendering;
+
+namespace Chu2uDungeon.Presentation
+{
+    /// <summary>
+    /// Seamless Exploration <-> Turn-Based Battle orchestrator inside DungeonFloor01.
+    /// Listens to Encounter Radar & FOE Contact (plus convenient [B] / [Shift+B] test hotkeys),
+    /// swoops FixedOriginPixelCamera into low behind-party battle view, builds the temporary subdivided grid,
+    /// drives timed procedural animations & enemy AI turns, and returns smoothly to the exact dungeon tile on exit.
+    /// </summary>
+    public class BattleFlowController : MonoBehaviour
+    {
+        [SerializeField] private DungeonPlayerController playerController;
+        [SerializeField] private DungeonScenePresenter dungeonPresenter;
+        [SerializeField] private BattleStagePresenter stagePresenter;
+        [SerializeField] private FixedOriginPixelCamera pixelCamera;
+        [SerializeField] private Transform explorationHeroTransform;
+
+        private BattleEngine _engine;
+        private bool _inBattle;
+        private float _actionPauseTimer;
+        private BattleSkillData _selectedSkill;
+        private BattleSlotCoord _selectedTargetSlot;
+        private string _latestBattleLog = string.Empty;
+        private bool _battleEventsWired;
+
+        public bool InBattle => _inBattle;
+        public BattleEngine Engine => _engine;
+        public BattleSkillData SelectedSkill => _selectedSkill;
+        public BattleSlotCoord SelectedTargetSlot => _selectedTargetSlot;
+        public string LatestBattleLog => _latestBattleLog;
+        public bool CanAcceptPlayerInput => _inBattle && _actionPauseTimer <= 0f && _engine != null && _engine.IsWaitingForPlayerCommand;
+
+        public event Action<bool> OnBattleModeChanged;
+        public event Action OnBattleStateUpdated;
+
+        public void Configure(
+            DungeonPlayerController playerCtrl,
+            DungeonScenePresenter dungeonPres,
+            BattleStagePresenter stagePres,
+            FixedOriginPixelCamera cam,
+            Transform heroTr)
+        {
+            playerController = playerCtrl;
+            dungeonPresenter = dungeonPres;
+            stagePresenter = stagePres;
+            pixelCamera = cam;
+            explorationHeroTransform = heroTr;
+        }
+
+        private void OnEnable()
+        {
+            WireExplorationTriggers();
+        }
+
+        private void OnDisable()
+        {
+            UnwireExplorationTriggers();
+        }
+
+        private void WireExplorationTriggers()
+        {
+            if (_battleEventsWired || playerController == null) return;
+            _battleEventsWired = true;
+            playerController.OnRandomEncounterTriggered += HandleRandomEncounter;
+            playerController.OnFoeContactTriggered += HandleFoeContact;
+        }
+
+        private void UnwireExplorationTriggers()
+        {
+            if (!_battleEventsWired || playerController == null) return;
+            _battleEventsWired = false;
+            playerController.OnRandomEncounterTriggered -= HandleRandomEncounter;
+            playerController.OnFoeContactTriggered -= HandleFoeContact;
+        }
+
+        private void HandleRandomEncounter(int _)
+        {
+            if (!_inBattle) StartRandomChainBattle();
+        }
+
+        private void HandleFoeContact(DungeonFoeModel _)
+        {
+            if (!_inBattle) StartFoeBossBattle();
+        }
+
+        public void StartRandomChainBattle()
+        {
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle());
+        }
+
+        public void StartFoeBossBattle()
+        {
+            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle());
+        }
+
+        public void BeginBattle(BattleEngine engine, bool instantCamera = false)
+        {
+            if (engine == null || _inBattle) return;
+
+            _engine = engine;
+            _inBattle = true;
+            _actionPauseTimer = instantCamera ? 0f : 0.42f;
+            _latestBattleLog = $"⚡ 进入战斗【{_engine.EncounterTitle}】！阵型「{_engine.ActiveFormation.DisplayName}」生效（支援位 {_engine.ActiveFormation.ActiveSupportCount}/4）";
+
+            if (playerController != null) playerController.SuppressForBattle = true;
+            if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
+            if (dungeonPresenter != null) dungeonPresenter.SetDungeonGeometryVisible(false);
+
+            Vector3 anchor = explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero;
+            Vector3 cameraFocus = stagePresenter != null
+                ? stagePresenter.BuildBattleStage(anchor, _engine)
+                : anchor;
+
+            if (pixelCamera != null)
+            {
+                pixelCamera.SetBattleView(true, cameraFocus, 3.35f, instant: instantCamera);
+            }
+
+            SyncDefaultSelectionForCurrentActor();
+            Refresh3DSlotHighlights();
+            OnBattleModeChanged?.Invoke(true);
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void ExitBattleToDungeon()
+        {
+            if (!_inBattle) return;
+
+            _inBattle = false;
+            _engine = null;
+            _selectedSkill = null;
+
+            stagePresenter?.ClearStage();
+            if (dungeonPresenter != null)
+            {
+                dungeonPresenter.SetDungeonGeometryVisible(true);
+                dungeonPresenter.RefreshVisibility();
+            }
+            if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(true);
+            if (pixelCamera != null) pixelCamera.SetBattleView(false, Vector3.zero);
+            if (playerController != null) playerController.SuppressForBattle = false;
+
+            OnBattleModeChanged?.Invoke(false);
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void SelectSkillIndex(int skillIdx)
+        {
+            if (!CanAcceptPlayerInput) return;
+            var skills = _engine.CurrentActor.Skills;
+            if (skillIdx < 0 || skillIdx >= skills.Count) return;
+
+            _selectedSkill = skills[skillIdx];
+            BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+            if (_selectedSkill.Pattern == TargetPattern.Self)
+            {
+                _selectedTargetSlot = _engine.CurrentActor.Slot;
+            }
+            else if (_engine.GetActiveUnitAt(targetSide, _selectedTargetSlot) == null)
+            {
+                _selectedTargetSlot = _engine.GetDefaultTargetSlot(targetSide);
+            }
+
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void SelectTargetSlot(BattleSlotCoord slot)
+        {
+            if (!CanAcceptPlayerInput) return;
+            _selectedTargetSlot = slot;
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void ConfirmCurrentPlayerAction()
+        {
+            if (!CanAcceptPlayerInput || _selectedSkill == null) return;
+
+            var record = _engine.ExecutePlayerCommand(_selectedSkill, _selectedTargetSlot);
+            HandleResolvedAction(record);
+        }
+
+        public void ExecuteGuardForCurrentActor()
+        {
+            if (!CanAcceptPlayerInput) return;
+            var record = _engine.ExecutePlayerCommand(BattleSkillCatalog.GuardAction, _engine.CurrentActor.Slot);
+            HandleResolvedAction(record);
+        }
+
+        public void FleeBattle()
+        {
+            if (!_inBattle || _engine == null) return;
+            if (_engine.Outcome == BattleOutcome.InProgress)
+            {
+                _engine.TryFlee();
+                _latestBattleLog = "小队施放烟雾电波成功撤退！";
+            }
+            ExitBattleToDungeon();
+        }
+
+        private void HandleResolvedAction(BattleActionRecord record)
+        {
+            if (record == null) return;
+            _latestBattleLog = record.SummaryLog;
+            stagePresenter?.PlayActionVisuals(record);
+
+            if (record.TriggeredWaveAdvance)
+            {
+                stagePresenter?.AnimateWavePromotion(_engine);
+                _actionPauseTimer = 0.72f;
+            }
+            else
+            {
+                _actionPauseTimer = 0.44f;
+            }
+
+            if (_engine.Outcome == BattleOutcome.Victory)
+            {
+                _latestBattleLog = $"★ 战斗胜利！全队及 {_engine.ActiveFormation.ActiveSupportCount} 名隐藏支援粉丝均获得 +{_engine.TotalExpEarned} EXP！";
+            }
+            else if (_engine.Outcome == BattleOutcome.Defeat)
+            {
+                _latestBattleLog = "小队信号中断……点击返回迷宫重整状态。";
+            }
+
+            SyncDefaultSelectionForCurrentActor();
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        private void SyncDefaultSelectionForCurrentActor()
+        {
+            if (_engine == null || !_engine.IsWaitingForPlayerCommand)
+            {
+                _selectedSkill = null;
+                return;
+            }
+
+            var actor = _engine.CurrentActor;
+            _selectedSkill = actor.Skills.Count > 0 ? actor.Skills[0] : BattleSkillCatalog.GuardAction;
+            BattleSide side = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+            _selectedTargetSlot = _selectedSkill.Pattern == TargetPattern.Self
+                ? actor.Slot
+                : _engine.GetDefaultTargetSlot(side);
+        }
+
+        private void Refresh3DSlotHighlights()
+        {
+            if (stagePresenter == null || _engine == null) return;
+
+            if (_engine.Outcome != BattleOutcome.InProgress)
+            {
+                stagePresenter.UpdateSlotHighlights(null, null, null);
+                return;
+            }
+
+            if (_engine.IsWaitingForPlayerCommand && _selectedSkill != null)
+            {
+                BattleSide side = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+                var slots = BattleGridTargeting.ResolveTargetSlots(side, _selectedSkill.Pattern, _selectedTargetSlot);
+                stagePresenter.UpdateSlotHighlights(_engine.CurrentActor, side, slots);
+            }
+            else
+            {
+                stagePresenter.UpdateSlotHighlights(_engine.CurrentActor, null, null);
+            }
+        }
+
+        private void Update()
+        {
+            var kb = Keyboard.current;
+
+            // Exploration convenience test hotkeys (ignored while typing map memos!)
+            if (!_inBattle)
+            {
+                if (kb != null && (playerController == null || !playerController.SuppressKeyboardInput))
+                {
+                    if (kb.bKey.wasPressedThisFrame)
+                    {
+                        bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                        if (shift) StartFoeBossBattle();
+                        else StartRandomChainBattle();
+                    }
+                }
+                return;
+            }
+
+            if (_engine == null) return;
+
+            if (_actionPauseTimer > 0f)
+            {
+                _actionPauseTimer = Mathf.Max(0f, _actionPauseTimer - Time.deltaTime);
+                if (_actionPauseTimer <= 0f)
+                {
+                    Refresh3DSlotHighlights();
+                    OnBattleStateUpdated?.Invoke();
+                }
+                return;
+            }
+
+            if (_engine.Outcome != BattleOutcome.InProgress)
+            {
+                if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame))
+                {
+                    ExitBattleToDungeon();
+                }
+                return;
+            }
+
+            // Enemy AI turn executes smoothly automatically after brief beat
+            if (_engine.CurrentActor != null && _engine.CurrentActor.Side == BattleSide.Enemy)
+            {
+                var enemyRec = _engine.ExecuteCurrentEnemyTurn();
+                HandleResolvedAction(enemyRec);
+                return;
+            }
+
+            // Snappy keyboard shortcuts during player command turn
+            if (kb != null && CanAcceptPlayerInput)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) SelectSkillIndex(0);
+                if (kb.digit2Key.wasPressedThisFrame) SelectSkillIndex(1);
+                if (kb.digit3Key.wasPressedThisFrame) SelectSkillIndex(2);
+                if (kb.digit4Key.wasPressedThisFrame) SelectSkillIndex(3);
+                if (kb.digit5Key.wasPressedThisFrame) SelectSkillIndex(4);
+                if (kb.gKey.wasPressedThisFrame) ExecuteGuardForCurrentActor();
+                if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)  CycleTargetColumn(-1);
+                if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) CycleTargetColumn(+1);
+                if (kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+                {
+                    ToggleTargetRow();
+                }
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
+                {
+                    ConfirmCurrentPlayerAction();
+                }
+                if (kb.escapeKey.wasPressedThisFrame) FleeBattle();
+            }
+        }
+
+        private void CycleTargetColumn(int delta)
+        {
+            if (_selectedSkill == null) return;
+            BattleSide side = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+            int cols = BattleGridTargeting.GetColumnCount(side);
+            int nextCol = (_selectedTargetSlot.Column + delta + cols) % cols;
+            SelectTargetSlot(new BattleSlotCoord(_selectedTargetSlot.Row, nextCol));
+        }
+
+        private void ToggleTargetRow()
+        {
+            BattleRowKind nextRow = _selectedTargetSlot.Row == BattleRowKind.Front
+                ? BattleRowKind.Back
+                : BattleRowKind.Front;
+            SelectTargetSlot(new BattleSlotCoord(nextRow, _selectedTargetSlot.Column));
+        }
+    }
+}

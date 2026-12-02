@@ -31,8 +31,13 @@ namespace Chu2uDungeon.Editor
         private const string ScenePath      = "Assets/_Project/Scenes/DungeonFloor01.unity";
         private const string VolumePath     = "Assets/_Project/Data/VP_ArtSandbox_Global.asset";
         private const string MatDir         = "Assets/_Project/Art/Palettes";
-        private const string Chu2uPrefab    = "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab";
-        private const string FoeCatPrefab   = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Red.prefab";
+        private const string Chu2uPrefab     = "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab";
+        private const string CatGreenPrefab  = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Green.prefab";
+        private const string CatBluePrefab   = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Blue.prefab";
+        private const string CatPurplePrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Purple.prefab";
+        private const string CatRedPrefab    = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Red.prefab";
+        private const string CatYellowPrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Yellow.prefab";
+        private const string FoeCatPrefab    = CatRedPrefab;
 
         [MenuItem("Chu2uDungeon/M1/Build Floor 01 Asset & Scene")]
         public static void BuildAll()
@@ -45,7 +50,7 @@ namespace Chu2uDungeon.Editor
             Debug.Log("[DungeonFloor01Builder] Built Floor01_SignalAtrium.asset and DungeonFloor01.unity.");
         }
 
-        [MenuItem("Chu2uDungeon/M2/Rebuild Floor 01 Scene (Map + Radar + FOE)")]
+        [MenuItem("Chu2uDungeon/M3/Rebuild Floor 01 Scene (Exploration + Map + Battle)")]
         public static void RebuildSceneFromExistingAsset()
         {
             var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(FloorAssetPath);
@@ -555,7 +560,7 @@ namespace Chu2uDungeon.Editor
             utilHl.childForceExpandWidth = true;
             utilHl.childForceExpandHeight = true;
 
-            var autoMapBtn = MakeButton(utilRow, "BtnAutoMapCycle", "自动: 仅脚底", new Color(0.20f, 0.28f, 0.26f, 1f), Chu2uPalette.UiAccentLime, 16, 1.8f);
+            var autoMapBtn = MakeButton(utilRow, "BtnAutoMapCycle", "自动: 脚底+墙", new Color(0.20f, 0.28f, 0.26f, 1f), Chu2uPalette.UiAccentLime, 16, 1.8f);
             var autoMapLbl = autoMapBtn.GetComponentInChildren<UnityEngine.UI.Text>();
             var undoBtn    = MakeButton(utilRow, "BtnUndo", "撤销", btnDark, Chu2uPalette.UiTextLight, 16, 1f);
             var redoBtn    = MakeButton(utilRow, "BtnRedo", "重做", btnDark, Chu2uPalette.UiTextLight, 16, 1f);
@@ -563,7 +568,7 @@ namespace Chu2uDungeon.Editor
 
             // Row 4: Always-Visible Compact Control Cheat Sheet (y: 0.02 .. 0.17)
             MakeLabel(toolbar, "ControlsCheatSheet", new Vector2(0.015f, 0.02f), new Vector2(0.985f, 0.17f), Vector2.zero, Vector2.zero,
-                "WASD 移动 | Shift+WASD 锁朝向平移 | Q/E 转身 | Space 待机 | F 交互 | 1-4 像素", 14, new Color(0.64f, 0.71f, 0.82f, 1f), TextAnchor.MiddleCenter);
+                "WASD 移动 | Shift+WASD 平移 | Q/E 转身 | Space 待机 | F 交互 | B 2波战 / Shift+B FOE战", 13, new Color(0.64f, 0.71f, 0.82f, 1f), TextAnchor.MiddleCenter);
 
             // =========================================================================
             // 4. BOTTOM HOVER MEMO & EVENT TOAST BAR (y: 0.014 .. 0.124)
@@ -575,7 +580,159 @@ namespace Chu2uDungeon.Editor
             var toastTxt = MakeLabel(toastBox, "ToastText", new Vector2(0f, 0.04f), new Vector2(1f, 0.58f), new Vector2(12f, 0f), new Vector2(-12f, 0f),
                 string.Empty, 17, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
 
-            // Fixed-Origin Pixel World Camera (50 deg oblique top-down)
+            // =========================================================================
+            // 5. RIGHT 34% BATTLE COMMAND DOCK (Swaps seamlessly with Map Dock on Encounter!)
+            // =========================================================================
+            var battleDockGo = new GameObject("RightBattleCommandDock");
+            battleDockGo.transform.SetParent(canvasGo.transform, false);
+            var battleDockRect = battleDockGo.AddComponent<RectTransform>();
+            battleDockRect.anchorMin = new Vector2(0.66f, 0f);
+            battleDockRect.anchorMax = new Vector2(1f, 1f);
+            battleDockRect.offsetMin = new Vector2(6f, 12f);
+            battleDockRect.offsetMax = new Vector2(-12f, -12f);
+            var battleDockBg = battleDockGo.AddComponent<UnityEngine.UI.Image>();
+            battleDockBg.color = Chu2uPalette.UiPanelDark;
+            battleDockBg.raycastTarget = false;
+
+            var bStripeGo = new GameObject("BattleAccentStripe");
+            bStripeGo.transform.SetParent(battleDockGo.transform, false);
+            var bStripeRt = bStripeGo.AddComponent<RectTransform>();
+            bStripeRt.anchorMin = new Vector2(0f, 1f);
+            bStripeRt.anchorMax = new Vector2(1f, 1f);
+            bStripeRt.pivot = new Vector2(0.5f, 1f);
+            bStripeRt.sizeDelta = new Vector2(0f, 8f);
+            var bStripeImg = bStripeGo.AddComponent<UnityEngine.UI.Image>();
+            bStripeImg.color = Chu2uPalette.UiAccentLime;
+            bStripeImg.raycastTarget = false;
+
+            // 5.1 Battle Header & Formation Summary (y: 0.880 .. 0.990)
+            var bHeader = MakePanel(battleDockGo.transform, "BattleHeaderBar", new Vector2(0.025f, 0.880f), new Vector2(0.975f, 0.990f), Vector2.zero, Vector2.zero, Color.clear);
+            var bTitleTxt = MakeLabel(bHeader, "BattleTitleText", new Vector2(0f, 0.48f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, "异常粉丝团 · 两波连战 [波次 1/2]", 22, Chu2uPalette.UiAccentLime, TextAnchor.MiddleLeft);
+            var bFormTxt  = MakeLabel(bHeader, "FormationBannerText", new Vector2(0f, 0f), new Vector2(1f, 0.50f), Vector2.zero, Vector2.zero, "阵型: 星猫护卫阵 | 支援 2/4", 15, new Color(0.75f, 0.92f, 0.80f, 1f), TextAnchor.MiddleLeft);
+
+            // 5.2 Interactive 6x2 Enemy Tactical Grid Selector (y: 0.655 .. 0.872)
+            var bEnemyBox = MakePanel(battleDockGo.transform, "EnemyGridPanel", new Vector2(0.025f, 0.655f), new Vector2(0.975f, 0.872f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.16f, 1f));
+            var bEnemyHeader = MakeLabel(bEnemyBox, "EnemyGridHeader", new Vector2(0.02f, 0.82f), new Vector2(0.98f, 0.98f), Vector2.zero, Vector2.zero, "敌方 6×2 活跃格", 15, new Color(0.96f, 0.72f, 0.76f, 1f), TextAnchor.MiddleLeft);
+            var eRowBack  = MakePanel(bEnemyBox, "EnemyBackRow",  new Vector2(0.02f, 0.42f), new Vector2(0.98f, 0.80f), Vector2.zero, Vector2.zero, Color.clear);
+            var eRowFront = MakePanel(bEnemyBox, "EnemyFrontRow", new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.40f), Vector2.zero, Vector2.zero, Color.clear);
+            foreach (var er in new[] { eRowBack, eRowFront })
+            {
+                var hl = er.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                hl.spacing = 4f;
+                hl.childControlWidth = true;
+                hl.childControlHeight = true;
+                hl.childForceExpandWidth = true;
+                hl.childForceExpandHeight = true;
+            }
+            var enemySlotBtns = new UnityEngine.UI.Button[12];
+            var enemySlotLbls = new UnityEngine.UI.Text[12];
+            for (int i = 0; i < 12; i++)
+            {
+                Transform rowParent = i < 6 ? eRowBack : eRowFront;
+                var sb = MakeButton(rowParent, $"EnemySlot_{i}", "·", new Color(0.11f, 0.14f, 0.20f, 1f), Chu2uPalette.UiTextLight, 13, 1f, addHighlightOutline: true);
+                enemySlotBtns[i] = sb;
+                enemySlotLbls[i] = sb.GetComponentInChildren<UnityEngine.UI.Text>();
+            }
+
+            // 5.3 Active 4-Ally Status Cards + Hidden Support Strip (y: 0.425 .. 0.645)
+            var bPartyBox = MakePanel(battleDockGo.transform, "PartyStatusPanel", new Vector2(0.025f, 0.425f), new Vector2(0.975f, 0.645f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.16f, 1f));
+            var allyRowTop = MakePanel(bPartyBox, "AllyRowFront", new Vector2(0.02f, 0.58f), new Vector2(0.98f, 0.96f), Vector2.zero, Vector2.zero, Color.clear);
+            var allyRowBot = MakePanel(bPartyBox, "AllyRowBack",  new Vector2(0.02f, 0.19f), new Vector2(0.98f, 0.56f), Vector2.zero, Vector2.zero, Color.clear);
+            foreach (var ar in new[] { allyRowTop, allyRowBot })
+            {
+                var hl = ar.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                hl.spacing = 6f;
+                hl.childControlWidth = true;
+                hl.childControlHeight = true;
+                hl.childForceExpandWidth = true;
+                hl.childForceExpandHeight = true;
+            }
+
+            var allyCardRoots = new GameObject[4];
+            var allyCardNames = new UnityEngine.UI.Text[4];
+            var allyCardStats = new UnityEngine.UI.Text[4];
+            var allyHpFills   = new UnityEngine.UI.Image[4];
+            var allySpFills   = new UnityEngine.UI.Image[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Transform rowParent = i < 2 ? allyRowTop : allyRowBot;
+                var cardGo = new GameObject($"AllyCard_{i}");
+                cardGo.transform.SetParent(rowParent, false);
+                cardGo.AddComponent<RectTransform>();
+                var cle = cardGo.AddComponent<UnityEngine.UI.LayoutElement>();
+                cle.minWidth = 0f; cle.preferredWidth = 0f; cle.flexibleWidth = 1f; cle.flexibleHeight = 1f;
+                var cbg = cardGo.AddComponent<UnityEngine.UI.Image>();
+                cbg.color = new Color(0.14f, 0.18f, 0.25f, 1f);
+                cbg.raycastTarget = false;
+                var col = cardGo.AddComponent<UnityEngine.UI.Outline>();
+                col.effectColor = Chu2uPalette.UiAccentLime;
+                col.effectDistance = new Vector2(2f, -2f);
+                col.enabled = false;
+
+                allyCardRoots[i] = cardGo;
+                allyCardNames[i] = MakeLabel(cardGo.transform, "Name", new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, "羽啾 [前排]", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+                allyCardStats[i] = MakeLabel(cardGo.transform, "Stats", new Vector2(0.04f, 0.28f), new Vector2(0.96f, 0.58f), Vector2.zero, Vector2.zero, "HP 136/136  SP 32/32", 13, new Color(0.80f, 0.85f, 0.92f, 1f), TextAnchor.MiddleLeft);
+
+                var hpBg = MakePanel(cardGo.transform, "HpBarBg", new Vector2(0.04f, 0.14f), new Vector2(0.60f, 0.25f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
+                var hpFillRt = MakePanel(hpBg, "HpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, Chu2uPalette.RadarSafeGreen);
+                allyHpFills[i] = hpFillRt.GetComponent<UnityEngine.UI.Image>();
+
+                var spBg = MakePanel(cardGo.transform, "SpBarBg", new Vector2(0.63f, 0.14f), new Vector2(0.96f, 0.25f), Vector2.zero, Vector2.zero, new Color(0.10f, 0.13f, 0.18f, 1f));
+                var spFillRt = MakePanel(spBg, "SpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, new Color(0.42f, 0.72f, 0.97f, 1f));
+                allySpFills[i] = spFillRt.GetComponent<UnityEngine.UI.Image>();
+            }
+            var hiddenSupportLbl = MakeLabel(bPartyBox, "HiddenSupportSummary", new Vector2(0.02f, 0.01f), new Vector2(0.98f, 0.17f), Vector2.zero, Vector2.zero,
+                "隐藏支援位 (不占场·同获经验): ...", 13, Chu2uPalette.UiAccentLime, TextAnchor.MiddleLeft);
+
+            // 5.4 Skill Command Deck + Victory Outcome Panel (y: 0.145 .. 0.415)
+            var bCmdZone = MakePanel(battleDockGo.transform, "BattleCommandZone", new Vector2(0.025f, 0.145f), new Vector2(0.975f, 0.415f), Vector2.zero, Vector2.zero, new Color(0.09f, 0.11f, 0.16f, 1f));
+
+            var cmdDeckRoot = MakePanel(bCmdZone, "CommandDeckRoot", Vector2.zero, Vector2.one, new Vector2(8f, 6f), new Vector2(-8f, -6f), Color.clear);
+            var actorPromptLbl = MakeLabel(cmdDeckRoot, "ActorPromptLabel", new Vector2(0f, 0.84f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, "当前行动：【羽啾】", 15, Chu2uPalette.UiAccentLime, TextAnchor.MiddleLeft);
+
+            var skRowTop = MakePanel(cmdDeckRoot, "SkillRowTop", new Vector2(0f, 0.54f), new Vector2(1f, 0.82f), Vector2.zero, Vector2.zero, Color.clear);
+            var skRowBot = MakePanel(cmdDeckRoot, "SkillRowBot", new Vector2(0f, 0.24f), new Vector2(1f, 0.52f), Vector2.zero, Vector2.zero, Color.clear);
+            var actRow   = MakePanel(cmdDeckRoot, "ActionFooterRow", new Vector2(0f, 0f), new Vector2(1f, 0.21f), Vector2.zero, Vector2.zero, Color.clear);
+            foreach (var r in new[] { skRowTop, skRowBot, actRow })
+            {
+                var hl = r.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                hl.spacing = 6f;
+                hl.childControlWidth = true;
+                hl.childControlHeight = true;
+                hl.childForceExpandWidth = true;
+                hl.childForceExpandHeight = true;
+            }
+
+            var skillBtns = new UnityEngine.UI.Button[5];
+            var skillLbls = new UnityEngine.UI.Text[5];
+            for (int i = 0; i < 5; i++)
+            {
+                Transform parentRow = i < 3 ? skRowTop : skRowBot;
+                var sb = MakeButton(parentRow, $"SkillBtn_{i}", $"[{i + 1}] Skill", btnDark, Chu2uPalette.UiTextLight, 14, 1f, addHighlightOutline: true);
+                skillBtns[i] = sb;
+                skillLbls[i] = sb.GetComponentInChildren<UnityEngine.UI.Text>();
+            }
+            var confirmBtn = MakeButton(actRow, "BtnConfirmAction", "确认释放 (Space)", new Color(0.32f, 0.44f, 0.24f, 1f), Chu2uPalette.UiTextLight, 17, 2.2f);
+            var guardBtn   = MakeButton(actRow, "BtnGuard",         "防御蓄力 (G)",    new Color(0.20f, 0.28f, 0.38f, 1f), Chu2uPalette.UiTextLight, 16, 1.2f);
+            var fleeBtn    = MakeButton(actRow, "BtnFlee",          "撤退 (Esc)",      new Color(0.34f, 0.19f, 0.22f, 1f), Chu2uPalette.UiTextLight, 16, 0.9f);
+
+            var outcomeRoot = MakePanel(bCmdZone, "OutcomePanelRoot", Vector2.zero, Vector2.one, new Vector2(14f, 14f), new Vector2(-14f, -14f), new Color(0.12f, 0.15f, 0.21f, 1f));
+            var outcomeSummaryLbl = MakeLabel(outcomeRoot, "OutcomeSummaryText", new Vector2(0.04f, 0.36f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero, "★ 战斗胜利！", 19, Chu2uPalette.UiAccentLime, TextAnchor.MiddleCenter);
+            var retRow = MakePanel(outcomeRoot, "ReturnBtnRow", new Vector2(0.18f, 0.08f), new Vector2(0.82f, 0.32f), Vector2.zero, Vector2.zero, Color.clear);
+            var retHl = retRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            retHl.childControlWidth = true; retHl.childControlHeight = true; retHl.childForceExpandWidth = true; retHl.childForceExpandHeight = true;
+            var returnBtn = MakeButton(retRow, "BtnReturnToDungeon", "返回迷宫探索 (Space / Enter)", new Color(0.32f, 0.44f, 0.24f, 1f), Chu2uPalette.UiTextLight, 18, 1f);
+            outcomeRoot.gameObject.SetActive(false);
+
+            // 5.5 Bottom Skill Description & Combat Log (y: 0.014 .. 0.135)
+            var bLogBox = MakePanel(battleDockGo.transform, "BattleLogBar", new Vector2(0.025f, 0.014f), new Vector2(0.975f, 0.135f), Vector2.zero, Vector2.zero,
+                new Color(Chu2uPalette.UiPanelBorder.r * 0.55f, Chu2uPalette.UiPanelBorder.g * 0.55f, Chu2uPalette.UiPanelBorder.b * 0.55f, 0.95f));
+            var skillDescLbl = MakeLabel(bLogBox, "SkillDescText", new Vector2(0f, 0.56f), new Vector2(1f, 0.96f), new Vector2(12f, 0f), new Vector2(-12f, 0f), string.Empty, 14, Chu2uPalette.UiAccentLime, TextAnchor.MiddleLeft);
+            var battleLogLbl = MakeLabel(bLogBox, "BattleLogText", new Vector2(0f, 0.04f), new Vector2(1f, 0.58f), new Vector2(12f, 0f), new Vector2(-12f, 0f), string.Empty, 16, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+
+            battleDockGo.SetActive(false);
+
+            // Fixed-Origin Pixel World Camera (50 deg oblique top-down, smoothly swoops to 29 deg on battle!)
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
             pixelCamGo.tag = "MainCamera";
             var cam = pixelCamGo.AddComponent<Camera>();
@@ -594,9 +751,31 @@ namespace Chu2uDungeon.Editor
                 new Vector3(50f, 0f, 0f)
             );
 
-            // Player Controller + MapBoard + HUD Wiring
+            // Player Controller + Battle Stage + Battle Flow + HUD Wiring
             var controller = presenterGo.AddComponent<DungeonPlayerController>();
             controller.Configure(presenter, heroGo.transform, pixelCam);
+
+            var battleStage = presenterGo.AddComponent<BattleStagePresenter>();
+            battleStage.ConfigureAssets(
+                AssetDatabase.LoadAssetAtPath<GameObject>(Chu2uPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatBluePrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatPurplePrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatRedPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab),
+                LoadMat("M_Env_FloorWarm"),
+                LoadMat("M_Env_FloorMint"),
+                LoadMat("M_Env_WallLight"),
+                LoadMat("M_Env_WallTrimBlue"),
+                LoadMat("M_Env_WallCapDark"),
+                LoadMat("M_Env_SignalGreen"),
+                LoadMat("M_Prop_ChestGold"),
+                LoadMat("M_Env_ChasmWater"),
+                LoadMat("M_Env_FloorWarm")
+            );
+
+            var battleFlow = presenterGo.AddComponent<BattleFlowController>();
+            battleFlow.Configure(controller, presenter, battleStage, pixelCam, heroGo.transform);
 
             mapBoard.Configure(controller, mapRawImg, playerArrowRt, foeBlipRt);
 
@@ -610,6 +789,17 @@ namespace Chu2uDungeon.Editor
                 brushButtons, pinButtons,
                 memoInput, memoSaveBtn, memoClearBtn, presetBtns, presetStrings,
                 autoMapBtn, autoMapLbl, undoBtn, redoBtn, clearBtn
+            );
+
+            var battleHud = canvasGo.AddComponent<BattleHudController>();
+            battleHud.ConfigureAll(
+                battleFlow, rightPanelGo, battleDockGo,
+                bTitleTxt, bFormTxt, bEnemyHeader,
+                enemySlotBtns, enemySlotLbls,
+                allyCardRoots, allyCardNames, allyCardStats, allyHpFills, allySpFills, hiddenSupportLbl,
+                cmdDeckRoot.gameObject, actorPromptLbl, skillBtns, skillLbls, confirmBtn, guardBtn, fleeBtn,
+                outcomeRoot.gameObject, outcomeSummaryLbl, returnBtn,
+                skillDescLbl, battleLogLbl
             );
 
             // Pre-build initial EditMode visual preview so opening the scene immediately displays the atrium

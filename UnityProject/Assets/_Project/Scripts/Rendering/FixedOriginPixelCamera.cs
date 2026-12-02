@@ -53,6 +53,30 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
+        // Seamless Battle Camera Swoop Override (lerps smoothly from 50 deg overhead -> ~28 deg close behind-party DRPG view!)
+        private bool _inBattleMode;
+        private float _battleBlend; // 0 = Exploration overhead, 1 = Battle close behind-party
+        private float _battleBlendSpeed = 2.6f;
+        private Vector3 _battleFocusPos;
+        private Vector3 _battleOffset = new Vector3(0f, 6.4f, -10.8f);
+        private Vector3 _battleEuler = new Vector3(29f, 0f, 0f);
+        private float _battleOrthoSize = 3.35f;
+
+        public bool InBattleMode => _inBattleMode;
+        public float BattleBlend => _battleBlend;
+
+        public void SetBattleView(bool active, Vector3 arenaCenter, float customOrthoSize = 3.35f, bool instant = false)
+        {
+            _inBattleMode = active;
+            _battleFocusPos = arenaCenter;
+            _battleOrthoSize = Mathf.Max(1.8f, customOrthoSize);
+            if (instant)
+            {
+                _battleBlend = active ? 1f : 0f;
+                SnapCameraNow(instant: true);
+            }
+        }
+
         public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Chibi384x216, float initialOrthoSize = 4.6f, Vector3? customOffset = null, Vector3? customEuler = null)
         {
             followTarget = target;
@@ -201,9 +225,21 @@ namespace Chu2uDungeon.Rendering
         {
             if (_cam == null || _rtHeight <= 0) return;
 
-            transform.rotation = Quaternion.Euler(fixedEulerAngles);
+            float targetBlend = _inBattleMode ? 1f : 0f;
+            if (instant || !Application.isPlaying)
+            {
+                _battleBlend = targetBlend;
+            }
+            else if (!Mathf.Approximately(_battleBlend, targetBlend))
+            {
+                _battleBlend = Mathf.MoveTowards(_battleBlend, targetBlend, _battleBlendSpeed * Time.deltaTime);
+            }
+            float ease = _battleBlend * _battleBlend * (3f - 2f * _battleBlend);
 
-            Vector3 desiredWorldPos;
+            Vector3 activeEuler = Vector3.Lerp(fixedEulerAngles, _battleEuler, ease);
+            transform.rotation = Quaternion.Euler(activeEuler);
+
+            Vector3 exploreWorldPos;
             if (followTarget != null)
             {
                 Vector3 targetAnchor = followTarget.position;
@@ -217,18 +253,22 @@ namespace Chu2uDungeon.Rendering
                     float t = 1f - Mathf.Exp(-followLerpSpeed * Time.deltaTime);
                     _smoothedAnchorPos = Vector3.Lerp(_smoothedAnchorPos, targetAnchor, t);
                 }
-                desiredWorldPos = _smoothedAnchorPos + followOffset;
+                exploreWorldPos = _smoothedAnchorPos + followOffset;
             }
             else
             {
-                desiredWorldPos = _unsnappedCameraPosition;
+                exploreWorldPos = _unsnappedCameraPosition;
             }
+
+            Vector3 battleWorldPos = _battleFocusPos + _battleOffset;
+            Vector3 desiredWorldPos = Vector3.Lerp(exploreWorldPos, battleWorldPos, ease);
             _unsnappedCameraPosition = desiredWorldPos;
 
             // Total vertical span covers (_rtHeight + 2) allocated pixels so central _rtHeight stays exact
+            float activeOrtho = Mathf.Lerp(orthoSize, _battleOrthoSize, ease);
             float allocHeight = _rtHeight + 2f;
-            float unitsPerPixel = (2f * orthoSize) / _rtHeight;
-            _cam.orthographicSize = orthoSize * (allocHeight / _rtHeight);
+            float unitsPerPixel = (2f * activeOrtho) / _rtHeight;
+            _cam.orthographicSize = activeOrtho * (allocHeight / _rtHeight);
 
             Vector3 camRight = transform.right;
             Vector3 camUp = transform.up;

@@ -16,7 +16,7 @@ namespace Chu2uDungeon.MapDrawing
 
         public int Width { get; }
         public int Height { get; }
-        public AutoMapMode AutoMapMode { get; set; } = AutoMapMode.UnderfootFloorOnly;
+        public AutoMapMode AutoMapMode { get; set; } = AutoMapMode.UnderfootFloorAndWalls;
 
         private MapCellAnnotation[] _cells;
         private readonly List<MapCellAnnotation[]> _undoStack = new List<MapCellAnnotation[]>();
@@ -30,7 +30,7 @@ namespace Chu2uDungeon.MapDrawing
         public bool CanUndo => _undoStack.Count > 0;
         public bool CanRedo => _redoStack.Count > 0;
 
-        public MapDrawingModel(int width, int height, AutoMapMode initialAutoMap = AutoMapMode.UnderfootFloorOnly)
+        public MapDrawingModel(int width, int height, AutoMapMode initialAutoMap = AutoMapMode.UnderfootFloorAndWalls)
         {
             Width = Math.Max(1, width);
             Height = Math.Max(1, height);

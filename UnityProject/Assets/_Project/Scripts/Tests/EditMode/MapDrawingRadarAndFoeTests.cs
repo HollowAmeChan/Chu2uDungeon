@@ -42,6 +42,32 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
+        public void AutoMapDefault_DrawsUnderfootFloorAndAdjacentWalls_NeverDistantWalls()
+        {
+            var floor = BuildTestFloor(6, 6, new GridCoord(2, 1), CardinalDirection.North);
+            var cell = floor.GetCell(2, 1);
+            cell.WestEdge = DungeonEdgeKind.SolidWall;
+            cell.SouthEdge = DungeonEdgeKind.SolidWall;
+            floor.SetCell(2, 1, cell);
+
+            // Distant wall 2 tiles ahead
+            var far = floor.GetCell(2, 3);
+            far.NorthEdge = DungeonEdgeKind.SolidWall;
+            floor.SetCell(2, 3, far);
+
+            DungeonFovCalculator.RecomputeVisibility(floor, viewDistance: 4);
+            var map = new MapDrawingModel(6, 6); // Default is UnderfootFloorAndWalls!
+            map.ApplyAutoMapUnderfoot(floor);
+
+            Assert.AreEqual(AutoMapMode.UnderfootFloorAndWalls, map.AutoMapMode);
+            Assert.AreEqual(MapPaintColor.FloorStandard, map.GetCell(2, 1).FloorColor);
+            Assert.IsTrue(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.West), "Adjacent underfoot west wall must auto-draw");
+            Assert.IsTrue(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.South), "Adjacent underfoot south wall must auto-draw");
+            Assert.IsFalse(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.North), "Open north corridor must not draw a wall");
+            Assert.IsFalse(map.HasWallEdge(new GridCoord(2, 3), CardinalDirection.North), "Distant visible wall must NOT auto-draw");
+        }
+
+        [Test]
         public void AutoMap_PreservesCustomManualFloorColor()
         {
             var floor = BuildTestFloor(5, 5, new GridCoord(2, 2), CardinalDirection.North);

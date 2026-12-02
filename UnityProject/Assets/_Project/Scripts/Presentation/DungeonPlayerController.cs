@@ -56,7 +56,7 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        private string _lastToast = "已启用自动绘脚底地板（远方可见宝箱需手动画到右侧地图！）。按 WASD 探索，Space 原地待机，F 交互。";
+        private string _lastToast = "已启用自动绘脚底地板+墙（远方可见宝箱需手动画到右侧地图！）。按 WASD 探索，Space 待机，F 交互。";
 
         public event Action<string> OnStateChanged;
         public event Action<int> OnTurnAdvanced;
@@ -70,9 +70,11 @@ namespace Chu2uDungeon.Presentation
         public string LastToast => _lastToast;
 
         /// <summary>
-        /// Set true by UI while typing inside a map memo InputField so WASD/Space never moves the hero.
+        /// Separate suppression flags so Map Memo InputField and Battle Mode never overwrite each other.
         /// </summary>
         public bool SuppressKeyboardInput { get; set; }
+        public bool SuppressForBattle { get; set; }
+        public bool IsInputSuppressed => SuppressKeyboardInput || SuppressForBattle;
 
         public void Configure(DungeonScenePresenter scenePresenter, Transform hero, FixedOriginPixelCamera cam)
         {
@@ -94,8 +96,8 @@ namespace Chu2uDungeon.Presentation
 
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
 
-            // M2: Pure C# Manual + Underfoot-Only Auto Map
-            _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorOnly);
+            // M2: Pure C# Manual + Underfoot-Only Auto Map (Floor + immediately adjacent walls of underfoot tile!)
+            _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorAndWalls);
             _mapModel.ApplyAutoMapUnderfoot(_model);
 
             // M2: Classic 3-stage Etrian Odyssey Encounter Radar (SafeGreen -> CautionYellow -> DangerRed)
@@ -141,7 +143,7 @@ namespace Chu2uDungeon.Presentation
 
         private void HandleInput()
         {
-            if (SuppressKeyboardInput)
+            if (IsInputSuppressed)
             {
                 _hasHeldDir = false;
                 _hasBufferedDir = false;
