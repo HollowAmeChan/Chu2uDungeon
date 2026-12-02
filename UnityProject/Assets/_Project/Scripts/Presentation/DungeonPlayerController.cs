@@ -2,17 +2,19 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Chu2uDungeon.Dungeon;
+using Chu2uDungeon.MapDrawing;
 using Chu2uDungeon.Rendering;
 
 namespace Chu2uDungeon.Presentation
 {
     /// <summary>
-    /// Finalized fixed North-Up overhead DRPG controller:
+    /// Finalized fixed North-Up overhead DRPG controller driving exploration, underfoot-only auto-mapping,
+    /// classic 3-stage encounter radar, and live patrolling FOE turns:
     /// - [W/A/S/D] or Arrows: immediately turn toward screen direction and step 1 tile (1 turn; blocked still turns & opens vision at 0 turn cost)
     /// - [Shift + WASD]: lock current facing and strafe / backstep 1 tile (1 turn, never collides with Ctrl+S / Ctrl+W!)
     /// - [Q / E]: rotate 90 deg CCW / CW in place (0 turns, dedicated look-around keys)
-    /// - [Space] or [R]: Wait 1 turn in place (advances turn counter for patrolling FOEs & radar timing)
-    /// - [F] or [Enter]: interact with prop or one-way shortcut in front / underfoot
+    /// - [Space] or [R]: Wait 1 turn in place (advances patrolling FOEs without triggering random encounters)
+    /// - [F] or [Enter]: interact with prop or one-way shortcut in front / underfoot (auto-refreshes interacted map tile!)
     /// - [1 / 2 / 3 / 4]: switch fixed-origin pixel canvas presets live
     /// </summary>
     public class DungeonPlayerController : MonoBehaviour
@@ -32,6 +34,10 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private float holdStrafeRepeatDelay = 0.08f;
 
         private DungeonFloorModel _model;
+        private MapDrawingModel _mapModel;
+        private EncounterRadarModel _radarModel;
+        private DungeonFoeModel _foeModel;
+
         private bool _isStepping;
         private float _stepTimer;
         private Vector3 _stepStartPos;
@@ -50,13 +56,23 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        private string _lastToast = "WASD 转向并移动 | Shift+WASD 锁朝向平移 | Q/E 原地转身(0回合) | Space 原地待机(1回合) | F 交互";
+        private string _lastToast = "已启用自动绘脚底地板（远方可见宝箱需手动画到右侧地图！）。按 WASD 探索，Space 原地待机，F 交互。";
 
         public event Action<string> OnStateChanged;
         public event Action<int> OnTurnAdvanced;
+        public event Action<int> OnRandomEncounterTriggered;
+        public event Action<DungeonFoeModel> OnFoeContactTriggered;
 
         public DungeonFloorModel Model => _model;
+        public MapDrawingModel MapModel => _mapModel;
+        public EncounterRadarModel RadarModel => _radarModel;
+        public DungeonFoeModel FoeModel => _foeModel;
         public string LastToast => _lastToast;
+
+        /// <summary>
+        /// Set true by UI while typing inside a map memo InputField so WASD/Space never moves the hero.
+        /// </summary>
+        public bool SuppressKeyboardInput { get; set; }
 
         public void Configure(DungeonScenePresenter scenePresenter, Transform hero, FixedOriginPixelCamera cam)
         {
@@ -77,6 +93,27 @@ namespace Chu2uDungeon.Presentation
             if (_model == null) return;
 
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+
+            // M2: Pure C# Manual + Underfoot-Only Auto Map
+            _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorOnly);
+            _mapModel.ApplyAutoMapUnderfoot(_model);
+
+            // M2: Classic 3-stage Etrian Odyssey Encounter Radar (SafeGreen -> CautionYellow -> DangerRed)
+            _radarModel = new EncounterRadarModel(9, 15);
+            _radarModel.OnEncounterTriggered += count => OnRandomEncounterTriggered?.Invoke(count);
+
+            // M2: Live Patrolling Giant Cosmic Cat FOE
+            var waypoints = presenter.FloorAsset != null ? presenter.FloorAsset.FoePatrolWaypoints : null;
+            if (waypoints != null && waypoints.Count > 0)
+            {
+                _foeModel = new DungeonFoeModel("巨型暴走宇宙猫 FOE", waypoints, waypoints[0]);
+                presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: true);
+            }
+            else
+            {
+                _foeModel = null;
+            }
+
             presenter.RefreshVisibility();
 
             if (heroTransform != null)
@@ -104,6 +141,13 @@ namespace Chu2uDungeon.Presentation
 
         private void HandleInput()
         {
+            if (SuppressKeyboardInput)
+            {
+                _hasHeldDir = false;
+                _hasBufferedDir = false;
+                return;
+            }
+
             var kb = Keyboard.current;
             if (kb == null) return;
 
@@ -226,6 +270,7 @@ namespace Chu2uDungeon.Presentation
 
         /// <summary>
         /// Steps 1 tile in moveDir WITHOUT changing facing direction (used by Shift+WASD strafe/backstep).
+        /// Advances underfoot-only auto-map, live FOE patrol, and the 3-stage encounter radar.
         /// </summary>
         public bool StepDirection(CardinalDirection moveDir)
         {
@@ -237,7 +282,7 @@ namespace Chu2uDungeon.Presentation
                 _bumpDir = new Vector3(bdx, 0f, bdy);
                 _bumpTimer = 0.14f;
                 string hint = blockReason == "Chasm"
-                    ? "前方是无法跨越的电波裂隙（但视线可以穿透观察对面！）。"
+                    ? "前方是无法跨越的电波裂隙（但视线可以穿透观察对面！试着用右侧地图手动标记吧）。"
                     : blockReason == "LockedShortcutBackside"
                         ? "看起来像单向捷径的背面，需要绕到另一侧打通。"
                         : "前方有墙壁阻挡。";
@@ -250,25 +295,77 @@ namespace Chu2uDungeon.Presentation
             _stepTimer = 0f;
             _isStepping = true;
 
+            // 1. Recompute directional FOV
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+
+            // 2. Underfoot-only Auto-Map (STRICTLY only the tile stepped on, NEVER distant visible tiles!)
+            _mapModel?.ApplyAutoMapUnderfoot(_model);
+
+            // 3. Advance patrolling FOE & check contact
+            bool foeHit = false;
+            if (_foeModel != null)
+            {
+                bool walkedIntoFoe = _foeModel.IsOccupying(_model.PlayerCoord);
+                bool foeSteppedOntoPlayer = !walkedIntoFoe && _foeModel.StepOneTurn(_model);
+                presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: false);
+                foeHit = walkedIntoFoe || foeSteppedOntoPlayer;
+            }
+
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
-            NotifyState($"移动至 {_model.PlayerCoord}，面朝 {_model.PlayerFacing.ToShortLabel()}（第 {_model.TurnCount} 回合）");
+
+            // 4. Advance 3-stage encounter radar (unless FOE already intercepted!)
+            bool randomEncounter = !foeHit && _radarModel != null && _radarModel.AdvanceStep();
+
+            if (foeHit)
+            {
+                _hasHeldDir = false;
+                OnFoeContactTriggered?.Invoke(_foeModel);
+                NotifyState($"🚨 遭遇强敌【{_foeModel.DisplayName}】！（M3 将切入强敌战；可用 Space 原地待机错开它的巡逻路线）");
+            }
+            else if (randomEncounter)
+            {
+                _hasHeldDir = false;
+                NotifyState($"⚡ 遇敌雷达爆红！触发第 {_radarModel.EncounterCount} 次随机遇敌！（M3 将在此切入 4+4 vs 6x2 战斗）");
+            }
+            else
+            {
+                NotifyState($"移动至 {_model.PlayerCoord}，面朝 {_model.PlayerFacing.ToShortLabel()}（第 {_model.TurnCount} 回合）");
+            }
+
             return true;
         }
 
         /// <summary>
-        /// Passes 1 dungeon turn in place without moving or rotating — essential for timing FOE patrols.
+        /// Passes 1 dungeon turn in place without moving or rotating — advances patrolling FOEs
+        /// without increasing the random encounter radar (classic Etrian Odyssey timing tactic!).
         /// </summary>
         public void WaitOneTurn()
         {
             if (_model == null || presenter == null) return;
             _model.WaitOneTurn();
             _waitPulseTimer = 0.16f;
+
+            bool foeHit = false;
+            if (_foeModel != null)
+            {
+                foeHit = _foeModel.StepOneTurn(_model);
+                presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: false);
+            }
+
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
-            NotifyState($"原地待机 1 回合（第 {_model.TurnCount} 回合 · 观察周围动向）");
+
+            if (foeHit)
+            {
+                OnFoeContactTriggered?.Invoke(_foeModel);
+                NotifyState($"🚨 【{_foeModel.DisplayName}】巡逻撞上来了！（M3 将切入强敌战）");
+            }
+            else
+            {
+                NotifyState($"原地待机 1 回合（第 {_model.TurnCount} 回合 · FOE 已推进 1 格，随机遇敌雷达不涨）");
+            }
         }
 
         public void TurnLeft()
@@ -294,9 +391,11 @@ namespace Chu2uDungeon.Presentation
         public bool Interact()
         {
             if (_model == null || presenter == null) return false;
-            bool ok = _model.TryInteractInFrontOrUnderfoot(out _, out _, out string msg);
+            bool ok = _model.TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string msg);
             if (ok)
             {
+                // Auto-refresh the interacted tile on the map (e.g. closed chest -> opened chest, shortcut/beacon pin!)
+                _mapModel?.ApplyInteractionRefresh(_model, interactedCoord, propKind);
                 DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
                 presenter.RefreshVisibility();
             }
@@ -339,7 +438,6 @@ namespace Chu2uDungeon.Presentation
         {
             if (heroTransform == null) return;
 
-            // Crisp yaw rotation
             float currentYaw = heroTransform.eulerAngles.y;
             float nextYaw = Mathf.MoveTowardsAngle(currentYaw, _targetYaw, turnSpeedDegPerSec * Time.deltaTime);
             heroTransform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
@@ -366,7 +464,6 @@ namespace Chu2uDungeon.Presentation
             }
             else if (_waitPulseTimer > 0f)
             {
-                // Subtle cute vertical pulse so pressing Space (Wait 1 Turn) feels tactile in-world
                 _waitPulseTimer = Mathf.Max(0f, _waitPulseTimer - Time.deltaTime);
                 float pulse = Mathf.Sin((_waitPulseTimer / 0.16f) * Mathf.PI);
                 Vector3 basePos = presenter.GridToWorld(_model.PlayerCoord);

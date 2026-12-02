@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Chu2uDungeon.Dungeon;
+using Chu2uDungeon.MapDrawing;
+
+namespace Chu2uDungeon.Tests.EditMode
+{
+    public class MapDrawingRadarAndFoeTests
+    {
+        private static DungeonFloorModel BuildTestFloor(int w, int h, GridCoord start, CardinalDirection facing)
+        {
+            var cells = new DungeonCellData[w * h];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                cells[i].Floor = DungeonFloorKind.WarmStone;
+            }
+            return new DungeonFloorModel(w, h, cells, start, facing);
+        }
+
+        [Test]
+        public void AutoMap_StrictlyPaintsOnlyUnderfootTile_NeverDistantVisibleChestAcrossChasm()
+        {
+            var floor = BuildTestFloor(6, 6, new GridCoord(2, 1), CardinalDirection.North);
+            var chasm = floor.GetCell(2, 2);
+            chasm.Floor = DungeonFloorKind.SightThroughChasm;
+            floor.SetCell(2, 2, chasm);
+
+            var chestCell = floor.GetCell(2, 3);
+            chestCell.Prop = DungeonPropKind.TreasureChest;
+            floor.SetCell(2, 3, chestCell);
+
+            DungeonFovCalculator.RecomputeVisibility(floor, viewDistance: 4);
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, floor.GetVisibility(2, 3), "Chest across chasm must be visible in 3D");
+
+            var map = new MapDrawingModel(6, 6, AutoMapMode.UnderfootFloorOnly);
+            map.ApplyAutoMapUnderfoot(floor);
+
+            Assert.AreEqual(MapPaintColor.FloorStandard, map.GetCell(2, 1).FloorColor, "Underfoot tile MUST be auto-painted");
+            Assert.AreEqual(MapPaintColor.None, map.GetCell(2, 2).FloorColor, "Chasm ahead must NOT be auto-painted");
+            Assert.AreEqual(MapPaintColor.None, map.GetCell(2, 3).FloorColor, "Distant visible chest tile must NOT be auto-painted");
+            Assert.AreEqual(MapPinType.None, map.GetCell(2, 3).Pin, "Distant visible chest must NOT be auto-pinned");
+        }
+
+        [Test]
+        public void AutoMap_PreservesCustomManualFloorColor()
+        {
+            var floor = BuildTestFloor(5, 5, new GridCoord(2, 2), CardinalDirection.North);
+            var map = new MapDrawingModel(5, 5, AutoMapMode.UnderfootFloorOnly);
+
+            map.SetFloorColor(new GridCoord(2, 2), MapPaintColor.FloorSpecial);
+            map.ApplyAutoMapUnderfoot(floor);
+
+            Assert.AreEqual(MapPaintColor.FloorSpecial, map.GetCell(2, 2).FloorColor, "Auto-map must never clobber custom player paint");
+        }
+
+        [Test]
+        public void InteractionRefresh_UpgradesClosedChestPinToOpenedAndSavesBeaconMemo()
+        {
+            var floor = BuildTestFloor(5, 5, new GridCoord(2, 2), CardinalDirection.North);
+            var chestCell = floor.GetCell(2, 3);
+            chestCell.Prop = DungeonPropKind.TreasureChest;
+            floor.SetCell(2, 3, chestCell);
+
+            var beaconCell = floor.GetCell(2, 2);
+            beaconCell.Prop = DungeonPropKind.SignalBeacon;
+            beaconCell.PropNote = "东侧裂隙对面有宝箱";
+            floor.SetCell(2, 2, beaconCell);
+
+            var map = new MapDrawingModel(5, 5);
+            // Player manually marked chest as Closed beforehand
+            map.SetPin(new GridCoord(2, 3), MapPinType.TreasureClosed);
+
+            // Interact underfoot with beacon
+            Assert.IsTrue(floor.TryInteractInFrontOrUnderfoot(out GridCoord beaconPos, out DungeonPropKind bProp, out _));
+            map.ApplyInteractionRefresh(floor, beaconPos, bProp);
+            Assert.AreEqual(MapPinType.EventExclamation, map.GetCell(2, 2).Pin);
+            Assert.AreEqual("东侧裂隙对面有宝箱", map.GetCell(2, 2).Memo);
+
+            // Clear underfoot prop to test interacting with chest directly in front
+            var cleared = floor.GetCell(2, 2);
+            cleared.Prop = DungeonPropKind.None;
+            floor.SetCell(2, 2, cleared);
+
+            Assert.IsTrue(floor.TryInteractInFrontOrUnderfoot(out GridCoord chestPos, out DungeonPropKind cProp, out _));
+            map.ApplyInteractionRefresh(floor, chestPos, cProp);
+            Assert.AreEqual(MapPinType.TreasureOpened, map.GetCell(2, 3).Pin, "Opening chest must upgrade map pin from Closed to Opened");
+        }
+
+        [Test]
+        public void ManualWallAndStroke_MirrorsSymmetrically_SupportsUndoRedoAndJson()
+        {
+            var map = new MapDrawingModel(6, 6);
+
+            map.BeginStroke();
+            map.SetFloorColor(new GridCoord(1, 1), MapPaintColor.FloorHazard);
+            map.SetWallEdge(new GridCoord(1, 1), CardinalDirection.East, true);
+            map.SetMemo(new GridCoord(1, 1), "裂隙边缘");
+            map.EndStroke();
+
+            Assert.IsTrue(map.HasWallEdge(new GridCoord(1, 1), CardinalDirection.East));
+            Assert.IsTrue(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.West), "Shared wall edge must mirror symmetrically");
+
+            // Single stroke undoes all 3 edits atomically!
+            Assert.IsTrue(map.Undo());
+            Assert.AreEqual(MapPaintColor.None, map.GetCell(1, 1).FloorColor);
+            Assert.IsFalse(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.West));
+
+            // Redo restores all 3 edits!
+            Assert.IsTrue(map.Redo());
+            Assert.AreEqual(MapPaintColor.FloorHazard, map.GetCell(1, 1).FloorColor);
+            Assert.IsTrue(map.HasWallEdge(new GridCoord(2, 1), CardinalDirection.West));
+            Assert.AreEqual("裂隙边缘", map.GetCell(1, 1).Memo);
+
+            // JSON round-trip
+            string json = map.ToJson();
+            var loaded = new MapDrawingModel(6, 6);
+            Assert.IsTrue(loaded.LoadFromJson(json));
+            Assert.AreEqual(MapPaintColor.FloorHazard, loaded.GetCell(1, 1).FloorColor);
+            Assert.IsTrue(loaded.HasWallEdge(new GridCoord(2, 1), CardinalDirection.West));
+            Assert.AreEqual("裂隙边缘", loaded.GetCell(1, 1).Memo);
+        }
+
+        [Test]
+        public void EncounterRadar_AdvancesGreenYellowRedAndResetsOnEncounter()
+        {
+            // Fixed +25 per step so tiers are deterministic: 0->25(Green)->50(Yellow)->75(Red)->100(Trigger & reset to 0)
+            var radar = new EncounterRadarModel(25, 25, (min, max) => 25);
+            int triggers = 0;
+            radar.OnEncounterTriggered += count => triggers = count;
+
+            Assert.AreEqual(EncounterDangerTier.SafeGreen, radar.CurrentTier);
+            Assert.IsFalse(radar.AdvanceStep()); // 25
+            Assert.AreEqual(EncounterDangerTier.SafeGreen, radar.CurrentTier);
+
+            Assert.IsFalse(radar.AdvanceStep()); // 50
+            Assert.AreEqual(EncounterDangerTier.CautionYellow, radar.CurrentTier);
+
+            Assert.IsFalse(radar.AdvanceStep()); // 75
+            Assert.AreEqual(EncounterDangerTier.DangerRed, radar.CurrentTier);
+
+            Assert.IsTrue(radar.AdvanceStep()); // 100 -> trigger & reset!
+            Assert.AreEqual(1, triggers);
+            Assert.AreEqual(0, radar.DangerValue);
+            Assert.AreEqual(EncounterDangerTier.SafeGreen, radar.CurrentTier);
+        }
+
+        [Test]
+        public void PatrollingFoe_LoopsAlongWaypointsAndDetectsCollision()
+        {
+            var floor = BuildTestFloor(10, 10, new GridCoord(5, 8), CardinalDirection.North);
+            var waypoints = new List<GridCoord>
+            {
+                new GridCoord(4, 8),
+                new GridCoord(6, 8),
+                new GridCoord(6, 9),
+                new GridCoord(4, 9)
+            };
+
+            var foe = new DungeonFoeModel("巨型暴走宇宙猫", waypoints, new GridCoord(4, 8));
+            Assert.AreEqual(new GridCoord(4, 8), foe.Coord);
+
+            // Step 1: (4,8) -> (5,8), which collides directly with player at (5,8)!
+            bool hit = foe.StepOneTurn(floor);
+            Assert.AreEqual(new GridCoord(5, 8), foe.Coord);
+            Assert.IsTrue(hit, "FOE stepping onto PlayerCoord must report contact");
+
+            // Step 2..6: continues smoothly around rectangular loop (6,8)->(6,9)->(5,9)->(4,9)->(4,8)
+            foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(6, 8), foe.Coord);
+            foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(6, 9), foe.Coord);
+            foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(5, 9), foe.Coord);
+            foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(4, 9), foe.Coord);
+            foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(4, 8), foe.Coord);
+        }
+    }
+}

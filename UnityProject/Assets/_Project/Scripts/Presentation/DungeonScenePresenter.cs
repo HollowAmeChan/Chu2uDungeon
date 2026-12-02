@@ -29,6 +29,7 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Material chestWoodMat;
         [SerializeField] private Material doorBlueMat;
         [SerializeField] private Material foeCosmicCatMat;
+        [SerializeField] private GameObject foeMascotPrefab;
 
         private class CellVisual
         {
@@ -43,6 +44,14 @@ namespace Chu2uDungeon.Presentation
         private DungeonFloorModel _model;
         private CellVisual[] _cellVisuals;
         private Transform _generatedRoot;
+        private GameObject _liveFoeRoot;
+        private GridCoord _liveFoeCoord;
+        private Vector3 _foeStartPos;
+        private Vector3 _foeEndPos;
+        private float _foeStepTimer;
+        private bool _foeIsStepping;
+        private float _foeTargetYaw;
+        private bool _hasLiveFoe;
         private MaterialPropertyBlock _mpb;
         private static readonly int FogGreyPropId = Shader.PropertyToID("_FogGreyAmount");
 
@@ -54,7 +63,7 @@ namespace Chu2uDungeon.Presentation
             Material floorWarm, Material floorMint, Material chasmWater,
             Material wallLight, Material wallTrimBlue, Material wallCapDark,
             Material signalGreen, Material chestGold, Material chestWood,
-            Material doorBlue, Material foeCat)
+            Material doorBlue, Material foeCat, GameObject foePrefab = null)
         {
             floorAsset = asset;
             floorWarmMat = floorWarm;
@@ -68,6 +77,7 @@ namespace Chu2uDungeon.Presentation
             chestWoodMat = chestWood;
             doorBlueMat = doorBlue;
             foeCosmicCatMat = foeCat;
+            foeMascotPrefab = foePrefab;
         }
 
         public Vector3 GridToWorld(GridCoord c, float y = 0f)
@@ -148,7 +158,12 @@ namespace Chu2uDungeon.Presentation
                     BuildEdge(cv, coord, CardinalDirection.South, isSouthCutaway: true);
 
                     // 3. Props (STRICTLY hidden when tile is ExploredOutOfSight!)
-                    if (cell.Prop != DungeonPropKind.None)
+                    // Skip static FoeMarker when this floor spawns a live patrolling FOE along FoePatrolWaypoints.
+                    bool skipStaticFoe = cell.Prop == DungeonPropKind.FoeMarker
+                        && floorAsset != null
+                        && floorAsset.FoePatrolWaypoints != null
+                        && floorAsset.FoePatrolWaypoints.Count > 0;
+                    if (cell.Prop != DungeonPropKind.None && !skipStaticFoe)
                     {
                         cv.PropRoot = BuildPropVisual(tileRoot.transform, cell.Prop);
                     }
@@ -379,6 +394,104 @@ namespace Chu2uDungeon.Presentation
                             _model.IsShortcutUnlocked(coord, CardinalDirection.West);
                         b.SetActive(!unlocked);
                     }
+                }
+            }
+
+            RefreshFoeVisibility();
+        }
+
+        /// <summary>
+        /// Spawns or updates the live patrolling giant 2.2x Red Cosmic Cat FOE visual.
+        /// Strictly hidden whenever the FOE's tile is outside the player's current facing FOV!
+        /// </summary>
+        public void SyncLiveFoe(GridCoord coord, CardinalDirection facing, bool instant)
+        {
+            if (_generatedRoot == null) return;
+
+            if (_liveFoeRoot == null)
+            {
+                _liveFoeRoot = new GameObject("LiveFOE_GiantCosmicCat");
+                _liveFoeRoot.transform.SetParent(_generatedRoot, false);
+
+                GameObject visual;
+                if (foeMascotPrefab != null)
+                {
+                    visual = Instantiate(foeMascotPrefab, _liveFoeRoot.transform);
+                    visual.name = "FOE_Visuals";
+                    visual.transform.localPosition = Vector3.zero;
+                    // Looming 2.2x enemy mascot scale for unmistakable DRPG oppression!
+                    visual.transform.localScale = Vector3.one * 2.15f;
+                }
+                else
+                {
+                    visual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    visual.name = "FOE_Visuals";
+                    visual.transform.SetParent(_liveFoeRoot.transform, false);
+                    visual.transform.localPosition = new Vector3(0f, 0.72f, 0f);
+                    visual.transform.localScale = new Vector3(1.25f, 1.05f, 1.20f);
+                    DestroyImmediate(visual.GetComponent<Collider>());
+                    visual.GetComponent<Renderer>().sharedMaterial = foeCosmicCatMat != null ? foeCosmicCatMat : chestGoldMat;
+                }
+
+                // Glowing crimson danger footprint disc beneath the giant FOE
+                var dangerDisc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                dangerDisc.name = "FOE_DangerAura";
+                dangerDisc.transform.SetParent(_liveFoeRoot.transform, false);
+                dangerDisc.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+                dangerDisc.transform.localScale = new Vector3(1.55f, 0.018f, 1.55f);
+                DestroyImmediate(dangerDisc.GetComponent<Collider>());
+                if (foeCosmicCatMat != null) dangerDisc.GetComponent<Renderer>().sharedMaterial = foeCosmicCatMat;
+            }
+
+            _hasLiveFoe = true;
+            _liveFoeCoord = coord;
+            _foeTargetYaw = facing.ToYawDegrees();
+
+            Vector3 targetWorld = GridToWorld(coord);
+            if (instant || !Application.isPlaying)
+            {
+                _liveFoeRoot.transform.position = targetWorld;
+                _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, _foeTargetYaw, 0f);
+                _foeIsStepping = false;
+            }
+            else
+            {
+                _foeStartPos = _liveFoeRoot.transform.position;
+                _foeEndPos = targetWorld;
+                _foeStepTimer = 0f;
+                _foeIsStepping = true;
+            }
+
+            RefreshFoeVisibility();
+        }
+
+        public void RefreshFoeVisibility()
+        {
+            if (!_hasLiveFoe || _liveFoeRoot == null || _model == null) return;
+            bool visible = _model.GetVisibility(_liveFoeCoord) == TileVisibilityState.VisibleInFacingFov;
+            _liveFoeRoot.SetActive(visible);
+        }
+
+        private void Update()
+        {
+            if (!_hasLiveFoe || _liveFoeRoot == null || !Application.isPlaying) return;
+
+            float curYaw = _liveFoeRoot.transform.eulerAngles.y;
+            float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * Time.deltaTime);
+            _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
+
+            if (_foeIsStepping)
+            {
+                _foeStepTimer += Time.deltaTime;
+                float t = Mathf.Clamp01(_foeStepTimer / 0.14f);
+                float smoothT = t * t * (3f - 2f * t);
+                Vector3 pos = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
+                pos.y += Mathf.Sin(t * Mathf.PI) * 0.22f;
+                _liveFoeRoot.transform.position = pos;
+                if (t >= 1f)
+                {
+                    _liveFoeRoot.transform.position = _foeEndPos;
+                    _foeIsStepping = false;
                 }
             }
         }

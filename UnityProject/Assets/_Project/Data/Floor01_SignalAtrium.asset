@@ -292,7 +292,7 @@ MonoBehaviour:
     SouthEdge: 0
     WestEdge: 0
     Prop: 3
-    PropNote: "\u63A5\u6536\u5230\u5FAE\u5F31\u7684\u5C4B\u9876\u7535\u6CE2\uFF1A\u4F3C\u4E4E\u6709\u5B9D\u7BB1\u5728\u4E1C\u4FA7\u88C2\u9699\u5BF9\u9762\u95EA\u5149\uFF01"
+    PropNote: "\u4E1C\u4FA7\u88C2\u9699\u5BF9\u9762\u6709\u5B9D\u7BB1\u95EA\u5149\uFF01"
   - Floor: 1
     NorthEdge: 0
     EastEdge: 1
@@ -748,7 +748,7 @@ MonoBehaviour:
     SouthEdge: 0
     WestEdge: 0
     Prop: 5
-    PropNote: "\u5DE8\u578B\u66B4\u8D70\u5B87\u5B99\u732B FOE\uFF08M2 \u5DE1\u903B\u9884\u7559\u70B9\uFF09"
+    PropNote: "\u5DE8\u578B\u66B4\u8D70\u5B87\u5B99\u732B FOE \u5DE1\u903B\u533A"
   - Floor: 1
     NorthEdge: 0
     EastEdge: 0
@@ -1030,11 +1030,11 @@ MonoBehaviour:
     Prop: 0
     PropNote: 
   FoePatrolWaypoints:
-  - X: 4
-    Y: 8
   - X: 7
     Y: 8
   - X: 7
     Y: 9
   - X: 4
     Y: 9
+  - X: 4
+    Y: 8

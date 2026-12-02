@@ -1,4 +1,5 @@
 using System;
+using Chu2uDungeon.Dungeon;
 
 namespace Chu2uDungeon.MapDrawing
 {
@@ -32,5 +33,68 @@ namespace Chu2uDungeon.MapDrawing
         East  = 1 << 1,
         South = 1 << 2,
         West  = 1 << 3
+    }
+
+    public enum AutoMapMode
+    {
+        /// <summary>
+        /// Classic Etrian Odyssey default: ONLY auto-paints the single floor tile directly underfoot
+        /// (+ auto-refreshes interacted tiles). Never maps distant visible tiles so manual cartography shines!
+        /// </summary>
+        UnderfootFloorOnly = 0,
+
+        /// <summary>
+        /// Auto-paints the underfoot tile AND traces walls immediately adjacent to the underfoot tile.
+        /// </summary>
+        UnderfootFloorAndWalls = 1,
+
+        /// <summary>
+        /// Full manual cartography — zero automatic floor drawing.
+        /// </summary>
+        Off = 2
+    }
+
+    public enum MapToolMode
+    {
+        FloorBrush = 0,
+        WallPen = 1,
+        PinStamp = 2,
+        MemoNote = 3
+    }
+
+    [Serializable]
+    public struct MapCellAnnotation : IEquatable<MapCellAnnotation>
+    {
+        public MapPaintColor FloorColor;
+        public WallEdgeMask Walls;
+        public MapPinType Pin;
+        public string Memo;
+
+        public bool Equals(MapCellAnnotation other)
+        {
+            return FloorColor == other.FloorColor
+                && Walls == other.Walls
+                && Pin == other.Pin
+                && string.Equals(Memo ?? string.Empty, other.Memo ?? string.Empty, StringComparison.Ordinal);
+        }
+
+        public override bool Equals(object obj) => obj is MapCellAnnotation other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(FloorColor, Walls, Pin, Memo ?? string.Empty);
+        public static bool operator ==(MapCellAnnotation a, MapCellAnnotation b) => a.Equals(b);
+        public static bool operator !=(MapCellAnnotation a, MapCellAnnotation b) => !a.Equals(b);
+    }
+
+    public static class WallEdgeMaskExtensions
+    {
+        public static WallEdgeMask ToWallMask(this CardinalDirection dir)
+        {
+            switch (dir)
+            {
+                case CardinalDirection.North: return WallEdgeMask.North;
+                case CardinalDirection.East:  return WallEdgeMask.East;
+                case CardinalDirection.South: return WallEdgeMask.South;
+                default:                      return WallEdgeMask.West;
+            }
+        }
     }
 }
