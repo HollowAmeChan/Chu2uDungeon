@@ -37,8 +37,9 @@ namespace Chu2uDungeon.Presentation
             if (pixelCamera != null)
             {
                 if (kb.digit1Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Retro320x180);
-                if (kb.digit2Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Refined480x270);
-                if (kb.digit3Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Crisp640x360);
+                if (kb.digit2Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Chibi384x216);
+                if (kb.digit3Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Refined480x270);
+                if (kb.digit4Key.wasPressedThisFrame) pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Crisp640x360);
                 if (kb.spaceKey.wasPressedThisFrame) pixelCamera.SetSubPixelSmoothing(!pixelCamera.SubPixelSmoothingEnabled);
             }
         }

@@ -16,19 +16,21 @@ namespace Chu2uDungeon.Rendering
         public enum ResolutionPreset
         {
             Retro320x180,
+            Chibi384x216,
             Refined480x270,
             Crisp640x360
         }
 
         [Header("Pixel Canvas Settings")]
-        [SerializeField] private ResolutionPreset preset = ResolutionPreset.Refined480x270;
-        [SerializeField] private float orthoSize = 4.5f;
+        [SerializeField] private ResolutionPreset preset = ResolutionPreset.Chibi384x216;
+        [SerializeField] private float orthoSize = 4.6f;
         [SerializeField] private bool enableSubPixelDisplaySmoothing = true;
 
         [Header("Follow Target (Logical Unsnapped Anchor)")]
         [SerializeField] private Transform followTarget;
-        [SerializeField] private Vector3 followOffset = new Vector3(0f, 10f, -10f);
-        [SerializeField] private Vector3 fixedEulerAngles = new Vector3(45f, 0f, 0f);
+        [SerializeField] private Vector3 followOffset = new Vector3(0f, 11.5f, -9.6f);
+        [SerializeField] private Vector3 fixedEulerAngles = new Vector3(50f, 0f, 0f);
+        [SerializeField] private float followLerpSpeed = 12f;
 
         [Header("High-Res UI Display Target")]
         [SerializeField] private RawImage displayTarget;
@@ -48,14 +50,20 @@ namespace Chu2uDungeon.Rendering
         public bool SubPixelSmoothingEnabled => enableSubPixelDisplaySmoothing;
         public RenderTexture PixelRenderTexture => _pixelRT;
 
-        public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Refined480x270, float initialOrthoSize = 4.5f)
+        private Vector3 _smoothedAnchorPos;
+        private bool _hasSmoothedAnchor;
+
+        public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Chibi384x216, float initialOrthoSize = 4.6f, Vector3? customOffset = null, Vector3? customEuler = null)
         {
             followTarget = target;
             displayTarget = uiDisplay;
             preset = initialPreset;
             orthoSize = initialOrthoSize;
+            if (customOffset.HasValue) followOffset = customOffset.Value;
+            if (customEuler.HasValue) fixedEulerAngles = customEuler.Value;
+            _hasSmoothedAnchor = false;
             EnsureCameraAndTarget();
-            SnapCameraNow();
+            SnapCameraNow(instant: true);
         }
 
         public void SetPreset(ResolutionPreset newPreset)
@@ -109,20 +117,37 @@ namespace Chu2uDungeon.Rendering
             if (urpData != null)
             {
                 urpData.renderPostProcessing = true;
-                urpData.antialiasing = AntialiasingMode.None; // Keep razor-sharp pixel edges
+                urpData.antialiasing = AntialiasingMode.None; // Keep razor-sharp square pixel edges
             }
 
-            GetPresetDimensions(preset, out int desiredW, out int desiredH);
+            GetDesiredDimensions(out int desiredW, out int desiredH);
             if (_pixelRT == null || _rtWidth != desiredW || _rtHeight != desiredH)
             {
                 RebuildRenderTexture();
             }
         }
 
+        private void GetDesiredDimensions(out int width, out int height)
+        {
+            GetPresetDimensions(preset, out int baseW, out int baseH);
+            height = baseH;
+            if (displayTarget != null)
+            {
+                Rect r = displayTarget.rectTransform.rect;
+                if (r.width > 16f && r.height > 16f)
+                {
+                    float aspect = r.width / r.height;
+                    width = Mathf.Clamp(Mathf.RoundToInt(height * aspect), 120, 1280);
+                    return;
+                }
+            }
+            width = baseW;
+        }
+
         private void RebuildRenderTexture()
         {
             ReleaseRenderTexture();
-            GetPresetDimensions(preset, out _rtWidth, out _rtHeight);
+            GetDesiredDimensions(out _rtWidth, out _rtHeight);
 
             // Pad by +2 px on each side when sub-pixel smoothing is active so UV shift never shows border clamping
             int allocW = _rtWidth + 2;
@@ -172,15 +197,32 @@ namespace Chu2uDungeon.Rendering
         /// <summary>
         /// Snaps camera position onto the world-origin (0,0,0) pixel grid in camera-local Right/Up axes.
         /// </summary>
-        public void SnapCameraNow()
+        public void SnapCameraNow(bool instant = false)
         {
             if (_cam == null || _rtHeight <= 0) return;
 
             transform.rotation = Quaternion.Euler(fixedEulerAngles);
 
-            Vector3 desiredWorldPos = followTarget != null
-                ? followTarget.position + followOffset
-                : _unsnappedCameraPosition;
+            Vector3 desiredWorldPos;
+            if (followTarget != null)
+            {
+                Vector3 targetAnchor = followTarget.position;
+                if (!_hasSmoothedAnchor || instant || !Application.isPlaying || followLerpSpeed <= 0f)
+                {
+                    _smoothedAnchorPos = targetAnchor;
+                    _hasSmoothedAnchor = true;
+                }
+                else
+                {
+                    float t = 1f - Mathf.Exp(-followLerpSpeed * Time.deltaTime);
+                    _smoothedAnchorPos = Vector3.Lerp(_smoothedAnchorPos, targetAnchor, t);
+                }
+                desiredWorldPos = _smoothedAnchorPos + followOffset;
+            }
+            else
+            {
+                desiredWorldPos = _unsnappedCameraPosition;
+            }
             _unsnappedCameraPosition = desiredWorldPos;
 
             // Total vertical span covers (_rtHeight + 2) allocated pixels so central _rtHeight stays exact
@@ -237,6 +279,9 @@ namespace Chu2uDungeon.Rendering
             {
                 case ResolutionPreset.Retro320x180:
                     width = 320; height = 180;
+                    break;
+                case ResolutionPreset.Chibi384x216:
+                    width = 384; height = 216;
                     break;
                 case ResolutionPreset.Crisp640x360:
                     width = 640; height = 360;

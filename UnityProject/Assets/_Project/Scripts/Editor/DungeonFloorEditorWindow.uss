@@ -1,0 +1,114 @@
+.editor-root {
+    flex-grow: 1;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    background-color: #1B202A;
+    color: #F4F7FA;
+}
+
+.toolbar-row {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.toolbar-item {
+    margin-right: 6px;
+    margin-bottom: 4px;
+}
+
+.section-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: #D4DA7B;
+    margin-bottom: 6px;
+}
+
+.hint-label {
+    font-size: 11px;
+    color: #B4C0D4;
+    margin-bottom: 8px;
+}
+
+.grid-scroll {
+    flex-grow: 1;
+    background-color: #131720;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: #3B465E;
+    border-bottom-color: #3B465E;
+    border-left-color: #3B465E;
+    border-right-color: #3B465E;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.grid-row {
+    flex-direction: row;
+}
+
+.grid-cell {
+    width: 38px;
+    height: 38px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    justify-content: center;
+    align-items: center;
+    font-size: 11px;
+    -unity-font-style: bold;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-color: #2A3242;
+    border-bottom-color: #2A3242;
+    border-left-color: #2A3242;
+    border-right-color: #2A3242;
+}
+
+.cell-void {
+    background-color: #161A22;
+    color: #465066;
+}
+
+.cell-warm {
+    background-color: #DCD8C8;
+    color: #1E2430;
+}
+
+.cell-mint {
+    background-color: #B9DEC0;
+    color: #1E2430;
+}
+
+.cell-chasm {
+    background-color: #5FA7E8;
+    color: #FFFFFF;
+}
+
+.wall-n { border-top-width: 4px; border-top-color: #11151E; }
+.wall-s { border-bottom-width: 4px; border-bottom-color: #11151E; }
+.wall-e { border-right-width: 4px; border-right-color: #11151E; }
+.wall-w { border-left-width: 4px; border-left-color: #11151E; }
+
+.door-n { border-top-width: 4px; border-top-color: #5B7BC0; }
+.door-s { border-bottom-width: 4px; border-bottom-color: #5B7BC0; }
+.door-e { border-right-width: 4px; border-right-color: #5B7BC0; }
+.door-w { border-left-width: 4px; border-left-color: #5B7BC0; }
+
+.shortcut-n { border-top-width: 4px; border-top-color: #7CE875; }
+.shortcut-s { border-bottom-width: 4px; border-bottom-color: #7CE875; }
+.shortcut-e { border-right-width: 4px; border-right-color: #7CE875; }
+.shortcut-w { border-left-width: 4px; border-left-color: #7CE875; }
+
+.tool-active {
+    background-color: #D4DA7B;
+    color: #1B202A;
+}

@@ -147,8 +147,14 @@ namespace Chu2uDungeon.Editor
             public Material FloorMint;
             public Material WallLight;
             public Material WallTrimBlue;
+            public Material WallCapDark;
+            public Material ChasmWater;
             public Material SignalGreenEmissive;
+            public Material ChestGold;
+            public Material ChestWood;
+            public Material DoorBlue;
             public Material FogGrey;
+            public Material FootShadow;
             public Material HairWhite;
             public Material TechBlack;
             public Material LimeAccent;
@@ -178,7 +184,8 @@ namespace Chu2uDungeon.Editor
 
             Texture2D paletteTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexPath);
 
-            Material MakeToon(string name, Color color, Texture2D map = null, float fogGrey = 0f, Color? emission = null)
+            Material MakeToon(string name, Color color, Texture2D map = null, float fogGrey = 0f, Color? emission = null,
+                              float patternType = 0f, float patternScale = 2f, float patternStrength = 0f, float outlineWidth = 0f)
             {
                 string path = $"{PaletteMatDir}/{name}.mat";
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -195,8 +202,13 @@ namespace Chu2uDungeon.Editor
                 mat.SetColor("_BaseColor", color);
                 mat.SetColor("_ShadowTint", Chu2uPalette.CoolShadowTint);
                 mat.SetFloat("_ShadowThreshold", 0.08f);
-                mat.SetFloat("_ShadowFeather", 0.03f);
-                mat.SetFloat("_AmbientStrength", 0.42f);
+                mat.SetFloat("_ShadowFeather", 0.025f);
+                mat.SetFloat("_AmbientStrength", 0.34f);
+                mat.SetFloat("_PatternType", patternType);
+                mat.SetFloat("_PatternScale", patternScale);
+                mat.SetFloat("_PatternStrength", patternStrength);
+                mat.SetFloat("_OutlineWidth", outlineWidth);
+                mat.SetColor("_OutlineColor", Chu2uPalette.Chu2uTechBlack);
                 mat.SetFloat("_FogGreyAmount", fogGrey);
                 mat.SetColor("_FogGreyColor", Chu2uPalette.ExploredFogGrey);
                 mat.SetColor("_EmissionColor", emission ?? Color.black);
@@ -250,18 +262,24 @@ namespace Chu2uDungeon.Editor
             return new MaterialSet
             {
                 PaletteToon         = MakeToon("M_Chu2u_PaletteMaster", Color.white, paletteTex),
-                FloorWarm           = MakeToon("M_Env_FloorWarm", Chu2uPalette.EnvFloorWarm),
-                FloorMint           = MakeToon("M_Env_FloorMint", Chu2uPalette.EnvFloorMint),
-                WallLight           = MakeToon("M_Env_WallLight", Chu2uPalette.EnvWallLight),
+                FloorWarm           = MakeToon("M_Env_FloorWarm", Chu2uPalette.EnvFloorWarm, null, 0f, null, 1f, 2.0f, 0.13f, 0f),
+                FloorMint           = MakeToon("M_Env_FloorMint", Chu2uPalette.EnvFloorMint, null, 0f, null, 1f, 2.0f, 0.13f, 0f),
+                WallLight           = MakeToon("M_Env_WallLight", Chu2uPalette.EnvWallLight, null, 0f, null, 2f, 2.5f, 0.12f, 0f),
                 WallTrimBlue        = MakeToon("M_Env_WallTrimBlue", Chu2uPalette.EnvWallTrimBlue),
-                SignalGreenEmissive = MakeToon("M_Env_SignalGreen", Chu2uPalette.EnvSignalGreen, null, 0f, Chu2uPalette.EnvSignalGreen * 0.55f),
+                WallCapDark         = MakeToon("M_Env_WallCapDark", Chu2uPalette.UiPanelDark),
+                ChasmWater          = MakeToon("M_Env_ChasmWater", Chu2uPalette.CatBlue, null, 0f, Chu2uPalette.CatBlue * 0.25f, 1f, 3.0f, 0.15f, 0f),
+                SignalGreenEmissive = MakeToon("M_Env_SignalGreen", Chu2uPalette.EnvSignalGreen, null, 0f, Chu2uPalette.EnvSignalGreen * 0.6f),
+                ChestGold           = MakeToon("M_Prop_ChestGold", Chu2uPalette.EnvChestGold, null, 0f, Chu2uPalette.EnvChestGold * 0.2f, 0f, 2f, 0f, 0.022f),
+                ChestWood           = MakeToon("M_Prop_ChestWood", Chu2uPalette.EnvChestWood, null, 0f, null, 0f, 2f, 0f, 0.022f),
+                DoorBlue            = MakeToon("M_Prop_DoorBlue", Chu2uPalette.EnvShortcutBlue, null, 0f, Chu2uPalette.EnvShortcutBlue * 0.2f, 0f, 2f, 0f, 0.022f),
                 FogGrey             = MakeToon("M_Env_ExploredFogGrey", Chu2uPalette.ExploredFogGrey, null, 1f),
-                HairWhite           = MakeToon("M_Chu2u_HairWhite", Chu2uPalette.Chu2uHair),
-                TechBlack           = MakeToon("M_Chu2u_TechBlack", Chu2uPalette.Chu2uTechBlack),
-                LimeAccent          = MakeToon("M_Chu2u_LimeAccent", Chu2uPalette.Chu2uLime, null, 0f, Chu2uPalette.Chu2uLime * 0.25f),
-                SockOrange          = MakeToon("M_Chu2u_SockOrange", Chu2uPalette.Chu2uSockOrange),
-                Skin                = MakeToon("M_Chu2u_Skin", Chu2uPalette.Chu2uSkin),
-                StarYellow          = MakeToon("M_Chu2u_StarYellow", Chu2uPalette.Chu2uStarYellow, null, 0f, Chu2uPalette.Chu2uStarYellow * 0.55f),
+                FootShadow          = MakeToon("M_Chu2u_FootShadow", Chu2uPalette.UiPanelDark),
+                HairWhite           = MakeToon("M_Chu2u_HairWhite", Chu2uPalette.Chu2uHair, null, 0f, null, 0f, 2f, 0f, 0.032f),
+                TechBlack           = MakeToon("M_Chu2u_TechBlack", Chu2uPalette.Chu2uTechBlack, null, 0f, null, 0f, 2f, 0f, 0.022f),
+                LimeAccent          = MakeToon("M_Chu2u_LimeAccent", Chu2uPalette.Chu2uLime, null, 0f, Chu2uPalette.Chu2uLime * 0.25f, 0f, 2f, 0f, 0.024f),
+                SockOrange          = MakeToon("M_Chu2u_SockOrange", Chu2uPalette.Chu2uSockOrange, null, 0f, null, 0f, 2f, 0f, 0.022f),
+                Skin                = MakeToon("M_Chu2u_Skin", Chu2uPalette.Chu2uSkin, null, 0f, null, 0f, 2f, 0f, 0.025f),
+                StarYellow          = MakeToon("M_Chu2u_StarYellow", Chu2uPalette.Chu2uStarYellow, null, 0f, Chu2uPalette.Chu2uStarYellow * 0.55f, 0f, 2f, 0f, 0.02f),
                 EyeBluePurple       = MakeToon("M_Chu2u_EyeGrad", Chu2uPalette.Chu2uEyePurple),
                 CatGreen            = MakeJelly("M_CosmicCat_Green", Chu2uPalette.CatGreen, Chu2uPalette.CatGreenHi, 0f),
                 CatBlue             = MakeJelly("M_CosmicCat_Blue", Chu2uPalette.CatBlue, Chu2uPalette.CatBlueHi, 0f),
@@ -288,7 +306,7 @@ namespace Chu2uDungeon.Editor
                 {
                     comp = profile.Add<T>(true);
                 }
-                if (!AssetDatabase.IsSubAsset(comp))
+                if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(comp)))
                 {
                     comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
                     AssetDatabase.AddObjectToAsset(comp, profile);
@@ -347,43 +365,54 @@ namespace Chu2uDungeon.Editor
                 return saved;
             }
 
-            // 1. PF_Unit_Chu2u (Root -> Visuals decoupled structure; stylized iconic silhouette matching 3D renders)
+            // 1. PF_Unit_Chu2u — Cute ~1.8-head Big-Head Chibi proportions (inspired by Rdytgy videos) with crisp ink outline!
             var chu2uRoot = new GameObject("PF_Unit_Chu2u");
+            // Grounded oval drop-shadow disc under feet (doesn't bounce with Visuals)
+            AddPart(chu2uRoot.transform, "FootDropShadow", PrimitiveType.Cylinder, new Vector3(0f, 0.012f, 0f), new Vector3(0.68f, 0.008f, 0.58f), Vector3.zero, mats.FootShadow);
+
             var chu2uVisuals = new GameObject("Visuals");
             chu2uVisuals.transform.SetParent(chu2uRoot.transform, false);
 
-            // Legs with caramel-orange striped stockings
-            AddPart(chu2uVisuals.transform, "Leg_L", PrimitiveType.Capsule, new Vector3(-0.11f, 0.30f, 0f), new Vector3(0.11f, 0.30f, 0.11f), Vector3.zero, mats.SockOrange);
-            AddPart(chu2uVisuals.transform, "Leg_R", PrimitiveType.Capsule, new Vector3(0.11f, 0.30f, 0f), new Vector3(0.11f, 0.30f, 0.11f), Vector3.zero, mats.SockOrange);
-            // Oversized white techwear jacket torso + black hem + lime trim
-            AddPart(chu2uVisuals.transform, "JacketTorso", PrimitiveType.Cylinder, new Vector3(0f, 0.72f, 0f), new Vector3(0.46f, 0.28f, 0.34f), Vector3.zero, mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "JacketHemBlack", PrimitiveType.Cylinder, new Vector3(0f, 0.50f, 0f), new Vector3(0.50f, 0.08f, 0.37f), Vector3.zero, mats.TechBlack);
-            AddPart(chu2uVisuals.transform, "JacketHemLime", PrimitiveType.Cylinder, new Vector3(0f, 0.44f, 0f), new Vector3(0.51f, 0.025f, 0.38f), Vector3.zero, mats.LimeAccent);
-            // Quilted off-shoulder collar ring (signature top-down anchor!)
-            AddPart(chu2uVisuals.transform, "CollarRing", PrimitiveType.Cylinder, new Vector3(0f, 0.99f, 0f), new Vector3(0.48f, 0.055f, 0.38f), Vector3.zero, mats.TechBlack);
-            AddPart(chu2uVisuals.transform, "CollarLine", PrimitiveType.Cylinder, new Vector3(0f, 1.00f, 0f), new Vector3(0.495f, 0.015f, 0.395f), Vector3.zero, mats.SignalGreenEmissive);
-            // Wide flared white sleeves + green cuff straps
-            AddPart(chu2uVisuals.transform, "Sleeve_L", PrimitiveType.Cube, new Vector3(-0.36f, 0.74f, 0f), new Vector3(0.24f, 0.44f, 0.24f), new Vector3(0f, 0f, -24f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "SleeveStrap_L", PrimitiveType.Cube, new Vector3(-0.42f, 0.61f, 0f), new Vector3(0.26f, 0.06f, 0.26f), new Vector3(0f, 0f, -24f), mats.SignalGreenEmissive);
-            AddPart(chu2uVisuals.transform, "Sleeve_R", PrimitiveType.Cube, new Vector3(0.36f, 0.74f, 0f), new Vector3(0.24f, 0.44f, 0.24f), new Vector3(0f, 0f, 24f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "SleeveStrap_R", PrimitiveType.Cube, new Vector3(0.42f, 0.61f, 0f), new Vector3(0.26f, 0.06f, 0.26f), new Vector3(0f, 0f, 24f), mats.SignalGreenEmissive);
-            // Head + silver hair + twin tails with lime tips
-            AddPart(chu2uVisuals.transform, "Head", PrimitiveType.Sphere, new Vector3(0f, 1.24f, 0f), new Vector3(0.36f, 0.35f, 0.35f), Vector3.zero, mats.Skin);
-            AddPart(chu2uVisuals.transform, "HairCrown", PrimitiveType.Sphere, new Vector3(0f, 1.29f, -0.02f), new Vector3(0.41f, 0.36f, 0.40f), Vector3.zero, mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "Eye_L", PrimitiveType.Cube, new Vector3(-0.08f, 1.22f, 0.16f), new Vector3(0.065f, 0.065f, 0.03f), Vector3.zero, mats.EyeBluePurple);
-            AddPart(chu2uVisuals.transform, "Eye_R", PrimitiveType.Cube, new Vector3(0.08f, 1.22f, 0.16f), new Vector3(0.065f, 0.065f, 0.03f), Vector3.zero, mats.EyeBluePurple);
-            AddPart(chu2uVisuals.transform, "TwinTail_L", PrimitiveType.Capsule, new Vector3(-0.21f, 0.88f, -0.22f), new Vector3(0.11f, 0.34f, 0.11f), new Vector3(14f, 0f, -12f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "TwinTailTip_L", PrimitiveType.Cube, new Vector3(-0.26f, 0.56f, -0.29f), new Vector3(0.11f, 0.09f, 0.11f), new Vector3(14f, 0f, -12f), mats.LimeAccent);
-            AddPart(chu2uVisuals.transform, "TwinTail_R", PrimitiveType.Capsule, new Vector3(0.21f, 0.88f, -0.22f), new Vector3(0.11f, 0.34f, 0.11f), new Vector3(14f, 0f, 12f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "TwinTailTip_R", PrimitiveType.Cube, new Vector3(0.26f, 0.56f, -0.29f), new Vector3(0.11f, 0.09f, 0.11f), new Vector3(14f, 0f, 12f), mats.LimeAccent);
-            // Asymmetric antennas (left star yellow, right lime beacon) + floating mini cosmic cat
-            AddPart(chu2uVisuals.transform, "Antenna_L", PrimitiveType.Cylinder, new Vector3(-0.14f, 1.52f, 0f), new Vector3(0.025f, 0.12f, 0.025f), new Vector3(0f, 0f, 32f), mats.LimeAccent);
-            AddPart(chu2uVisuals.transform, "AntennaStar_L", PrimitiveType.Cube, new Vector3(-0.22f, 1.62f, 0f), new Vector3(0.09f, 0.09f, 0.09f), new Vector3(0f, 0f, 45f), mats.StarYellow);
-            AddPart(chu2uVisuals.transform, "Antenna_R", PrimitiveType.Cylinder, new Vector3(0.14f, 1.53f, 0f), new Vector3(0.025f, 0.13f, 0.025f), new Vector3(0f, 0f, -28f), mats.SignalGreenEmissive);
-            AddPart(chu2uVisuals.transform, "PlugTail", PrimitiveType.Cube, new Vector3(0.18f, 0.34f, -0.34f), new Vector3(0.08f, 0.11f, 0.06f), new Vector3(25f, 15f, -20f), mats.LimeAccent);
+            // Compact chibi orange-sock legs
+            AddPart(chu2uVisuals.transform, "Leg_L", PrimitiveType.Capsule, new Vector3(-0.12f, 0.16f, 0f), new Vector3(0.14f, 0.16f, 0.14f), Vector3.zero, mats.SockOrange);
+            AddPart(chu2uVisuals.transform, "Leg_R", PrimitiveType.Capsule, new Vector3(0.12f, 0.16f, 0f), new Vector3(0.14f, 0.16f, 0.14f), Vector3.zero, mats.SockOrange);
+            // Compact oversized white techwear coat + black/lime hem + collar ring
+            AddPart(chu2uVisuals.transform, "JacketTorso", PrimitiveType.Cylinder, new Vector3(0f, 0.44f, 0f), new Vector3(0.54f, 0.21f, 0.42f), Vector3.zero, mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "JacketHemBlack", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), new Vector3(0.58f, 0.06f, 0.45f), Vector3.zero, mats.TechBlack);
+            AddPart(chu2uVisuals.transform, "JacketHemLime", PrimitiveType.Cylinder, new Vector3(0f, 0.23f, 0f), new Vector3(0.60f, 0.022f, 0.46f), Vector3.zero, mats.LimeAccent);
+            AddPart(chu2uVisuals.transform, "CollarRing", PrimitiveType.Cylinder, new Vector3(0f, 0.64f, 0f), new Vector3(0.56f, 0.055f, 0.44f), Vector3.zero, mats.TechBlack);
+            AddPart(chu2uVisuals.transform, "CollarLine", PrimitiveType.Cylinder, new Vector3(0f, 0.65f, 0f), new Vector3(0.58f, 0.016f, 0.46f), Vector3.zero, mats.SignalGreenEmissive);
+            // Wide flared cute chibi sleeves + green cuff straps
+            AddPart(chu2uVisuals.transform, "Sleeve_L", PrimitiveType.Cube, new Vector3(-0.38f, 0.45f, 0f), new Vector3(0.24f, 0.34f, 0.24f), new Vector3(0f, 0f, -22f), mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "SleeveStrap_L", PrimitiveType.Cube, new Vector3(-0.43f, 0.35f, 0f), new Vector3(0.26f, 0.055f, 0.26f), new Vector3(0f, 0f, -22f), mats.SignalGreenEmissive);
+            AddPart(chu2uVisuals.transform, "Sleeve_R", PrimitiveType.Cube, new Vector3(0.38f, 0.45f, 0f), new Vector3(0.24f, 0.34f, 0.24f), new Vector3(0f, 0f, 22f), mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "SleeveStrap_R", PrimitiveType.Cube, new Vector3(0.43f, 0.35f, 0f), new Vector3(0.26f, 0.055f, 0.26f), new Vector3(0f, 0f, 22f), mats.SignalGreenEmissive);
+
+            // BIG EXPRESSIVE CHIBI HEAD (~55% of total height, instantly adorable from top-down!)
+            AddPart(chu2uVisuals.transform, "HeadFace", PrimitiveType.Sphere, new Vector3(0f, 0.99f, 0.03f), new Vector3(0.68f, 0.62f, 0.62f), Vector3.zero, mats.Skin);
+            AddPart(chu2uVisuals.transform, "HairCrown", PrimitiveType.Sphere, new Vector3(0f, 1.07f, -0.02f), new Vector3(0.76f, 0.64f, 0.72f), Vector3.zero, mats.HairWhite);
+            // Side bangs framing the big chibi face
+            AddPart(chu2uVisuals.transform, "Bang_L", PrimitiveType.Cube, new Vector3(-0.30f, 0.96f, 0.22f), new Vector3(0.16f, 0.34f, 0.16f), new Vector3(0f, 12f, 8f), mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "Bang_R", PrimitiveType.Cube, new Vector3( 0.30f, 0.96f, 0.22f), new Vector3(0.16f, 0.34f, 0.16f), new Vector3(0f, -12f, -8f), mats.HairWhite);
+            // Big vibrant purple-blue eyes + cute glasses rim accents
+            AddPart(chu2uVisuals.transform, "Eye_L", PrimitiveType.Cube, new Vector3(-0.14f, 0.95f, 0.32f), new Vector3(0.12f, 0.12f, 0.04f), Vector3.zero, mats.EyeBluePurple);
+            AddPart(chu2uVisuals.transform, "Eye_R", PrimitiveType.Cube, new Vector3( 0.14f, 0.95f, 0.32f), new Vector3(0.12f, 0.12f, 0.04f), Vector3.zero, mats.EyeBluePurple);
+            AddPart(chu2uVisuals.transform, "GlassesBridge", PrimitiveType.Cube, new Vector3(0f, 0.99f, 0.34f), new Vector3(0.46f, 0.035f, 0.03f), Vector3.zero, mats.TechBlack);
+            // Twin silver tails with lime-green tips & green/blue mini cosmic cat hair ties!
+            AddPart(chu2uVisuals.transform, "HairTie_Green", PrimitiveType.Sphere, new Vector3(-0.32f, 0.92f, -0.26f), new Vector3(0.18f, 0.16f, 0.16f), Vector3.zero, mats.CatGreen);
+            AddPart(chu2uVisuals.transform, "HairTie_Blue",  PrimitiveType.Sphere, new Vector3( 0.32f, 0.92f, -0.26f), new Vector3(0.18f, 0.16f, 0.16f), Vector3.zero, mats.CatBlue);
+            AddPart(chu2uVisuals.transform, "TwinTail_L", PrimitiveType.Capsule, new Vector3(-0.30f, 0.62f, -0.34f), new Vector3(0.15f, 0.32f, 0.14f), new Vector3(16f, 0f, -12f), mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "TwinTailTip_L", PrimitiveType.Cube, new Vector3(-0.36f, 0.32f, -0.42f), new Vector3(0.16f, 0.11f, 0.14f), new Vector3(16f, 0f, -12f), mats.LimeAccent);
+            AddPart(chu2uVisuals.transform, "TwinTail_R", PrimitiveType.Capsule, new Vector3( 0.30f, 0.62f, -0.34f), new Vector3(0.15f, 0.32f, 0.14f), new Vector3(16f, 0f, 12f), mats.HairWhite);
+            AddPart(chu2uVisuals.transform, "TwinTailTip_R", PrimitiveType.Cube, new Vector3( 0.36f, 0.32f, -0.42f), new Vector3(0.16f, 0.11f, 0.14f), new Vector3(16f, 0f, 12f), mats.LimeAccent);
+            // Asymmetric antennas (left yellow star + right lime beacon) + plug tail!
+            AddPart(chu2uVisuals.transform, "Antenna_L", PrimitiveType.Cylinder, new Vector3(-0.20f, 1.46f, 0f), new Vector3(0.035f, 0.15f, 0.035f), new Vector3(0f, 0f, 34f), mats.LimeAccent);
+            AddPart(chu2uVisuals.transform, "AntennaStar_L", PrimitiveType.Cube, new Vector3(-0.32f, 1.59f, 0f), new Vector3(0.14f, 0.14f, 0.14f), new Vector3(0f, 0f, 45f), mats.StarYellow);
+            AddPart(chu2uVisuals.transform, "Antenna_R", PrimitiveType.Cylinder, new Vector3(0.20f, 1.47f, 0f), new Vector3(0.035f, 0.16f, 0.035f), new Vector3(0f, 0f, -30f), mats.SignalGreenEmissive);
+            AddPart(chu2uVisuals.transform, "PlugTail", PrimitiveType.Cube, new Vector3(0.22f, 0.22f, -0.44f), new Vector3(0.10f, 0.12f, 0.08f), new Vector3(25f, 15f, -20f), mats.LimeAccent);
 
             var chu2uMotion = chu2uRoot.AddComponent<ProceduralBounceMotion>();
-            chu2uMotion.Configure(chu2uVisuals.transform, 2.2f, 0.025f, 0.015f, 1.5f, 0f);
+            chu2uMotion.Configure(chu2uVisuals.transform, 2.4f, 0.03f, 0.02f, 2.0f, 0f);
             var chu2uPrefab = SavePrefab(chu2uRoot, "Characters/PF_Unit_Chu2u.prefab");
 
             // 2. Cosmic Cat Prefabs (5 colors + Ghost Wave preview — shared by allies & enemies via scale!)
