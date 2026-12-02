@@ -1,0 +1,17 @@
+{
+    "name": "Chu2uDungeon.MapDrawing",
+    "rootNamespace": "Chu2uDungeon.MapDrawing",
+    "references": [
+        "Chu2uDungeon.Core",
+        "Chu2uDungeon.Dungeon"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

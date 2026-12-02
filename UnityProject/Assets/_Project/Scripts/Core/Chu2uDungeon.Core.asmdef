@@ -1,0 +1,14 @@
+{
+    "name": "Chu2uDungeon.Core",
+    "rootNamespace": "Chu2uDungeon.Core",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

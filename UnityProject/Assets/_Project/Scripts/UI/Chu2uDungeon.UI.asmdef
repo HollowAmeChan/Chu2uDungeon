@@ -1,0 +1,23 @@
+{
+    "name": "Chu2uDungeon.UI",
+    "rootNamespace": "Chu2uDungeon.UI",
+    "references": [
+        "Chu2uDungeon.Core",
+        "Chu2uDungeon.Dungeon",
+        "Chu2uDungeon.MapDrawing",
+        "Chu2uDungeon.Battle",
+        "Chu2uDungeon.Rendering",
+        "Chu2uDungeon.Presentation",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

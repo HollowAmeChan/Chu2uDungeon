@@ -1,0 +1,66 @@
+# Chu2uDungeon Repository .gitignore
+
+# Reference art (VirtuaReal / fanart references — local only, never committed or shipped)
+Docs/References/
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# Unity generated folders (both root and UnityProject/)
+UnityProject/[Ll]ibrary/
+UnityProject/[Tt]emp/
+UnityProject/[Oo]bj/
+UnityProject/[Bb]uild/
+UnityProject/[Bb]uilds/
+UnityProject/[Ll]ogs/
+UnityProject/[Uu]ser[Ss]ettings/
+UnityProject/[Mm]emoryCaptures/
+UnityProject/[Rr]ecordings/
+UnityProject/Assets/AssetStoreTools*
+UnityProject/Assets/Plugins/Editor/JetBrains*
+UnityProject/.utmp/
+UnityProject/.gradle/
+
+# Visual Studio / Rider / MonoDevelop generated files
+UnityProject/*.csproj
+UnityProject/*.unityproj
+UnityProject/*.sln
+UnityProject/*.suo
+UnityProject/*.tmp
+UnityProject/*.user
+UnityProject/*.userprefs
+UnityProject/*.pidb
+UnityProject/*.booproj
+UnityProject/*.svd
+UnityProject/*.pdb
+UnityProject/*.mdb
+UnityProject/*.opendb
+UnityProject/*.VC.db
+UnityProject/*.pidb.meta
+UnityProject/*.pdb.meta
+UnityProject/*.mdb.meta
+UnityProject/sysinfo.txt
+UnityProject/*.apk
+UnityProject/*.aab
+UnityProject/*.unitypackage
+UnityProject/*.app
+
+# Crashlytics / Unity Pipeline temporary artifacts
+UnityProject/crashlytics-build.properties
+UnityProject/AgentScripts/
+UnityProject/Screenshots/
+
+# Blender backup files
+*.blend1
+*.blend2
+__pycache__/
+*.pyc

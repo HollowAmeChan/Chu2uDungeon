@@ -1,0 +1,27 @@
+{
+    "name": "Chu2uDungeon.Editor",
+    "rootNamespace": "Chu2uDungeon.Editor",
+    "references": [
+        "Chu2uDungeon.Core",
+        "Chu2uDungeon.Dungeon",
+        "Chu2uDungeon.MapDrawing",
+        "Chu2uDungeon.Battle",
+        "Chu2uDungeon.Rendering",
+        "Chu2uDungeon.Presentation",
+        "Chu2uDungeon.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

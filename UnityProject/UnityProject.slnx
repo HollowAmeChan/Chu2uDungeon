@@ -1,0 +1,13 @@
+﻿<Solution>
+  <Project Path="Chu2uDungeon.Rendering.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Chu2uDungeon.Core.csproj" />
+  <Project Path="Chu2uDungeon.Presentation.csproj" />
+  <Project Path="Chu2uDungeon.Dungeon.csproj" />
+  <Project Path="Chu2uDungeon.Tests.EditMode.csproj" />
+  <Project Path="Chu2uDungeon.Battle.csproj" />
+  <Project Path="Chu2uDungeon.Editor.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Chu2uDungeon.UI.csproj" />
+  <Project Path="Chu2uDungeon.MapDrawing.csproj" />
+</Solution>
