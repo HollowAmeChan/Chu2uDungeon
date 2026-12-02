@@ -172,6 +172,11 @@ namespace Chu2uDungeon.Dungeon
         public void RotateRight() => PlayerFacing = PlayerFacing.TurnRight();
         public void SetFacing(CardinalDirection dir) => PlayerFacing = dir;
 
+        /// <summary>
+        /// Passes 1 dungeon turn in place without moving or changing facing (used to time patrolling FOEs).
+        /// </summary>
+        public void WaitOneTurn() => TurnCount++;
+
         public bool TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string message)
         {
             // Priority 1: Check locked/entry one-way shortcut directly in front

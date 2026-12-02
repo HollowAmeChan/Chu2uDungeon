@@ -138,5 +138,16 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(5, 3), "East must open immediately on first tap");
             Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 5), "Previously seen North becomes stripped grey");
         }
+
+        [Test]
+        public void WaitOneTurn_AdvancesTurnCountWithoutMovingOrTurning()
+        {
+            var model = BuildOpenRoom(5, 5, new GridCoord(2, 2), CardinalDirection.North);
+            model.WaitOneTurn();
+
+            Assert.AreEqual(1, model.TurnCount, "Waiting in place must consume exactly 1 dungeon turn");
+            Assert.AreEqual(new GridCoord(2, 2), model.PlayerCoord, "Wait must not change player position");
+            Assert.AreEqual(CardinalDirection.North, model.PlayerFacing, "Wait must not change player facing");
+        }
     }
 }
