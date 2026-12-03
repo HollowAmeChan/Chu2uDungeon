@@ -41,10 +41,13 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject officeTerrazzoPrefab;
         [SerializeField] private GameObject officeCarpetPrefab;
         [SerializeField] private GameObject officeWallPrefab;
+        [SerializeField] private Material unexploredFloorMat;
+        [SerializeField] private Material unexploredWallMat;
 
         public void ConfigureSceneDressing(
             GameObject[] props, GameObject[] decals, GameObject bedroomFloor, GameObject bedroomWall,
-            GameObject officeTerrazzo, GameObject officeCarpet, GameObject officeWall)
+            GameObject officeTerrazzo, GameObject officeCarpet, GameObject officeWall,
+            Material unexploredFloor = null, Material unexploredWall = null)
         {
             scenePropPrefabs = props;
             sceneDecalPrefabs = decals;
@@ -53,6 +56,8 @@ namespace Chu2uDungeon.Presentation
             officeTerrazzoPrefab = officeTerrazzo;
             officeCarpetPrefab = officeCarpet;
             officeWallPrefab = officeWall;
+            unexploredFloorMat = unexploredFloor;
+            unexploredWallMat = unexploredWall;
         }
 
         [Header("Standardized Modular Prefabs (2m x 2m Seamless + Sockets)")]
@@ -88,6 +93,8 @@ namespace Chu2uDungeon.Presentation
             public float VisibilityValue = 1f;
             public readonly List<GameObject> WallObjects = new List<GameObject>();
             public readonly List<Renderer> FloorRenderers = new List<Renderer>();
+            public readonly List<Material[]> OriginalFloorMaterials = new List<Material[]>();
+            public readonly List<GameObject> InteriorDressingObjects = new List<GameObject>();
             public readonly List<Renderer> StructuralRenderers = new List<Renderer>();
             public readonly List<GameObject> OneWayBlockers = new List<GameObject>();
             public DungeonPropKind PropKind;
@@ -97,8 +104,11 @@ namespace Chu2uDungeon.Presentation
         {
             public GridCoord OwnerCell;
             public CardinalDirection Dir;
+            public GridCoord NeighborCell;
             public Vector3 WorldCenter;
             public readonly List<Renderer> Renderers = new List<Renderer>();
+            public readonly List<Material[]> OriginalMaterials = new List<Material[]>();
+            public readonly List<GameObject> WallDecalObjects = new List<GameObject>();
             public float CurrentFade = 1f;
             public float TargetFade = 1f;
         }
@@ -255,6 +265,7 @@ namespace Chu2uDungeon.Presentation
             _mpb = new MaterialPropertyBlock();
             _model = floorAsset.CreateRuntimeModel();
             RebuildGeometry();
+            CaptureOriginalMaterials();
             RefreshVisibility();
             UpdateWallDitherTargetsAndApply(instant: true);
             return _model;
@@ -324,14 +335,14 @@ namespace Chu2uDungeon.Presentation
                             if (reed != null)
                             {
                                 CollectRenderers(reed, cv.FloorRenderers, cv.StructuralRenderers);
-                                cv.WallObjects.Add(reed);
+                                cv.InteriorDressingObjects.Add(reed);
                             }
                         }
                         else if (cutoutChasmReedMat != null)
                         {
                             float rx = (cellHash % 2 == 0) ? -0.68f : 0.68f;
                             float rz = ((cellHash / 2) % 2 == 0) ? 0.58f : -0.52f;
-                            AddCutoutCrossed(tileRoot.transform, "ChasmReed", new Vector3(rx, -0.02f, rz), new Vector2(0.58f, 0.62f), cutoutChasmReedMat, cv.FloorRenderers, cv.WallObjects);
+                            AddCutoutCrossed(tileRoot.transform, "ChasmReed", new Vector3(rx, -0.02f, rz), new Vector2(0.58f, 0.62f), cutoutChasmReedMat, cv.FloorRenderers, cv.InteriorDressingObjects);
                         }
                     }
                     else
@@ -410,14 +421,14 @@ namespace Chu2uDungeon.Presentation
             else if (coord.X == 5 && coord.Y == 4)
             {
                 propIndex = 1;
-                propOffset = new Vector3(0f, 0f, -0.20f);
-                propYaw = 180f;
+                propOffset = new Vector3(0f, 0f, 0.16f);
+                propYaw = 0f;
             }
             else if (coord.X == 3 && coord.Y == 3)
             {
                 propIndex = 2;
                 propOffset = new Vector3(-0.28f, 0f, 0.12f);
-                propYaw = 180f;
+                propYaw = 0f;
             }
             else if (coord.X == 5 && coord.Y == 3)
             {
@@ -448,7 +459,7 @@ namespace Chu2uDungeon.Presentation
             {
                 propIndex = 8;
                 propOffset = new Vector3(-0.10f, 0f, -0.10f);
-                propYaw = 180f;
+                propYaw = 0f;
             }
             else if (coord.X == 16 && coord.Y == 10)
             {
@@ -509,7 +520,7 @@ namespace Chu2uDungeon.Presentation
                 {
                     prop.transform.localPosition = propOffset;
                     prop.transform.localRotation = Quaternion.Euler(0f, propYaw, 0f);
-                    cell.WallObjects.Add(prop);
+                    cell.InteriorDressingObjects.Add(prop);
                 }
             }
 
@@ -526,15 +537,19 @@ namespace Chu2uDungeon.Presentation
                 MountFloorDecal(cell, 4, DungeonSocketSlot.FloorCornerSE);
 
             if (coord.Y == 4 && coord.X == 3)
-                MountWallDecal(cell, CardinalDirection.North, 5);
+                MountWallDecal(cell, coord, CardinalDirection.North, 5);
             if (coord.Y == 4 && coord.X == 5)
-                MountWallDecal(cell, CardinalDirection.North, 6);
+                MountWallDecal(cell, coord, CardinalDirection.North, 6);
             if (coord.X == 6 && coord.Y == 2)
-                MountWallDecal(cell, CardinalDirection.East, 5);
+                MountWallDecal(cell, coord, CardinalDirection.East, 5);
             if (coord.X == 6 && coord.Y == 3)
-                MountWallDecal(cell, CardinalDirection.East, 6);
+                MountWallDecal(cell, coord, CardinalDirection.East, 6);
             if ((coord.X == 2 && coord.Y == 8) || (coord.X == 17 && coord.Y == 10))
-                MountWallDecal(cell, coord.X == 2 ? CardinalDirection.West : CardinalDirection.East, 7);
+                MountWallDecal(cell, coord, coord.X == 2 ? CardinalDirection.West : CardinalDirection.East, 7);
+            if (coord.X == 13 && coord.Y == 12)
+                MountWallDecal(cell, coord, CardinalDirection.North, 7);
+            if (coord.X == 14 && coord.Y == 12)
+                MountWallDecal(cell, coord, CardinalDirection.East, 5);
         }
 
         private void MountFloorDecal(CellVisual cell, int decalIndex, DungeonSocketSlot slot)
@@ -546,10 +561,10 @@ namespace Chu2uDungeon.Presentation
             GameObject decal = sockets != null
                 ? sockets.AttachPrefab(slot, sceneDecalPrefabs[decalIndex])
                 : Instantiate(sceneDecalPrefabs[decalIndex], cell.Root.transform);
-            if (decal != null) cell.WallObjects.Add(decal);
+            if (decal != null) cell.InteriorDressingObjects.Add(decal);
         }
 
-        private void MountWallDecal(CellVisual cell, CardinalDirection direction, int decalIndex)
+        private void MountWallDecal(CellVisual cell, GridCoord coord, CardinalDirection direction, int decalIndex)
         {
             if (sceneDecalPrefabs == null || decalIndex >= sceneDecalPrefabs.Length ||
                 sceneDecalPrefabs[decalIndex] == null) return;
@@ -557,7 +572,34 @@ namespace Chu2uDungeon.Presentation
             GameObject wall = cell.WallObjects.Find(item => item != null && item.name.StartsWith(wallName));
             if (wall == null) return;
             DungeonModuleSockets sockets = wall.GetComponent<DungeonModuleSockets>();
-            sockets?.AttachPrefab(DungeonSocketSlot.WallCenter, sceneDecalPrefabs[decalIndex]);
+            GameObject decal = sockets?.AttachPrefab(DungeonSocketSlot.WallCenter, sceneDecalPrefabs[decalIndex]);
+            if (decal == null) return;
+            var group = _wallDitherGroups.Find(item => item.OwnerCell.X == coord.X && item.OwnerCell.Y == coord.Y && item.Dir == direction);
+            if (group != null)
+            {
+                group.WallDecalObjects.Add(decal);
+                CollectRenderers(decal, group.Renderers, null);
+            }
+        }
+
+        private void CaptureOriginalMaterials()
+        {
+            if (_cellVisuals != null)
+                for (int i = 0; i < _cellVisuals.Length; i++)
+                {
+                    var cell = _cellVisuals[i];
+                    if (cell == null) continue;
+                    cell.OriginalFloorMaterials.Clear();
+                    for (int r = 0; r < cell.FloorRenderers.Count; r++)
+                        cell.OriginalFloorMaterials.Add(cell.FloorRenderers[r] != null ? cell.FloorRenderers[r].sharedMaterials : System.Array.Empty<Material>());
+                }
+            for (int i = 0; i < _wallDitherGroups.Count; i++)
+            {
+                var group = _wallDitherGroups[i];
+                group.OriginalMaterials.Clear();
+                for (int r = 0; r < group.Renderers.Count; r++)
+                    group.OriginalMaterials.Add(group.Renderers[r] != null ? group.Renderers[r].sharedMaterials : System.Array.Empty<Material>());
+            }
         }
 
         private static void CollectRenderers(GameObject root, List<Renderer> listA, List<Renderer> listB)
@@ -605,6 +647,7 @@ namespace Chu2uDungeon.Presentation
             {
                 OwnerCell = coord,
                 Dir = dir,
+                NeighborCell = neighbor,
                 WorldCenter = GridToWorld(coord) + edgePos,
                 CurrentFade = 1f,
                 TargetFade = 1f
@@ -626,6 +669,11 @@ namespace Chu2uDungeon.Presentation
                 wallInstance.name = $"WallModule_{dir}_{edge}";
                 wallInstance.transform.localPosition = edgePos;
                 wallInstance.transform.localRotation = Quaternion.Euler(0f, edgeYaw, 0f);
+                if (dir == CardinalDirection.East || dir == CardinalDirection.West)
+                {
+                    wallInstance.transform.localPosition = new Vector3(edgePos.x, -0.0025f, edgePos.z);
+                    wallInstance.transform.localScale = new Vector3(0.998f, 0.998f, 0.994f);
+                }
                 cv.WallObjects.Add(wallInstance);
 
                 if (edge == DungeonEdgeKind.OneWayShortcut)
@@ -783,6 +831,11 @@ namespace Chu2uDungeon.Presentation
                         {
                             if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(!hideCellWalls);
                         }
+                        for (int d = 0; d < cv.InteriorDressingObjects.Count; d++)
+                        {
+                            if (cv.InteriorDressingObjects[d] != null)
+                                cv.InteriorDressingObjects[d].SetActive(!inBattleProjection);
+                        }
                         if (cv.PropRoot != null)
                         {
                             cv.PropRoot.SetActive(!inBattleProjection);
@@ -794,13 +847,18 @@ namespace Chu2uDungeon.Presentation
                         for (int i = 0; i < cv.FloorRenderers.Count; i++)
                         {
                             var r = cv.FloorRenderers[i];
-                            if (r != null && inBattleProjection && !_model.GetCell(x, y).IsWalkable)
+                            if (r == null) continue;
+                            if (i < cv.OriginalFloorMaterials.Count && cv.OriginalFloorMaterials[i] != null)
+                            {
+                                r.sharedMaterials = cv.OriginalFloorMaterials[i];
+                            }
+                            if (inBattleProjection && !_model.GetCell(x, y).IsWalkable)
                             {
                                 r.enabled = false;
                                 continue;
                             }
-                            if (r != null) r.enabled = true;
-                            if (r != null) r.SetPropertyBlock(_mpb);
+                            r.enabled = true;
+                            r.SetPropertyBlock(_mpb);
                         }
                         for (int i = 0; i < cv.StructuralRenderers.Count; i++)
                         {
@@ -812,19 +870,22 @@ namespace Chu2uDungeon.Presentation
 
                     // Normal Exploration 3-State Directional FOV
                     TileVisibilityState vis = _model.GetVisibility(x, y);
-                    if (vis == TileVisibilityState.Unexplored)
-                    {
-                        cv.Root.SetActive(false);
-                        continue;
-                    }
-
                     cv.Root.SetActive(true);
+                    bool unexplored = vis == TileVisibilityState.Unexplored;
                     bool inFacingFov = (vis == TileVisibilityState.VisibleInFacingFov);
 
                     // Restore all walls when leaving battle terrain mode
                     for (int w = 0; w < cv.WallObjects.Count; w++)
                     {
                         if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(true);
+                    }
+
+                    for (int i = 0; i < cv.InteriorDressingObjects.Count; i++)
+                    {
+                        GameObject dressing = cv.InteriorDressingObjects[i];
+                        if (dressing == null) continue;
+                        dressing.SetActive(!unexplored);
+                        if (!unexplored) ApplyVisibility(dressing.GetComponentsInChildren<Renderer>(true), inFacingFov ? 1f : 0f);
                     }
 
                     // Strictly hide ALL dynamic props (chests, beacons, switches, FOEs) when explored-but-outside-FOV!
@@ -839,14 +900,23 @@ namespace Chu2uDungeon.Presentation
                     }
 
                     // Shader-driven _Visibility (1.0 = lit in FOV, 0.0 = dimmed explored memory styled per-material!)
-                    float visVal = inFacingFov ? 1f : 0f;
+                    float visVal = unexplored ? 1f : inFacingFov ? 1f : 0f;
                     cv.VisibilityValue = visVal;
                     _mpb.SetFloat(VisibilityPropId, visVal);
                     _mpb.SetFloat(DitherFadePropId, 1f);
                     for (int i = 0; i < cv.FloorRenderers.Count; i++)
                     {
                         var r = cv.FloorRenderers[i];
-                        if (r != null) r.SetPropertyBlock(_mpb);
+                        if (r == null) continue;
+                        if (unexplored && unexploredFloorMat != null)
+                        {
+                            r.sharedMaterial = unexploredFloorMat;
+                        }
+                        else if (i < cv.OriginalFloorMaterials.Count && cv.OriginalFloorMaterials[i] != null)
+                        {
+                            r.sharedMaterials = cv.OriginalFloorMaterials[i];
+                        }
+                        r.SetPropertyBlock(_mpb);
                     }
 
                     // Hide unlocked one-way shortcut barriers once opened
@@ -868,6 +938,14 @@ namespace Chu2uDungeon.Presentation
             UpdateWallDitherTargetsAndApply(instant: !Application.isPlaying);
             RefreshFoeVisibility();
             RefreshWanderingVisibility();
+        }
+
+        private void ApplyVisibility(Renderer[] renderers, float value)
+        {
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+            _mpb.SetFloat(VisibilityPropId, value);
+            for (int i = 0; i < renderers.Length; i++)
+                if (renderers[i] != null) renderers[i].SetPropertyBlock(_mpb);
         }
 
         public void SetExploreCameraYaw(float yawDegrees)
@@ -902,10 +980,9 @@ namespace Chu2uDungeon.Presentation
                 camPos = heroPos + Quaternion.Euler(0f, _exploreCameraYawDegrees, 0f) * new Vector3(0f, 8.27f, -11.44f);
             }
 
-            Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.80f, heroPos.z, 1f));
+            Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.62f, heroPos.z, 1f));
             Shader.SetGlobalVector(GlobalCamPosId, new Vector4(camPos.x, camPos.y, camPos.z, 1f));
-            // Smooth spherical Bayer aperture: innerR=1.18m (clear core), outerR=3.55m (soft halftone rim), minFade=0.0, active=!battle!
-            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(1.18f, 3.55f + Mathf.Max(0f, _exploreZoomScale - 1f) * 0.35f, 0.0f, _battleTerrainMode ? 0f : 1f));
+            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(1.35f, 3.10f, 0.0f, _battleTerrainMode ? 0f : 1f));
         }
 
         private void UpdateWallDitherTargetsAndApply(bool instant)
@@ -920,16 +997,49 @@ namespace Chu2uDungeon.Presentation
             {
                 var g = _wallDitherGroups[i];
                 var cv = _cellVisuals[_model.IndexOf(g.OwnerCell)];
-                if (cv == null || cv.Root == null || !cv.Root.activeSelf) continue;
-
-                _mpb.SetFloat(VisibilityPropId, cv.VisibilityValue);
+                if (cv == null || cv.Root == null) continue;
+                TileVisibilityState wallVisibility = _battleTerrainMode ? TileVisibilityState.VisibleInFacingFov : GetWallVisibility(g);
+                bool unexplored = !_battleTerrainMode && wallVisibility == TileVisibilityState.Unexplored;
+                float visibility = (unexplored || wallVisibility == TileVisibilityState.VisibleInFacingFov) ? 1f : 0f;
+                for (int d = 0; d < g.WallDecalObjects.Count; d++)
+                {
+                    GameObject decal = g.WallDecalObjects[d];
+                    if (decal == null) continue;
+                    decal.SetActive(!unexplored);
+                    if (!unexplored) ApplyVisibility(decal.GetComponentsInChildren<Renderer>(true), visibility);
+                }
                 _mpb.SetFloat(DitherFadePropId, 1f);
                 for (int r = 0; r < g.Renderers.Count; r++)
                 {
                     var rend = g.Renderers[r];
-                    if (rend != null) rend.SetPropertyBlock(_mpb);
+                    if (rend == null) continue;
+                    bool isDecal = false;
+                    for (int d = 0; d < g.WallDecalObjects.Count; d++)
+                    {
+                        GameObject decal = g.WallDecalObjects[d];
+                        if (decal != null && rend.transform.IsChildOf(decal.transform)) { isDecal = true; break; }
+                    }
+                    if (isDecal) continue;
+                    if (unexplored && unexploredWallMat != null) rend.sharedMaterial = unexploredWallMat;
+                    else if (r < g.OriginalMaterials.Count && g.OriginalMaterials[r] != null) rend.sharedMaterials = g.OriginalMaterials[r];
+                    _mpb.SetFloat(VisibilityPropId, visibility);
+                    rend.SetPropertyBlock(_mpb);
                 }
             }
+        }
+
+        private TileVisibilityState GetWallVisibility(WallDitherGroup wall)
+        {
+            TileVisibilityState owner = _model.GetVisibility(wall.OwnerCell);
+            TileVisibilityState neighbor = _model.InBounds(wall.NeighborCell)
+                ? _model.GetVisibility(wall.NeighborCell)
+                : TileVisibilityState.Unexplored;
+            TileVisibilityState state = (TileVisibilityState)Mathf.Max((int)owner, (int)neighbor);
+            if (_model.PlayerCoord == wall.OwnerCell && _model.PlayerFacing == wall.Dir)
+                return TileVisibilityState.VisibleInFacingFov;
+            if (_model.PlayerCoord == wall.NeighborCell && _model.PlayerFacing == wall.Dir.Opposite())
+                return TileVisibilityState.VisibleInFacingFov;
+            return state;
         }
 
         /// <summary>

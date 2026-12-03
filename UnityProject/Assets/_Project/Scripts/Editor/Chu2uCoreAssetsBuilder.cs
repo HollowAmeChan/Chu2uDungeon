@@ -162,6 +162,7 @@ namespace Chu2uDungeon.Editor
         private static MaterialSet CreateCoreMaterials()
         {
             Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            Shader wallShader = Shader.Find("Chu2u/PixelToonWallLit") ?? toonShader;
             Shader jellyShader = Shader.Find("Chu2u/CosmicJelly");
 
             if (toonShader == null || jellyShader == null)
@@ -232,14 +233,14 @@ namespace Chu2uDungeon.Editor
                 PaletteToon         = MakeToon("M_Chu2u_PaletteMaster", Color.white, paletteTex),
                 FloorWarm           = MakeToon("M_Env_FloorWarm", Chu2uPalette.EnvFloorWarm, null, 0f, null, 1f, 2.0f, 0.13f, 0f),
                 FloorMint           = MakeToon("M_Env_FloorMint", Chu2uPalette.EnvFloorMint, null, 0f, null, 1f, 2.0f, 0.13f, 0f),
-                WallLight           = MakeToon("M_Env_WallLight", Chu2uPalette.EnvWallLight, null, 0f, null, 2f, 2.5f, 0.12f, 0f),
-                WallTrimBlue        = MakeToon("M_Env_WallTrimBlue", Chu2uPalette.EnvWallTrimBlue),
-                WallCapDark         = MakeToon("M_Env_WallCapDark", Chu2uPalette.UiPanelDark),
+                WallLight           = MakeWall("M_Env_WallLight", Chu2uPalette.EnvWallLight, 2f, 2.5f, 0.12f),
+                WallTrimBlue        = MakeWall("M_Env_WallTrimBlue", Chu2uPalette.EnvWallTrimBlue),
+                WallCapDark         = MakeWall("M_Env_WallCapDark", Chu2uPalette.UiPanelDark),
                 ChasmWater          = MakeToon("M_Env_ChasmWater", Chu2uPalette.CatBlue, null, 0f, Chu2uPalette.CatBlue * 0.25f, 1f, 3.0f, 0.15f, 0f),
-                SignalGreenEmissive = MakeToon("M_Env_SignalGreen", Chu2uPalette.EnvSignalGreen, null, 0f, Chu2uPalette.EnvSignalGreen * 0.6f),
+                SignalGreenEmissive = MakeWall("M_Env_SignalGreen", Chu2uPalette.EnvSignalGreen),
                 ChestGold           = MakeToon("M_Prop_ChestGold", Chu2uPalette.EnvChestGold, null, 0f, Chu2uPalette.EnvChestGold * 0.2f, 0f, 2f, 0f, 0.022f),
                 ChestWood           = MakeToon("M_Prop_ChestWood", Chu2uPalette.EnvChestWood, null, 0f, null, 0f, 2f, 0f, 0.022f),
-                DoorBlue            = MakeToon("M_Prop_DoorBlue", Chu2uPalette.EnvShortcutBlue, null, 0f, Chu2uPalette.EnvShortcutBlue * 0.2f, 0f, 2f, 0f, 0.022f),
+                DoorBlue            = MakeWall("M_Prop_DoorBlue", Chu2uPalette.EnvShortcutBlue),
                 FogGrey             = MakeToon("M_Env_ExploredFogGrey", Chu2uPalette.ExploredFogGrey, null, 1f),
                 FootShadow          = MakeToon("M_Chu2u_FootShadow", Chu2uPalette.UiPanelDark),
                 HairWhite           = MakeToon("M_Chu2u_HairWhite", Chu2uPalette.Chu2uHair, null, 0f, null, 0f, 2f, 0f, 0.032f),
@@ -256,6 +257,14 @@ namespace Chu2uDungeon.Editor
                 CatYellow           = MakeJelly("M_CosmicCat_Yellow", Chu2uPalette.CatYellow, Color.Lerp(Chu2uPalette.CatYellow, Color.white, 0.55f), 0f),
                 CatGhostWave        = MakeJelly("M_CosmicCat_GhostWave", Chu2uPalette.CatBlue, Chu2uPalette.StickerWhite, 0.92f),
             };
+
+            Material MakeWall(string name, Color color, float patternType = 0f, float patternScale = 2f, float patternStrength = 0f)
+            {
+                var material = MakeToon(name, color, null, 0f, null, patternType, patternScale, patternStrength, 0f);
+                if (material != null && wallShader != null) material.shader = wallShader;
+                if (material != null) material.SetFloat("_EnableSphereDither", 1f);
+                return material;
+            }
         }
 
         private static VolumeProfile CreateGlobalVolumeProfile()

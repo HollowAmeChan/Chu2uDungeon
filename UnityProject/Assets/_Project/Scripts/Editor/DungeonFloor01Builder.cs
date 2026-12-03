@@ -337,7 +337,8 @@ namespace Chu2uDungeon.Editor
                 LoadStoryProps(), LoadStoryDecals(),
                 LoadModulePrefab("PF_Tile_F0_BedroomFloor"), LoadModulePrefab("PF_Wall_F0_Bedroom"),
                 LoadModulePrefab("PF_Tile_F1_OfficeTerrazzo"), LoadModulePrefab("PF_Tile_F1_OfficeCarpet"),
-                LoadModulePrefab("PF_Wall_F1_Office"));
+                LoadModulePrefab("PF_Wall_F1_Office"),
+                LoadMat("M_Env_UnexploredFloor"), LoadMat("M_Env_UnexploredWall"));
 
             presenter.ConfigureCutoutMaterials(
                 LoadCutoutMat("M_Cutout_VineHang"),
@@ -1869,18 +1870,21 @@ namespace Chu2uDungeon.Editor
             RebuildSceneFromExistingAsset();
             WebOptimizer.EnforceCrispPixelArtUrpAssets();
 
-            var sToon = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_PixelToonLit.shader") ?? Shader.Find("Chu2u/PixelToonLit");
-            var sCut  = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_PixelCutoutLit.shader") ?? Shader.Find("Chu2u/PixelCutoutLit");
-            var sSky  = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader") ?? Shader.Find("Chu2u/HdrAtmosphereSkybox");
-            bool toonErr = sToon == null || ShaderUtil.ShaderHasError(sToon);
-            bool cutErr  = sCut  == null || ShaderUtil.ShaderHasError(sCut);
-            bool skyErr  = sSky  == null || ShaderUtil.ShaderHasError(sSky);
-
-            Debug.Log($"[BatchBuild] Floor={floorAsset.Width}x{floorAsset.Height} DangerLv={floorAsset.DangerLevel} ToonErr={toonErr} CutoutErr={cutErr} SkyErr={skyErr}");
-            if (toonErr || cutErr || skyErr)
+            string[] shaderPaths =
             {
-                foreach (var sh in new[] { sToon, sCut, sSky })
+                "Assets/_Project/Art/Shaders/Chu2u_PixelToonLit.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelToonWallLit.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelCutoutLit.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelDecalTransparent.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader"
+            };
+            var shaderErrors = new List<string>();
+            foreach (string path in shaderPaths)
+            {
+                Shader sh = AssetDatabase.LoadAssetAtPath<Shader>(path);
+                if (sh == null || ShaderUtil.ShaderHasError(sh))
                 {
+                    shaderErrors.Add(path);
                     if (sh == null) continue;
                     foreach (var m in ShaderUtil.GetShaderMessages(sh))
                     {
@@ -1888,7 +1892,29 @@ namespace Chu2uDungeon.Editor
                             Debug.LogError($"[ShaderErr] {sh.name} L{m.line}: {m.message}");
                     }
                 }
-                throw new System.Exception($"Shader compile error: Toon={toonErr}, Cutout={cutErr}, Sky={skyErr}");
+            }
+
+            var materialErrors = new List<string>();
+            var activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            foreach (var root in activeScene.GetRootGameObjects())
+            {
+                foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] mats = renderer.sharedMaterials;
+                    if (mats == null || mats.Length == 0 || renderer.sharedMaterial == null)
+                        materialErrors.Add($"{renderer.name} (null material)");
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (mats[i] == null || mats[i].shader == null || mats[i].shader.name == "Hidden/InternalErrorShader")
+                            materialErrors.Add($"{renderer.name} (missing/error shader)");
+                    }
+                }
+            }
+
+            Debug.Log($"[BatchBuild] Floor={floorAsset.Width}x{floorAsset.Height} DangerLv={floorAsset.DangerLevel} ShaderErrors={shaderErrors.Count} MaterialErrors={materialErrors.Count}");
+            if (shaderErrors.Count > 0 || materialErrors.Count > 0)
+            {
+                throw new System.Exception($"Scene validation failed. Shaders=[{string.Join(", ", shaderErrors)}] Materials=[{string.Join(", ", materialErrors)}]");
             }
 
             WebOptimizer.BuildWebGL();

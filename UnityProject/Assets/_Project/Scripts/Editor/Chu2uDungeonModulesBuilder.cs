@@ -157,7 +157,7 @@ namespace Chu2uDungeon.Editor
             var root = new GameObject(prefabName);
             try
             {
-                AddBox(root.transform, "WallBody",       new Vector3(0f, WallHeight * 0.5f, 0f), new Vector3(CellSize + 0.08f, WallHeight, WallThickness), wallLight);
+                AddBox(root.transform, "WallBody",       new Vector3(0f, WallHeight * 0.5f, 0f), new Vector3(CellSize, WallHeight, WallThickness), wallLight);
 
                 // Use one consistently upright inward-facing UV surface. Built-in cube side UVs
                 // invert the bedroom wainscot on the canonical -Z room-facing wall.
@@ -165,17 +165,17 @@ namespace Chu2uDungeon.Editor
                 wallFace.name = "WallInteriorSurface";
                 wallFace.transform.SetParent(root.transform, false);
                 wallFace.transform.localRotation = Quaternion.identity;
-                wallFace.transform.localPosition = new Vector3(0f, WallHeight * 0.5f, -(WallThickness * 0.5f + 0.003f));
-                wallFace.transform.localScale = new Vector3(CellSize + 0.08f, WallHeight, 1f);
+                wallFace.transform.localPosition = new Vector3(0f, WallHeight * 0.5f, -(WallThickness * 0.5f + 0.006f));
+                wallFace.transform.localScale = new Vector3(CellSize - 0.01f, WallHeight, 1f);
                 Object.DestroyImmediate(wallFace.GetComponent<Collider>());
                 wallFace.GetComponent<Renderer>().sharedMaterial = wallLight;
 
-                AddBox(root.transform, "WallTopCap",     new Vector3(0f, WallHeight + 0.04f, 0f), new Vector3(CellSize + 0.12f, 0.10f, WallThickness + 0.04f), wallCap);
-                AddBox(root.transform, "WallUpperTrim",  new Vector3(0f, WallHeight - 0.18f, -0.02f), new Vector3(CellSize + 0.04f, 0.14f, WallThickness + 0.02f), wallTrim);
+                AddBox(root.transform, "WallTopCap",     new Vector3(0f, WallHeight + 0.04f, 0f), new Vector3(CellSize, 0.10f, WallThickness + 0.04f), wallCap);
+                AddBox(root.transform, "WallUpperTrim",  new Vector3(0f, WallHeight - 0.18f, -0.02f), new Vector3(CellSize - 0.01f, 0.14f, WallThickness + 0.02f), wallTrim);
                 AddBox(root.transform, "WallSignalLine", new Vector3(0f, 0.36f, -(WallThickness * 0.5f + 0.01f)), new Vector3(CellSize - 0.14f, 0.08f, 0.04f), signalGreen);
 
                 // Standardized 6 Wall Mount Sockets facing inward (-Z)
-                float faceZ = -(WallThickness * 0.5f + 0.04f);
+                float faceZ = -(WallThickness * 0.5f + 0.036f);
                 var sockRoot = new GameObject("Sockets").transform;
                 sockRoot.SetParent(root.transform, false);
                 var list = new List<DungeonSocketEntry>
