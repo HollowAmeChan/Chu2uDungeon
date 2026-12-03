@@ -161,10 +161,11 @@ namespace Chu2uDungeon.Presentation
 
             if (pixelCamera != null)
             {
-                if (kb.digit1Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Retro320x180); NotifyState("像素画布切换为 320x180"); }
-                if (kb.digit2Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Chibi384x216); NotifyState("像素画布切换为 384x216 (大头推荐)"); }
-                if (kb.digit3Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Refined480x270); NotifyState("像素画布切换为 480x270"); }
-                if (kb.digit4Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Crisp640x360); NotifyState("像素画布切换为 640x360"); }
+                if (kb.digit1Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Retro320x180); NotifyState("画面切换：复古像素屏 320x180"); }
+                if (kb.digit2Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Chibi384x216); NotifyState("画面切换：复古像素屏 384x216"); }
+                if (kb.digit3Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Refined480x270); NotifyState("画面切换：复古像素屏 480x270"); }
+                if (kb.digit4Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Crisp640x360); NotifyState("画面切换：复古像素屏 640x360"); }
+                if (kb.digit5Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.NativeHD); NotifyState("画面切换：原生高清 + 像素贴图插片（推荐·零蠕动）"); }
             }
 
             // Shift + WASD strictly locks current facing while moving (WebGL & Unity Editor safe!)

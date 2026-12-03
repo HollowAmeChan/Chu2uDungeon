@@ -54,6 +54,16 @@ namespace Chu2uDungeon.Editor
             SaveSprite("UI_Frame_TopTitlebar.png", BuildTopRoundedBar(128, 48, 14f),
                 new Vector4(20, 4, 20, 20), FilterMode.Bilinear);
 
+            // 1b. Nippon Ichi (Labyrinth of Galleria / Disgaea 7) Battle HUD Primitives
+            SaveSprite("UI_Ribbon_CommandBlade.png", BuildPointedCommandBlade(224, 60, 26f, 2.6f),
+                new Vector4(24, 12, 34, 12), FilterMode.Bilinear);
+            SaveSprite("UI_Badge_WaveMedallion.png", BuildWaveMedallion(128),
+                Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Frame_GalleriaScrim.png", BuildBottomScrimGradient(16, 64),
+                Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Badge_RoleTab.png", BuildRoleTab(144, 34, 12f),
+                new Vector4(20, 6, 20, 6), FilterMode.Bilinear);
+
             // 2. Slanted Segmented Energy / Signal Bars (10 crisp slanted cells)
             SaveSprite("UI_Bar_SlantedTrack.png", BuildSlantedSegmentedBar(260, 28, 10, isFill: false),
                 Vector4.zero, FilterMode.Bilinear);
@@ -812,6 +822,140 @@ namespace Chu2uDungeon.Editor
                         SmoothCoverage(SdfSegment(p, new Vector2(-7f, 2f), new Vector2(7f, 2f)) - 2.0f)
                     );
                     px[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(outline, centerCross * 0.85f)));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        // =====================================================================
+        // Nippon Ichi (Labyrinth of Galleria / Disgaea 7) Battle HUD Shapes
+        // =====================================================================
+        private static Texture2D BuildPointedCommandBlade(int w, int h, float tipLen, float borderThickness)
+        {
+            // Sleek white-tintable pointed horizontal ribbon blade (Refrain/Galleria COVEN COMMAND style!)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color[w * h];
+            float halfH = h * 0.5f - 2f;
+            float leftEdge = 4f;
+            float rightBase = w - tipLen - 3f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float dy = Mathf.Abs((y + 0.5f) - h * 0.5f);
+                float v = (float)y / (h - 1);
+                // Taper right end cleanly into a crisp chevron point!
+                float rightEdge = rightBase + tipLen * Mathf.Clamp01(1f - dy / halfH);
+                // Subtle inward left bevel notch
+                float leftNotch = leftEdge + Mathf.Clamp01((dy - halfH * 0.65f) / (halfH * 0.35f)) * 6f;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float fx = x + 0.5f;
+                    float dTopBot = dy - halfH;
+                    float dLeft = leftNotch - fx;
+                    float dRight = (fx - rightEdge) * 0.72f;
+                    float d = Mathf.Max(dTopBot, Mathf.Max(dLeft, dRight));
+
+                    float outer = SmoothCoverage(d);
+                    if (outer <= 0.001f)
+                    {
+                        px[y * w + x] = Color.clear;
+                        continue;
+                    }
+                    float inner = SmoothCoverage(d + borderThickness);
+                    float grad = Mathf.Lerp(0.84f, 0.98f, v);
+                    float lum = Mathf.Lerp(1.0f, grad, inner);
+                    // Crisp horizontal specular sheen near top edge
+                    if (inner > 0.5f && v > 0.76f && v < 0.88f) lum = Mathf.Min(1f, lum + 0.06f);
+                    px[y * w + x] = new Color(lum, lum, lum, outer);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildWaveMedallion(int size)
+        {
+            // Circular dark-core ornate medallion with double luminous ring & 4 compass notches (Refrain Reinforce emblem!)
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var px = new Color[size * size];
+            float half = size * 0.5f;
+            float rOuter = half - 4f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = (float)y / (size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - half, y + 0.5f - half);
+                    float r = p.magnitude;
+                    float disc = SmoothCoverage(r - rOuter);
+                    if (disc <= 0.001f)
+                    {
+                        px[y * size + x] = Color.clear;
+                        continue;
+                    }
+                    float outerRing = SmoothCoverage(Mathf.Abs(r - (rOuter - 2.5f)) - 2.4f);
+                    float innerRing = SmoothCoverage(Mathf.Abs(r - (rOuter - 9.5f)) - 1.2f) * 0.65f;
+                    float ring = Mathf.Clamp01(Mathf.Max(outerRing, innerRing));
+
+                    Color bg = Color.Lerp(new Color(0.06f, 0.08f, 0.13f, 0.96f), new Color(0.13f, 0.17f, 0.25f, 0.96f), v);
+                    Color rim = new Color(1f, 1f, 1f, 1f);
+                    Color c = Color.Lerp(bg, rim, ring);
+                    c.a *= disc;
+                    px[y * size + x] = c;
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildBottomScrimGradient(int w, int h)
+        {
+            // Vertical dark gradient scrim for Galleria full-bleed portrait cards (transparent top -> rich dark bottom)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float v = (float)y / (h - 1); // 0 = bottom, 1 = top
+                float a = Mathf.Pow(1f - v, 1.35f) * 0.94f;
+                Color c = new Color(0.055f, 0.072f, 0.115f, a);
+                for (int x = 0; x < w; x++) px[y * w + x] = c;
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildRoleTab(int w, int h, float slope)
+        {
+            // Hanging Vanguard / Rearguard trapezoidal pill tab (tapers gently at bottom corners!)
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float v = (float)y / (h - 1); // 0 = bottom, 1 = top
+                float inset = (1f - v) * slope + 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float fx = x + 0.5f;
+                    float dX = Mathf.Max(inset - fx, fx - (w - inset));
+                    float dY = Mathf.Max(2f - (y + 0.5f), (y + 0.5f) - (h - 2f));
+                    float d = Mathf.Max(dX, dY);
+                    float outer = SmoothCoverage(d);
+                    if (outer <= 0.001f)
+                    {
+                        px[y * w + x] = Color.clear;
+                        continue;
+                    }
+                    float inner = SmoothCoverage(d + 2.0f);
+                    float shade = Mathf.Lerp(0.84f, 1.0f, v);
+                    float lum = Mathf.Lerp(1.0f, shade, inner);
+                    px[y * w + x] = new Color(lum, lum, lum, outer);
                 }
             }
             tex.SetPixels(px);

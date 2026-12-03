@@ -426,7 +426,9 @@ namespace Chu2uDungeon.UI
 
             if (telemetryLabel != null)
             {
-                string res = pixelCamera != null ? $"{pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : "---";
+                string res = pixelCamera != null
+                    ? (pixelCamera.IsNativeHdMode ? $"HD {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : $"PX {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}")
+                    : "---";
                 string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
                 telemetryLabel.text = $"{gridTag} ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
             }

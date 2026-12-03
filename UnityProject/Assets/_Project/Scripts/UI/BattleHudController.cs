@@ -23,7 +23,8 @@ namespace Chu2uDungeon.UI
         [SerializeField] private GameObject explorationMapDock;
         [SerializeField] private GameObject battleOverlayRoot;
 
-        [Header("Top-Left Encounter & Formation Pill")]
+        [Header("Top-Left Wave Medallion & Formation Banner")]
+        [SerializeField] private UnityEngine.UI.Text waveMedallionLabel;
         [SerializeField] private UnityEngine.UI.Text titleLabel;
         [SerializeField] private UnityEngine.UI.Text formationLabel;
         [SerializeField] private UnityEngine.UI.Text hiddenSupportSummaryLabel;
@@ -36,9 +37,10 @@ namespace Chu2uDungeon.UI
         [SerializeField] private GameObject historyDrawerRoot;
         [SerializeField] private UnityEngine.UI.Text historyDrawerText;
 
-        [Header("Bottom-Center Party Radio Channel Cards (CH-01 .. CH-04)")]
+        [Header("Bottom-Center Party Hero Cards (Galleria x Chu2u)")]
         [SerializeField] private RectTransform[] allyCardRects;
         [SerializeField] private RectTransform[] allyCardLiftRects;
+        [SerializeField] private RectTransform[] allyCommandPointers;
         [SerializeField] private UnityEngine.UI.Image[] allyCardBorderImages;
         [SerializeField] private UnityEngine.UI.Image[] allyStatusPillImages;
         [SerializeField] private UnityEngine.UI.Text[] allyStatusPillLabels;
@@ -87,6 +89,8 @@ namespace Chu2uDungeon.UI
         private readonly bool[] _allyActingFlags = new bool[4];
         private readonly bool[] _allyLowHpFlags = new bool[4];
         private readonly float[] _allyLiftY = new float[4];
+        private int _selectedSkillIndex = -1;
+        private readonly float[] _skillSlideX = new float[5];
 
         private const float LogHoldSeconds = 4.2f;
         private const float LogFadeSeconds = 1.4f;
@@ -192,7 +196,9 @@ namespace Chu2uDungeon.UI
             UnityEngine.UI.Image[] cardBorders,
             UnityEngine.UI.Image[] statusPillImgs,
             UnityEngine.UI.Text[] statusPillLbls,
-            UnityEngine.UI.Text[] spStatLbls)
+            UnityEngine.UI.Text[] spStatLbls,
+            RectTransform[] commandPointers = null,
+            UnityEngine.UI.Text waveMedallion = null)
         {
             explorationViewportFrame = viewportFrame;
             allyCardLiftRects = cardLiftRects;
@@ -200,6 +206,8 @@ namespace Chu2uDungeon.UI
             allyStatusPillImages = statusPillImgs;
             allyStatusPillLabels = statusPillLbls;
             allyCardSpStatLabels = spStatLbls;
+            allyCommandPointers = commandPointers;
+            waveMedallionLabel = waveMedallion;
         }
 
         private void OnEnable()
@@ -239,21 +247,31 @@ namespace Chu2uDungeon.UI
         private void UpdateChannelCardAnimations(float dt)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+            float bob = Mathf.Sin(Time.unscaledTime * 6.0f) * 3.5f;
+
             for (int i = 0; i < 4; i++)
             {
-                float targetY = _allyActingFlags[i] ? 11f : 0f;
-                _allyLiftY[i] = Mathf.Lerp(_allyLiftY[i], targetY, 1f - Mathf.Exp(-14f * dt));
+                float targetY = _allyActingFlags[i] ? 12f : 0f;
+                _allyLiftY[i] = Mathf.Lerp(_allyLiftY[i], targetY, 1f - Mathf.Exp(-15f * dt));
                 if (allyCardLiftRects != null && i < allyCardLiftRects.Length && allyCardLiftRects[i] != null)
                 {
-                    var rt = allyCardLiftRects[i];
-                    rt.anchoredPosition = new Vector2(0f, _allyLiftY[i]);
+                    allyCardLiftRects[i].anchoredPosition = new Vector2(0f, _allyLiftY[i]);
+                }
+
+                if (allyCommandPointers != null && i < allyCommandPointers.Length && allyCommandPointers[i] != null)
+                {
+                    allyCommandPointers[i].gameObject.SetActive(_allyActingFlags[i]);
+                    if (_allyActingFlags[i])
+                    {
+                        allyCommandPointers[i].anchoredPosition = new Vector2(0f, 16f + bob);
+                    }
                 }
 
                 if (allyCardBorderImages != null && i < allyCardBorderImages.Length && allyCardBorderImages[i] != null)
                 {
                     if (_allyActingFlags[i])
                     {
-                        allyCardBorderImages[i].color = Color.Lerp(BorderActingColor, Color.white, 0.14f * pulse);
+                        allyCardBorderImages[i].color = Color.Lerp(BorderActingColor, Color.white, 0.16f * pulse);
                     }
                     else if (_allyLowHpFlags[i])
                     {
@@ -263,6 +281,22 @@ namespace Chu2uDungeon.UI
                     else
                     {
                         allyCardBorderImages[i].color = BorderIdleColor;
+                    }
+                }
+            }
+
+            // Refrain / Galleria floating command blade horizontal slide on selected skill!
+            if (skillButtons != null)
+            {
+                for (int i = 0; i < skillButtons.Length && i < _skillSlideX.Length; i++)
+                {
+                    if (skillButtons[i] == null) continue;
+                    float targetX = (i == _selectedSkillIndex) ? 14f : 0f;
+                    _skillSlideX[i] = Mathf.Lerp(_skillSlideX[i], targetX, 1f - Mathf.Exp(-18f * dt));
+                    var bladeVisual = skillButtons[i].transform.Find("BladeSlide") as RectTransform;
+                    if (bladeVisual != null)
+                    {
+                        bladeVisual.anchoredPosition = new Vector2(_skillSlideX[i], 0f);
                     }
                 }
             }
@@ -440,9 +474,14 @@ namespace Chu2uDungeon.UI
             var engine = battleFlow.Engine;
             var form = engine.ActiveFormation;
 
+            if (waveMedallionLabel != null)
+            {
+                waveMedallionLabel.text = $"{engine.CurrentWaveNumber}/{engine.TotalWaves}";
+            }
+
             if (titleLabel != null)
             {
-                titleLabel.text = $"{engine.EncounterTitle}   [波次 {engine.CurrentWaveNumber}/{engine.TotalWaves}]";
+                titleLabel.text = engine.EncounterTitle;
             }
 
             if (formationLabel != null)
@@ -522,18 +561,14 @@ namespace Chu2uDungeon.UI
                             allyStatusPillLabels[i].text = "× 离线";
                             allyStatusPillLabels[i].color = Chu2uPalette.UiTextLight;
                         }
-                        else if (isActing)
-                        {
-                            allyStatusPillImages[i].color = PillOnAirColor;
-                            allyStatusPillLabels[i].text = "● ON AIR";
-                            allyStatusPillLabels[i].color = Color.white;
-                        }
                         else
                         {
                             bool isFront = ally.Slot.Row == BattleRowKind.Front;
-                            allyStatusPillImages[i].color = isFront ? PillFrontColor : PillBackColor;
-                            allyStatusPillLabels[i].text = isFront ? "● 前排" : "● 后排";
-                            allyStatusPillLabels[i].color = new Color(0.86f, 0.92f, 0.98f, 1f);
+                            allyStatusPillImages[i].color = isFront
+                                ? new Color(0.84f, 0.64f, 0.22f, 0.98f)   // Warm Galleria Vanguard Gold!
+                                : new Color(0.32f, 0.56f, 0.84f, 0.98f);  // Cool Rearguard Signal Blue!
+                            allyStatusPillLabels[i].text = isFront ? "前排 VANGUARD" : "后排 REARGUARD";
+                            allyStatusPillLabels[i].color = isFront ? InkDarkColor : Color.white;
                         }
                     }
 
@@ -667,6 +702,7 @@ namespace Chu2uDungeon.UI
                         : (actor != null ? $"敌方【{actor.DisplayName}】行动中..." : "连战进场中...");
                 }
 
+                _selectedSkillIndex = -1;
                 if (skillButtons != null && skillButtonLabels != null)
                 {
                     var skills = (actor != null && actor.Side == BattleSide.Player) ? actor.Skills : null;
@@ -679,15 +715,19 @@ namespace Chu2uDungeon.UI
                         var sk = skills[i];
                         bool canAfford = actor.Sp >= sk.SpCost;
                         bool isSel = battleFlow.SelectedSkill == sk;
+                        if (isSel) _selectedSkillIndex = i;
                         skillButtons[i].interactable = playerTurn && canAfford;
 
-                        var bg = skillButtons[i].GetComponent<UnityEngine.UI.Image>();
+                        var bladeSlide = skillButtons[i].transform.Find("BladeSlide");
+                        var bg = bladeSlide != null
+                            ? bladeSlide.GetComponent<UnityEngine.UI.Image>()
+                            : skillButtons[i].GetComponent<UnityEngine.UI.Image>();
                         var ol = skillButtons[i].GetComponent<UnityEngine.UI.Outline>();
                         if (bg != null) bg.color = !canAfford ? SkillLockedColor : (isSel ? SkillActiveColor : SkillIdleColor);
                         if (ol != null) ol.enabled = isSel;
 
                         string spTag = sk.SpCost > 0 ? $"{sk.SpCost}SP" : "0SP";
-                        string prefix = isSel ? "▶ " : $"[{i + 1}] ";
+                        string prefix = isSel ? "◆ " : $"[{i + 1}] ";
                         skillButtonLabels[i].text = $"{prefix}{sk.DisplayName}  ({sk.PatternShortLabel()}·{spTag})";
                         skillButtonLabels[i].color = !canAfford
                             ? new Color(0.55f, 0.58f, 0.65f, 1f)

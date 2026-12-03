@@ -33,6 +33,16 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject[] wanderingEnemyPrefabs;
         [SerializeField] private Material wanderingAuraMat;
 
+        [Header("Minecraft-Style Alpha-Cutout Diorama Materials")]
+        [SerializeField] private Material cutoutVineHangMat;
+        [SerializeField] private Material cutoutCornerFernMat;
+        [SerializeField] private Material cutoutChasmReedMat;
+        [SerializeField] private Material cutoutWallPosterMat;
+        [SerializeField] private Material cutoutCableLoopMat;
+        [SerializeField] private Material cutoutFloorMossMat;
+        [SerializeField] private Material cutoutSparkleMat;
+        [SerializeField] private Material cutoutHoloRingMat;
+
         private class CellVisual
         {
             public GameObject Root;
@@ -100,6 +110,21 @@ namespace Chu2uDungeon.Presentation
             wanderingAuraMat = wanderingAura;
         }
 
+        public void ConfigureCutoutMaterials(
+            Material vineHang, Material cornerFern, Material chasmReed,
+            Material wallPoster, Material cableLoop, Material floorMoss,
+            Material sparkle, Material holoRing)
+        {
+            cutoutVineHangMat   = vineHang;
+            cutoutCornerFernMat = cornerFern;
+            cutoutChasmReedMat  = chasmReed;
+            cutoutWallPosterMat = wallPoster;
+            cutoutCableLoopMat  = cableLoop;
+            cutoutFloorMossMat  = floorMoss;
+            cutoutSparkleMat    = sparkle;
+            cutoutHoloRingMat   = holoRing;
+        }
+
         public Vector3 GridToWorld(GridCoord c, float y = 0f)
         {
             return new Vector3(c.X * CellSize, y, c.Y * CellSize);
@@ -158,16 +183,33 @@ namespace Chu2uDungeon.Presentation
                     cv.Root = tileRoot;
 
                     // 1. Floor or Sight-Through Chasm
+                    int cellHash = Mathf.Abs(x * 37 + y * 73 + 11);
                     if (cell.Floor == DungeonFloorKind.SightThroughChasm)
                     {
                         var water = AddBox(tileRoot.transform, "ChasmWater", new Vector3(0f, -0.38f, 0f), new Vector3(CellSize, 0.16f, CellSize), chasmWaterMat);
                         cv.StructuralRenderers.Add(water.GetComponent<Renderer>());
+
+                        // Delicate Minecraft-style crossed pixel water reeds along chasm edges!
+                        if (cutoutChasmReedMat != null)
+                        {
+                            float rx = (cellHash % 2 == 0) ? -0.68f : 0.68f;
+                            float rz = ((cellHash / 2) % 2 == 0) ? 0.58f : -0.52f;
+                            AddCutoutCrossed(tileRoot.transform, "ChasmReed", new Vector3(rx, -0.02f, rz), new Vector2(0.58f, 0.62f), cutoutChasmReedMat, cv.StructuralRenderers, cv.WallObjects);
+                        }
                     }
                     else
                     {
                         Material fMat = cell.Floor == DungeonFloorKind.MintSignal ? floorMintMat : floorWarmMat;
                         var floor = AddBox(tileRoot.transform, "Floor", new Vector3(0f, -0.1f, 0f), new Vector3(CellSize - 0.02f, 0.2f, CellSize - 0.02f), fMat);
                         cv.StructuralRenderers.Add(floor.GetComponent<Renderer>());
+
+                        // Subtle flat floor pebble / clover moss cutout decals on select WarmStone tiles
+                        if (cell.Floor == DungeonFloorKind.WarmStone && cutoutFloorMossMat != null && cell.Prop == DungeonPropKind.None && (cellHash % 3 == 0))
+                        {
+                            float yaw = (cellHash % 4) * 90f;
+                            var decal = AddCutoutQuad(tileRoot.transform, "FloorMossDecal", new Vector3(0f, 0.012f, 0f), Quaternion.Euler(90f, yaw, 0f), new Vector2(1.45f, 1.45f), cutoutFloorMossMat);
+                            if (decal != null) cv.StructuralRenderers.Add(decal.GetComponent<Renderer>());
+                        }
                     }
 
                     // 2. Thin Edge Walls & Automatic South-Wall Cutaway!
@@ -299,6 +341,50 @@ namespace Chu2uDungeon.Presentation
                 cv.StructuralRenderers.Add(sig.GetComponent<Renderer>());
                 cv.WallObjects.Add(trim);
                 cv.WallObjects.Add(sig);
+
+                // Minecraft-style alpha-cutout wall dressing: breaks rigid horizontal & corner edges!
+                int h = Mathf.Abs(coord.X * 19 + coord.Y * 31 + 7);
+                float faceZ = offset.z - thickness * 0.5f - 0.035f;
+
+                if (cutoutVineHangMat != null && (h % 2 == 0))
+                {
+                    var vine = AddCutoutQuad(edgeParent, "CutoutVine_N", new Vector3((h % 3 - 1) * 0.22f, wallHeight - 0.34f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.15f, 0.92f), cutoutVineHangMat);
+                    if (vine != null) { cv.StructuralRenderers.Add(vine.GetComponent<Renderer>()); cv.WallObjects.Add(vine); }
+                }
+                if (cutoutWallPosterMat != null && (h % 5 == 1))
+                {
+                    var poster = AddCutoutQuad(edgeParent, "CutoutPoster_N", new Vector3(-0.32f, 1.04f, faceZ - 0.01f), Quaternion.Euler(0f, 0f, -3.5f), new Vector2(0.76f, 0.76f), cutoutWallPosterMat);
+                    if (poster != null) { cv.StructuralRenderers.Add(poster.GetComponent<Renderer>()); cv.WallObjects.Add(poster); }
+                }
+                else if (cutoutCableLoopMat != null && (h % 5 == 3))
+                {
+                    var cable = AddCutoutQuad(edgeParent, "CutoutCable_N", new Vector3(0f, 1.28f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.65f, 0.85f), cutoutCableLoopMat);
+                    if (cable != null) { cv.StructuralRenderers.Add(cable.GetComponent<Renderer>()); cv.WallObjects.Add(cable); }
+                }
+                if (cutoutCornerFernMat != null && (h % 2 == 1) && _model.GetCell(coord).Floor != DungeonFloorKind.SightThroughChasm)
+                {
+                    float fx = (h % 4 < 2) ? -0.64f : 0.64f;
+                    AddCutoutCrossed(edgeParent, "CutoutFern_N", new Vector3(fx, 0.30f, faceZ - 0.14f), new Vector2(0.68f, 0.62f), cutoutCornerFernMat, cv.StructuralRenderers, cv.WallObjects);
+                }
+            }
+            else if (!isSouthCutaway && (dir == CardinalDirection.East || dir == CardinalDirection.West))
+            {
+                // Side-wall hanging vines & baseboard crossed ferns to soften E/W wall silhouettes too!
+                int h = Mathf.Abs(coord.X * 23 + coord.Y * 41 + (dir == CardinalDirection.East ? 3 : 11));
+                float inwardSign = dir == CardinalDirection.East ? -1f : 1f;
+                float faceX = offset.x + inwardSign * (thickness * 0.5f + 0.035f);
+                Quaternion sideRot = Quaternion.Euler(0f, dir == CardinalDirection.East ? 90f : -90f, 0f);
+
+                if (cutoutVineHangMat != null && (h % 3 == 0))
+                {
+                    var vine = AddCutoutQuad(edgeParent, $"CutoutVine_{dir}", new Vector3(faceX, wallHeight - 0.34f, 0f), sideRot, new Vector2(1.05f, 0.86f), cutoutVineHangMat);
+                    if (vine != null) { cv.StructuralRenderers.Add(vine.GetComponent<Renderer>()); cv.WallObjects.Add(vine); }
+                }
+                if (cutoutCornerFernMat != null && (h % 3 == 1) && _model.GetCell(coord).Floor != DungeonFloorKind.SightThroughChasm)
+                {
+                    float fz = (h % 2 == 0) ? -0.58f : 0.58f;
+                    AddCutoutCrossed(edgeParent, $"CutoutFern_{dir}", new Vector3(faceX + inwardSign * 0.14f, 0.28f, fz), new Vector2(0.62f, 0.58f), cutoutCornerFernMat, cv.StructuralRenderers, cv.WallObjects);
+                }
             }
         }
 
@@ -313,6 +399,10 @@ namespace Chu2uDungeon.Presentation
                     AddBox(propRoot.transform, "ChestBody", new Vector3(0f, 0.28f, 0f), new Vector3(0.76f, 0.44f, 0.54f), chestWoodMat);
                     AddBox(propRoot.transform, "ChestLid",  new Vector3(0f, 0.55f, 0f), new Vector3(0.80f, 0.14f, 0.58f), chestGoldMat);
                     AddBox(propRoot.transform, "ChestLock", new Vector3(0f, 0.42f, -0.28f), new Vector3(0.16f, 0.18f, 0.06f), chestGoldMat);
+                    if (cutoutSparkleMat != null)
+                    {
+                        AddCutoutCrossed(propRoot.transform, "ChestSparkle", new Vector3(0f, 0.92f, 0f), new Vector2(0.76f, 0.76f), cutoutSparkleMat, null, null);
+                    }
                     var chestBob = propRoot.AddComponent<ProceduralBounceMotion>();
                     chestBob.Configure(propRoot.transform, 2.0f, 0.02f, 0.015f, 0f, 0.5f);
                     break;
@@ -323,6 +413,10 @@ namespace Chu2uDungeon.Presentation
                         AddBox(propRoot.transform, $"Step_{s}", new Vector3(0f, 0.08f + s * 0.11f, -0.45f + s * 0.30f), new Vector3(1.15f, 0.10f, 0.30f), doorBlueMat);
                     }
                     AddBox(propRoot.transform, "CoreBeacon", new Vector3(0f, 0.85f, 0.35f), new Vector3(0.24f, 0.70f, 0.24f), signalGreenMat);
+                    if (cutoutHoloRingMat != null)
+                    {
+                        AddCutoutCrossed(propRoot.transform, "StairsHolo", new Vector3(0f, 1.12f, 0.35f), new Vector2(0.95f, 0.95f), cutoutHoloRingMat, null, null);
+                    }
                     break;
 
                 case DungeonPropKind.SignalBeacon:
@@ -334,6 +428,10 @@ namespace Chu2uDungeon.Presentation
                     crystal.transform.localScale = Vector3.one * 0.36f;
                     DestroyImmediate(crystal.GetComponent<Collider>());
                     crystal.GetComponent<Renderer>().sharedMaterial = signalGreenMat;
+                    if (cutoutHoloRingMat != null)
+                    {
+                        AddCutoutCrossed(crystal.transform, "BeaconHolo", Vector3.zero, new Vector2(2.6f, 2.6f), cutoutHoloRingMat, null, null);
+                    }
                     var orbBob = propRoot.AddComponent<ProceduralBounceMotion>();
                     orbBob.Configure(crystal.transform, 3.2f, 0.06f, 0.10f, 0f, 0f);
                     break;
@@ -727,6 +825,41 @@ namespace Chu2uDungeon.Presentation
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;
             return go;
+        }
+
+        private static GameObject AddCutoutQuad(Transform parent, string name, Vector3 localPos, Quaternion localRot, Vector2 size, Material mat)
+        {
+            if (mat == null) return null;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var col = go.GetComponent<Collider>();
+            if (col != null) DestroyImmediate(col);
+            var r = go.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = mat;
+            return go;
+        }
+
+        private static void AddCutoutCrossed(
+            Transform parent, string name, Vector3 localPos, Vector2 size, Material mat,
+            List<Renderer> structuralList, List<GameObject> wallList)
+        {
+            if (mat == null) return;
+            var q1 = AddCutoutQuad(parent, name + "_A", localPos, Quaternion.Euler(0f, 45f, 0f), size, mat);
+            var q2 = AddCutoutQuad(parent, name + "_B", localPos, Quaternion.Euler(0f, -45f, 0f), size, mat);
+            if (q1 != null)
+            {
+                structuralList?.Add(q1.GetComponent<Renderer>());
+                wallList?.Add(q1);
+            }
+            if (q2 != null)
+            {
+                structuralList?.Add(q2.GetComponent<Renderer>());
+                wallList?.Add(q2);
+            }
         }
     }
 }

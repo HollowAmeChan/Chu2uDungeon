@@ -17,6 +17,11 @@ Shader "Chu2u/PixelToonLit"
         _PatternScale ("Pattern World Scale", Range(0.5, 8.0)) = 2.0
         _PatternStrength ("Pattern Contrast", Range(0.0, 0.35)) = 0.12
 
+        [Header(Minecraft Style World Pixel UV)]
+        _UseWorldPixelUV ("Use World Planar Pixel UV (0=MeshUV 1=World)", Range(0, 1)) = 0
+        _WorldTileScale ("World Tiles Per Meter", Range(0.1, 4.0)) = 0.5
+        _ScrollSpeed ("Pixel Texture Scroll (Water)", Vector) = (0, 0, 0, 0)
+
         [Header(Crisp Chibi Ink Outline)]
         _OutlineWidth ("Outline Width (0=Off)", Range(0.0, 0.08)) = 0.0
         _OutlineColor ("Outline Ink Color", Color) = (0.14, 0.15, 0.21, 1)
@@ -72,6 +77,9 @@ Shader "Chu2u/PixelToonLit"
                 half _PatternType;
                 half _PatternScale;
                 half _PatternStrength;
+                half _UseWorldPixelUV;
+                half _WorldTileScale;
+                float4 _ScrollSpeed;
                 half _OutlineWidth;
                 half4 _OutlineColor;
                 half _FogGreyAmount;
@@ -144,9 +152,26 @@ Shader "Chu2u/PixelToonLit"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
 
-                half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
                 float3 normalWS = normalize(IN.normalWS);
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
+
+                // Minecraft / Disgaea crisp uniform-texel planar UV when _UseWorldPixelUV > 0.5!
+                float2 sampleUV = IN.uv;
+                if (_UseWorldPixelUV > 0.5h)
+                {
+                    float3 an = abs(normalWS);
+                    if (an.y >= an.x && an.y >= an.z)
+                        sampleUV = IN.positionWS.xz * _WorldTileScale;
+                    else if (an.x >= an.z)
+                        sampleUV = float2(IN.positionWS.z, IN.positionWS.y) * _WorldTileScale;
+                    else
+                        sampleUV = float2(IN.positionWS.x, IN.positionWS.y) * _WorldTileScale;
+
+                    // Quantized pixel-step scrolling for chasm water (crisp retro sparkle!)
+                    sampleUV += floor(_Time.y * _ScrollSpeed.xy * 16.0) / 16.0;
+                }
+
+                half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, sampleUV) * _BaseColor;
 
                 half patternMul = ComputeMicroPattern(IN.positionWS, normalWS);
                 half3 albedo = texCol.rgb * patternMul;
@@ -215,6 +240,9 @@ Shader "Chu2u/PixelToonLit"
                 half _PatternType;
                 half _PatternScale;
                 half _PatternStrength;
+                half _UseWorldPixelUV;
+                half _WorldTileScale;
+                float4 _ScrollSpeed;
                 half _OutlineWidth;
                 half4 _OutlineColor;
                 half _FogGreyAmount;

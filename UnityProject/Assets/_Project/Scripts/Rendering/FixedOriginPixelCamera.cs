@@ -18,11 +18,12 @@ namespace Chu2uDungeon.Rendering
             Retro320x180,
             Chibi384x216,
             Refined480x270,
-            Crisp640x360
+            Crisp640x360,
+            NativeHD
         }
 
         [Header("Pixel Canvas Settings")]
-        [SerializeField] private ResolutionPreset preset = ResolutionPreset.Chibi384x216;
+        [SerializeField] private ResolutionPreset preset = ResolutionPreset.NativeHD;
         [SerializeField] private float orthoSize = 4.6f;
         [SerializeField] private bool enableSubPixelDisplaySmoothing = true;
 
@@ -140,13 +141,13 @@ namespace Chu2uDungeon.Rendering
                 _cam.orthographicSize = orthoSize;
             }
 
-            _cam.allowMSAA = false;
+            _cam.allowMSAA = IsNativeHdMode;
 
             var urpData = _cam.GetUniversalAdditionalCameraData();
             if (urpData != null)
             {
                 urpData.renderPostProcessing = true;
-                urpData.antialiasing = AntialiasingMode.None; // Keep razor-sharp square pixel edges
+                urpData.antialiasing = IsNativeHdMode ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
             }
 
             GetDesiredDimensions(out int desiredW, out int desiredH);
@@ -156,8 +157,31 @@ namespace Chu2uDungeon.Rendering
             }
         }
 
+        public bool IsNativeHdMode => preset == ResolutionPreset.NativeHD;
+
         private void GetDesiredDimensions(out int width, out int height)
         {
+            if (preset == ResolutionPreset.NativeHD)
+            {
+                // Crisp Native HD rendering (zero screen-pixelization shimmer during battle swoops & animations;
+                // pixel-art warmth comes from crisp Point-filtered world pixel textures & cutout diorama cards!).
+                int targetH = 720;
+                if (displayTarget != null)
+                {
+                    Rect r = displayTarget.rectTransform.rect;
+                    if (r.width > 16f && r.height > 16f)
+                    {
+                        float aspect = r.width / r.height;
+                        height = Mathf.Clamp(Mathf.RoundToInt(r.height), 480, 900);
+                        width = Mathf.Clamp(Mathf.RoundToInt(height * aspect), 480, 1600);
+                        return;
+                    }
+                }
+                height = targetH;
+                width = 1280;
+                return;
+            }
+
             GetPresetDimensions(preset, out int baseW, out int baseH);
             height = baseH;
             if (displayTarget != null)
@@ -178,33 +202,36 @@ namespace Chu2uDungeon.Rendering
             ReleaseRenderTexture();
             GetDesiredDimensions(out _rtWidth, out _rtHeight);
 
-            // Pad by +2 px on each side when sub-pixel smoothing is active so UV shift never shows border clamping
-            int allocW = _rtWidth + 2;
-            int allocH = _rtHeight + 2;
+            bool nativeHd = IsNativeHdMode;
+            // Pad by +2 px on each side only in low-res fixed-origin pixel mode
+            int allocW = nativeHd ? _rtWidth : (_rtWidth + 2);
+            int allocH = nativeHd ? _rtHeight : (_rtHeight + 2);
 
             var desc = new RenderTextureDescriptor(allocW, allocH, RenderTextureFormat.ARGB32, 24)
             {
-                msaaSamples = 1,
+                msaaSamples = nativeHd ? 2 : 1,
                 useMipMap = false,
                 autoGenerateMips = false,
                 sRGB = true
             };
 
+            FilterMode fm = nativeHd ? FilterMode.Bilinear : FilterMode.Point;
             _pixelRT = new RenderTexture(desc)
             {
-                name = $"RT_Chu2uPixelCanvas_{_rtWidth}x{_rtHeight}",
-                filterMode = FilterMode.Point,
+                name = $"RT_Chu2uViewport_{_rtWidth}x{_rtHeight}",
+                filterMode = fm,
                 wrapMode = TextureWrapMode.Clamp,
                 anisoLevel = 0
             };
             _pixelRT.Create();
-            // Explicitly enforce nearest-neighbor sampling after Create() for WebGL2 sampler consistency.
-            _pixelRT.filterMode = FilterMode.Point;
+            // Explicitly enforce sampler state after Create() for WebGL2 consistency.
+            _pixelRT.filterMode = fm;
             _pixelRT.wrapMode = TextureWrapMode.Clamp;
             _pixelRT.anisoLevel = 0;
 
             if (_cam != null)
             {
+                _cam.allowMSAA = nativeHd;
                 _cam.targetTexture = _pixelRT;
             }
             if (displayTarget != null)
@@ -277,13 +304,22 @@ namespace Chu2uDungeon.Rendering
 
             Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles);
 
-            // Pure Orthographic Exploration Mode (strictly fixed world-origin pixel grid!)
+            // Pure Orthographic Exploration Mode (smooth unsnapped in NativeHD; fixed-origin pixel snapped in Retro modes!)
             if (ease <= 0.001f)
             {
                 _cam.ResetProjectionMatrix();
                 _cam.orthographic = true;
                 transform.rotation = exploreRot;
                 _unsnappedCameraPosition = exploreWorldPos;
+
+                if (IsNativeHdMode)
+                {
+                    _cam.orthographicSize = orthoSize;
+                    transform.position = exploreWorldPos;
+                    _subPixelErrorPixels = Vector2.zero;
+                    ApplyDisplayUvOffset();
+                    return;
+                }
 
                 float allocHeight = _rtHeight + 2f;
                 float unitsPerPixel = (2f * orthoSize) / _rtHeight;
@@ -319,7 +355,9 @@ namespace Chu2uDungeon.Rendering
             _unsnappedCameraPosition = transform.position;
             _subPixelErrorPixels = Vector2.zero;
 
-            float aspect = (_rtWidth + 2f) / (_rtHeight + 2f);
+            float aspect = IsNativeHdMode
+                ? (_rtWidth / (float)_rtHeight)
+                : ((_rtWidth + 2f) / (_rtHeight + 2f));
             if (ease >= 0.999f)
             {
                 _cam.ResetProjectionMatrix();
@@ -328,7 +366,7 @@ namespace Chu2uDungeon.Rendering
             }
             else
             {
-                float orthoH = orthoSize * ((_rtHeight + 2f) / _rtHeight);
+                float orthoH = IsNativeHdMode ? orthoSize : (orthoSize * ((_rtHeight + 2f) / _rtHeight));
                 float orthoW = orthoH * aspect;
                 Matrix4x4 orthoMat = Matrix4x4.Ortho(-orthoW, orthoW, -orthoH, orthoH, _cam.nearClipPlane, _cam.farClipPlane);
                 Matrix4x4 perspMat = Matrix4x4.Perspective(_battlePerspectiveFov, aspect, _cam.nearClipPlane, _cam.farClipPlane);
@@ -349,6 +387,12 @@ namespace Chu2uDungeon.Rendering
         private void ApplyDisplayUvOffset()
         {
             if (displayTarget == null || _rtWidth <= 0 || _rtHeight <= 0) return;
+
+            if (IsNativeHdMode)
+            {
+                displayTarget.uvRect = new Rect(0f, 0f, 1f, 1f);
+                return;
+            }
 
             float allocW = _rtWidth + 2f;
             float allocH = _rtHeight + 2f;

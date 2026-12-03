@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 3f46bf7dd5c1304478c7505a434dfc33, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -33,17 +33,20 @@ Material:
     - _FogGreyAmount: 0
     - _OutlineWidth: 0
     - _PatternScale: 2.5
-    - _PatternStrength: 0.12
+    - _PatternStrength: 0
     - _PatternType: 2
     - _RimPower: 4
     - _ShadowFeather: 0.025
     - _ShadowThreshold: 0.08
+    - _UseWorldPixelUV: 1
+    - _WorldTileScale: 0.5
     m_Colors:
-    - _BaseColor: {r: 0.84705883, g: 0.8784314, b: 0.9098039, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FogGreyColor: {r: 0.47843137, g: 0.50980395, b: 0.5803922, a: 1}
     - _OutlineColor: {r: 0.14509805, g: 0.16470589, b: 0.1882353, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 0.25}
+    - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
     - _ShadowTint: {r: 0.34509805, g: 0.3882353, b: 0.50980395, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
