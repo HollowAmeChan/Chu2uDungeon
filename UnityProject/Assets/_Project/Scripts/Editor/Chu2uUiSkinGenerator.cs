@@ -64,6 +64,8 @@ namespace Chu2uDungeon.Editor
             SaveSprite("UI_Badge_RoleTab.png", BuildRoleTab(144, 34, 12f),
                 new Vector4(20, 6, 20, 6), FilterMode.Bilinear);
 
+            GenerateSlantedBattleHud();
+
             // 2. Slanted Segmented Energy / Signal Bars (10 crisp slanted cells)
             SaveSprite("UI_Bar_SlantedTrack.png", BuildSlantedSegmentedBar(260, 28, 10, isFill: false),
                 Vector4.zero, FilterMode.Bilinear);
@@ -104,7 +106,80 @@ namespace Chu2uDungeon.Editor
             SaveSprite("UI_Icon_PinBeacon.png",      BuildIconPinBeacon(64),                     Vector4.zero, FilterMode.Bilinear);
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            Debug.Log("[Chu2uUiSkinGenerator] Generated all Y2K Alien-Signal UI 9-slice frames & icons.");
+            Debug.Log("[Chu2uUiSkinGenerator] Generated Y2K Alien-Signal UI frames, icons, and slanted battle HUD sprites.");
+        }
+
+        private static void GenerateSlantedBattleHud()
+        {
+            SaveSprite("UI_Card_SlantedBody.png", BuildSlantedPrimitive(256, 128, 14f, (_, _, x, y) =>
+            {
+                // White-tintable translucent slanted glass + subtle diagonal halftone stripe watermark
+                // so Image.color cleanly tints idle dark-navy vs active lime-teal without double-darkening!
+                float stripe = (x + y) % 16 == 0 ? 0.14f : 0f;
+                float grad = Mathf.Lerp(0.84f, 1.00f, y / 127f);
+                float c = Mathf.Clamp01(grad + stripe);
+                return new Color(c, c, c, 0.94f);
+            }), Vector4.zero, FilterMode.Bilinear);
+
+            SaveSprite("UI_Card_SlantedBorder.png", BuildSlantedPrimitive(256, 128, 14f, (inset, _, _, _) =>
+            {
+                float outer = 1f - SmoothCoverage(2.5f - inset);
+                float inner = SmoothCoverage(5f - inset) - SmoothCoverage(6f - inset);
+                return new Color(1f, 1f, 1f, Mathf.Max(outer, inner));
+            }), Vector4.zero, FilterMode.Bilinear);
+
+            SaveSprite("UI_Cmd_SlantedButton.png", BuildSlantedPrimitive(224, 52, 12f, (_, left, _, y) =>
+            {
+                float accent = SmoothCoverage(left - 4f);
+                float body = Mathf.Lerp(0.72f, 0.88f, y / 51f);
+                return new Color(1f, 1f, 1f, Mathf.Lerp(body, 1f, accent));
+            }), Vector4.zero, FilterMode.Bilinear);
+
+            SaveSprite("UI_Bar_SmoothTrack.png", BuildSlantedPrimitive(256, 20, 6f, (inset, _, _, _) =>
+            {
+                float rim = (1f - SmoothCoverage(1.5f - inset)) * 0.08f;
+                return new Color(0.10f + rim, 0.14f + rim, 0.21f + rim, 0.96f);
+            }), Vector4.zero, FilterMode.Bilinear);
+
+            SaveSprite("UI_Bar_SmoothFill.png", BuildSlantedPrimitive(256, 20, 6f, (_, _, _, y) =>
+            {
+                float fromHighlight = (y - 15f) / 4f;
+                float sheen = Mathf.Exp(-fromHighlight * fromHighlight);
+                return new Color(1f, 1f, 1f, 0.78f + 0.22f * sheen);
+            }), Vector4.zero, FilterMode.Bilinear);
+
+            SaveSprite("UI_Tag_SlantedMicro.png", BuildSlantedPrimitive(96, 28, 6f, (_, _, _, _) => Color.white),
+                Vector4.zero, FilterMode.Bilinear);
+        }
+
+        private static Texture2D BuildSlantedPrimitive(int width, int height, float skew, Func<float, float, int, int, Color> shade)
+        {
+            const float padding = 1f;
+            float slope = skew / (height - 2f * padding);
+            float normalize = 1f / Mathf.Sqrt(1f + slope * slope);
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var pixels = new Color[width * height];
+
+            for (int y = 0; y < height; y++)
+            {
+                float py = y + 0.5f;
+                float vertical = Mathf.Min(py - padding, height - padding - py);
+                float shift = (py - padding) * slope;
+                for (int x = 0; x < width; x++)
+                {
+                    float px = x + 0.5f;
+                    float left = (px - padding - shift) * normalize;
+                    float right = (width - padding - skew + shift - px) * normalize;
+                    float inset = Mathf.Min(vertical, Mathf.Min(left, right));
+                    Color color = shade(inset, left, x, y);
+                    color.a *= SmoothCoverage(-inset);
+                    pixels[y * width + x] = color;
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply();
+            return texture;
         }
 
         public static Sprite LoadSkinSprite(string fileName)

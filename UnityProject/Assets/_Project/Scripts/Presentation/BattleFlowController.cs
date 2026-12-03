@@ -544,7 +544,7 @@ namespace Chu2uDungeon.Presentation
                 return;
             }
 
-            if (kb != null && kb.spaceKey.isPressed && _autoAttackTimer <= 0f && CanAcceptPlayerInput)
+            if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.spaceKey.isPressed) && _autoAttackTimer <= 0f && CanAcceptPlayerInput)
             {
                 var actor = _engine.CurrentActor;
                 if (actor.Skills.Count > 0)

@@ -518,10 +518,11 @@ namespace Chu2uDungeon.Presentation
             Vector3 pos = SlotToLocalPos(side, coord);
             var slotRoot = new GameObject($"SlotOutline_{side}_{coord.Row}_{coord.Column}");
             slotRoot.transform.SetParent(_stageRoot.transform, false);
-            slotRoot.transform.localPosition = new Vector3(pos.x, 0.012f, pos.z);
+            slotRoot.transform.localPosition = new Vector3(pos.x, 0.014f, pos.z);
 
-            const float lineW = 0.036f;
-            const float lineH = 0.008f;
+            const float armLength = 0.21f;
+            const float lineW = 0.024f;
+            const float lineH = 0.006f;
             float hx = width * 0.5f;
             float hz = depth * 0.5f;
 
@@ -532,24 +533,56 @@ namespace Chu2uDungeon.Presentation
                 DefaultBorderMat = borderMat
             };
 
-            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeN", new Vector3(0f, 0f,  hz), new Vector3(width + lineW, lineH, lineW), borderMat).GetComponent<Renderer>());
-            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeS", new Vector3(0f, 0f, -hz), new Vector3(width + lineW, lineH, lineW), borderMat).GetComponent<Renderer>());
-            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeE", new Vector3( hx, 0f, 0f), new Vector3(lineW, lineH, depth + lineW), borderMat).GetComponent<Renderer>());
-            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeW", new Vector3(-hx, 0f, 0f), new Vector3(lineW, lineH, depth + lineW), borderMat).GetComponent<Renderer>());
+            float cornerX = hx - lineW * 0.5f;
+            float cornerZ = hz - lineW * 0.5f;
+            float armOffset = armLength * 0.5f;
+            float[] xDirections = { -1f, 1f };
+            float[] zDirections = { -1f, 1f };
+            for (int xSide = 0; xSide < xDirections.Length; xSide++)
+            {
+                float xDirection = xDirections[xSide];
+                for (int zSide = 0; zSide < zDirections.Length; zSide++)
+                {
+                    float zDirection = zDirections[zSide];
+                    string corner = (zDirection > 0f ? "N" : "S") + (xDirection > 0f ? "E" : "W");
+                    var horizontal = AddBox(slotRoot.transform, $"Bracket{corner}_Horizontal",
+                        new Vector3(xDirection * (cornerX - armOffset), 0f, zDirection * cornerZ),
+                        new Vector3(armLength, lineH, lineW), borderMat);
+                    var vertical = AddBox(slotRoot.transform, $"Bracket{corner}_Vertical",
+                        new Vector3(xDirection * cornerX, 0f, zDirection * (cornerZ - armOffset)),
+                        new Vector3(lineW, lineH, armLength), borderMat);
+                    tv.BorderRenderers.Add(horizontal.GetComponent<Renderer>());
+                    tv.BorderRenderers.Add(vertical.GetComponent<Renderer>());
+                }
+            }
 
             // Sleek glowing inner highlight ring (visible ONLY when targeted / hovered / acting!)
             var innerGo = new GameObject("TargetInnerFrame");
             innerGo.transform.SetParent(slotRoot.transform, false);
-            innerGo.transform.localPosition = new Vector3(0f, 0.006f, 0f);
-            float iw = width - 0.14f;
-            float id = depth - 0.14f;
-            float ihx = iw * 0.5f;
-            float ihz = id * 0.5f;
-            const float iLineW = 0.048f;
-            AddBox(innerGo.transform, "InN", new Vector3(0f, 0f,  ihz), new Vector3(iw + iLineW, lineH, iLineW), targetGoldMat);
-            AddBox(innerGo.transform, "InS", new Vector3(0f, 0f, -ihz), new Vector3(iw + iLineW, lineH, iLineW), targetGoldMat);
-            AddBox(innerGo.transform, "InE", new Vector3( ihx, 0f, 0f), new Vector3(iLineW, lineH, id + iLineW), targetGoldMat);
-            AddBox(innerGo.transform, "InW", new Vector3(-ihx, 0f, 0f), new Vector3(iLineW, lineH, id + iLineW), targetGoldMat);
+            innerGo.transform.localPosition = new Vector3(0f, lineH, 0f);
+            const float inset = 0.055f;
+            const float innerArmLength = 0.25f;
+            const float innerLineW = 0.036f;
+            float innerHx = hx - inset;
+            float innerHz = hz - inset;
+            float innerCornerX = innerHx - innerLineW * 0.5f;
+            float innerCornerZ = innerHz - innerLineW * 0.5f;
+            float innerArmOffset = innerArmLength * 0.5f;
+            for (int xSide = 0; xSide < xDirections.Length; xSide++)
+            {
+                float xDirection = xDirections[xSide];
+                for (int zSide = 0; zSide < zDirections.Length; zSide++)
+                {
+                    float zDirection = zDirections[zSide];
+                    string corner = (zDirection > 0f ? "N" : "S") + (xDirection > 0f ? "E" : "W");
+                    AddBox(innerGo.transform, $"In{corner}_Horizontal",
+                        new Vector3(xDirection * (innerCornerX - innerArmOffset), 0f, zDirection * innerCornerZ),
+                        new Vector3(innerArmLength, 0.008f, innerLineW), targetGoldMat);
+                    AddBox(innerGo.transform, $"In{corner}_Vertical",
+                        new Vector3(xDirection * innerCornerX, 0f, zDirection * (innerCornerZ - innerArmOffset)),
+                        new Vector3(innerLineW, 0.008f, innerArmLength), targetGoldMat);
+                }
+            }
             innerGo.SetActive(false);
             tv.InnerHighlightFrame = innerGo;
 
