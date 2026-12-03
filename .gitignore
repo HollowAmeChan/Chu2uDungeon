@@ -67,3 +67,7 @@ __pycache__/
 
 # Local AI generated scratch images (processed sprites live under Assets/_Project/Art/UI/)
 generated-images/
+
+# Local player build artifacts & visual verification captures
+Builds/
+UnityProject/Assets/Captures/

@@ -1,10 +1,10 @@
 bl_info = {
     "name": "Chu2uDungeon Art Tools",
     "author": "Chu2uDungeon Project",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (3, 6, 0),
     "location": "View3D > Sidebar (N) > Chu2u",
-    "description": "Palette UV swatch picker, 2m DRPG grid scale guides, pivot-to-bottom helper, and Unity FBX exporter for Chu2uDungeon.",
+    "description": "Palette UV swatch picker, 2m DRPG grid & Chibi/FOE scale guides, pivot-to-bottom helper, and Unity FBX exporter for Chu2uDungeon.",
     "category": "Import-Export",
 }
 
@@ -251,12 +251,14 @@ class CHU2U_OT_SpawnScaleGuides(bpy.types.Operator):
 
         # 1 Dungeon Cell = 2m x 2m x 2m
         make_wire_box("GUIDE_Cell_2x2x2m", (2.0, 2.0, 2.0), (0.0, 0.0, 1.0))
-        # Chu2u reference height = 1.52m
-        make_wire_box("GUIDE_Chu2u_152cm", (0.7, 0.5, 1.52), (0.0, 0.0, 0.76))
-        # Ally Mascot (0.55m) vs Enemy Mascot (1.15m)
-        make_wire_box("GUIDE_AllyCat_55cm", (0.55, 0.55, 0.55), (-1.4, 0.0, 0.275))
-        make_wire_box("GUIDE_EnemyCat_115cm", (1.15, 1.15, 1.15), (1.7, 0.0, 0.575))
-        self.report({"INFO"}, "Spawned 2m cell, 1.52m Chu2u, 0.55m Ally & 1.15m Enemy scale guides.")
+        # Chibi Chu2u (~1.8-head big-head chibi height = 1.35m) & Standard height (1.52m)
+        make_wire_box("GUIDE_Chu2u_Chibi_135cm", (0.76, 0.56, 1.35), (0.0, 0.0, 0.675))
+        make_wire_box("GUIDE_Chu2u_152cm", (0.70, 0.50, 1.52), (-0.9, 0.0, 0.76))
+        # Ally Mascot (0.65m) vs Regular Enemy (1.30m) vs Looming Giant FOE (2.15m)
+        make_wire_box("GUIDE_AllyCat_65cm", (0.65, 0.65, 0.65), (-1.8, 0.0, 0.325))
+        make_wire_box("GUIDE_EnemyCat_130cm", (1.30, 1.30, 1.30), (1.6, 0.0, 0.65))
+        make_wire_box("GUIDE_FoeCat_215cm", (1.95, 1.95, 2.15), (3.5, 0.0, 1.075))
+        self.report({"INFO"}, "Spawned 2m cell, Chibi Chu2u (1.35m), Ally (0.65m), Enemy (1.30m) & Giant FOE (2.15m) scale guides.")
         return {"FINISHED"}
 
 

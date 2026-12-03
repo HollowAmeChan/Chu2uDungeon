@@ -418,7 +418,7 @@ namespace Chu2uDungeon.UI
 
             if (headerLabel != null)
             {
-                headerLabel.text = "1F · 异常信号中庭";
+                headerLabel.text = "1F · 异常信号中庭  [同人测试版]";
             }
 
             if (telemetryLabel != null)
