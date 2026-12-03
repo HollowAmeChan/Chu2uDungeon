@@ -14,6 +14,7 @@ namespace Chu2uDungeon.Dungeon
         public GridCoord PlayerCoord { get; private set; }
         public CardinalDirection PlayerFacing { get; private set; }
         public int TurnCount { get; private set; }
+        internal const int EscapeGraceTurns = 2;
 
         private readonly DungeonCellData[] _cells;
         private readonly TileVisibilityState[] _visibility;
@@ -145,6 +146,43 @@ namespace Chu2uDungeon.Dungeon
 
             blockReason = string.Empty;
             return true;
+        }
+
+        public static bool TryFindFleeEscapeCoord(DungeonFloorModel floor, GridCoord? engagedEnemyCoord, GridCoord? foeCoord,
+            IReadOnlyList<WanderingEnemyState> wanderingEnemies, out GridCoord escapeCoord)
+        {
+            escapeCoord = floor != null ? floor.PlayerCoord : default;
+            if (floor == null) return false;
+            GridCoord threat = engagedEnemyCoord ?? floor.PlayerCoord;
+            CardinalDirection back = floor.PlayerFacing.Opposite();
+            int bestDistance = -1;
+            int bestBacktrack = -1;
+
+            for (int i = 0; i < 4; i++)
+            {
+                var direction = (CardinalDirection)(((int)back + i) & 3);
+                GridCoord candidate = floor.PlayerCoord.Step(direction);
+                if (candidate == foeCoord || candidate == engagedEnemyCoord || !floor.CanMove(floor.PlayerCoord, direction, out _))
+                    continue;
+
+                bool occupied = false;
+                for (int j = 0; wanderingEnemies != null && j < wanderingEnemies.Count; j++)
+                {
+                    if (wanderingEnemies[j] == null || wanderingEnemies[j].Coord != candidate) continue;
+                    occupied = true;
+                    break;
+                }
+                if (occupied) continue;
+
+                int distance = Math.Abs(candidate.X - threat.X) + Math.Abs(candidate.Y - threat.Y);
+                int backtrack = direction == back ? 1 : 0;
+                if (distance < bestDistance || (distance == bestDistance && backtrack <= bestBacktrack)) continue;
+                bestDistance = distance;
+                bestBacktrack = backtrack;
+                escapeCoord = candidate;
+            }
+
+            return bestDistance >= 0;
         }
 
         public bool TryMove(CardinalDirection moveDir, out string blockReason)

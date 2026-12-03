@@ -30,6 +30,9 @@ namespace Chu2uDungeon.Rendering
         [Header("Light Oblique Perspective Exploration")]
         [SerializeField] private bool usePerspectiveExploration = true;
         [SerializeField] private float explorePerspectiveFov = 34f;
+        [SerializeField, Range(0.72f, 2f)] private float _exploreZoomScale = 1f;
+        private float _targetExploreZoomScale = 1f;
+        private float _exploreZoomVelocity;
 
         [Header("Follow Target (Logical Unsnapped Anchor)")]
         [SerializeField] private Transform followTarget;
@@ -72,11 +75,12 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
         // Pulled cleanly so ALL 4 closer allies + 6x2 active enemies sit well above bottom party bar while Wave 2 ghosts loom deep behind!
-        private Vector3 _battleCameraLocalOffset = new Vector3(-5.85f, 5.55f, -8.45f);
-        private Vector3 _battleLookAtLocalOffset = new Vector3(0.25f, 0.20f, 0.45f);
-        private float _battlePerspectiveFov = 38f;
+        private Vector3 _battleCameraLocalOffset = new Vector3(-6.2f, 7.2f, -10.2f);
+        private Vector3 _battleLookAtLocalOffset = new Vector3(0.1f, 0.45f, 1.8f);
+        private float _battlePerspectiveFov = 42f;
 
         public bool InBattleMode => _inBattleMode;
+        public float ExploreZoomScale => _exploreZoomScale;
         public float BattleBlend => _battleBlend;
         public Camera WorldCamera => _cam != null ? _cam : GetComponent<Camera>();
         public RawImage DisplayTarget => displayTarget;
@@ -92,6 +96,23 @@ namespace Chu2uDungeon.Rendering
                 _battleBlend = active ? 1f : 0f;
                 SnapCameraNow(instant: true);
             }
+        }
+
+        public void AdjustExploreZoom(float scrollDelta)
+        {
+            if (Mathf.Abs(scrollDelta) < 0.0001f) return;
+            // Unity 6 New Input System normalizes WebGL wheel events to small values (~0.1..3 per notch),
+            // whereas Desktop platforms report raw +/-120 per notch. Normalize cleanly across both!
+            float abs = Mathf.Abs(scrollDelta);
+            float notches;
+            if (abs >= 20f)
+                notches = scrollDelta / 120f;
+            else if (abs >= 0.5f)
+                notches = Mathf.Clamp(scrollDelta, -2.5f, 2.5f);
+            else
+                notches = Mathf.Sign(scrollDelta) * Mathf.Max(0.6f, abs * 6f);
+
+            _targetExploreZoomScale = Mathf.Clamp(_targetExploreZoomScale - notches * 0.14f, 0.72f, 2.00f);
         }
 
         /// <summary>
@@ -204,6 +225,8 @@ namespace Chu2uDungeon.Rendering
         private void OnValidate()
         {
             orthoSize = Mathf.Max(1f, orthoSize);
+            _exploreZoomScale = Mathf.Clamp(_exploreZoomScale, 0.72f, 2f);
+            _targetExploreZoomScale = _exploreZoomScale;
             if (isActiveAndEnabled)
             {
                 EnsureCameraAndTarget();
@@ -356,6 +379,15 @@ namespace Chu2uDungeon.Rendering
         {
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam == null) return;
+            if (instant || !Application.isPlaying)
+            {
+                _exploreZoomScale = _targetExploreZoomScale;
+                _exploreZoomVelocity = 0f;
+            }
+            else
+            {
+                _exploreZoomScale = Mathf.SmoothDamp(_exploreZoomScale, _targetExploreZoomScale, ref _exploreZoomVelocity, 0.16f, Mathf.Infinity, Time.deltaTime);
+            }
             GetDesiredDimensions(out int desiredW, out int desiredH);
             if (_pixelRT == null || _rtWidth != desiredW || _rtHeight != desiredH)
             {
@@ -391,7 +423,7 @@ namespace Chu2uDungeon.Rendering
 
             float totalOrbitDeg = _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
             Quaternion orbitYawRot = Quaternion.Euler(0f, totalOrbitDeg, 0f);
-            Vector3 rotatedOffset = orbitYawRot * followOffset;
+            Vector3 rotatedOffset = orbitYawRot * (followOffset * _exploreZoomScale);
 
             Vector3 exploreWorldPos;
             if (followTarget != null)
@@ -436,7 +468,7 @@ namespace Chu2uDungeon.Rendering
                 _cam.orthographic = true;
                 if (IsNativeHdMode)
                 {
-                    _cam.orthographicSize = orthoSize;
+                    _cam.orthographicSize = orthoSize * _exploreZoomScale;
                     transform.position = exploreWorldPos;
                     _subPixelErrorPixels = Vector2.zero;
                     ApplyDisplayUvOffset();
@@ -444,8 +476,8 @@ namespace Chu2uDungeon.Rendering
                 }
 
                 float allocHeight = _rtHeight + 2f;
-                float unitsPerPixel = (2f * orthoSize) / _rtHeight;
-                _cam.orthographicSize = orthoSize * (allocHeight / _rtHeight);
+                float unitsPerPixel = (2f * orthoSize * _exploreZoomScale) / _rtHeight;
+                _cam.orthographicSize = orthoSize * _exploreZoomScale * (allocHeight / _rtHeight);
 
                 Vector3 camRight = transform.right;
                 Vector3 camUp = transform.up;

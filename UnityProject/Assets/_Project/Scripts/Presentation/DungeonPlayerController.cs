@@ -96,6 +96,7 @@ namespace Chu2uDungeon.Presentation
         public bool SuppressKeyboardInput { get; set; }
         public bool SuppressForPartyMenu { get; set; }
         public bool SuppressForBattle { get; set; }
+        public bool SuppressExploreZoomForMap { get; set; }
         public bool IsInputSuppressed => SuppressKeyboardInput || SuppressForPartyMenu || SuppressForBattle;
 
         public void Configure(DungeonScenePresenter scenePresenter, Transform hero, FixedOriginPixelCamera cam)
@@ -254,6 +255,12 @@ namespace Chu2uDungeon.Presentation
 
             bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             Vector2 mousePos = mouse.position.ReadValue();
+            if (!pointerOverUi && !SuppressExploreZoomForMap)
+            {
+                float scrollY = mouse.scroll.ReadValue().y;
+                if (scrollY != 0f) pixelCamera.AdjustExploreZoom(scrollY);
+            }
+            presenter.SetExploreZoomScale(pixelCamera.ExploreZoomScale);
 
             // 1. Right-Click Horizontal Drag -> Heavy Drum-Spin 90-degree Camera Orbit!
             // Pulling RIGHT spins the dungeon COUNTER-CLOCKWISE (+90° camera yaw = turntable/drum drag feel);
@@ -524,6 +531,15 @@ namespace Chu2uDungeon.Presentation
         {
             if (_model == null || presenter == null) return false;
 
+            GridCoord destination = _model.PlayerCoord.Step(moveDir);
+            int nextTurn = _model.TurnCount + 1;
+            if ((_foeModel != null && _foeModel.IsOccupying(destination) && _foeModel.HasEscapeGrace(nextTurn)) ||
+                _wanderingEnemies?.GetEnemyAt(destination)?.HasEscapeGrace(nextTurn) == true)
+            {
+                NotifyState("敌人仍在撤退喘息范围内，请绕开。");
+                return false;
+            }
+
             if (!_model.TryMove(moveDir, out string blockReason))
             {
                 moveDir.ToDelta(out int bdx, out int bdy);
@@ -615,6 +631,42 @@ namespace Chu2uDungeon.Presentation
             }
 
             return true;
+        }
+
+        public bool TryRetreat(GridCoord? engagedEnemyCoord)
+        {
+            if (_model == null || presenter == null ||
+                !DungeonFloorModel.TryFindFleeEscapeCoord(_model, engagedEnemyCoord, _foeModel?.Coord, _wanderingEnemies?.Enemies, out GridCoord escapeCoord) ||
+                !_model.TryMove(DirectionTo(_model.PlayerCoord, escapeCoord), out _))
+                return false;
+
+            _foeModel?.GrantEscapeGrace(_model.TurnCount);
+            _wanderingEnemies?.GrantEscapeGrace(_model.TurnCount);
+            CancelAutoPath();
+            _isStepping = false;
+            _hasBufferedDir = false;
+            _hasHeldDir = false;
+            _bumpTimer = 0f;
+            _waitPulseTimer = 0f;
+            if (heroTransform != null)
+            {
+                heroTransform.position = presenter.GridToWorld(_model.PlayerCoord);
+                heroTransform.localScale = Vector3.one;
+            }
+
+            DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+            _mapModel?.ApplyAutoMapUnderfoot(_model);
+            presenter.RefreshVisibility();
+            OnTurnAdvanced?.Invoke(_model.TurnCount);
+            NotifyState("撤退成功！小队向安全格后撤 1 步。");
+            return true;
+        }
+
+        private static CardinalDirection DirectionTo(GridCoord from, GridCoord to)
+        {
+            if (to.X > from.X) return CardinalDirection.East;
+            if (to.X < from.X) return CardinalDirection.West;
+            return to.Y > from.Y ? CardinalDirection.North : CardinalDirection.South;
         }
 
         public void RemoveDefeatedWanderingEnemy(string enemyId)

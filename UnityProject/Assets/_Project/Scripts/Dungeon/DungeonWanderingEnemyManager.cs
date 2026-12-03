@@ -17,6 +17,12 @@ namespace Chu2uDungeon.Dungeon
         public GridCoord Coord { get; set; }
         public CardinalDirection Facing { get; set; }
         public WanderingEnemyAlertState AlertState { get; set; }
+        private int _escapeGraceThroughTurn = -1;
+
+        internal void GrantEscapeGrace(int currentTurn) =>
+            _escapeGraceThroughTurn = currentTurn + DungeonFloorModel.EscapeGraceTurns;
+
+        public bool HasEscapeGrace(int turn) => turn <= _escapeGraceThroughTurn;
 
         public WanderingEnemyState(string id, string displayName, int variant, GridCoord coord, CardinalDirection facing)
         {
@@ -44,6 +50,12 @@ namespace Chu2uDungeon.Dungeon
         private int _spawnSerial;
 
         public IReadOnlyList<WanderingEnemyState> Enemies => _enemies;
+
+        public void GrantEscapeGrace(int currentTurn)
+        {
+            for (int i = 0; i < _enemies.Count; i++)
+                _enemies[i].GrantEscapeGrace(currentTurn);
+        }
 
         public DungeonWanderingEnemyManager(Func<int, int, int> rngInclusive = null)
         {
@@ -175,6 +187,7 @@ namespace Chu2uDungeon.Dungeon
             for (int i = 0; i < _enemies.Count; i++)
             {
                 var enemy = _enemies[i];
+                if (enemy.HasEscapeGrace(floor.TurnCount)) continue;
                 if (enemy.Coord == playerPos)
                 {
                     collided = enemy;

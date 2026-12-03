@@ -15,6 +15,7 @@ namespace Chu2uDungeon.Dungeon
 
         private readonly List<GridCoord> _waypoints;
         private int _nextWaypointIndex;
+        private int _escapeGraceThroughTurn = -1;
 
         public IReadOnlyList<GridCoord> Waypoints => _waypoints;
 
@@ -46,12 +47,18 @@ namespace Chu2uDungeon.Dungeon
 
         public bool IsOccupying(GridCoord coord) => Coord == coord;
 
+        public void GrantEscapeGrace(int currentTurn) =>
+            _escapeGraceThroughTurn = currentTurn + DungeonFloorModel.EscapeGraceTurns;
+
+        public bool HasEscapeGrace(int turn) => turn <= _escapeGraceThroughTurn;
+
         /// <summary>
         /// Moves the FOE 1 cardinal tile along its patrol loop on a player turn.
         /// Returns true if the FOE steps directly onto the player's tile.
         /// </summary>
         public bool StepOneTurn(DungeonFloorModel floor)
         {
+            if (floor != null && HasEscapeGrace(floor.TurnCount)) return false;
             if (floor == null || _waypoints.Count <= 1)
             {
                 return floor != null && Coord == floor.PlayerCoord;

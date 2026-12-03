@@ -32,6 +32,7 @@ namespace Chu2uDungeon.Battle
 
         // Transient in-battle buffs, CTB Action Gauge & EXP gain tracking
         public float ActionGauge { get; set; }
+        public float PreviousActionGauge { get; set; }
         public float AttackBuffMultiplier { get; private set; } = 1f;
         public int AttackBuffTurns { get; private set; }
         public float DefenseBuffMultiplier { get; private set; } = 1f;
@@ -100,6 +101,7 @@ namespace Chu2uDungeon.Battle
         public void PrepareForNewBattle()
         {
             ActionGauge = 0f;
+            PreviousActionGauge = 0f;
             IsGuarding = false;
             AttackBuffMultiplier = 1f;
             AttackBuffTurns = 0;

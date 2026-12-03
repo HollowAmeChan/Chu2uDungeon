@@ -192,6 +192,45 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
+        public void FleeEscape_FindsSafeStepAwayFromSingleEnemyWithoutOverlap()
+        {
+            var player = new GridCoord(2, 2);
+            var floor = BuildTestFloor(5, 5, player, CardinalDirection.North);
+            var enemy = new WanderingEnemyState("enemy", "暴走宇宙猫", 0, new GridCoord(2, 3), CardinalDirection.South);
+            var enemies = new List<WanderingEnemyState> { enemy };
+
+            Assert.IsTrue(DungeonFloorModel.TryFindFleeEscapeCoord(floor, enemy.Coord, null, enemies, out GridCoord escapeCoord));
+            Assert.AreEqual(new GridCoord(2, 1), escapeCoord);
+            Assert.AreNotEqual(player, escapeCoord);
+            Assert.AreNotEqual(enemy.Coord, escapeCoord);
+            Assert.IsTrue(floor.TryMove(CardinalDirection.South, out _));
+            Assert.AreEqual(escapeCoord, floor.PlayerCoord);
+            Assert.AreNotEqual(enemy.Coord, floor.PlayerCoord);
+        }
+
+        [Test]
+        public void FleeEscape_RejectsSingleTileCorridorBlockedByTwoEnemies()
+        {
+            var floor = BuildTestFloor(5, 5, new GridCoord(2, 2), CardinalDirection.North);
+            for (int y = 0; y < 5; y++)
+            {
+                for (int x = 0; x < 5; x++)
+                {
+                    var cell = floor.GetCell(x, y);
+                    // Vertical 1-tile corridor at x=2, y=1..3 so North (2,3) and South (2,1) enemies form a true pincer!
+                    cell.Floor = (x == 2 && y >= 1 && y <= 3) ? DungeonFloorKind.WarmStone : DungeonFloorKind.Void;
+                    floor.SetCell(x, y, cell);
+                }
+            }
+
+            var frontEnemy = new WanderingEnemyState("front", "前夹击宇宙猫", 0, new GridCoord(2, 3), CardinalDirection.South);
+            var rearEnemy = new WanderingEnemyState("rear", "后夹击宇宙猫", 1, new GridCoord(2, 1), CardinalDirection.North);
+            var enemies = new List<WanderingEnemyState> { frontEnemy, rearEnemy };
+
+            Assert.IsFalse(DungeonFloorModel.TryFindFleeEscapeCoord(floor, frontEnemy.Coord, null, enemies, out _));
+        }
+
+        [Test]
         public void PatrollingFoe_LoopsAlongWaypointsAndDetectsCollision()
         {
             var floor = BuildTestFloor(10, 10, new GridCoord(5, 8), CardinalDirection.North);

@@ -30,8 +30,6 @@ namespace Chu2uDungeon.UI
         [SerializeField] private RectTransform[] ctbChipRects;
         [SerializeField] private UnityEngine.UI.Image[] ctbChipRimImages;
         [SerializeField] private UnityEngine.UI.Image[] ctbChipPortraitImages;
-        [SerializeField] private UnityEngine.UI.Text[] ctbChipTagLabels;
-        [SerializeField] private UnityEngine.UI.Text ctbActiveActorHintLabel;
 
         [Header("Top-Left Transparent Log Icon & 10-Line 3s Borderless Feed")]
         [SerializeField] private UnityEngine.UI.Button logToggleButton;
@@ -115,7 +113,9 @@ namespace Chu2uDungeon.UI
         }
 
         private readonly List<FadingLogEntry> _fadingQueue = new List<FadingLogEntry>();
-        private readonly Dictionary<string, float> _smoothedCtbNorm = new Dictionary<string, float>();
+        private int _lastCtbActionCount = -1;
+        private float _ctbAnimationTimer;
+        private float _ctbAnimationDuration = 0.34f;
         private bool _historyExpanded;
         private bool _detailsExpanded;
         private bool _listenersWired;
@@ -153,8 +153,6 @@ namespace Chu2uDungeon.UI
             RectTransform[] chipRects,
             UnityEngine.UI.Image[] chipRims,
             UnityEngine.UI.Image[] chipPorts,
-            UnityEngine.UI.Text[] chipTags,
-            UnityEngine.UI.Text ctbHintLbl,
             // Top-Left Log Icon & 10-line Feed
             UnityEngine.UI.Button logBtn,
             UnityEngine.UI.Text logBadgeLbl,
@@ -224,8 +222,6 @@ namespace Chu2uDungeon.UI
             ctbChipRects = chipRects;
             ctbChipRimImages = chipRims;
             ctbChipPortraitImages = chipPorts;
-            ctbChipTagLabels = chipTags;
-            ctbActiveActorHintLabel = ctbHintLbl;
 
             logToggleButton = logBtn;
             logBadgeCountLabel = logBadgeLbl;
@@ -340,9 +336,18 @@ namespace Chu2uDungeon.UI
         private void UpdateCtbRaceTrack(float dt)
         {
             if (battleFlow == null || battleFlow.Engine == null || ctbChipRects == null) return;
-            var snapshot = battleFlow.Engine.GetLiveCtbSnapshot();
+            var engine = battleFlow.Engine;
+            var snapshot = engine.GetLiveCtbSnapshot();
+            if (_lastCtbActionCount != engine.TotalActionsTaken)
+            {
+                _lastCtbActionCount = engine.TotalActionsTaken;
+                _ctbAnimationTimer = 0f;
+                _ctbAnimationDuration = Mathf.Clamp(0.28f + engine.LastCtbStepDuration * 0.006f, 0.28f, 0.42f);
+            }
+            _ctbAnimationTimer = Mathf.Min(_ctbAnimationDuration, _ctbAnimationTimer + dt);
+            float progress = _ctbAnimationDuration > 0f ? _ctbAnimationTimer / _ctbAnimationDuration : 1f;
+            progress = progress * progress * (3f - 2f * progress);
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
-            float lerpFactor = 1f - Mathf.Exp(-12f * dt);
 
             for (int i = 0; i < ctbChipRects.Length; i++)
             {
@@ -355,29 +360,18 @@ namespace Chu2uDungeon.UI
 
                 var entry = snapshot[i];
                 var u = entry.Unit;
-                if (!_smoothedCtbNorm.TryGetValue(u.UnitId, out float curNorm))
-                {
-                    curNorm = entry.NormalizedGauge;
-                }
-                else
-                {
-                    // If unit just wrapped from ACT (1.0) back down to 0..0.3, snap quickly then glide smoothly
-                    if (curNorm > 0.85f && entry.NormalizedGauge < 0.40f)
-                        curNorm = entry.NormalizedGauge;
-                    else
-                        curNorm = Mathf.Lerp(curNorm, entry.NormalizedGauge, lerpFactor);
-                }
-                _smoothedCtbNorm[u.UnitId] = curNorm;
+                float previous = Mathf.Clamp01(u.PreviousActionGauge / BattleEngine.CtbThreshold);
+                float curNorm = Mathf.Lerp(previous, entry.NormalizedGauge, progress);
 
-                float xAnchor = Mathf.Lerp(0.055f, 0.945f, curNorm);
+                float xAnchor = Mathf.Lerp(0.04f, 0.96f, curNorm);
                 bool isAlly = u.Side == BattleSide.Player;
-                float yAnchor = isAlly ? 0.64f : 0.36f;
+                float yAnchor = isAlly ? 0.54f : 0.46f;
 
                 rt.anchorMin = new Vector2(xAnchor, yAnchor);
                 rt.anchorMax = new Vector2(xAnchor, yAnchor);
                 rt.anchoredPosition = Vector2.zero;
 
-                float scale = entry.IsCurrentActor ? (1.14f + 0.08f * pulse) : 0.92f;
+                float scale = entry.IsCurrentActor ? (1.12f + 0.08f * pulse) : 1f;
                 rt.localScale = Vector3.one * scale;
                 if (entry.IsCurrentActor) rt.SetAsLastSibling();
 
@@ -390,11 +384,6 @@ namespace Chu2uDungeon.UI
                     ctbChipRimImages[i].color = isAlly
                         ? (entry.IsCurrentActor ? Color.Lerp(CtbAllyActRim, Color.white, 0.25f * pulse) : CtbAllyIdleRim)
                         : (u.IsBossOrFoe || entry.IsCurrentActor ? CtbEnemyBossRim : CtbEnemyIdleRim);
-                }
-                if (ctbChipTagLabels != null && i < ctbChipTagLabels.Length && ctbChipTagLabels[i] != null)
-                {
-                    ctbChipTagLabels[i].text = entry.IsCurrentActor ? "ACT" : $"{Mathf.RoundToInt(entry.NormalizedGauge * 100f)}%";
-                    ctbChipTagLabels[i].color = entry.IsCurrentActor ? Chu2uPalette.UiAccentLime : new Color(0.84f, 0.90f, 0.98f, 0.95f);
                 }
             }
         }
@@ -533,7 +522,6 @@ namespace Chu2uDungeon.UI
             if (inBattle)
             {
                 _fadingQueue.Clear();
-                _smoothedCtbNorm.Clear();
                 _historyExpanded = false;
                 _detailsExpanded = false;
                 if (historyDrawerRoot != null) historyDrawerRoot.SetActive(false);
@@ -637,12 +625,6 @@ namespace Chu2uDungeon.UI
             if (compactWaveActionLabel != null)
             {
                 compactWaveActionLabel.text = $"W{engine.CurrentWaveNumber}/{engine.TotalWaves} · 行动 #{engine.TotalActionsTaken + 1}";
-            }
-            if (ctbActiveActorHintLabel != null)
-            {
-                ctbActiveActorHintLabel.text = finished
-                    ? "战斗结算"
-                    : (actor != null ? $"CTB 行动中：{actor.DisplayName} (SPD {Mathf.RoundToInt(actor.GetEffectiveSpeed(form.SpeedMult))})" : "CTB 推进中...");
             }
             if (titleLabel != null) titleLabel.text = engine.EncounterTitle;
             if (formationLabel != null) formationLabel.text = $"阵型：{form.DisplayName}（{form.BonusSummary}）";

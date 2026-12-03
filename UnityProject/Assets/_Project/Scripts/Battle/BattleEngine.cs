@@ -42,6 +42,7 @@ namespace Chu2uDungeon.Battle
         public int CurrentWaveNumber { get; private set; } = 1;
         public int TotalWaves { get; }
         public int TotalActionsTaken { get; private set; }
+        public float LastCtbStepDuration { get; private set; }
         public int RoundNumber => 1 + (TotalActionsTaken / 4);
         public BattleOutcome Outcome { get; private set; } = BattleOutcome.InProgress;
         public int TotalExpEarned { get; private set; }
@@ -677,6 +678,8 @@ namespace Chu2uDungeon.Battle
 
             ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
             var participants = GetAllActiveLivingUnits();
+            for (int i = 0; i < participants.Count; i++)
+                participants[i].PreviousActionGauge = participants[i].ActionGauge;
             if (participants.Count == 0)
             {
                 CurrentActor = null;
@@ -708,11 +711,16 @@ namespace Chu2uDungeon.Battle
 
             if (minDt > 0f)
             {
+                LastCtbStepDuration = minDt;
                 for (int i = 0; i < participants.Count; i++)
                 {
                     var u = participants[i];
                     u.ActionGauge = Math.Min(CtbThreshold, u.ActionGauge + u.GetEffectiveSpeed(ActiveFormation.SpeedMult) * minDt);
                 }
+            }
+            else
+            {
+                LastCtbStepDuration = 0f;
             }
 
             winner.ActionGauge = CtbThreshold;

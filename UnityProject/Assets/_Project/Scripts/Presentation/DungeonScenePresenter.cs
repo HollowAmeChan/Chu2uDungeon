@@ -109,6 +109,7 @@ namespace Chu2uDungeon.Presentation
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
         private float _exploreCameraYawDegrees = 14f;
+        private float _exploreZoomScale = 1f;
         private Transform _trackedHeroTransform;
         private Transform _trackedCameraTransform;
         private GameObject _pathTargetMarker;
@@ -571,12 +572,12 @@ namespace Chu2uDungeon.Presentation
                         cv.Root.SetActive(inBackdropRadius);
                         if (!inBackdropRadius) continue;
 
-                        // Transform offset into battle-local space (+Z = toward enemy wave!)
+                        // Clear obstructing walls inside the tactical unit projection AND along the camera sightline cone;
+                        // preserve ALL walkable floor tiles seamlessly untouched!
                         Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
-                        // Option D ("Signal Space Expansion"): clear all dungeon walls/props inside the wide expanded 8.4m x 12.6m arena + backdrop & camera cone!
-                        bool insideArenaFootprint = rel.x > -5.6f && rel.x < 5.6f && rel.z > -4.8f && rel.z < 10.6f;
-                        bool blocksCameraLens = rel.x < 3.0f && rel.x > -9.2f && rel.z < -1.0f && rel.z > -12.6f;
-                        bool hideCellWalls = insideArenaFootprint || blocksCameraLens;
+                        bool inBattleProjection = rel.x >= -4.1f && rel.x <= 4.1f && rel.z >= -3.3f && rel.z <= 7.5f;
+                        bool blocksCameraLens = rel.x < 3.4f && rel.x > -10.5f && rel.z < -0.8f && rel.z > -13.5f;
+                        bool hideCellWalls = inBattleProjection || blocksCameraLens;
 
                         for (int w = 0; w < cv.WallObjects.Count; w++)
                         {
@@ -584,8 +585,7 @@ namespace Chu2uDungeon.Presentation
                         }
                         if (cv.PropRoot != null)
                         {
-                            // Keep distant chests, beacons & stairs visible in the far background outside the expanded arena!
-                            cv.PropRoot.SetActive(!insideArenaFootprint && !blocksCameraLens);
+                            cv.PropRoot.SetActive(!inBattleProjection);
                         }
 
                         cv.VisibilityValue = 1f;
@@ -594,6 +594,12 @@ namespace Chu2uDungeon.Presentation
                         for (int i = 0; i < cv.FloorRenderers.Count; i++)
                         {
                             var r = cv.FloorRenderers[i];
+                            if (r != null && inBattleProjection && !_model.GetCell(x, y).IsWalkable)
+                            {
+                                r.enabled = false;
+                                continue;
+                            }
+                            if (r != null) r.enabled = true;
                             if (r != null) r.SetPropertyBlock(_mpb);
                         }
                         for (int i = 0; i < cv.StructuralRenderers.Count; i++)
@@ -669,6 +675,12 @@ namespace Chu2uDungeon.Presentation
             _exploreCameraYawDegrees = yawDegrees;
         }
 
+        public void SetExploreZoomScale(float zoomScale)
+        {
+            _exploreZoomScale = Mathf.Clamp(zoomScale, 0.72f, 2f);
+            PushGlobalSphereDitherUniforms();
+        }
+
         public void PushGlobalSphereDitherUniforms()
         {
             if (_model == null) return;
@@ -693,7 +705,7 @@ namespace Chu2uDungeon.Presentation
             Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.80f, heroPos.z, 1f));
             Shader.SetGlobalVector(GlobalCamPosId, new Vector4(camPos.x, camPos.y, camPos.z, 1f));
             // Smooth spherical Bayer aperture: innerR=1.18m (clear core), outerR=3.55m (soft halftone rim), minFade=0.0, active=!battle!
-            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(1.18f, 3.55f, 0.0f, _battleTerrainMode ? 0f : 1f));
+            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(1.18f, 3.55f + Mathf.Max(0f, _exploreZoomScale - 1f) * 0.35f, 0.0f, _battleTerrainMode ? 0f : 1f));
         }
 
         private void UpdateWallDitherTargetsAndApply(bool instant)

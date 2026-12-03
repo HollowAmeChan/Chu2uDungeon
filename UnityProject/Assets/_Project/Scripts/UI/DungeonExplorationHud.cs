@@ -220,6 +220,7 @@ namespace Chu2uDungeon.UI
 
         private void ApplyExplorationLayout()
         {
+            if (playerController != null) playerController.SuppressExploreZoomForMap = _mapExpanded;
             if (_suppressedForBattle)
             {
                 if (expandedMapDock != null) expandedMapDock.SetActive(false);

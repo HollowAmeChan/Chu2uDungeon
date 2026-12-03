@@ -33,11 +33,14 @@ namespace Chu2uDungeon.Presentation
         private BattleEngine _engine;
         private bool _inBattle;
         private float _actionPauseTimer;
+        private const float AutoAttackInterval = 0.42f;
+        private float _autoAttackTimer;
         private BattleCommandPhase _commandPhase = BattleCommandPhase.PartyOverview;
         private BattleSkillData _selectedSkill;
         private BattleSlotCoord _selectedTargetSlot;
         private string _latestBattleLog = string.Empty;
         private string _activeWanderingEnemyId;
+        private GridCoord? _engagedEnemyCoord;
         private bool _battleEventsWired;
         private readonly List<string> _combatLogHistory = new List<string>();
 
@@ -116,6 +119,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (_inBattle || enemy == null) return;
             _activeWanderingEnemyId = enemy.Id;
+            _engagedEnemyCoord = enemy.Coord;
             float approachYaw = ResolveApproachYaw(enemy.Coord);
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: approachYaw);
@@ -126,6 +130,7 @@ namespace Chu2uDungeon.Presentation
             if (!_inBattle)
             {
                 _activeWanderingEnemyId = null;
+                _engagedEnemyCoord = foe?.Coord;
                 float approachYaw = foe != null ? ResolveApproachYaw(foe.Coord) : ResolvePlayerFacingYaw();
                 PartyInventory.PrepareRosterForBattle();
                 BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: approachYaw);
@@ -134,6 +139,7 @@ namespace Chu2uDungeon.Presentation
 
         public void StartRandomChainBattle()
         {
+            if (_inBattle) return;
             _activeWanderingEnemyId = null;
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
@@ -141,7 +147,9 @@ namespace Chu2uDungeon.Presentation
 
         public void StartFoeBossBattle()
         {
+            if (_inBattle) return;
             _activeWanderingEnemyId = null;
+            _engagedEnemyCoord = playerController?.FoeModel?.Coord;
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
@@ -175,16 +183,20 @@ namespace Chu2uDungeon.Presentation
             _commandPhase = BattleCommandPhase.PartyOverview;
             _combatLogHistory.Clear();
             _actionPauseTimer = instantCamera ? 0f : 0.42f;
+            _autoAttackTimer = 0f;
             float battleYaw = encounterYawDegrees ?? ResolvePlayerFacingYaw();
 
             if (playerController != null) playerController.SuppressForBattle = true;
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
 
-            Vector3 anchor = explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero;
+            DungeonFloorModel floor = playerController?.Model;
+            Vector3 anchor = floor != null && dungeonPresenter != null
+                ? dungeonPresenter.GridToWorld(floor.PlayerCoord)
+                : (explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero);
             if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw);
 
             Vector3 cameraAnchor = stagePresenter != null
-                ? stagePresenter.BuildBattleStage(anchor, _engine, battleYaw)
+                ? stagePresenter.BuildBattleStage(anchor, _engine, battleYaw, floor)
                 : anchor;
 
             if (pixelCamera != null)
@@ -207,6 +219,7 @@ namespace Chu2uDungeon.Presentation
             bool wonWanderingBattle = _engine != null && _engine.Outcome == BattleOutcome.Victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
             string clearedId = _activeWanderingEnemyId;
             _activeWanderingEnemyId = null;
+            _engagedEnemyCoord = null;
 
             _inBattle = false;
             _engine = null;
@@ -243,6 +256,7 @@ namespace Chu2uDungeon.Presentation
         public void OpenActionMenu()
         {
             if (!CanAcceptPlayerInput) return;
+            _selectedSkill = null;
             _commandPhase = BattleCommandPhase.ActionSelect;
             Refresh3DSlotHighlights();
             OnBattleStateUpdated?.Invoke();
@@ -329,12 +343,14 @@ namespace Chu2uDungeon.Presentation
 
         public void FleeBattle()
         {
-            if (!_inBattle || _engine == null) return;
-            if (_engine.Outcome == BattleOutcome.InProgress)
+            if (!CanAcceptPlayerInput) return;
+            if (playerController == null || !playerController.TryRetreat(_engagedEnemyCoord))
             {
-                _engine.TryFlee();
-                _latestBattleLog = "小队施放烟雾电波成功撤退！";
+                PushCombatLog("退路被敌方夹击封死，无法撤退！");
+                return;
             }
+
+            _engine.TryFlee();
             ExitBattleToDungeon();
         }
 
@@ -342,6 +358,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (record == null) return;
             _commandPhase = BattleCommandPhase.PartyOverview;
+            _selectedSkill = null;
             PushCombatLog(record.SummaryLog);
             stagePresenter?.PlayActionVisuals(record);
             PartyInventory.NotifyChanged();
@@ -440,6 +457,7 @@ namespace Chu2uDungeon.Presentation
 
             if (_engine == null) return;
 
+            _autoAttackTimer = Mathf.Max(0f, _autoAttackTimer - Time.deltaTime);
             if (_actionPauseTimer > 0f)
             {
                 _actionPauseTimer = Mathf.Max(0f, _actionPauseTimer - Time.deltaTime);
@@ -468,6 +486,22 @@ namespace Chu2uDungeon.Presentation
                 var enemyRec = _engine.ExecuteCurrentEnemyTurn();
                 HandleResolvedAction(enemyRec);
                 return;
+            }
+
+            if (kb != null && kb.spaceKey.isPressed && _autoAttackTimer <= 0f && CanAcceptPlayerInput)
+            {
+                var actor = _engine.CurrentActor;
+                if (actor.Skills.Count > 0)
+                {
+                    var target = _engine.GetDefaultTargetSlot(BattleSide.Enemy);
+                    var record = _engine.ExecutePlayerCommand(actor.Skills[0], target);
+                    if (record != null)
+                    {
+                        _autoAttackTimer = AutoAttackInterval;
+                        HandleResolvedAction(record);
+                        return;
+                    }
+                }
             }
 
             // Direct 3D mouse hover & click-to-strike picking during TargetPick (and right-click cleanly steps back!)
@@ -525,7 +559,7 @@ namespace Chu2uDungeon.Presentation
                     {
                         ToggleTargetRow();
                     }
-                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
+                    if (kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
                     {
                         ConfirmCurrentPlayerAction();
                     }
@@ -533,11 +567,12 @@ namespace Chu2uDungeon.Presentation
                 }
                 else if (_commandPhase == BattleCommandPhase.ActionSelect)
                 {
+                    if (kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame) ConfirmCurrentPlayerAction();
                     if (kb.escapeKey.wasPressedThisFrame) CancelToPartyOverview();
                 }
                 else
                 {
-                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                    if (kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
                     {
                         OpenActionMenu();
                     }
