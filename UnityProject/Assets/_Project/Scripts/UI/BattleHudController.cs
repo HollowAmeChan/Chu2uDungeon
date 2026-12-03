@@ -19,6 +19,7 @@ namespace Chu2uDungeon.UI
         [Header("Viewport & Root Panels")]
         [SerializeField] private BattleFlowController battleFlow;
         [SerializeField] private RectTransform pixelDungeonViewport;
+        [SerializeField] private GameObject explorationViewportFrame;
         [SerializeField] private GameObject explorationMapDock;
         [SerializeField] private GameObject battleOverlayRoot;
 
@@ -35,11 +36,16 @@ namespace Chu2uDungeon.UI
         [SerializeField] private GameObject historyDrawerRoot;
         [SerializeField] private UnityEngine.UI.Text historyDrawerText;
 
-        [Header("Bottom-Center Party Portrait Cards (4 Active Allies)")]
+        [Header("Bottom-Center Party Radio Channel Cards (CH-01 .. CH-04)")]
         [SerializeField] private RectTransform[] allyCardRects;
+        [SerializeField] private RectTransform[] allyCardLiftRects;
+        [SerializeField] private UnityEngine.UI.Image[] allyCardBorderImages;
+        [SerializeField] private UnityEngine.UI.Image[] allyStatusPillImages;
+        [SerializeField] private UnityEngine.UI.Text[] allyStatusPillLabels;
         [SerializeField] private UnityEngine.UI.Image[] allyPortraitImages;
         [SerializeField] private UnityEngine.UI.Text[] allyCardNameLabels;
         [SerializeField] private UnityEngine.UI.Text[] allyCardStatLabels;
+        [SerializeField] private UnityEngine.UI.Text[] allyCardSpStatLabels;
         [SerializeField] private UnityEngine.UI.Image[] allyHpFillImages;
         [SerializeField] private UnityEngine.UI.Image[] allySpFillImages;
         [SerializeField] private Sprite portraitChu2u;
@@ -78,19 +84,29 @@ namespace Chu2uDungeon.UI
         private readonly List<FadingLogEntry> _fadingQueue = new List<FadingLogEntry>();
         private bool _historyExpanded;
         private bool _listenersWired;
+        private readonly bool[] _allyActingFlags = new bool[4];
+        private readonly bool[] _allyLowHpFlags = new bool[4];
+        private readonly float[] _allyLiftY = new float[4];
 
         private const float LogHoldSeconds = 4.2f;
         private const float LogFadeSeconds = 1.4f;
 
-        private static readonly Color SlotEmptyColor    = new Color(0.10f, 0.13f, 0.19f, 0.85f);
-        private static readonly Color SlotEnemyColor    = new Color(0.38f, 0.17f, 0.24f, 0.92f);
-        private static readonly Color SlotBossColor     = new Color(0.56f, 0.16f, 0.22f, 0.96f);
-        private static readonly Color SlotTargetedColor = new Color(0.52f, 0.48f, 0.18f, 0.96f);
-        private static readonly Color SkillIdleColor    = new Color(0.14f, 0.18f, 0.25f, 0.92f);
-        private static readonly Color SkillActiveColor  = new Color(0.28f, 0.36f, 0.22f, 0.96f);
-        private static readonly Color SkillLockedColor  = new Color(0.10f, 0.12f, 0.16f, 0.68f);
-        private static readonly Color CardIdleColor     = new Color(0.11f, 0.14f, 0.20f, 0.90f);
-        private static readonly Color CardActingColor   = new Color(0.19f, 0.25f, 0.18f, 0.96f);
+        private static readonly Color SlotEmptyColor       = new Color(0.10f, 0.13f, 0.19f, 0.85f);
+        private static readonly Color SlotEnemyColor       = new Color(0.36f, 0.16f, 0.24f, 0.94f);
+        private static readonly Color SlotBossColor        = new Color(0.56f, 0.16f, 0.24f, 0.96f);
+        private static readonly Color SlotTargetedColor    = new Color(0.83f, 0.85f, 0.48f, 0.98f);
+        private static readonly Color SkillIdleColor       = new Color(0.14f, 0.18f, 0.26f, 0.94f);
+        private static readonly Color SkillActiveColor     = new Color(0.83f, 0.85f, 0.48f, 1.00f); // High-contrast Chu2u Lime!
+        private static readonly Color SkillLockedColor     = new Color(0.10f, 0.12f, 0.16f, 0.68f);
+        private static readonly Color CardIdleColor        = new Color(0.08f, 0.10f, 0.15f, 0.94f);
+        private static readonly Color CardActingColor      = new Color(0.11f, 0.15f, 0.16f, 0.98f);
+        private static readonly Color BorderIdleColor      = new Color(0.30f, 0.39f, 0.54f, 0.90f);
+        private static readonly Color BorderActingColor    = new Color(0.83f, 0.85f, 0.48f, 1.00f);
+        private static readonly Color PillOnAirColor       = new Color(0.92f, 0.36f, 0.54f, 1.00f); // Hot-pink ON AIR badge!
+        private static readonly Color PillFrontColor       = new Color(0.22f, 0.32f, 0.46f, 0.95f);
+        private static readonly Color PillBackColor        = new Color(0.26f, 0.24f, 0.42f, 0.95f);
+        private static readonly Color PillKoColor          = new Color(0.35f, 0.14f, 0.18f, 0.95f);
+        private static readonly Color InkDarkColor         = new Color(0.07f, 0.09f, 0.13f, 1.00f);
 
         public void ConfigureAll(
             BattleFlowController flow,
@@ -170,6 +186,22 @@ namespace Chu2uDungeon.UI
             returnToDungeonBtn = returnBtn;
         }
 
+        public void ConfigureChannelPolish(
+            GameObject viewportFrame,
+            RectTransform[] cardLiftRects,
+            UnityEngine.UI.Image[] cardBorders,
+            UnityEngine.UI.Image[] statusPillImgs,
+            UnityEngine.UI.Text[] statusPillLbls,
+            UnityEngine.UI.Text[] spStatLbls)
+        {
+            explorationViewportFrame = viewportFrame;
+            allyCardLiftRects = cardLiftRects;
+            allyCardBorderImages = cardBorders;
+            allyStatusPillImages = statusPillImgs;
+            allyStatusPillLabels = statusPillLbls;
+            allyCardSpStatLabels = spStatLbls;
+        }
+
         private void OnEnable()
         {
             if (battleFlow != null)
@@ -199,7 +231,41 @@ namespace Chu2uDungeon.UI
         private void Update()
         {
             if (battleFlow == null || !battleFlow.InBattle) return;
-            UpdateFadingLogQueue(Time.unscaledDeltaTime);
+            float dt = Time.unscaledDeltaTime;
+            UpdateFadingLogQueue(dt);
+            UpdateChannelCardAnimations(dt);
+        }
+
+        private void UpdateChannelCardAnimations(float dt)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+            for (int i = 0; i < 4; i++)
+            {
+                float targetY = _allyActingFlags[i] ? 11f : 0f;
+                _allyLiftY[i] = Mathf.Lerp(_allyLiftY[i], targetY, 1f - Mathf.Exp(-14f * dt));
+                if (allyCardLiftRects != null && i < allyCardLiftRects.Length && allyCardLiftRects[i] != null)
+                {
+                    var rt = allyCardLiftRects[i];
+                    rt.anchoredPosition = new Vector2(0f, _allyLiftY[i]);
+                }
+
+                if (allyCardBorderImages != null && i < allyCardBorderImages.Length && allyCardBorderImages[i] != null)
+                {
+                    if (_allyActingFlags[i])
+                    {
+                        allyCardBorderImages[i].color = Color.Lerp(BorderActingColor, Color.white, 0.14f * pulse);
+                    }
+                    else if (_allyLowHpFlags[i])
+                    {
+                        // Localized hot-pink pulse on threatened card only (never full-screen flash!)
+                        allyCardBorderImages[i].color = Color.Lerp(BorderIdleColor, Chu2uPalette.RadarDangerRed, 0.35f + 0.65f * pulse);
+                    }
+                    else
+                    {
+                        allyCardBorderImages[i].color = BorderIdleColor;
+                    }
+                }
+            }
         }
 
         public void ToggleHistoryDrawer()
@@ -260,6 +326,7 @@ namespace Chu2uDungeon.UI
         private void HandleBattleModeChanged(bool inBattle)
         {
             if (explorationMapDock != null) explorationMapDock.SetActive(!inBattle);
+            if (explorationViewportFrame != null) explorationViewportFrame.SetActive(!inBattle);
             if (battleOverlayRoot != null)  battleOverlayRoot.SetActive(inBattle);
 
             // Expand 3D pixel viewport to FULL 100% widescreen during battle; restore 66% split-screen in dungeon!
@@ -276,8 +343,8 @@ namespace Chu2uDungeon.UI
                 {
                     pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
                     pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
-                    pixelDungeonViewport.offsetMin = new Vector2(12f, 12f);
-                    pixelDungeonViewport.offsetMax = new Vector2(-6f, -12f);
+                    pixelDungeonViewport.offsetMin = new Vector2(14f, 14f);
+                    pixelDungeonViewport.offsetMax = new Vector2(-8f, -14f);
                 }
             }
 
@@ -421,12 +488,54 @@ namespace Chu2uDungeon.UI
 
                     var ally = activeAllies[i];
                     bool isActing = engine.CurrentActor == ally && engine.Outcome == BattleOutcome.InProgress;
+                    float hpRatio = Mathf.Clamp01(ally.Hp / (float)Mathf.Max(1, ally.MaxHp));
+                    float spRatio = ally.MaxSp > 0 ? Mathf.Clamp01(ally.Sp / (float)ally.MaxSp) : 0f;
 
-                    // Lift the acting ally's portrait card up cleanly (+12px) with Chu2u lime glow!
-                    var bg = cardRt.GetComponent<UnityEngine.UI.Image>();
-                    var outline = cardRt.GetComponent<UnityEngine.UI.Outline>();
+                    if (i < 4)
+                    {
+                        _allyActingFlags[i] = isActing;
+                        _allyLowHpFlags[i] = ally.IsAlive && hpRatio < 0.35f;
+                    }
+
+                    // Highlight card background & outer channel glow frame
+                    var bgTarget = (allyCardLiftRects != null && i < allyCardLiftRects.Length && allyCardLiftRects[i] != null)
+                        ? allyCardLiftRects[i].gameObject
+                        : cardRt.gameObject;
+                    var bg = bgTarget.GetComponent<UnityEngine.UI.Image>();
                     if (bg != null) bg.color = isActing ? CardActingColor : CardIdleColor;
-                    if (outline != null) outline.enabled = isActing;
+                    var outline = cardRt.GetComponent<UnityEngine.UI.Outline>();
+                    if (outline != null) outline.enabled = isActing && (allyCardBorderImages == null || i >= allyCardBorderImages.Length || allyCardBorderImages[i] == null);
+
+                    if (allyCardBorderImages != null && i < allyCardBorderImages.Length && allyCardBorderImages[i] != null)
+                    {
+                        allyCardBorderImages[i].color = isActing
+                            ? BorderActingColor
+                            : (ally.IsAlive && hpRatio < 0.35f ? Chu2uPalette.RadarDangerRed : BorderIdleColor);
+                    }
+
+                    if (allyStatusPillImages != null && i < allyStatusPillImages.Length && allyStatusPillImages[i] != null &&
+                        allyStatusPillLabels != null && i < allyStatusPillLabels.Length && allyStatusPillLabels[i] != null)
+                    {
+                        if (!ally.IsAlive)
+                        {
+                            allyStatusPillImages[i].color = PillKoColor;
+                            allyStatusPillLabels[i].text = "× 离线";
+                            allyStatusPillLabels[i].color = Chu2uPalette.UiTextLight;
+                        }
+                        else if (isActing)
+                        {
+                            allyStatusPillImages[i].color = PillOnAirColor;
+                            allyStatusPillLabels[i].text = "● ON AIR";
+                            allyStatusPillLabels[i].color = Color.white;
+                        }
+                        else
+                        {
+                            bool isFront = ally.Slot.Row == BattleRowKind.Front;
+                            allyStatusPillImages[i].color = isFront ? PillFrontColor : PillBackColor;
+                            allyStatusPillLabels[i].text = isFront ? "● 前排" : "● 后排";
+                            allyStatusPillLabels[i].color = new Color(0.86f, 0.92f, 0.98f, 1f);
+                        }
+                    }
 
                     if (allyPortraitImages != null && i < allyPortraitImages.Length && allyPortraitImages[i] != null)
                     {
@@ -434,32 +543,38 @@ namespace Chu2uDungeon.UI
                         allyPortraitImages[i].color = ally.IsAlive ? Color.white : new Color(0.45f, 0.45f, 0.50f, 1f);
                     }
 
-                    string rowTag = ally.Slot.Row == BattleRowKind.Front ? "前" : "后";
                     string buffTag = (ally.AttackBuffTurns > 0 ? " 攻↑" : string.Empty)
                         + (ally.DefenseBuffTurns > 0 ? " 防↑" : string.Empty)
                         + (ally.IsGuarding ? " 守" : string.Empty);
 
                     if (allyCardNameLabels != null && i < allyCardNameLabels.Length && allyCardNameLabels[i] != null)
                     {
-                        allyCardNameLabels[i].text = $"{ally.DisplayName} [{rowTag}]{buffTag}";
+                        allyCardNameLabels[i].text = $"{ally.DisplayName}{buffTag}";
                         allyCardNameLabels[i].color = ally.IsAlive
                             ? (isActing ? Chu2uPalette.UiAccentLime : Chu2uPalette.UiTextLight)
                             : Chu2uPalette.RadarDangerRed;
                     }
                     if (allyCardStatLabels != null && i < allyCardStatLabels.Length && allyCardStatLabels[i] != null)
                     {
-                        allyCardStatLabels[i].text = $"HP {ally.Hp}/{ally.MaxHp}   SP {ally.Sp}/{ally.MaxSp}";
+                        bool splitSp = allyCardSpStatLabels != null && i < allyCardSpStatLabels.Length && allyCardSpStatLabels[i] != null;
+                        allyCardStatLabels[i].text = splitSp ? $"{ally.Hp}/{ally.MaxHp}" : $"HP {ally.Hp}/{ally.MaxHp}  SP {ally.Sp}/{ally.MaxSp}";
+                        if (splitSp) allyCardSpStatLabels[i].text = $"{ally.Sp}/{ally.MaxSp}";
                     }
                     if (allyHpFillImages != null && i < allyHpFillImages.Length && allyHpFillImages[i] != null)
                     {
-                        float ratio = Mathf.Clamp01(ally.Hp / (float)Mathf.Max(1, ally.MaxHp));
-                        allyHpFillImages[i].rectTransform.anchorMax = new Vector2(ratio, 1f);
-                        allyHpFillImages[i].color = ratio < 0.35f ? Chu2uPalette.RadarDangerRed : Chu2uPalette.RadarSafeGreen;
+                        if (allyHpFillImages[i].type == UnityEngine.UI.Image.Type.Filled)
+                            allyHpFillImages[i].fillAmount = hpRatio;
+                        else
+                            allyHpFillImages[i].rectTransform.anchorMax = new Vector2(hpRatio, 1f);
+
+                        allyHpFillImages[i].color = hpRatio < 0.35f ? Chu2uPalette.RadarDangerRed : Chu2uPalette.RadarSafeGreen;
                     }
                     if (allySpFillImages != null && i < allySpFillImages.Length && allySpFillImages[i] != null)
                     {
-                        float spRatio = ally.MaxSp > 0 ? Mathf.Clamp01(ally.Sp / (float)ally.MaxSp) : 0f;
-                        allySpFillImages[i].rectTransform.anchorMax = new Vector2(spRatio, 1f);
+                        if (allySpFillImages[i].type == UnityEngine.UI.Image.Type.Filled)
+                            allySpFillImages[i].fillAmount = spRatio;
+                        else
+                            allySpFillImages[i].rectTransform.anchorMax = new Vector2(spRatio, 1f);
                     }
                 }
             }
@@ -505,13 +620,13 @@ namespace Chu2uDungeon.UI
                         if (enemy != null)
                         {
                             string shortTag = enemy.IsBossOrFoe ? "FOE" : (enemy.DisplayName.Length > 3 ? enemy.DisplayName.Substring(enemy.DisplayName.Length - 3) : enemy.DisplayName);
-                            enemySlotLabels[i].text = $"{shortTag}\n{enemy.Hp}";
-                            enemySlotLabels[i].color = Chu2uPalette.UiTextLight;
+                            enemySlotLabels[i].text = isTargeted ? $"▶{shortTag}\n{enemy.Hp}" : $"{shortTag}\n{enemy.Hp}";
+                            enemySlotLabels[i].color = isTargeted ? InkDarkColor : Chu2uPalette.UiTextLight;
                         }
                         else
                         {
-                            enemySlotLabels[i].text = "·";
-                            enemySlotLabels[i].color = new Color(0.45f, 0.50f, 0.60f, 0.65f);
+                            enemySlotLabels[i].text = isTargeted ? "◎" : "·";
+                            enemySlotLabels[i].color = isTargeted ? InkDarkColor : new Color(0.45f, 0.50f, 0.60f, 0.65f);
                         }
                     }
                 }
@@ -572,8 +687,11 @@ namespace Chu2uDungeon.UI
                         if (ol != null) ol.enabled = isSel;
 
                         string spTag = sk.SpCost > 0 ? $"{sk.SpCost}SP" : "0SP";
-                        skillButtonLabels[i].text = $"[{i + 1}] {sk.DisplayName}  ({sk.PatternShortLabel()}·{spTag})";
-                        skillButtonLabels[i].color = canAfford ? Chu2uPalette.UiTextLight : new Color(0.55f, 0.58f, 0.65f, 1f);
+                        string prefix = isSel ? "▶ " : $"[{i + 1}] ";
+                        skillButtonLabels[i].text = $"{prefix}{sk.DisplayName}  ({sk.PatternShortLabel()}·{spTag})";
+                        skillButtonLabels[i].color = !canAfford
+                            ? new Color(0.55f, 0.58f, 0.65f, 1f)
+                            : (isSel ? InkDarkColor : Chu2uPalette.UiTextLight);
                     }
                 }
 

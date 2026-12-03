@@ -70,9 +70,12 @@ namespace Chu2uDungeon.UI
         private GridCoord? _hoveredCell;
         private bool _listenersWired;
 
-        private static readonly Color BtnIdleColor     = new Color(0.18f, 0.22f, 0.30f, 1f);
-        private static readonly Color BtnActiveColor   = new Color(0.32f, 0.38f, 0.26f, 1f);
-        private static readonly Color BtnDisabledColor = new Color(0.12f, 0.15f, 0.20f, 0.75f);
+        private static readonly Color BtnIdleColor       = new Color(0.17f, 0.21f, 0.29f, 1f);
+        private static readonly Color BtnActiveColor     = new Color(0.83f, 0.85f, 0.48f, 1f); // Chu2u Lime #D4DA7B!
+        private static readonly Color BtnDisabledColor   = new Color(0.11f, 0.14f, 0.19f, 0.72f);
+        private static readonly Color InkDarkColor       = new Color(0.08f, 0.10f, 0.14f, 1f);
+        private static readonly Color InkLightColor      = new Color(0.93f, 0.96f, 0.99f, 1f);
+        private static readonly Color InkDisabledColor   = new Color(0.50f, 0.56f, 0.65f, 0.70f);
 
         public void ConfigureAll(
             DungeonPlayerController controller,
@@ -351,10 +354,10 @@ namespace Chu2uDungeon.UI
         {
             MapToolMode tool = mapBoard != null ? mapBoard.ActiveTool : MapToolMode.FloorBrush;
 
-            SetButtonTint(toolBrushBtn, tool == MapToolMode.FloorBrush ? BtnActiveColor : BtnIdleColor);
-            SetButtonTint(toolWallBtn,  tool == MapToolMode.WallPen    ? BtnActiveColor : BtnIdleColor);
-            SetButtonTint(toolPinBtn,   tool == MapToolMode.PinStamp   ? BtnActiveColor : BtnIdleColor);
-            SetButtonTint(toolMemoBtn,  tool == MapToolMode.MemoNote   ? BtnActiveColor : BtnIdleColor);
+            SetToolTabVisual(toolBrushBtn, tool == MapToolMode.FloorBrush);
+            SetToolTabVisual(toolWallBtn,  tool == MapToolMode.WallPen);
+            SetToolTabVisual(toolPinBtn,   tool == MapToolMode.PinStamp);
+            SetToolTabVisual(toolMemoBtn,  tool == MapToolMode.MemoNote);
 
             if (brushPalettePanel != null) brushPalettePanel.SetActive(tool == MapToolMode.FloorBrush);
             if (wallTipPanel != null)      wallTipPanel.SetActive(tool == MapToolMode.WallPen);
@@ -394,7 +397,7 @@ namespace Chu2uDungeon.UI
                 for (int i = 0; i < pinButtons.Length && i < pinMap.Length; i++)
                 {
                     bool active = tool == MapToolMode.PinStamp && mapBoard.ActivePin == pinMap[i];
-                    SetButtonTint(pinButtons[i], active ? BtnActiveColor : BtnIdleColor);
+                    SetButtonTint(pinButtons[i], active ? new Color(0.28f, 0.36f, 0.26f, 1f) : BtnIdleColor);
                     SetOutlineActive(pinButtons[i], active);
                 }
             }
@@ -418,13 +421,14 @@ namespace Chu2uDungeon.UI
 
             if (headerLabel != null)
             {
-                headerLabel.text = "1F · 异常信号中庭  [同人测试版]";
+                headerLabel.text = "CHU2U OS · 1F 异常信号中庭";
             }
 
             if (telemetryLabel != null)
             {
                 string res = pixelCamera != null ? $"{pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : "---";
-                telemetryLabel.text = $"POS ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
+                string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
+                telemetryLabel.text = $"{gridTag} ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
             }
 
             // Classic 3-stage Encounter Radar refresh
@@ -457,15 +461,22 @@ namespace Chu2uDungeon.UI
                 if (radarOrbImage != null)
                 {
                     radarOrbImage.color = tierColor;
-                    radarOrbImage.rectTransform.localScale = Vector3.one * pulse;
+                    radarOrbImage.rectTransform.localScale = Vector3.one * (0.93f + 0.09f * Mathf.Sin(Time.unscaledTime * pulseSpeed));
                 }
 
                 if (radarBarFillImage != null)
                 {
                     radarBarFillImage.color = tierColor;
-                    float fill = _radarFlashTimer > 0f ? 1f : radar.NormalizedFill;
-                    var rt = radarBarFillImage.rectTransform;
-                    rt.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+                    float fill = _radarFlashTimer > 0f ? 1f : Mathf.Clamp01(radar.NormalizedFill);
+                    if (radarBarFillImage.type == UnityEngine.UI.Image.Type.Filled)
+                    {
+                        radarBarFillImage.fillAmount = fill;
+                    }
+                    else
+                    {
+                        var rt = radarBarFillImage.rectTransform;
+                        rt.anchorMax = new Vector2(fill, 1f);
+                    }
                 }
 
                 if (radarTierLabel != null)
@@ -489,12 +500,12 @@ namespace Chu2uDungeon.UI
                 if (undoBtn != null)
                 {
                     undoBtn.interactable = map.CanUndo;
-                    SetButtonTint(undoBtn, map.CanUndo ? BtnIdleColor : BtnDisabledColor);
+                    SetUtilityButtonState(undoBtn, map.CanUndo);
                 }
                 if (redoBtn != null)
                 {
                     redoBtn.interactable = map.CanRedo;
-                    SetButtonTint(redoBtn, map.CanRedo ? BtnIdleColor : BtnDisabledColor);
+                    SetUtilityButtonState(redoBtn, map.CanRedo);
                 }
             }
 
@@ -519,9 +530,17 @@ namespace Chu2uDungeon.UI
 
             var c = focus.Value;
             var cell = playerController.MapModel.GetCell(c);
+            string rulerTag = FormatRulerCoord(c, playerController.Model != null ? playerController.Model.Height : 12);
             string pinTag = cell.Pin == MapPinType.None ? string.Empty : $" [{GetPinShortName(cell.Pin)}]";
             string memoPart = string.IsNullOrEmpty(cell.Memo) ? "（无备注）" : $" 备注：{cell.Memo}";
-            hoverInfoLabel.text = $"格 ({c.X}, {c.Y}){pinTag}{memoPart}";
+            hoverInfoLabel.text = $"格 {rulerTag} ({c.X},{c.Y}){pinTag}{memoPart}";
+        }
+
+        private static string FormatRulerCoord(GridCoord c, int mapHeight)
+        {
+            int rowIdx = Mathf.Clamp((mapHeight - 1) - c.Y, 0, 25);
+            char rowLetter = (char)('A' + rowIdx);
+            return $"{rowLetter}{c.X + 1}";
         }
 
         private static string GetPinShortName(MapPinType pin)
@@ -545,6 +564,36 @@ namespace Chu2uDungeon.UI
             if (btn == null) return;
             var img = btn.GetComponent<UnityEngine.UI.Image>();
             if (img != null) img.color = col;
+        }
+
+        private static void SetToolTabVisual(UnityEngine.UI.Button btn, bool active)
+        {
+            if (btn == null) return;
+            SetButtonTint(btn, active ? BtnActiveColor : BtnIdleColor);
+            Color fg = active ? InkDarkColor : InkLightColor;
+            var txt = btn.GetComponentInChildren<UnityEngine.UI.Text>(true);
+            if (txt != null) txt.color = fg;
+            var iconTransform = btn.transform.Find("Icon");
+            if (iconTransform != null)
+            {
+                var iconImg = iconTransform.GetComponent<UnityEngine.UI.Image>();
+                if (iconImg != null) iconImg.color = fg;
+            }
+        }
+
+        private static void SetUtilityButtonState(UnityEngine.UI.Button btn, bool enabled)
+        {
+            if (btn == null) return;
+            SetButtonTint(btn, enabled ? BtnIdleColor : BtnDisabledColor);
+            Color fg = enabled ? InkLightColor : InkDisabledColor;
+            var txt = btn.GetComponentInChildren<UnityEngine.UI.Text>(true);
+            if (txt != null) txt.color = fg;
+            var iconTransform = btn.transform.Find("Icon");
+            if (iconTransform != null)
+            {
+                var iconImg = iconTransform.GetComponent<UnityEngine.UI.Image>();
+                if (iconImg != null) iconImg.color = fg;
+            }
         }
 
         private static void SetOutlineActive(UnityEngine.UI.Button btn, bool active)
