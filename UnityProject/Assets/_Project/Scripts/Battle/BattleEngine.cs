@@ -319,7 +319,7 @@ namespace Chu2uDungeon.Battle
                 if (PromoteNextWaveIfAny())
                 {
                     record.TriggeredWaveAdvance = true;
-                    record.SummaryLog += $" ⚡ 第 {CurrentWaveNumber} 波敌方从后排虚化格无缝压上！";
+                    record.SummaryLog += $" ★ 第 {CurrentWaveNumber} 波敌方从后排虚化格无缝压上！";
                     OnActionResolved?.Invoke(record);
                     OnWaveAdvanced?.Invoke(CurrentWaveNumber);
                     return record;

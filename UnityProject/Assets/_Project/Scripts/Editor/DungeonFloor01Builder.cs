@@ -39,6 +39,35 @@ namespace Chu2uDungeon.Editor
         private const string CatYellowPrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Yellow.prefab";
         private const string FoeCatPrefab    = CatRedPrefab;
         private const string PortraitDir     = "Assets/_Project/Art/UI/Portraits";
+        private const string BundledFontPath = "Assets/_Project/Art/Fonts/NotoSansSC-Medium-Subset.ttf";
+
+        public static Font LoadBundledUiFont()
+        {
+            var importer = AssetImporter.GetAtPath(BundledFontPath) as TrueTypeFontImporter;
+            if (importer != null)
+            {
+                bool dirty = false;
+                if (!importer.includeFontData)
+                {
+                    importer.includeFontData = true;
+                    dirty = true;
+                }
+                if (importer.fontTextureCase != FontTextureCase.Dynamic)
+                {
+                    importer.fontTextureCase = FontTextureCase.Dynamic;
+                    dirty = true;
+                }
+                if (dirty)
+                {
+                    importer.SaveAndReimport();
+                }
+            }
+
+            var bundled = AssetDatabase.LoadAssetAtPath<Font>(BundledFontPath);
+            if (bundled != null) return bundled;
+            Debug.LogWarning($"[DungeonFloor01Builder] Bundled CJK font missing at {BundledFontPath}; falling back to LegacyRuntime.ttf.");
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
 
         private static Sprite LoadPortraitSprite(string fileName)
         {
@@ -303,7 +332,7 @@ namespace Chu2uDungeon.Editor
             stripeImg.color = Chu2uPalette.UiAccentLime;
             stripeImg.raycastTarget = false;
 
-            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font uiFont = LoadBundledUiFont();
 
             // UI Builder Helpers (strictly following ui-ugui guidelines!)
             RectTransform MakePanel(Transform parent, string name, Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax, Color bgColor)

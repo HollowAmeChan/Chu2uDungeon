@@ -140,6 +140,8 @@ namespace Chu2uDungeon.Rendering
                 _cam.orthographicSize = orthoSize;
             }
 
+            _cam.allowMSAA = false;
+
             var urpData = _cam.GetUniversalAdditionalCameraData();
             if (urpData != null)
             {
@@ -192,9 +194,14 @@ namespace Chu2uDungeon.Rendering
             {
                 name = $"RT_Chu2uPixelCanvas_{_rtWidth}x{_rtHeight}",
                 filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
+                wrapMode = TextureWrapMode.Clamp,
+                anisoLevel = 0
             };
             _pixelRT.Create();
+            // Explicitly enforce nearest-neighbor sampling after Create() for WebGL2 sampler consistency.
+            _pixelRT.filterMode = FilterMode.Point;
+            _pixelRT.wrapMode = TextureWrapMode.Clamp;
+            _pixelRT.anisoLevel = 0;
 
             if (_cam != null)
             {

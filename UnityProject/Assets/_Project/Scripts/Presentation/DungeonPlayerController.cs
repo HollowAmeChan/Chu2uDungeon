@@ -350,17 +350,17 @@ namespace Chu2uDungeon.Presentation
             {
                 _hasHeldDir = false;
                 OnFoeContactTriggered?.Invoke(_foeModel);
-                NotifyState($"🚨 遭遇强敌【{_foeModel.DisplayName}】！");
+                NotifyState($"[警报] 遭遇强敌【{_foeModel.DisplayName}】！");
             }
             else if (wanderingHit != null)
             {
                 _hasHeldDir = false;
                 OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
-                NotifyState($"⚡ 与【{wanderingHit.DisplayName}】接敌！进入两波连战！");
+                NotifyState($"[遭遇] 与【{wanderingHit.DisplayName}】接敌！进入两波连战！");
             }
             else if (newlySpawned != null)
             {
-                NotifyState($"📡 雷达满载！迷宫附近 {newlySpawned.Coord} 刷出了【{newlySpawned.DisplayName}】（可在视野中观察躲避或主动迎战）！");
+                NotifyState($"[雷达] 雷达满载！迷宫附近 {newlySpawned.Coord} 刷出了【{newlySpawned.DisplayName}】（可在视野中观察躲避或主动迎战）！");
             }
             else
             {
@@ -411,12 +411,12 @@ namespace Chu2uDungeon.Presentation
             if (foeHit)
             {
                 OnFoeContactTriggered?.Invoke(_foeModel);
-                NotifyState($"🚨 【{_foeModel.DisplayName}】巡逻撞上来了！");
+                NotifyState($"[警报] 【{_foeModel.DisplayName}】巡逻撞上来了！");
             }
             else if (wanderingHit != null)
             {
                 OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
-                NotifyState($"⚡ 【{wanderingHit.DisplayName}】追上来了！进入两波连战！");
+                NotifyState($"[遭遇] 【{wanderingHit.DisplayName}】追上来了！进入两波连战！");
             }
             else
             {

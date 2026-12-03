@@ -587,7 +587,7 @@ namespace Chu2uDungeon.Editor
             hudTextRect.offsetMin = new Vector2(20f, 8f);
             hudTextRect.offsetMax = new Vector2(-20f, -8f);
             var hudText = hudTextGo.AddComponent<Text>();
-            hudText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            hudText.font = DungeonFloor01Builder.LoadBundledUiFont();
             hudText.fontSize = 22;
             hudText.color = Chu2uPalette.UiTextLight;
             hudText.alignment = TextAnchor.MiddleLeft;

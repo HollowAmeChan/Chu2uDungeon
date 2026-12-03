@@ -472,7 +472,7 @@ namespace Chu2uDungeon.UI
                 {
                     radarTierLabel.color = tierColor;
                     radarTierLabel.text = _radarFlashTimer > 0f
-                        ? "📡 附近刷出游荡怪!"
+                        ? "[雷达] 附近刷出游荡怪!"
                         : tier switch
                         {
                             EncounterDangerTier.DangerRed     => $"雷达: 危险 ({radar.DangerValue}%)",

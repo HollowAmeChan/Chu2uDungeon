@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Chu2uDungeon.Editor
 {
@@ -47,8 +48,9 @@ namespace Chu2uDungeon.Editor
             PlayerSettings.WebGL.template = "PROJECT:Chu2uPlay";
 
             string codeOptValue = SetWebGlCodeOptimization(forReleaseLto ? "DiskSizeLTO" : "BuildTimes");
+            string urpSummary = EnforceCrispPixelArtUrpAssets();
 
-            // Persist settings to ProjectSettings/ProjectSettings.asset!
+            // Persist settings to ProjectSettings/ProjectSettings.asset & URP assets!
             AssetDatabase.SaveAssets();
 
             string summary =
@@ -64,10 +66,51 @@ namespace Chu2uDungeon.Editor
                 + $"  dataCaching = {PlayerSettings.WebGL.dataCaching}\n"
                 + $"  wasm2023 = {PlayerSettings.WebGL.wasm2023}\n"
                 + $"  initialMemorySize = {PlayerSettings.WebGL.initialMemorySize}\n"
-                + $"  codeOptimization = {codeOptValue}";
+                + $"  codeOptimization = {codeOptValue}\n"
+                + $"  urpCrispPixel = {urpSummary}";
 
             Debug.Log("[WebOptimizer] " + summary);
             return summary;
+        }
+
+        /// <summary>
+        /// Ensures WebGL (Mobile_RPAsset) and PC (PC_RPAsset) never apply sub-1.0 renderScale or bilinear upscaling
+        /// to our low-res FixedOriginPixelCamera RenderTexture, keeping 3D pixel edges razor-sharp in browsers.
+        /// </summary>
+        public static string EnforceCrispPixelArtUrpAssets()
+        {
+            var mob = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+            if (mob != null)
+            {
+                mob.renderScale = 1f;
+                mob.msaaSampleCount = 1;
+                mob.upscalingFilter = UpscalingFilterSelection.Point;
+                mob.shadowDistance = 40f;
+                mob.shadowCascadeCount = 2;
+                mob.shadowDepthBias = 0.1f;
+                mob.shadowNormalBias = 0.5f;
+
+                var so = new SerializedObject(mob);
+                var shadowResProp = so.FindProperty("m_MainLightShadowmapResolution");
+                if (shadowResProp != null) shadowResProp.intValue = 2048;
+                var softShadowsProp = so.FindProperty("m_SoftShadowsSupported");
+                if (softShadowsProp != null) softShadowsProp.boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(mob);
+            }
+
+            var pc = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+            if (pc != null)
+            {
+                pc.renderScale = 1f;
+                pc.msaaSampleCount = 1;
+                pc.upscalingFilter = UpscalingFilterSelection.Point;
+                EditorUtility.SetDirty(pc);
+            }
+
+            return mob != null
+                ? $"Mobile(scale={mob.renderScale}, filter={mob.upscalingFilter}, msaa={mob.msaaSampleCount}, shadowRes={mob.mainLightShadowmapResolution}, cascades={mob.shadowCascadeCount})"
+                : "Mobile_RPAsset not found";
         }
 
         private static string SetWebGlCodeOptimization(string enumName)

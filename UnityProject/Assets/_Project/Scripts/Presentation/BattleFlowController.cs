@@ -140,7 +140,7 @@ namespace Chu2uDungeon.Presentation
             SyncDefaultSelectionForCurrentActor();
             Refresh3DSlotHighlights();
             OnBattleModeChanged?.Invoke(true);
-            PushCombatLog($"⚡ 进入【{_engine.EncounterTitle}】· 阵型「{_engine.ActiveFormation.DisplayName}」生效（支援位 {_engine.ActiveFormation.ActiveSupportCount}/4）");
+            PushCombatLog($"[开战] 进入【{_engine.EncounterTitle}】· 阵型「{_engine.ActiveFormation.DisplayName}」生效（支援位 {_engine.ActiveFormation.ActiveSupportCount}/4）");
             OnBattleStateUpdated?.Invoke();
         }
 
