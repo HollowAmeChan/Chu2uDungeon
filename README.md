@@ -11,8 +11,6 @@
 </p>
 
 > **非商用同人声明**：本项目为 VirtuaReal 28 期生 **羽啾（Chu2u）** 主角的**非官方、完全免费粉丝同人 DRPG**，仅用于学习与同好交流，不包含任何提取自官方的立绘、Live2D、模型或音频资源。
->
-> *(注：若仓库当前处于 Private 私有模式，需在 GitHub `Settings → Pages` 将 Source 设为 `GitHub Actions` 或 `Deploy from a branch → gh-pages / (root)`，并在公开仓库或拥有 GitHub Pro 后，上方链接即可直接打开游玩。)*
 
 ---
 
