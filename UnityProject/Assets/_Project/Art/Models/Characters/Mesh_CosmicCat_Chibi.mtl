@@ -1,0 +1,45 @@
+newmtl Green
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_CosmicCat_Green.png
+
+newmtl Blue
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_CosmicCat_Blue.png
+
+newmtl Purple
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_CosmicCat_Purple.png
+
+newmtl Red
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_CosmicCat_Red.png
+
+newmtl Yellow
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_CosmicCat_Yellow.png
+

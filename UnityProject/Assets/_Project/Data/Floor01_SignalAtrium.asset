@@ -2669,7 +2669,7 @@ MonoBehaviour:
     SouthEdge: 0
     WestEdge: 0
     Prop: 2
-    PropNote: "\u524D\u5F80 2F \u5C4B\u9876\u4FE1\u53F7\u5854\u6838\u5FC3"
+    PropNote: "\u524D\u5F80 2F \u5C0F\u677E\u7EFF\u690D\u7269\u56ED\u6E29\u5BA4"
   - Floor: 2
     NorthEdge: 0
     EastEdge: 0
@@ -2833,3 +2833,4 @@ MonoBehaviour:
     Y: 15
   - X: 6
     Y: 13
+  InitialWanderingEnemyCoords: []

@@ -27,10 +27,18 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 0.34
+    - _DitherFade: 1
+    - _EnableSphereDither: 0
     - _FogGreyAmount: 0
+    - _MacroStrength: 0
+    - _MacroTileScale: 0.125
     - _OutlineWidth: 0
     - _PatternScale: 2
     - _PatternStrength: 0
@@ -38,12 +46,21 @@ Material:
     - _RimPower: 4
     - _ShadowFeather: 0.025
     - _ShadowThreshold: 0.08
+    - _UnseenBrightness: 0.36
+    - _UnseenDesaturate: 0.58
+    - _UseWorldPixelUV: 0
+    - _Visibility: 1
+    - _WorldTileScale: 0.5
     m_Colors:
     - _BaseColor: {r: 0.6431373, g: 0.53333336, b: 0.9098039, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FogGreyColor: {r: 0.47843137, g: 0.50980395, b: 0.5803922, a: 1}
+    - _MacroTint: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 0.14509805, g: 0.16470589, b: 0.1882353, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 0.25}
+    - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
     - _ShadowTint: {r: 0.34509805, g: 0.3882353, b: 0.50980395, a: 1}
+    - _UnseenTint: {r: 0.56, g: 0.65, b: 0.86, a: 1}
+    - _WorldUVOffset: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

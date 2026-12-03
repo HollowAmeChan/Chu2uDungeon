@@ -18,6 +18,7 @@ namespace Chu2uDungeon.Presentation
 
         [Header("Data & Visual Materials")]
         [SerializeField] private DungeonFloorAsset floorAsset;
+        [SerializeField] private DungeonFloorAsset[] floorAssets;
         [SerializeField] private Material floorWarmMat;
         [SerializeField] private Material floorMintMat;
         [SerializeField] private Material chasmWaterMat;
@@ -58,6 +59,36 @@ namespace Chu2uDungeon.Presentation
             officeWallPrefab = officeWall;
             unexploredFloorMat = unexploredFloor;
             unexploredWallMat = unexploredWall;
+        }
+
+        [Header("F2 Viridis Modules and Props")]
+        [SerializeField] private GameObject gardenSoilPrefab;
+        [SerializeField] private GameObject gardenPathPrefab;
+        [SerializeField] private GameObject conservatoryWallPrefab;
+        [SerializeField] private GameObject labEpoxyPrefab;
+        [SerializeField] private GameObject labAccentPrefab;
+        [SerializeField] private GameObject labWallPrefab;
+        [SerializeField] private GameObject[] viridisProps;
+        [SerializeField] private GameObject[] viridisDecals;
+        [SerializeField] private Material viridisUnexploredFloor;
+        [SerializeField] private Material viridisUnexploredWall;
+
+        public void ConfigureFloors(params DungeonFloorAsset[] assets) => floorAssets = assets;
+
+        public void ConfigureViridisDressing(GameObject soil, GameObject path, GameObject greenhouseWall,
+            GameObject epoxy, GameObject accent, GameObject laboratoryWall, GameObject[] props, GameObject[] decals,
+            Material unseenFloor, Material unseenWall)
+        {
+            gardenSoilPrefab = soil;
+            gardenPathPrefab = path;
+            conservatoryWallPrefab = greenhouseWall;
+            labEpoxyPrefab = epoxy;
+            labAccentPrefab = accent;
+            labWallPrefab = laboratoryWall;
+            viridisProps = props;
+            viridisDecals = decals;
+            viridisUnexploredFloor = unseenFloor;
+            viridisUnexploredWall = unseenWall;
         }
 
         [Header("Standardized Modular Prefabs (2m x 2m Seamless + Sockets)")]
@@ -140,6 +171,7 @@ namespace Chu2uDungeon.Presentation
         private bool _battleTerrainMode;
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
+        private Material _battleFloorOverride;
         private float _exploreCameraYawDegrees = 14f;
         private float _exploreZoomScale = 1f;
         private Transform _trackedHeroTransform;
@@ -153,7 +185,20 @@ namespace Chu2uDungeon.Presentation
         private static readonly int GlobalDitherParamsId = Shader.PropertyToID("_Chu2uDitherParams");
 
         public DungeonFloorModel Model => _model;
-        public DungeonFloorAsset FloorAsset => floorAsset;
+        public int FloorCount => floorAssets != null && floorAssets.Length > 0 ? floorAssets.Length : floorAsset != null ? 1 : 0;
+        public DungeonFloorAsset FloorAsset => GetFloorAsset(_activeFloorIndex);
+
+        private int _activeFloorIndex;
+        private bool IsViridis => _activeFloorIndex == 1;
+        private Material ActiveUnexploredFloor => IsViridis && viridisUnexploredFloor != null ? viridisUnexploredFloor : unexploredFloorMat;
+        private Material ActiveUnexploredWall => IsViridis && viridisUnexploredWall != null ? viridisUnexploredWall : unexploredWallMat;
+
+        public DungeonFloorAsset GetFloorAsset(int index)
+        {
+            if (index < 0 || index >= FloorCount) return null;
+            var listed = floorAssets != null && index < floorAssets.Length ? floorAssets[index] : null;
+            return listed != null ? listed : index == 0 ? floorAsset : null;
+        }
 
         public void ConfigureModularPrefabs(
             GameObject floorWarm, GameObject floorMint, GameObject chasmWater,
@@ -256,41 +301,47 @@ namespace Chu2uDungeon.Presentation
 
         public DungeonFloorModel InitializeFloor()
         {
-            if (floorAsset == null)
+            var asset = GetFloorAsset(0);
+            if (asset == null)
             {
                 Debug.LogError("[DungeonScenePresenter] FloorAsset is null.");
                 return null;
             }
+            var model = asset.CreateRuntimeModel();
+            ShowFloor(0, model);
+            return model;
+        }
 
-            _mpb = new MaterialPropertyBlock();
-            _model = floorAsset.CreateRuntimeModel();
+        public void ShowFloor(int index, DungeonFloorModel model)
+        {
+            _activeFloorIndex = index;
+            _model = model;
+            _mpb ??= new MaterialPropertyBlock();
             RebuildGeometry();
             CaptureOriginalMaterials();
             RefreshVisibility();
             UpdateWallDitherTargetsAndApply(instant: true);
-            return _model;
         }
 
         private void RebuildGeometry()
         {
-            if (_generatedRoot != null)
+            // Use the baked child on the first runtime build. Retire it immediately before the new floor appears.
+            Transform previous = _generatedRoot != null ? _generatedRoot : transform.Find("_GeneratedDungeonGeometry");
+            if (previous != null)
             {
-                _generatedRoot.gameObject.SetActive(false);
-                if (Application.isPlaying) Destroy(_generatedRoot.gameObject);
-                else DestroyImmediate(_generatedRoot.gameObject);
-            }
-            // Also clean any EditMode-baked child left over across domain reload
-            Transform existing = transform.Find("_GeneratedDungeonGeometry");
-            if (existing != null)
-            {
-                existing.gameObject.SetActive(false);
-                if (Application.isPlaying) Destroy(existing.gameObject);
-                else DestroyImmediate(existing.gameObject);
+                previous.name = "_RetiredDungeonGeometry";
+                previous.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(previous.gameObject);
+                else DestroyImmediate(previous.gameObject);
             }
 
             _generatedRoot = new GameObject("_GeneratedDungeonGeometry").transform;
             _generatedRoot.SetParent(transform, false);
             _wallDitherGroups.Clear();
+            _liveFoeRoot = null;
+            _hasLiveFoe = false;
+            _foeIsStepping = false;
+            _wanderingVisuals.Clear();
 
             int total = _model.Width * _model.Height;
             _cellVisuals = new CellVisual[total];
@@ -353,6 +404,17 @@ namespace Chu2uDungeon.Presentation
                         GameObject floorPrefab = inBedroom ? bedroomFloorPrefab
                             : carpetLane ? officeCarpetPrefab
                             : officeTerrazzoPrefab != null ? officeTerrazzoPrefab : cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
+                        if (IsViridis)
+                        {
+                            floorPrefab = cell.Floor switch
+                            {
+                                DungeonFloorKind.GardenSoil => gardenSoilPrefab,
+                                DungeonFloorKind.GardenPath => gardenPathPrefab,
+                                DungeonFloorKind.LabEpoxy => labEpoxyPrefab,
+                                DungeonFloorKind.LabAccent => labAccentPrefab,
+                                _ => null
+                            };
+                        }
                         if (floorPrefab == null)
                             floorPrefab = cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
                         Material fMat = cell.Floor == DungeonFloorKind.MintSignal ? floorMintMat : floorWarmMat;
@@ -364,8 +426,8 @@ namespace Chu2uDungeon.Presentation
                         CollectRenderers(floorObj, cv.FloorRenderers, cv.StructuralRenderers);
 
                         // Ruins moss and pebble dressing stays available for natural biomes only.
-                        bool hasF0F1InteriorKit = bedroomFloorPrefab != null && officeTerrazzoPrefab != null;
-                        if (!hasF0F1InteriorKit && cell.Floor == DungeonFloorKind.WarmStone &&
+                        bool hasInteriorKit = IsViridis || (bedroomFloorPrefab != null && officeTerrazzoPrefab != null);
+                        if (!hasInteriorKit && cell.Floor == DungeonFloorKind.WarmStone &&
                             cell.Prop == DungeonPropKind.None && (cellHash % 3 == 0))
                         {
                             float yaw = (cellHash % 4) * 90f;
@@ -388,14 +450,13 @@ namespace Chu2uDungeon.Presentation
                     BuildEdge(cv, coord, CardinalDirection.East);
                     BuildEdge(cv, coord, CardinalDirection.West);
                     BuildEdge(cv, coord, CardinalDirection.South);
-                    MountStoryDressing(cv, coord);
+                    if (IsViridis) MountViridisDressing(cv, coord);
+                    else MountStoryDressing(cv, coord);
 
                     // 3. Props (STRICTLY hidden when tile is ExploredOutOfSight!)
                     // Skip static FoeMarker when this floor spawns a live patrolling FOE along FoePatrolWaypoints.
                     bool skipStaticFoe = cell.Prop == DungeonPropKind.FoeMarker
-                        && floorAsset != null
-                        && floorAsset.FoePatrolWaypoints != null
-                        && floorAsset.FoePatrolWaypoints.Count > 0;
+                        && FloorAsset?.FoePatrolWaypoints?.Count > 0;
                     if (cell.Prop != DungeonPropKind.None && !skipStaticFoe)
                     {
                         cv.PropRoot = BuildPropVisual(tileRoot.transform, cell.Prop);
@@ -409,6 +470,20 @@ namespace Chu2uDungeon.Presentation
         private void MountStoryDressing(CellVisual cell, GridCoord coord)
         {
             if (cell.Root == null) return;
+
+            // Wall-side pockets keep the bedroom doorway, central aisles and interaction tiles clear.
+            switch (coord.X, coord.Y)
+            {
+                case (2, 4): MountDressing(cell, scenePropPrefabs, 13, new Vector3(0f, 0f, .58f)); break;
+                case (6, 4): MountDressing(cell, scenePropPrefabs, 14, new Vector3(0f, 0f, .43f)); break;
+                case (11, 16): MountDressing(cell, scenePropPrefabs, 12, new Vector3(0f, 0f, .49f)); break;
+                case (12, 16): MountDressing(cell, scenePropPrefabs, 15, new Vector3(0f, 0f, .57f)); break;
+                case (14, 16): MountDressing(cell, scenePropPrefabs, 14, new Vector3(0f, 0f, .43f)); break;
+            }
+            if (coord == new GridCoord(2, 4))
+                MountDressing(cell, sceneDecalPrefabs, 8, new Vector3(.12f, 0f, -.43f));
+            if (coord == new GridCoord(17, 9))
+                MountDressing(cell, sceneDecalPrefabs, 9, new Vector3(.08f, 0f, 0f));
 
             int propIndex = -1;
             Vector3 propOffset = Vector3.zero;
@@ -552,6 +627,45 @@ namespace Chu2uDungeon.Presentation
                 MountWallDecal(cell, coord, CardinalDirection.East, 5);
         }
 
+        private void MountViridisDressing(CellVisual cell, GridCoord coord)
+        {
+            switch (coord.X, coord.Y)
+            {
+                case (2, 4):
+                case (8, 6):
+                case (2, 10): MountDressing(cell, viridisProps, 0, new Vector3(-.38f, 0f, .21f)); break;
+                case (2, 6):
+                case (8, 4):
+                case (8, 10): MountDressing(cell, viridisProps, 1, new Vector3(.28f, 0f, .26f)); break;
+                case (3, 12):
+                case (7, 3): MountDressing(cell, viridisProps, 2, new Vector3(0f, 0f, .28f)); break;
+                case (13, 17):
+                case (15, 17):
+                case (17, 14): MountDressing(cell, viridisProps, 3, new Vector3(0f, 0f, .30f)); break;
+                case (17, 16):
+                case (17, 12): MountDressing(cell, viridisProps, 4, new Vector3(.33f, 0f, .23f)); break;
+            }
+            switch (coord.X, coord.Y)
+            {
+                case (2, 5):
+                case (8, 8): MountDressing(cell, viridisDecals, 0, new Vector3(0f, 0f, .28f)); break;
+                case (3, 12):
+                case (7, 12): MountWallDecal(cell, coord, CardinalDirection.North, viridisDecals, 1); break;
+                case (13, 17):
+                case (15, 17): MountWallDecal(cell, coord, CardinalDirection.North, viridisDecals, 2); break;
+                case (15, 13):
+                case (17, 11): MountDressing(cell, viridisDecals, 3, new Vector3(.29f, 0f, 0f)); break;
+            }
+        }
+
+        private void MountDressing(CellVisual cell, GameObject[] prefabs, int index, Vector3 position)
+        {
+            if (prefabs == null || index >= prefabs.Length || prefabs[index] == null) return;
+            GameObject prop = Instantiate(prefabs[index], cell.Root.transform);
+            prop.transform.localPosition = position;
+            cell.InteriorDressingObjects.Add(prop);
+        }
+
         private void MountFloorDecal(CellVisual cell, int decalIndex, DungeonSocketSlot slot)
         {
             if (sceneDecalPrefabs == null || decalIndex >= sceneDecalPrefabs.Length ||
@@ -566,13 +680,17 @@ namespace Chu2uDungeon.Presentation
 
         private void MountWallDecal(CellVisual cell, GridCoord coord, CardinalDirection direction, int decalIndex)
         {
-            if (sceneDecalPrefabs == null || decalIndex >= sceneDecalPrefabs.Length ||
-                sceneDecalPrefabs[decalIndex] == null) return;
+            MountWallDecal(cell, coord, direction, sceneDecalPrefabs, decalIndex);
+        }
+
+        private void MountWallDecal(CellVisual cell, GridCoord coord, CardinalDirection direction, GameObject[] prefabs, int decalIndex)
+        {
+            if (prefabs == null || decalIndex >= prefabs.Length || prefabs[decalIndex] == null) return;
             string wallName = $"WallModule_{direction}_";
             GameObject wall = cell.WallObjects.Find(item => item != null && item.name.StartsWith(wallName));
             if (wall == null) return;
             DungeonModuleSockets sockets = wall.GetComponent<DungeonModuleSockets>();
-            GameObject decal = sockets?.AttachPrefab(DungeonSocketSlot.WallCenter, sceneDecalPrefabs[decalIndex]);
+            GameObject decal = sockets?.AttachPrefab(DungeonSocketSlot.WallCenter, prefabs[decalIndex]);
             if (decal == null) return;
             var group = _wallDitherGroups.Find(item => item.OwnerCell.X == coord.X && item.OwnerCell.Y == coord.Y && item.Dir == direction);
             if (group != null)
@@ -643,6 +761,7 @@ namespace Chu2uDungeon.Presentation
                 default:                      edgePos = new Vector3(-half + thickness * 0.35f, 0f, 0f); edgeYaw = 270f; break;
             }
 
+            bool isGlassConnector = IsViridis && coord.X >= 9 && coord.X <= 11 && coord.Y >= 10 && coord.Y <= 11;
             var ditherGroup = new WallDitherGroup
             {
                 OwnerCell = coord,
@@ -662,6 +781,13 @@ namespace Chu2uDungeon.Presentation
                 _                              => inBedroom && bedroomWallPrefab != null ? bedroomWallPrefab
                     : officeWallPrefab != null ? officeWallPrefab : wallStandardPrefab
             };
+
+            if (IsViridis && edge != DungeonEdgeKind.Door && edge != DungeonEdgeKind.OneWayShortcut)
+            {
+                DungeonFloorKind kind = _model.GetCell(coord).Floor;
+                bool lab = kind is DungeonFloorKind.LabEpoxy or DungeonFloorKind.LabAccent;
+                wallPrefab = (lab && !isGlassConnector ? labWallPrefab : conservatoryWallPrefab) ?? wallStandardPrefab;
+            }
 
             if (wallPrefab != null)
             {
@@ -691,20 +817,20 @@ namespace Chu2uDungeon.Presentation
                         int h = Mathf.Abs(coord.X * 19 + coord.Y * 31 + (int)dir * 7 + 11);
                         bool isChasm = _model.GetCell(coord).Floor == DungeonFloorKind.SightThroughChasm;
 
-                        bool hasF0F1InteriorKit = bedroomWallPrefab != null && officeWallPrefab != null;
-                        if (!hasF0F1InteriorKit && propVineHangPrefab != null && (h % 3 == 0))
+                        bool hasInteriorKit = IsViridis || (bedroomWallPrefab != null && officeWallPrefab != null);
+                        if (!hasInteriorKit && propVineHangPrefab != null && (h % 3 == 0))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallTopHang, propVineHangPrefab);
                         }
-                        if (!hasF0F1InteriorKit && propWallPosterPrefab != null && (h % 9 == 1))
+                        if (!hasInteriorKit && propWallPosterPrefab != null && (h % 9 == 1))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallCenter, propWallPosterPrefab);
                         }
-                        else if (!hasF0F1InteriorKit && propCableLoopPrefab != null && (h % 8 == 3))
+                        else if (!hasInteriorKit && propCableLoopPrefab != null && (h % 8 == 3))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallTopHang, propCableLoopPrefab);
                         }
-                        if (!hasF0F1InteriorKit && propCornerFernPrefab != null && !isChasm && (h % 4 == 2))
+                        if (!hasInteriorKit && propCornerFernPrefab != null && !isChasm && (h % 4 == 2))
                         {
                             DungeonSocketSlot baseSlot = (h % 8 < 4) ? DungeonSocketSlot.WallBaseLeft : DungeonSocketSlot.WallBaseRight;
                             sockets.AttachPrefab(baseSlot, propCornerFernPrefab);
@@ -749,9 +875,10 @@ namespace Chu2uDungeon.Presentation
                     break;
 
                 case DungeonPropKind.StairsDown:
+                case DungeonPropKind.StairsUp:
                     for (int s = 0; s < 4; s++)
                     {
-                        AddBox(propRoot.transform, $"Step_{s}", new Vector3(0f, 0.08f + s * 0.11f, -0.45f + s * 0.30f), new Vector3(1.15f, 0.10f, 0.30f), doorBlueMat);
+                        AddBox(propRoot.transform, $"Step_{s}", new Vector3(0f, 0.08f + s * 0.11f, (kind == DungeonPropKind.StairsUp ? -1f : 1f) * (-0.45f + s * 0.30f)), new Vector3(1.15f, 0.10f, 0.30f), doorBlueMat);
                     }
                     AddBox(propRoot.transform, "CoreBeacon", new Vector3(0f, 0.85f, 0.35f), new Vector3(0.24f, 0.70f, 0.24f), signalGreenMat);
                     if (cutoutHoloRingMat != null)
@@ -852,6 +979,8 @@ namespace Chu2uDungeon.Presentation
                             {
                                 r.sharedMaterials = cv.OriginalFloorMaterials[i];
                             }
+                            if (inBattleProjection && _model.GetCell(x, y).IsWalkable && _battleFloorOverride != null)
+                                r.sharedMaterial = _battleFloorOverride;
                             if (inBattleProjection && !_model.GetCell(x, y).IsWalkable)
                             {
                                 r.enabled = false;
@@ -908,9 +1037,10 @@ namespace Chu2uDungeon.Presentation
                     {
                         var r = cv.FloorRenderers[i];
                         if (r == null) continue;
-                        if (unexplored && unexploredFloorMat != null)
+                        r.enabled = true;
+                        if (unexplored && ActiveUnexploredFloor != null)
                         {
-                            r.sharedMaterial = unexploredFloorMat;
+                            r.sharedMaterial = ActiveUnexploredFloor;
                         }
                         else if (i < cv.OriginalFloorMaterials.Count && cv.OriginalFloorMaterials[i] != null)
                         {
@@ -1020,7 +1150,7 @@ namespace Chu2uDungeon.Presentation
                         if (decal != null && rend.transform.IsChildOf(decal.transform)) { isDecal = true; break; }
                     }
                     if (isDecal) continue;
-                    if (unexplored && unexploredWallMat != null) rend.sharedMaterial = unexploredWallMat;
+                    if (unexplored && ActiveUnexploredWall != null) rend.sharedMaterial = ActiveUnexploredWall;
                     else if (r < g.OriginalMaterials.Count && g.OriginalMaterials[r] != null) rend.sharedMaterials = g.OriginalMaterials[r];
                     _mpb.SetFloat(VisibilityPropId, visibility);
                     rend.SetPropertyBlock(_mpb);
@@ -1061,7 +1191,7 @@ namespace Chu2uDungeon.Presentation
                     visual = Instantiate(foeMascotPrefab, _liveFoeRoot.transform);
                     visual.name = "FOE_Visuals";
                     visual.transform.localPosition = Vector3.zero;
-                    // Looming 2.2x enemy mascot scale for unmistakable DRPG oppression!
+                    // 0.62m model at 2.15x gives a 1.33m FOE.
                     visual.transform.localScale = Vector3.one * 2.15f;
                 }
                 else
@@ -1144,7 +1274,7 @@ namespace Chu2uDungeon.Presentation
                             var model = Instantiate(prefab, root.transform);
                             model.name = "Wandering_Visuals";
                             model.transform.localPosition = Vector3.zero;
-                            model.transform.localScale = Vector3.one * 1.45f; // Clearly larger than Chu2u, smaller than 2.15x FOE
+                            model.transform.localScale = Vector3.one * 1.45f; // 0.90m tall, between the lead mascot and the FOE.
                         }
 
                         var auraDisc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -1216,11 +1346,12 @@ namespace Chu2uDungeon.Presentation
         /// Keeps real Floor 1 dungeon terrain (flanking walls, chasm water, distant corridors & props) visible during battle
         /// while carving a clean sightline clearing around the battle anchor & diagonal camera!
         /// </summary>
-        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld, float battleYawDegrees = 0f)
+        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld, float battleYawDegrees = 0f, Material arenaFloor = null)
         {
             _battleTerrainMode = active;
             _battleAnchorWorld = battleAnchorWorld;
             _battleYawDegrees = battleYawDegrees;
+            _battleFloorOverride = active ? arenaFloor : null;
             if (_generatedRoot != null) _generatedRoot.gameObject.SetActive(true);
             RefreshVisibility();
             UpdateWallDitherTargetsAndApply(instant: true);

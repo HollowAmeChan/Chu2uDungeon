@@ -25,6 +25,25 @@ namespace Chu2uDungeon.Presentation
 
         [Header("Stage Materials")]
         [SerializeField] private Material floorWarmMat;
+        [SerializeField] private Material gardenArenaMat;
+        [SerializeField] private Material labArenaMat;
+
+        public void ConfigureViridisTerrain(Material garden, Material lab)
+        {
+            gardenArenaMat = garden;
+            labArenaMat = lab;
+        }
+
+        public Material ResolveArenaFloor(DungeonFloorModel floor)
+        {
+            if (floor == null) return floorWarmMat;
+            return floor.GetCell(floor.PlayerCoord).Floor switch
+            {
+                DungeonFloorKind.GardenPath or DungeonFloorKind.GardenSoil => gardenArenaMat ?? floorWarmMat,
+                DungeonFloorKind.LabEpoxy or DungeonFloorKind.LabAccent => labArenaMat ?? floorWarmMat,
+                _ => floorWarmMat
+            };
+        }
         [SerializeField] private Material wallLightMat;
         [SerializeField] private Material wallTrimBlueMat;
         [SerializeField] private Material wallCapDarkMat;
@@ -178,7 +197,7 @@ namespace Chu2uDungeon.Presentation
                 if (av.Unit == null || !av.Unit.IsAlive || !av.Unit.IsActiveOnField || av.Unit.Side != targetSide) continue;
                 if (av.Root == null || !av.Root.activeInHierarchy) continue;
 
-                float radius = 0.56f * Mathf.Clamp(av.Unit.VisualScale, 0.75f, 1.9f);
+                float radius = 0.56f * Mathf.Clamp(ActorScale(av.Unit), 0.75f, 1.9f);
                 Vector3 center = av.Root.transform.position + Vector3.up * (radius * 0.82f);
                 Vector3 oc = center - worldRay.origin;
                 float proj = Vector3.Dot(oc, worldRay.direction);
@@ -257,6 +276,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (floor == null) return;
 
+            Material arenaFloor = ResolveArenaFloor(floor);
             const float cellSize = DungeonScenePresenter.CellSize;
             Quaternion inverseYaw = Quaternion.Euler(0f, -yaw, 0f);
             const float minX = -4.1f;
@@ -284,7 +304,7 @@ namespace Chu2uDungeon.Presentation
                     if (!walkable)
                     {
                         var patch = AddBox(parent, $"BattleFloorPatch_{x}_{y}", new Vector3(local.x, -0.13f, local.z),
-                            new Vector3(2f, 0.26f, 2f), floorWarmMat);
+                            new Vector3(2f, 0.26f, 2f), arenaFloor);
                         patch.transform.localRotation = inverseYaw;
                         var rend = patch.GetComponent<Renderer>();
                         if (rend != null)
@@ -438,12 +458,19 @@ namespace Chu2uDungeon.Presentation
 
                 vis.AnimStartLocalPos = vis.Root.transform.localPosition;
                 vis.BaseLocalPos = SlotToLocalPos(u.Side, u.Slot);
-                vis.BaseScale = Vector3.one * u.VisualScale;
+                vis.BaseScale = Vector3.one * ActorScale(u);
                 vis.MoveTimer = 0f;
                 vis.MoveDuration = 0.62f;
                 vis.GhostStart = vis.GhostValue;
                 vis.GhostTarget = 0f;
             }
+        }
+
+        private static float ActorScale(BattleUnitState unit)
+        {
+            if (unit.IsBossOrFoe) return 2.15f;
+            if (unit.Species == FanMascotSpecies.Chu2u) return unit.VisualScale * 1.16f;
+            return unit.VisualScale * (unit.Side == BattleSide.Player ? 1.27f : 0.94f);
         }
 
         private void SpawnUnitActor(BattleUnitState unit)
@@ -455,7 +482,7 @@ namespace Chu2uDungeon.Presentation
             Vector3 localPos = SlotToLocalPos(unit.Side, unit.Slot);
             root.transform.localPosition = localPos;
             root.transform.localRotation = Quaternion.Euler(0f, unit.Side == BattleSide.Player ? 0f : 180f, 0f);
-            Vector3 baseScale = Vector3.one * (unit.IsQueuedNextWave ? unit.VisualScale * 0.86f : unit.VisualScale);
+            Vector3 baseScale = Vector3.one * ActorScale(unit) * (unit.IsQueuedNextWave ? 0.86f : 1f);
             root.transform.localScale = baseScale;
 
             GameObject visual;
@@ -488,7 +515,12 @@ namespace Chu2uDungeon.Presentation
             visual.GetComponentsInChildren(true, av.Renderers);
 
             // Subtle grounded contact shadow disc right beneath feet (hidden while spectral Wave 2 ghost, appears smoothly upon materializing!)
-            if (wallCapDarkMat != null)
+            Transform prefabShadow = visual.transform.Find("ContactShadow") ?? visual.transform.Find("FootDropShadow");
+            if (prefabShadow != null)
+            {
+                av.ContactShadowDisc = prefabShadow.gameObject;
+            }
+            else if (wallCapDarkMat != null)
             {
                 var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 disc.name = "ContactShadowDisc";

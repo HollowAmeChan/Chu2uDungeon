@@ -13,7 +13,9 @@ namespace Chu2uDungeon.Dungeon
         public DungeonPropKind Prop;
         public string PropNote;
 
-        public bool IsWalkable => Floor == DungeonFloorKind.WarmStone || Floor == DungeonFloorKind.MintSignal;
+        public bool IsWalkable => Floor is DungeonFloorKind.WarmStone or DungeonFloorKind.MintSignal
+            or DungeonFloorKind.GardenSoil or DungeonFloorKind.GardenPath
+            or DungeonFloorKind.LabEpoxy or DungeonFloorKind.LabAccent;
         public bool IsSightTransparent => Floor != DungeonFloorKind.Void;
 
         public DungeonEdgeKind GetEdge(CardinalDirection dir)

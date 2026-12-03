@@ -245,7 +245,7 @@ namespace Chu2uDungeon.Presentation
             Vector3 anchor = floor != null && dungeonPresenter != null
                 ? dungeonPresenter.GridToWorld(floor.PlayerCoord)
                 : (explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero);
-            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw);
+            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw, stagePresenter?.ResolveArenaFloor(floor));
 
             Vector3 cameraAnchor = stagePresenter != null
                 ? stagePresenter.BuildBattleStage(anchor, _engine, battleYaw, floor)

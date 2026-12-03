@@ -29,7 +29,11 @@ namespace Chu2uDungeon.Dungeon
         Void = 0,
         WarmStone = 1,
         MintSignal = 2,
-        SightThroughChasm = 3 // Non-walkable gap/water you CAN see across (Etrian Odyssey far-sight!)
+        SightThroughChasm = 3, // Non-walkable, with line of sight across the gap
+        GardenSoil = 4,
+        GardenPath = 5,
+        LabEpoxy = 6,
+        LabAccent = 7
     }
 
     public enum DungeonEdgeKind
@@ -47,7 +51,8 @@ namespace Chu2uDungeon.Dungeon
         StairsDown = 2,
         SignalBeacon = 3,
         Switch = 4,
-        FoeMarker = 5
+        FoeMarker = 5,
+        StairsUp = 6
     }
 
     public static class CardinalDirectionExtensions

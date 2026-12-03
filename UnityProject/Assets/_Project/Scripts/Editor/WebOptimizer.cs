@@ -182,6 +182,8 @@ namespace Chu2uDungeon.Editor
             long indexBytes = File.Exists(indexHtml) ? new FileInfo(indexHtml).Length : 0;
             string result = $"WebGLBuild result={s.result}, errors={s.totalErrors}, warnings={s.totalWarnings}, totalBytes={s.totalSize}, indexBytes={indexBytes}, timeSec={s.totalTime.TotalSeconds:F1}, path={outDir}";
             Debug.Log("[WebOptimizer] " + result);
+            if (s.result != BuildResult.Succeeded || s.totalErrors > 0 || indexBytes <= 0)
+                throw new System.InvalidOperationException(result);
             return result;
         }
     }

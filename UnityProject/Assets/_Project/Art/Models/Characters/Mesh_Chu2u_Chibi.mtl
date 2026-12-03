@@ -1,0 +1,9 @@
+newmtl Chu2u_Chibi
+Ka 0.24 0.24 0.24
+Kd 1 1 1
+Ks 0.1 0.1 0.1
+Ns 32
+d 1
+illum 2
+map_Kd Tex_Chu2u_Chibi.png
+

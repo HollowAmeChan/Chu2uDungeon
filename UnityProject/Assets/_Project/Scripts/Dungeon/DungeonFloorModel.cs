@@ -185,6 +185,13 @@ namespace Chu2uDungeon.Dungeon
             return bestDistance >= 0;
         }
 
+        public bool TryPlacePlayer(GridCoord coord)
+        {
+            if (!InBounds(coord) || !GetCell(coord).IsWalkable) return false;
+            PlayerCoord = coord;
+            return true;
+        }
+
         public bool TryMove(CardinalDirection moveDir, out string blockReason)
         {
             if (!CanMove(PlayerCoord, moveDir, out blockReason))
@@ -215,7 +222,7 @@ namespace Chu2uDungeon.Dungeon
         /// </summary>
         public void WaitOneTurn() => TurnCount++;
 
-        public bool TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string message)
+        public bool TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string message, bool allowFrontStairs = true)
         {
             // Priority 1: Check locked/entry one-way shortcut directly in front
             if (GetSharedEdge(PlayerCoord, PlayerFacing) == DungeonEdgeKind.OneWayShortcut && !IsShortcutUnlocked(PlayerCoord, PlayerFacing))
@@ -241,7 +248,9 @@ namespace Chu2uDungeon.Dungeon
             }
 
             GridCoord front = PlayerCoord.Step(PlayerFacing);
-            if (InBounds(front) && GetSharedEdge(PlayerCoord, PlayerFacing) == DungeonEdgeKind.Open)
+            DungeonPropKind frontProp = GetCell(front).Prop;
+            bool canInteractFromFront = allowFrontStairs || frontProp is not (DungeonPropKind.StairsDown or DungeonPropKind.StairsUp);
+            if (canInteractFromFront && InBounds(front) && GetSharedEdge(PlayerCoord, PlayerFacing) == DungeonEdgeKind.Open)
             {
                 if (TryInteractCell(front, out propKind, out message))
                 {
@@ -282,6 +291,10 @@ namespace Chu2uDungeon.Dungeon
                 case DungeonPropKind.StairsDown:
                     _propInteracted[idx] = true;
                     message = "抵达第一层屋顶信号核心阶梯！(Vertical Slice 探索目标达成)";
+                    return true;
+                case DungeonPropKind.StairsUp:
+                    _propInteracted[idx] = true;
+                    message = cell.PropNote;
                     return true;
                 case DungeonPropKind.SignalBeacon:
                     _propInteracted[idx] = true;

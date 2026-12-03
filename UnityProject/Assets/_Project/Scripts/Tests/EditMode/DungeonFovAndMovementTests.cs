@@ -1,4 +1,8 @@
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Chu2uDungeon.MapDrawing;
+using Chu2uDungeon.Presentation;
 using Chu2uDungeon.Dungeon;
 
 namespace Chu2uDungeon.Tests.EditMode
@@ -13,6 +17,120 @@ namespace Chu2uDungeon.Tests.EditMode
                 cells[i].Floor = DungeonFloorKind.WarmStone;
             }
             return new DungeonFloorModel(w, h, cells, start, facing);
+        }
+
+        private const string Floor01Path = "Assets/_Project/Data/Floor01_SignalAtrium.asset";
+        private const string Floor02Path = "Assets/_Project/Data/Floor02_ViridisBioWing.asset";
+
+        [Test]
+        public void Viridis_LabAndConservatoryAreConnectedBothWays()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02Path);
+            Assert.NotNull(asset);
+            Assert.AreEqual(20, asset.Width);
+            Assert.AreEqual(20, asset.Height);
+            var model = asset.CreateRuntimeModel();
+            var garden = model.PlayerCoord;
+            var lab = new GridCoord(16, 17);
+
+            Assert.AreEqual(DungeonFloorKind.GardenPath, model.GetCell(garden).Floor);
+            Assert.AreEqual(DungeonFloorKind.LabEpoxy, model.GetCell(lab).Floor);
+            Assert.IsNotEmpty(DungeonPathfinder.FindPath(model, garden, lab, requireExplored: false));
+            Assert.IsNotEmpty(DungeonPathfinder.FindPath(model, lab, garden, requireExplored: false));
+            Assert.AreEqual(DungeonEdgeKind.OneWayShortcut, model.GetSharedEdge(new GridCoord(12, 12), CardinalDirection.North));
+            Assert.IsFalse(model.CanMove(new GridCoord(12, 13), CardinalDirection.South, out _));
+        }
+
+        [Test]
+        public void Viridis_StartIsSafeAndReturnStairsAreAdjacent()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02Path);
+            Assert.NotNull(asset);
+            var model = asset.CreateRuntimeModel();
+            GridCoord start = model.PlayerCoord;
+            Assert.AreEqual(CardinalDirection.North, model.PlayerFacing);
+            Assert.IsTrue(model.GetCell(start).IsWalkable);
+            Assert.AreEqual(DungeonPropKind.None, model.GetCell(start).Prop);
+            Assert.IsTrue(model.CanMove(start, CardinalDirection.North, out _));
+            Assert.IsTrue(asset.TryFindProp(DungeonPropKind.StairsUp, out GridCoord stairs));
+            Assert.AreEqual(start.Step(CardinalDirection.West), stairs);
+            foreach (var hostile in asset.FoePatrolWaypoints)
+                Assert.Greater(Mathf.Abs(hostile.X - start.X) + Mathf.Abs(hostile.Y - start.Y), 5);
+            foreach (var hostile in asset.InitialWanderingEnemyCoords)
+                Assert.Greater(Mathf.Abs(hostile.X - start.X) + Mathf.Abs(hostile.Y - start.Y), 5);
+        }
+
+        [Test]
+        public void FloorSwitch_KeepsExplorationAndMapAndPairsBothStairs()
+        {
+            var office = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor01Path);
+            var viridis = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02Path);
+            Assert.NotNull(office);
+            Assert.NotNull(viridis);
+
+            var root = new GameObject("TestFloorSwitch");
+            var testMaterial = new Material(Shader.Find("Chu2u/PixelToonLit"));
+            try
+            {
+                var presenter = root.AddComponent<DungeonScenePresenter>();
+                presenter.ConfigureMaterials(office, testMaterial, testMaterial, testMaterial, testMaterial, testMaterial,
+                    testMaterial, testMaterial, testMaterial, testMaterial, testMaterial, testMaterial);
+                presenter.ConfigureFloors(office, viridis);
+                var controller = root.AddComponent<DungeonPlayerController>();
+                controller.Configure(presenter, null, null);
+                controller.InitializeRuntime();
+
+                var officeModel = controller.Model;
+                var officeMap = controller.MapModel;
+                var chosen = new GridCoord(3, 2);
+                Assert.IsTrue(officeModel.TryPlacePlayer(chosen));
+                officeModel.SetFacing(CardinalDirection.East);
+                officeModel.SetVisibilityInternal(chosen.X, chosen.Y, TileVisibilityState.VisibleInFacingFov);
+                officeMap.SetMemo(chosen, "卧室笔记");
+
+                controller.SuppressForBattle = true;
+                Assert.IsFalse(controller.ToggleNextFloor());
+                controller.SuppressForBattle = false;
+                controller.SuppressForPartyMenu = true;
+                Assert.IsFalse(controller.ToggleNextFloor());
+                controller.SuppressForPartyMenu = false;
+
+                Assert.IsTrue(controller.SwitchFloor(1));
+                var viridisMap = controller.MapModel;
+                viridisMap.SetMemo(viridis.StartCoord, "温室笔记");
+                Assert.AreEqual(viridis.StartCoord, controller.Model.PlayerCoord);
+                Assert.AreNotSame(officeMap, viridisMap);
+                Assert.IsTrue(controller.ToggleNextFloor());
+                Assert.AreSame(officeModel, controller.Model);
+                Assert.AreSame(officeMap, controller.MapModel);
+                Assert.AreEqual(chosen, controller.Model.PlayerCoord);
+                Assert.AreEqual(CardinalDirection.East, controller.Model.PlayerFacing);
+                Assert.IsTrue(controller.Model.IsExplored(chosen.X, chosen.Y));
+                Assert.AreEqual("卧室笔记", controller.MapModel.GetCell(chosen).Memo);
+
+                Assert.IsTrue(office.TryFindProp(DungeonPropKind.StairsDown, out GridCoord downstairs));
+                Assert.IsTrue(viridis.TryFindProp(DungeonPropKind.StairsUp, out GridCoord upstairs));
+                Assert.IsTrue(officeModel.TryPlacePlayer(downstairs.Step(CardinalDirection.South)));
+                officeModel.SetFacing(CardinalDirection.North);
+                Assert.IsFalse(controller.Interact(), "Stairs require standing on their tile.");
+                Assert.AreEqual(0, controller.ActiveFloorIndex);
+                Assert.IsTrue(officeModel.TryPlacePlayer(downstairs));
+                Assert.IsTrue(controller.Interact());
+                Assert.AreEqual(1, controller.ActiveFloorIndex);
+                Assert.AreEqual(upstairs, controller.Model.PlayerCoord);
+                Assert.AreSame(viridisMap, controller.MapModel);
+                Assert.AreEqual("温室笔记", controller.MapModel.GetCell(viridis.StartCoord).Memo);
+                Assert.AreEqual(MapPinType.Stairs, controller.MapModel.GetCell(upstairs).Pin);
+                Assert.IsTrue(controller.Interact());
+                Assert.AreEqual(0, controller.ActiveFloorIndex);
+                Assert.AreEqual(downstairs, controller.Model.PlayerCoord);
+                Assert.AreEqual(MapPinType.Stairs, controller.MapModel.GetCell(downstairs).Pin);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(testMaterial);
+            }
         }
 
         [Test]

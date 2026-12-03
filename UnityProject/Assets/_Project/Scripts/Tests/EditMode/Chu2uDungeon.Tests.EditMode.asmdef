@@ -6,6 +6,8 @@
         "Chu2uDungeon.Dungeon",
         "Chu2uDungeon.MapDrawing",
         "Chu2uDungeon.Battle",
+        "Chu2uDungeon.Presentation",
+        "Chu2uDungeon.Rendering",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

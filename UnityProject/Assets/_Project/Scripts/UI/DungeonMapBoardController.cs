@@ -31,6 +31,11 @@ namespace Chu2uDungeon.UI
 
         private DungeonMapTextureRenderer _renderer;
         private MapDrawingModel _boundMap;
+        private readonly System.Collections.Generic.Dictionary<MapDrawingModel, GridCoord> _memoSelections =
+            new System.Collections.Generic.Dictionary<MapDrawingModel, GridCoord>();
+        private Sprite _arrowSprite;
+        private Sprite _foeSprite;
+        private Sprite _wanderSprite;
         private bool _dirty = true;
 
         private MapToolMode _activeTool = MapToolMode.FloorBrush;
@@ -125,6 +130,7 @@ namespace Chu2uDungeon.UI
         public void SelectMemoCell(GridCoord coord)
         {
             _selectedMemoCell = coord;
+            if (_boundMap != null) _memoSelections[_boundMap] = coord;
             _dirty = true;
             OnMemoCellSelected?.Invoke(coord);
         }
@@ -139,6 +145,9 @@ namespace Chu2uDungeon.UI
             UnbindMap();
             _renderer?.Dispose();
             _renderer = null;
+            ReleaseMarker(_arrowSprite);
+            ReleaseMarker(_foeSprite);
+            ReleaseMarker(_wanderSprite);
         }
 
         private void LateUpdate()
@@ -159,7 +168,12 @@ namespace Chu2uDungeon.UI
             }
 
             UnbindMap();
+            ClearHover();
+            _isDragging = false;
+            _lastPaintedCell = null;
+            _lastPaintedWallDir = null;
             _boundMap = playerController.MapModel;
+            _selectedMemoCell = _memoSelections.TryGetValue(_boundMap, out GridCoord selected) ? selected : (GridCoord?)null;
             _boundMap.OnMapChanged += HandleMapChanged;
 
             _renderer?.Dispose();
@@ -174,19 +188,34 @@ namespace Chu2uDungeon.UI
             }
 
             // Ensure crisp runtime sprites for player arrow, FOE blip, and wandering blips on BOTH full map & compact minimap!
-            Sprite arrowSpr = DungeonMapTextureRenderer.CreatePlayerArrowSprite();
-            Sprite foeSpr = DungeonMapTextureRenderer.CreateFoeBlipSprite();
-            Sprite wanderSpr = DungeonMapTextureRenderer.CreateWanderingBlipSprite();
+            _arrowSprite ??= DungeonMapTextureRenderer.CreatePlayerArrowSprite();
+            _foeSprite ??= DungeonMapTextureRenderer.CreateFoeBlipSprite();
+            _wanderSprite ??= DungeonMapTextureRenderer.CreateWanderingBlipSprite();
 
-            AssignMarkerSprite(playerArrowRect, arrowSpr);
-            AssignMarkerSprite(minimapPlayerArrowRect, arrowSpr);
-            AssignMarkerSprite(foeBlipRect, foeSpr);
-            AssignMarkerSprite(minimapFoeBlipRect, foeSpr);
+            AssignMarkerSprite(playerArrowRect, _arrowSprite);
+            AssignMarkerSprite(minimapPlayerArrowRect, _arrowSprite);
+            AssignMarkerSprite(foeBlipRect, _foeSprite);
+            AssignMarkerSprite(minimapFoeBlipRect, _foeSprite);
 
-            AssignMarkerSprites(wanderingBlipRects, wanderSpr);
-            AssignMarkerSprites(minimapWanderingBlipRects, wanderSpr);
+            AssignMarkerSprites(wanderingBlipRects, _wanderSprite);
+            AssignMarkerSprites(minimapWanderingBlipRects, _wanderSprite);
 
             _dirty = true;
+        }
+
+        private static void ReleaseMarker(Sprite marker)
+        {
+            if (marker == null) return;
+            if (Application.isPlaying)
+            {
+                Destroy(marker.texture);
+                Destroy(marker);
+            }
+            else
+            {
+                DestroyImmediate(marker.texture);
+                DestroyImmediate(marker);
+            }
         }
 
         private static void AssignMarkerSprite(RectTransform rt, Sprite spr)

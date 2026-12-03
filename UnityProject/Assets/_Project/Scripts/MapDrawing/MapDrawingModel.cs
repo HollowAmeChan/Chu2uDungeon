@@ -167,7 +167,7 @@ namespace Chu2uDungeon.MapDrawing
 
             if (_cells[idx].FloorColor == MapPaintColor.None && dungeonCell.IsWalkable)
             {
-                _cells[idx].FloorColor = dungeonCell.Floor == DungeonFloorKind.MintSignal
+                _cells[idx].FloorColor = dungeonCell.Floor is DungeonFloorKind.MintSignal or DungeonFloorKind.GardenPath or DungeonFloorKind.LabAccent
                     ? MapPaintColor.FloorSafe
                     : MapPaintColor.FloorStandard;
                 changed = true;
@@ -215,7 +215,7 @@ namespace Chu2uDungeon.MapDrawing
             DungeonCellData cell = floor.GetCell(coord);
             if (_cells[idx].FloorColor == MapPaintColor.None && cell.IsWalkable)
             {
-                _cells[idx].FloorColor = cell.Floor == DungeonFloorKind.MintSignal
+                _cells[idx].FloorColor = cell.Floor is DungeonFloorKind.MintSignal or DungeonFloorKind.GardenPath or DungeonFloorKind.LabAccent
                     ? MapPaintColor.FloorSafe
                     : MapPaintColor.FloorStandard;
                 changed = true;
@@ -228,6 +228,7 @@ namespace Chu2uDungeon.MapDrawing
                     desiredPin = floor.IsPropInteracted(coord) ? MapPinType.TreasureOpened : MapPinType.TreasureClosed;
                     break;
                 case DungeonPropKind.StairsDown:
+                case DungeonPropKind.StairsUp:
                     desiredPin = MapPinType.Stairs;
                     break;
                 case DungeonPropKind.SignalBeacon:

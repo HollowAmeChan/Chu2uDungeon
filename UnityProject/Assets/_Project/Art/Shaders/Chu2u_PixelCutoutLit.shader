@@ -5,6 +5,7 @@ Shader "Chu2u/PixelCutoutLit"
         [MainTexture] _BaseMap ("Cutout Pixel Sprite (RGBA)", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint Color", Color) = (1, 1, 1, 1)
         _Cutoff ("Alpha Cutoff", Range(0.1, 0.9)) = 0.5
+        [HideInInspector] _AlphaCutoff ("Alpha Cutoff Override", Float) = -1
         _ShadowTint ("Shadow Tint", Color) = (0.52, 0.57, 0.72, 1)
         _ShadowThreshold ("Toon Band Threshold", Range(-0.5, 0.8)) = -0.05
         _ShadowFeather ("Toon Band Feather", Range(0.001, 0.25)) = 0.05
@@ -60,6 +61,7 @@ Shader "Chu2u/PixelCutoutLit"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half _Cutoff;
+                half _AlphaCutoff;
                 half4 _ShadowTint;
                 half _ShadowThreshold;
                 half _ShadowFeather;
@@ -164,7 +166,7 @@ Shader "Chu2u/PixelCutoutLit"
                 UNITY_SETUP_INSTANCE_ID(IN);
                 ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
-                clip(texCol.a - _Cutoff);
+                clip(texCol.a - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
 
                 float3 normalWS = normalize(IN.normalWS);
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
@@ -220,6 +222,7 @@ Shader "Chu2u/PixelCutoutLit"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half _Cutoff;
+                half _AlphaCutoff;
                 half4 _ShadowTint;
                 half _ShadowThreshold;
                 half _ShadowFeather;
@@ -271,7 +274,7 @@ Shader "Chu2u/PixelCutoutLit"
             half4 ShadowFrag(Varyings IN) : SV_Target
             {
                 half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a * _BaseColor.a;
-                clip(alpha - _Cutoff);
+                clip(alpha - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
                 return 0;
             }
             ENDHLSL
@@ -301,6 +304,7 @@ Shader "Chu2u/PixelCutoutLit"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half _Cutoff;
+                half _AlphaCutoff;
                 half4 _ShadowTint;
                 half _ShadowThreshold;
                 half _ShadowFeather;
@@ -341,7 +345,7 @@ Shader "Chu2u/PixelCutoutLit"
             half4 DepthFrag(Varyings IN) : SV_Target
             {
                 half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a * _BaseColor.a;
-                clip(alpha - _Cutoff);
+                clip(alpha - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
                 return 0;
             }
             ENDHLSL

@@ -16,12 +16,14 @@ namespace Chu2uDungeon.Editor
         private const string PaletteTexPath = "Assets/_Project/Art/Palettes/Palette_Master.png";
         private const string PaletteMatDir  = "Assets/_Project/Art/Palettes";
         private const string PrefabRootDir  = "Assets/_Project/Prefabs";
+        private const string CharacterArtDir = "Assets/_Project/Art/Models/Characters";
         internal const string VolumePath = "Assets/_Project/Data/VP_Dungeon_Global.asset";
 
         public static void BuildCoreAssets()
         {
             GeneratePaletteTexture();
-            CreatePlaceholderPrefabs(CreateCoreMaterials());
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            BuildCharacterPrefabs(CreateCoreMaterials());
             CreateGlobalVolumeProfile();
             AssetDatabase.SaveAssets();
         }
@@ -219,6 +221,7 @@ namespace Chu2uDungeon.Editor
                 {
                     mat.shader = jellyShader;
                 }
+                mat.SetFloat("_UseBaseMap", 0f);
                 mat.SetColor("_BaseColor", primary);
                 mat.SetColor("_CoreColor", highlight);
                 mat.SetColor("_RimColor", Chu2uPalette.StickerWhite);
@@ -319,113 +322,158 @@ namespace Chu2uDungeon.Editor
             return profile;
         }
 
-        private static void CreatePlaceholderPrefabs(MaterialSet mats)
+        private static void BuildCharacterPrefabs(MaterialSet mats)
         {
-            void SavePrefab(GameObject root, string relativePath)
+            GameObject heroModel = ImportCharacterModel("Mesh_Chu2u_Chibi");
+            GameObject catModel = ImportCharacterModel("Mesh_CosmicCat_Chibi");
+            Material heroMaterial = CharacterMaterial("M_Chu2u_Chibi_V2", "Chu2u/PixelToonLit", "Tex_Chu2u_Chibi");
+            heroMaterial.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.90f, 1f));
+            heroMaterial.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+            heroMaterial.SetFloat("_OutlineWidth", 0.008f);
+            EditorUtility.SetDirty(heroMaterial);
+            UpdateCharacterPrefab("Characters", "PF_Unit_Chu2u", heroModel, heroMaterial, mats.FootShadow, true, 0f);
+
+            string[] variants = { "Green", "Blue", "Purple", "Red", "Yellow", "GhostWave" };
+            for (int i = 0; i < variants.Length; i++)
             {
-                string fullPath = $"{PrefabRootDir}/{relativePath}";
-                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(fullPath)));
-                try
-                {
-                    PrefabUtility.SaveAsPrefabAsset(root, fullPath);
-                }
-                finally
-                {
-                    Object.DestroyImmediate(root);
-                }
+                string variant = variants[i];
+                bool ghost = variant == "GhostWave";
+                var material = CharacterMaterial($"M_CosmicCat_V2_{variant}", "Chu2u/CosmicJelly",
+                    $"Tex_CosmicCat_{(ghost ? "Blue" : variant)}");
+                material.SetFloat("_UseBaseMap", 1f);
+                material.SetFloat("_Alpha", ghost ? 0.72f : 0.95f);
+                material.SetFloat("_RimPower", ghost ? 2.4f : 3f);
+                material.SetFloat("_RimStrength", ghost ? 1.15f : 0.85f);
+                material.SetFloat("_GhostAmount", ghost ? 1f : 0f);
+                material.SetColor("_RimColor", Color.white);
+                EditorUtility.SetDirty(material);
+                UpdateCharacterPrefab("Companions", $"PF_Mascot_CosmicCat_{variant}", catModel, material, mats.FootShadow, false, i * 0.9f);
             }
-
-            // 1. PF_Unit_Chu2u — Cute ~1.8-head Big-Head Chibi proportions (inspired by Rdytgy videos) with crisp ink outline!
-            var chu2uRoot = new GameObject("PF_Unit_Chu2u");
-            // Grounded oval drop-shadow disc under feet (doesn't bounce with Visuals)
-            AddPart(chu2uRoot.transform, "FootDropShadow", PrimitiveType.Cylinder, new Vector3(0f, 0.012f, 0f), new Vector3(0.68f, 0.008f, 0.58f), Vector3.zero, mats.FootShadow);
-
-            var chu2uVisuals = new GameObject("Visuals");
-            chu2uVisuals.transform.SetParent(chu2uRoot.transform, false);
-
-            // Compact chibi orange-sock legs
-            AddPart(chu2uVisuals.transform, "Leg_L", PrimitiveType.Capsule, new Vector3(-0.12f, 0.16f, 0f), new Vector3(0.14f, 0.16f, 0.14f), Vector3.zero, mats.SockOrange);
-            AddPart(chu2uVisuals.transform, "Leg_R", PrimitiveType.Capsule, new Vector3(0.12f, 0.16f, 0f), new Vector3(0.14f, 0.16f, 0.14f), Vector3.zero, mats.SockOrange);
-            // Compact oversized white techwear coat + black/lime hem + collar ring
-            AddPart(chu2uVisuals.transform, "JacketTorso", PrimitiveType.Cylinder, new Vector3(0f, 0.44f, 0f), new Vector3(0.54f, 0.21f, 0.42f), Vector3.zero, mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "JacketHemBlack", PrimitiveType.Cylinder, new Vector3(0f, 0.28f, 0f), new Vector3(0.58f, 0.06f, 0.45f), Vector3.zero, mats.TechBlack);
-            AddPart(chu2uVisuals.transform, "JacketHemLime", PrimitiveType.Cylinder, new Vector3(0f, 0.23f, 0f), new Vector3(0.60f, 0.022f, 0.46f), Vector3.zero, mats.LimeAccent);
-            AddPart(chu2uVisuals.transform, "CollarRing", PrimitiveType.Cylinder, new Vector3(0f, 0.64f, 0f), new Vector3(0.56f, 0.055f, 0.44f), Vector3.zero, mats.TechBlack);
-            AddPart(chu2uVisuals.transform, "CollarLine", PrimitiveType.Cylinder, new Vector3(0f, 0.65f, 0f), new Vector3(0.58f, 0.016f, 0.46f), Vector3.zero, mats.SignalGreenEmissive);
-            // Wide flared cute chibi sleeves + green cuff straps
-            AddPart(chu2uVisuals.transform, "Sleeve_L", PrimitiveType.Cube, new Vector3(-0.38f, 0.45f, 0f), new Vector3(0.24f, 0.34f, 0.24f), new Vector3(0f, 0f, -22f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "SleeveStrap_L", PrimitiveType.Cube, new Vector3(-0.43f, 0.35f, 0f), new Vector3(0.26f, 0.055f, 0.26f), new Vector3(0f, 0f, -22f), mats.SignalGreenEmissive);
-            AddPart(chu2uVisuals.transform, "Sleeve_R", PrimitiveType.Cube, new Vector3(0.38f, 0.45f, 0f), new Vector3(0.24f, 0.34f, 0.24f), new Vector3(0f, 0f, 22f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "SleeveStrap_R", PrimitiveType.Cube, new Vector3(0.43f, 0.35f, 0f), new Vector3(0.26f, 0.055f, 0.26f), new Vector3(0f, 0f, 22f), mats.SignalGreenEmissive);
-
-            // BIG EXPRESSIVE CHIBI HEAD (~55% of total height, instantly adorable from top-down!)
-            AddPart(chu2uVisuals.transform, "HeadFace", PrimitiveType.Sphere, new Vector3(0f, 0.99f, 0.03f), new Vector3(0.68f, 0.62f, 0.62f), Vector3.zero, mats.Skin);
-            AddPart(chu2uVisuals.transform, "HairCrown", PrimitiveType.Sphere, new Vector3(0f, 1.07f, -0.02f), new Vector3(0.76f, 0.64f, 0.72f), Vector3.zero, mats.HairWhite);
-            // Side bangs framing the big chibi face
-            AddPart(chu2uVisuals.transform, "Bang_L", PrimitiveType.Cube, new Vector3(-0.30f, 0.96f, 0.22f), new Vector3(0.16f, 0.34f, 0.16f), new Vector3(0f, 12f, 8f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "Bang_R", PrimitiveType.Cube, new Vector3( 0.30f, 0.96f, 0.22f), new Vector3(0.16f, 0.34f, 0.16f), new Vector3(0f, -12f, -8f), mats.HairWhite);
-            // Big vibrant purple-blue eyes + cute glasses rim accents
-            AddPart(chu2uVisuals.transform, "Eye_L", PrimitiveType.Cube, new Vector3(-0.14f, 0.95f, 0.32f), new Vector3(0.12f, 0.12f, 0.04f), Vector3.zero, mats.EyeBluePurple);
-            AddPart(chu2uVisuals.transform, "Eye_R", PrimitiveType.Cube, new Vector3( 0.14f, 0.95f, 0.32f), new Vector3(0.12f, 0.12f, 0.04f), Vector3.zero, mats.EyeBluePurple);
-            AddPart(chu2uVisuals.transform, "GlassesBridge", PrimitiveType.Cube, new Vector3(0f, 0.99f, 0.34f), new Vector3(0.46f, 0.035f, 0.03f), Vector3.zero, mats.TechBlack);
-            // Twin silver tails with lime-green tips & green/blue mini cosmic cat hair ties!
-            AddPart(chu2uVisuals.transform, "HairTie_Green", PrimitiveType.Sphere, new Vector3(-0.32f, 0.92f, -0.26f), new Vector3(0.18f, 0.16f, 0.16f), Vector3.zero, mats.CatGreen);
-            AddPart(chu2uVisuals.transform, "HairTie_Blue",  PrimitiveType.Sphere, new Vector3( 0.32f, 0.92f, -0.26f), new Vector3(0.18f, 0.16f, 0.16f), Vector3.zero, mats.CatBlue);
-            AddPart(chu2uVisuals.transform, "TwinTail_L", PrimitiveType.Capsule, new Vector3(-0.30f, 0.62f, -0.34f), new Vector3(0.15f, 0.32f, 0.14f), new Vector3(16f, 0f, -12f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "TwinTailTip_L", PrimitiveType.Cube, new Vector3(-0.36f, 0.32f, -0.42f), new Vector3(0.16f, 0.11f, 0.14f), new Vector3(16f, 0f, -12f), mats.LimeAccent);
-            AddPart(chu2uVisuals.transform, "TwinTail_R", PrimitiveType.Capsule, new Vector3( 0.30f, 0.62f, -0.34f), new Vector3(0.15f, 0.32f, 0.14f), new Vector3(16f, 0f, 12f), mats.HairWhite);
-            AddPart(chu2uVisuals.transform, "TwinTailTip_R", PrimitiveType.Cube, new Vector3( 0.36f, 0.32f, -0.42f), new Vector3(0.16f, 0.11f, 0.14f), new Vector3(16f, 0f, 12f), mats.LimeAccent);
-            // Asymmetric antennas (left yellow star + right lime beacon) + plug tail!
-            AddPart(chu2uVisuals.transform, "Antenna_L", PrimitiveType.Cylinder, new Vector3(-0.20f, 1.46f, 0f), new Vector3(0.035f, 0.15f, 0.035f), new Vector3(0f, 0f, 34f), mats.LimeAccent);
-            AddPart(chu2uVisuals.transform, "AntennaStar_L", PrimitiveType.Cube, new Vector3(-0.32f, 1.59f, 0f), new Vector3(0.14f, 0.14f, 0.14f), new Vector3(0f, 0f, 45f), mats.StarYellow);
-            AddPart(chu2uVisuals.transform, "Antenna_R", PrimitiveType.Cylinder, new Vector3(0.20f, 1.47f, 0f), new Vector3(0.035f, 0.16f, 0.035f), new Vector3(0f, 0f, -30f), mats.SignalGreenEmissive);
-            AddPart(chu2uVisuals.transform, "PlugTail", PrimitiveType.Cube, new Vector3(0.22f, 0.22f, -0.44f), new Vector3(0.10f, 0.12f, 0.08f), new Vector3(25f, 15f, -20f), mats.LimeAccent);
-
-            var chu2uMotion = chu2uRoot.AddComponent<ProceduralBounceMotion>();
-            chu2uMotion.Configure(chu2uVisuals.transform, 2.4f, 0.03f, 0.02f, 2.0f, 0f);
-            SavePrefab(chu2uRoot, "Characters/PF_Unit_Chu2u.prefab");
-
-            // 2. Cosmic Cat Prefabs (5 colors + Ghost Wave preview — shared by allies & enemies via scale!)
-            void MakeCatPrefab(string name, Material jellyMat, float phase)
-            {
-                var root = new GameObject(name);
-                var vis = new GameObject("Visuals");
-                vis.transform.SetParent(root.transform, false);
-
-                // Plump UFO-jellyfish dome + flared wavy rim + cat ears + big translucent eyes
-                AddPart(vis.transform, "Dome", PrimitiveType.Sphere, new Vector3(0f, 0.27f, 0f), new Vector3(0.46f, 0.38f, 0.44f), Vector3.zero, jellyMat);
-                AddPart(vis.transform, "UfoSkirt", PrimitiveType.Cylinder, new Vector3(0f, 0.13f, 0f), new Vector3(0.54f, 0.055f, 0.52f), Vector3.zero, jellyMat);
-                AddPart(vis.transform, "Ear_L", PrimitiveType.Cube, new Vector3(-0.14f, 0.44f, 0f), new Vector3(0.11f, 0.12f, 0.10f), new Vector3(0f, 0f, 22f), jellyMat);
-                AddPart(vis.transform, "Ear_R", PrimitiveType.Cube, new Vector3(0.14f, 0.44f, 0f), new Vector3(0.11f, 0.12f, 0.10f), new Vector3(0f, 0f, -22f), jellyMat);
-                AddPart(vis.transform, "Eye_L", PrimitiveType.Sphere, new Vector3(-0.12f, 0.27f, 0.18f), new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0f, -18f, -12f), mats.HairWhite);
-                AddPart(vis.transform, "Eye_R", PrimitiveType.Sphere, new Vector3(0.12f, 0.27f, 0.18f), new Vector3(0.12f, 0.09f, 0.05f), new Vector3(0f, 18f, 12f), mats.HairWhite);
-
-                var motion = root.AddComponent<ProceduralBounceMotion>();
-                motion.Configure(vis.transform, 3.0f, 0.08f, 0.06f, 4.5f, phase);
-                SavePrefab(root, $"Companions/{name}.prefab");
-            }
-
-            MakeCatPrefab("PF_Mascot_CosmicCat_Green", mats.CatGreen, 0.0f);
-            MakeCatPrefab("PF_Mascot_CosmicCat_Blue", mats.CatBlue, 0.9f);
-            MakeCatPrefab("PF_Mascot_CosmicCat_Purple", mats.CatPurple, 1.8f);
-            MakeCatPrefab("PF_Mascot_CosmicCat_Red", mats.CatRed, 2.7f);
-            MakeCatPrefab("PF_Mascot_CosmicCat_Yellow", mats.CatYellow, 3.6f);
-            MakeCatPrefab("PF_Mascot_CosmicCat_GhostWave", mats.CatGhostWave, 4.5f);
         }
 
-        private static GameObject AddPart(Transform parent, string name, PrimitiveType type, Vector3 pos, Vector3 scale, Vector3 euler, Material mat)
+        private static GameObject ImportCharacterModel(string name)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            go.transform.localEulerAngles = euler;
-            var col = go.GetComponent<Collider>();
-            if (col != null) Object.DestroyImmediate(col);
-            var mr = go.GetComponent<MeshRenderer>();
-            if (mr != null && mat != null) mr.sharedMaterial = mat;
-            return go;
+            string path = $"{CharacterArtDir}/{name}.obj";
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
+                throw new System.InvalidOperationException($"Missing character OBJ importer: {path}");
+
+            importer.importAnimation = false;
+            importer.importBlendShapes = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.generateSecondaryUV = false;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            // OBJ vertices are authored in meters and include vertex normals.
+            importer.globalScale = 1f;
+            importer.useFileScale = false;
+            importer.importNormals = ModelImporterNormals.Import;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path)
+                ?? throw new System.InvalidOperationException($"Missing imported character model: {path}");
+        }
+
+        private static Material CharacterMaterial(string name, string shaderName, string textureName)
+        {
+            string texturePath = $"{CharacterArtDir}/{textureName}.png";
+            Texture2D texture = ImportPixelTexture(texturePath, TextureWrapMode.Clamp, false);
+            string path = $"{PaletteMatDir}/{name}.mat";
+            Shader shader = Shader.Find(shaderName);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            return material;
+        }
+
+        internal static Texture2D ImportPixelTexture(string path, TextureWrapMode wrap, bool hasAlpha)
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
+                throw new System.InvalidOperationException($"Missing pixel texture importer: {path}");
+
+            importer.textureType = TextureImporterType.Default;
+            importer.filterMode = FilterMode.Point;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.wrapMode = wrap;
+            importer.sRGBTexture = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.alphaIsTransparency = hasAlpha;
+            var web = importer.GetPlatformTextureSettings("WebGL");
+            if (web.overridden)
+            {
+                web.overridden = false;
+                importer.SetPlatformTextureSettings(web);
+            }
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static void UpdateCharacterPrefab(string folder, string name, GameObject model, Material material,
+            Material shadowMaterial, bool hero, float phase)
+        {
+            string path = $"{PrefabRootDir}/{folder}/{name}.prefab";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+            var root = existing ? PrefabUtility.LoadPrefabContents(path) : new GameObject(name);
+            try
+            {
+                Transform visuals = root.transform.Find("Visuals");
+                if (visuals == null)
+                {
+                    visuals = new GameObject("Visuals").transform;
+                    visuals.SetParent(root.transform, false);
+                }
+                // Preserve the existing root, bounce bindings and shadow. Replace only the model under Visuals.
+                for (int i = visuals.childCount - 1; i >= 0; i--)
+                {
+                    var child = visuals.GetChild(i);
+                    if (child.name != "ContactShadow" && child.name != "FootDropShadow")
+                        Object.DestroyImmediate(child.gameObject);
+                }
+
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, visuals);
+                instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                instance.transform.localScale = Vector3.one;
+                foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    var slots = new Material[mesh.subMeshCount];
+                    for (int i = 0; i < slots.Length; i++) slots[i] = material;
+                    renderer.sharedMaterials = slots;
+                }
+
+                if (root.GetComponent<ProceduralBounceMotion>() == null)
+                {
+                    var motion = root.AddComponent<ProceduralBounceMotion>();
+                    if (hero) motion.Configure(visuals, 2.4f, 0.03f, 0.02f, 2f, phase);
+                    else motion.Configure(visuals, 3f, 0.08f, 0.06f, 4.5f, phase);
+                }
+
+                if (root.transform.Find("ContactShadow") == null && root.transform.Find("FootDropShadow") == null
+                    && visuals.Find("ContactShadow") == null && visuals.Find("FootDropShadow") == null)
+                {
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.008f, 0f);
+                    shadow.transform.localScale = hero ? new Vector3(0.68f, 0.008f, 0.58f) : new Vector3(0.58f, 0.006f, 0.52f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    shadow.GetComponent<Renderer>().sharedMaterial = shadowMaterial;
+                }
+
+                if (PrefabUtility.SaveAsPrefabAsset(root, path) == null)
+                    throw new System.InvalidOperationException($"Failed to save character prefab: {path}");
+            }
+            finally
+            {
+                if (existing) PrefabUtility.UnloadPrefabContents(root);
+                else Object.DestroyImmediate(root);
+            }
         }
     }
 }

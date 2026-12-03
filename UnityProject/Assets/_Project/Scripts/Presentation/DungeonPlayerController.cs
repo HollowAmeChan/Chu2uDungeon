@@ -18,6 +18,7 @@ namespace Chu2uDungeon.Presentation
     /// - [Q / E]: rotate 90 deg CCW / CW in place (0 turns, dedicated look-around keys)
     /// - [Space] or [R]: Wait 1 turn in place (advances patrolling FOEs without triggering random encounters)
     /// - [F] or [Enter]: interact with prop or one-way shortcut in front / underfoot (auto-refreshes interacted map tile!)
+    /// - [Tab]: switch to the next configured floor
     /// - [1 / 2 / 3 / 4]: switch fixed-origin pixel canvas presets live
     /// </summary>
     public class DungeonPlayerController : MonoBehaviour
@@ -44,6 +45,16 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private float holdStepRepeatDelay = 0.04f;
         [SerializeField] private float holdStrafeRepeatDelay = 0.08f;
 
+        private sealed class FloorState
+        {
+            public DungeonFloorModel Model;
+            public MapDrawingModel Map;
+            public EncounterRadarModel Radar;
+            public DungeonFoeModel Foe;
+            public DungeonWanderingEnemyManager Wandering;
+        }
+
+        private readonly Dictionary<int, FloorState> _floorStates = new Dictionary<int, FloorState>();
         private DungeonFloorModel _model;
         private MapDrawingModel _mapModel;
         private EncounterRadarModel _radarModel;
@@ -88,6 +99,10 @@ namespace Chu2uDungeon.Presentation
         public EncounterRadarModel RadarModel => _radarModel;
         public DungeonFoeModel FoeModel => _foeModel;
         public DungeonWanderingEnemyManager WanderingEnemies => _wanderingEnemies;
+        public int ActiveFloorIndex { get; private set; }
+        public bool CanSwitchFloors => _model != null && presenter != null && presenter.FloorCount > 1;
+        public DungeonFloorAsset ActiveFloorAsset => presenter != null ? presenter.FloorAsset : null;
+        public event Action<int> OnFloorChanged;
         public string LastToast => _lastToast;
 
         /// <summary>
@@ -153,7 +168,7 @@ namespace Chu2uDungeon.Presentation
             _activeLeadVisualInstance.name = $"LeadVisual_{species}";
             _activeLeadVisualInstance.transform.localPosition = Vector3.zero;
             _activeLeadVisualInstance.transform.localRotation = Quaternion.identity;
-            float scale = species == FanMascotSpecies.Chu2u ? 1.0f : 0.92f;
+            float scale = species == FanMascotSpecies.Chu2u ? 1f : 1.15f;
             _activeLeadVisualInstance.transform.localScale = Vector3.one * scale;
         }
 
@@ -164,50 +179,104 @@ namespace Chu2uDungeon.Presentation
 
         public void InitializeRuntime()
         {
-            if (presenter == null) return;
-            _model = presenter.InitializeFloor();
-            if (_model == null) return;
+            if (_model != null || presenter == null || presenter.GetFloorAsset(0) == null) return;
+            ActivateFloor(0, null);
+        }
 
+        public bool SwitchFloor(int index) => TrySwitchFloor(index, null);
+
+        public bool ToggleNextFloor()
+        {
+            return CanSwitchFloors && SwitchFloor((ActiveFloorIndex + 1) % presenter.FloorCount);
+        }
+
+        private bool TrySwitchFloor(int index, DungeonPropKind? arrivalStairs)
+        {
+            if (_model == null || presenter == null || IsInputSuppressed || index == ActiveFloorIndex) return false;
+            if (EventSystem.current?.currentSelectedGameObject?.GetComponent<UnityEngine.UI.InputField>()?.isFocused == true) return false;
+            var destination = presenter.GetFloorAsset(index);
+            if (destination == null) return false;
+
+            GridCoord? arrival = null;
+            if (arrivalStairs.HasValue)
+            {
+                if (!destination.TryFindProp(arrivalStairs.Value, out GridCoord stairs)) return false;
+                arrival = stairs;
+            }
+            if (arrivalStairs.HasValue)
+                _mapModel.ApplyInteractionRefresh(_model, _model.PlayerCoord, _model.GetCell(_model.PlayerCoord).Prop);
+            ActivateFloor(index, arrival);
+            return true;
+        }
+
+        private void ActivateFloor(int index, GridCoord? arrival)
+        {
+            if (!_floorStates.TryGetValue(index, out var state))
+            {
+                DungeonFloorAsset asset = presenter.GetFloorAsset(index);
+                var model = asset.CreateRuntimeModel();
+                var radar = EncounterRadarModel.ForDangerLevel(asset.DangerLevel);
+                radar.OnEncounterTriggered += count =>
+                {
+                    if (ActiveFloorIndex == index) OnRandomEncounterTriggered?.Invoke(count);
+                };
+                var waypoints = asset.FoePatrolWaypoints;
+                DungeonFoeModel foe = waypoints != null && waypoints.Count > 0
+                    ? new DungeonFoeModel("巨型暴走宇宙猫 FOE", waypoints, waypoints[0])
+                    : null;
+                var wandering = new DungeonWanderingEnemyManager();
+                if (asset.InitialWanderingEnemyCoords != null)
+                {
+                    foreach (GridCoord patrol in asset.InitialWanderingEnemyCoords)
+                        wandering.AddInitialPatrol(model, patrol, foe?.Coord);
+                }
+                state = new FloorState
+                {
+                    Model = model,
+                    Map = new MapDrawingModel(model.Width, model.Height, AutoMapMode.UnderfootFloorAndWalls),
+                    Radar = radar,
+                    Foe = foe,
+                    Wandering = wandering
+                };
+                _floorStates.Add(index, state);
+            }
+
+            CancelAutoPath();
+            if (_isRmbDragging && pixelCamera != null) pixelCamera.SetOrbitDragPreview(0f);
+            _isRmbDragging = false;
+            _isStepping = false;
+            _hasHeldDir = false;
+            _hasBufferedDir = false;
+            _bumpTimer = 0f;
+            _waitPulseTimer = 0f;
+
+            ActiveFloorIndex = index;
+            _model = state.Model;
+            _mapModel = state.Map;
+            _radarModel = state.Radar;
+            _foeModel = state.Foe;
+            _wanderingEnemies = state.Wandering;
+            if (arrival.HasValue) _model.TryPlacePlayer(arrival.Value);
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
-
-            // M2: Pure C# Manual + Underfoot-Only Auto Map (Floor + immediately adjacent walls of underfoot tile!)
-            _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorAndWalls);
             _mapModel.ApplyAutoMapUnderfoot(_model);
+            if (arrival.HasValue)
+                _mapModel.ApplyInteractionRefresh(_model, arrival.Value, _model.GetCell(arrival.Value).Prop);
 
-            // M2: Floor Danger-Level driven 3-stage Encounter Radar -> Refrain-style wandering enemy spawner!
-            // Lv.0 = Safe (never rises), Lv.1 = ~30 steps/spawn, Lv.5 = ~10 steps/spawn.
-            int floorDangerLevel = presenter.FloorAsset != null ? presenter.FloorAsset.DangerLevel : 1;
-            _radarModel = EncounterRadarModel.ForDangerLevel(floorDangerLevel);
-            _radarModel.OnEncounterTriggered += count => OnRandomEncounterTriggered?.Invoke(count);
-            _wanderingEnemies = new DungeonWanderingEnemyManager();
-
-            // M2: Live Patrolling Giant Cosmic Cat FOE
-            var waypoints = presenter.FloorAsset != null ? presenter.FloorAsset.FoePatrolWaypoints : null;
-            if (waypoints != null && waypoints.Count > 0)
+            if (heroTransform != null)
             {
-                _foeModel = new DungeonFoeModel("巨型暴走宇宙猫 FOE", waypoints, waypoints[0]);
-                presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: true);
+                _targetYaw = _model.PlayerFacing.ToYawDegrees();
+                heroTransform.SetPositionAndRotation(presenter.GridToWorld(_model.PlayerCoord), Quaternion.Euler(0f, _targetYaw, 0f));
+                heroTransform.localScale = Vector3.one;
             }
-            else
-            {
-                _foeModel = null;
-            }
-            presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
-
             if (pixelCamera != null)
             {
                 presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
                 presenter.ConfigureSphereDitherTrackers(heroTransform, pixelCamera.transform);
             }
 
-            presenter.RefreshVisibility();
-
-            if (heroTransform != null)
-            {
-                heroTransform.position = presenter.GridToWorld(_model.PlayerCoord);
-                _targetYaw = _model.PlayerFacing.ToYawDegrees();
-                heroTransform.rotation = Quaternion.Euler(0f, _targetYaw, 0f);
-            }
+            presenter.ShowFloor(index, _model);
+            if (_foeModel != null) presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: true);
+            presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
 
             if (pixelCamera != null)
             {
@@ -215,7 +284,8 @@ namespace Chu2uDungeon.Presentation
                 presenter.PushGlobalSphereDitherUniforms();
             }
 
-            NotifyState(_lastToast);
+            OnFloorChanged?.Invoke(index);
+            NotifyState(ActiveFloorAsset.FloorDisplayName);
         }
 
         private void Update()
@@ -369,6 +439,11 @@ namespace Chu2uDungeon.Presentation
             }
 
             var kb = Keyboard.current;
+            if (kb != null && kb.tabKey.wasPressedThisFrame && CanSwitchFloors)
+            {
+                ToggleNextFloor();
+                return;
+            }
 
             // Shift + WASD strictly locks current facing while moving (WebGL & Unity Editor safe!)
             bool strafeLockHeld = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
@@ -751,19 +826,26 @@ namespace Chu2uDungeon.Presentation
 
         public bool Interact()
         {
-            if (_model == null || presenter == null) return false;
-            bool ok = _model.TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string msg);
+            if (_model == null || presenter == null || IsInputSuppressed) return false;
+            DungeonPropKind currentProp = _model.GetCell(_model.PlayerCoord).Prop;
+            if (CanSwitchFloors)
+            {
+                if (currentProp == DungeonPropKind.StairsDown)
+                    return TrySwitchFloor(ActiveFloorIndex + 1, DungeonPropKind.StairsUp);
+                if (currentProp == DungeonPropKind.StairsUp)
+                    return TrySwitchFloor(ActiveFloorIndex - 1, DungeonPropKind.StairsDown);
+            }
+            bool ok = _model.TryInteractInFrontOrUnderfoot(out GridCoord interactedCoord, out DungeonPropKind propKind, out string msg, allowFrontStairs: !CanSwitchFloors);
             if (ok)
             {
                 // Auto-refresh the interacted tile on the map (e.g. closed chest -> opened chest, shortcut/beacon pin!)
                 _mapModel?.ApplyInteractionRefresh(_model, interactedCoord, propKind);
                 DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
                 if (pixelCamera != null)
-            {
-                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
-            }
-
-            presenter.RefreshVisibility();
+                {
+                    presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+                }
+                presenter.RefreshVisibility();
             }
             NotifyState(string.IsNullOrEmpty(msg) ? "眼前没有可交互的物体。" : msg);
             return ok;

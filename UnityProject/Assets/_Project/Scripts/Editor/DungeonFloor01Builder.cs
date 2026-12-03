@@ -28,6 +28,7 @@ namespace Chu2uDungeon.Editor
     public static class DungeonFloor01Builder
     {
         private const string FloorAssetPath = "Assets/_Project/Data/Floor01_SignalAtrium.asset";
+        public const string Floor02AssetPath = "Assets/_Project/Data/Floor02_ViridisBioWing.asset";
         private const string ScenePath      = "Assets/_Project/Scenes/DungeonFloor01.unity";
         private const string VolumePath     = Chu2uCoreAssetsBuilder.VolumePath;
         private const string MatDir         = "Assets/_Project/Art/Palettes";
@@ -37,6 +38,7 @@ namespace Chu2uDungeon.Editor
         private const string CatPurplePrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Purple.prefab";
         private const string CatRedPrefab    = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Red.prefab";
         private const string CatYellowPrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Yellow.prefab";
+        private const string GhostCatPrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_GhostWave.prefab";
         private const string FoeCatPrefab    = CatRedPrefab;
         private const string PortraitDir     = "Assets/_Project/Art/UI/Portraits";
         private const string BundledFontPath = "Assets/_Project/Art/Fonts/Zpix.ttf";
@@ -93,12 +95,10 @@ namespace Chu2uDungeon.Editor
         [MenuItem("Chu2uDungeon/M1/Build Floor 01 Asset & Scene")]
         public static void BuildAll()
         {
-            Chu2uCoreAssetsBuilder.BuildCoreAssets();
-            var asset = CreateOrUpdateFloor01Asset();
-            BuildFloor01Scene(asset);
+            RebuildFloorsAndScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[DungeonFloor01Builder] Built Floor01_SignalAtrium.asset and DungeonFloor01.unity.");
+            Debug.Log("[DungeonFloor01Builder] Built Floor01_SignalAtrium, Floor02_ViridisBioWing and DungeonFloor01.unity.");
         }
 
         [MenuItem("Chu2uDungeon/M3/Rebuild Floor 01 Scene (Exploration + Map + Battle)")]
@@ -106,7 +106,21 @@ namespace Chu2uDungeon.Editor
         {
             var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(FloorAssetPath);
             if (asset == null) asset = CreateOrUpdateFloor01Asset();
-            BuildFloor01Scene(asset);
+            var viridis = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02AssetPath) ?? CreateOrUpdateFloor02Asset();
+            Chu2uCoreAssetsBuilder.BuildCoreAssets();
+            Chu2uDungeonModulesBuilder.BuildAll();
+            BuildFloor01Scene(asset, viridis);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildFloorsAndScene()
+        {
+            Chu2uCoreAssetsBuilder.BuildCoreAssets();
+            Chu2uDungeonModulesBuilder.BuildAll();
+            var office = CreateOrUpdateFloor01Asset();
+            var viridis = CreateOrUpdateFloor02Asset();
+            AssetDatabase.SaveAssets();
+            BuildFloor01Scene(office, viridis);
             AssetDatabase.SaveAssets();
         }
 
@@ -215,7 +229,7 @@ namespace Chu2uDungeon.Editor
             SetProp(9,  7,  DungeonPropKind.TreasureChest, "裂隙对岸宝箱：获得「羽啾猫脸麦克风（原型）」！");
             SetProp(16, 5,  DungeonPropKind.TreasureChest, "东翼收藏箱：获得「星尘护盾贴纸 ×2」！");
             SetProp(12, 13, DungeonPropKind.FoeMarker,     "巨型暴走宇宙猫 FOE 巡逻区");
-            SetProp(17, 18, DungeonPropKind.StairsDown,    "前往 2F 屋顶信号塔核心");
+            SetProp(17, 18, DungeonPropKind.StairsDown,    "前往 2F 小松绿植物园温室");
 
             asset.FoePatrolWaypoints = new List<GridCoord>
             {
@@ -229,7 +243,79 @@ namespace Chu2uDungeon.Editor
             return asset;
         }
 
-        private static void BuildFloor01Scene(DungeonFloorAsset asset)
+        public static DungeonFloorAsset CreateOrUpdateFloor02Asset()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02AssetPath);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<DungeonFloorAsset>();
+                AssetDatabase.CreateAsset(asset, Floor02AssetPath);
+            }
+
+            asset.FloorDisplayName = "2A 小松绿 · 植物园温室 / 2B 小松绿 · 研究生实验室";
+            asset.DangerLevel = 2;
+            asset.Width = 20;
+            asset.Height = 20;
+            asset.Cells = new DungeonCellData[20 * 20];
+            asset.StartCoord = new GridCoord(5, 3);
+            asset.StartFacing = CardinalDirection.North;
+
+            // Garden paths lead through the conservatory to the narrow glass connector and the lab.
+            Paint(2, 3, 8, 12, DungeonFloorKind.GardenSoil);
+            Paint(5, 3, 5, 12, DungeonFloorKind.GardenPath);
+            Paint(2, 7, 8, 7, DungeonFloorKind.GardenPath);
+            Paint(2, 9, 8, 9, DungeonFloorKind.GardenPath);
+            Paint(5, 11, 8, 11, DungeonFloorKind.GardenPath);
+            Paint(9, 10, 10, 11, DungeonFloorKind.GardenPath);
+            Paint(11, 10, 12, 11, DungeonFloorKind.LabAccent);
+            Paint(12, 9, 17, 17, DungeonFloorKind.LabEpoxy);
+            Paint(12, 10, 17, 10, DungeonFloorKind.LabAccent);
+            Paint(14, 9, 14, 17, DungeonFloorKind.LabAccent);
+            Paint(12, 15, 17, 15, DungeonFloorKind.LabAccent);
+
+            // The south lab partition has an open central aisle and a shortcut from the glass connector.
+            asset.SetSymmetricEdge(12, 12, CardinalDirection.North, DungeonEdgeKind.OneWayShortcut);
+            asset.SetSymmetricEdge(13, 12, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(15, 12, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(16, 12, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(17, 12, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+
+            SetProp(4, 3, DungeonPropKind.StairsUp, "返回 1F 公司异常走廊");
+            SetProp(3, 11, DungeonPropKind.TreasureChest, "获得「温室种子标本」！");
+            SetProp(16, 17, DungeonPropKind.TreasureChest, "获得稀有道具「翡翠培养核心」！");
+
+            asset.FoePatrolWaypoints = new List<GridCoord>
+            {
+                new GridCoord(13, 13),
+                new GridCoord(13, 16),
+                new GridCoord(16, 16),
+                new GridCoord(16, 13)
+            };
+            asset.InitialWanderingEnemyCoords = new List<GridCoord>
+            {
+                new GridCoord(16, 11),
+                new GridCoord(15, 16)
+            };
+            EditorUtility.SetDirty(asset);
+            return asset;
+
+            void Paint(int x0, int y0, int x1, int y1, DungeonFloorKind kind)
+            {
+                for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    asset.SetCell(x, y, new DungeonCellData { Floor = kind });
+            }
+
+            void SetProp(int x, int y, DungeonPropKind kind, string note)
+            {
+                var cell = asset.GetCell(x, y);
+                cell.Prop = kind;
+                cell.PropNote = note;
+                asset.SetCell(x, y, cell);
+            }
+        }
+
+        private static void BuildFloor01Scene(DungeonFloorAsset asset, DungeonFloorAsset viridis)
         {
             string assetPath = asset != null ? AssetDatabase.GetAssetPath(asset) : FloorAssetPath;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -240,10 +326,15 @@ namespace Chu2uDungeon.Editor
 
             Material LoadMat(string name) =>
                 AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat")
-                ?? AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/F0_F1/{name}.mat");
+                ?? AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/F0_F1/{name}.mat")
+                ?? AssetDatabase.LoadAssetAtPath<Material>($"{Chu2uScenePropsBuilder.ViridisPaletteDir}/{name}.mat");
 
-            // Build standardized modular dungeon prefabs (with sockets!), multi-scale pixel textures & outer HDR Skybox!
-            Chu2uDungeonModulesBuilder.BuildAll();
+            T RequireAsset<T>(string path) where T : UnityEngine.Object
+            {
+                var loaded = AssetDatabase.LoadAssetAtPath<T>(path);
+                return loaded != null ? loaded : throw new System.InvalidOperationException($"Missing generated asset: {path}");
+            }
+
             Material hdrSky = Chu2uDungeonModulesBuilder.EnsureHdrAtmosphereSkyMaterial();
 
             // Outer HDR atmospheric sky dome + balanced ambient lighting
@@ -286,8 +377,8 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab)
             };
             Material LoadCutoutMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Chu2uPixelTexturesGenerator.CutoutMatDir}/{name}.mat");
-            GameObject LoadModulePrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Chu2uDungeonModulesBuilder.ModuleDir}/{name}.prefab");
-            GameObject LoadPropPrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Chu2uDungeonModulesBuilder.PropDir}/{name}.prefab");
+            GameObject LoadModulePrefab(string name) => RequireAsset<GameObject>($"{Chu2uDungeonModulesBuilder.ModuleDir}/{name}.prefab");
+            GameObject LoadPropPrefab(string name) => RequireAsset<GameObject>($"{Chu2uDungeonModulesBuilder.PropDir}/{name}.prefab");
 
             presenter.ConfigureMaterials(
                 asset,
@@ -306,39 +397,36 @@ namespace Chu2uDungeon.Editor
                 wanderingPrefabs,
                 LoadMat("M_Prop_ChestGold")
             );
-            GameObject[] LoadStoryProps()
-            {
-                var result = new GameObject[12];
-                string[] names =
-                {
-                    "PF_Prop_BedroomBed", "PF_Prop_StreamerDesk", "PF_Prop_RetroTV", "PF_Prop_StandingLamp",
-                    "PF_Prop_ParcelBoxes", "PF_Prop_FlowerPotSmall", "PF_Prop_OfficePillar",
-                    "PF_Prop_OfficePartition", "PF_Prop_OfficeDesk", "PF_Prop_OfficePrinter",
-                    "PF_Prop_TrashBin", "PF_Prop_PlanterLarge"
-                };
-                for (int i = 0; i < names.Length; i++)
-                    result[i] = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/DungeonProps/{names[i]}.prefab");
-                return result;
-            }
-            GameObject[] LoadStoryDecals()
-            {
-                string[] names =
-                {
-                    "PF_Decal_BedroomRug", "PF_Decal_SunbeamFloor", "PF_Decal_RecessedInset",
-                    "PF_Decal_FloorDirtWear", "PF_Decal_ScatteredPapers", "PF_Decal_WindowCurtain",
-                    "PF_Decal_WallPosters", "PF_Decal_F1_WallNoticeBoard"
-                };
-                var result = new GameObject[names.Length];
-                for (int i = 0; i < names.Length; i++)
-                    result[i] = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/DungeonProps/{names[i]}.prefab");
-                return result;
-            }
-            presenter.ConfigureSceneDressing(
-                LoadStoryProps(), LoadStoryDecals(),
+            GameObject LoadPrefab(string directory, string name) => RequireAsset<GameObject>($"{directory}/{name}.prefab");
+            GameObject[] LoadPrefabs(string directory, params string[] names) => System.Array.ConvertAll(names, name => LoadPrefab(directory, name));
+
+            const string oldProps = "Assets/_Project/Prefabs/DungeonProps";
+            var storyProps = new List<GameObject>(LoadPrefabs(oldProps,
+                "PF_Prop_BedroomBed", "PF_Prop_StreamerDesk", "PF_Prop_RetroTV", "PF_Prop_StandingLamp",
+                "PF_Prop_ParcelBoxes", "PF_Prop_FlowerPotSmall", "PF_Prop_OfficePillar", "PF_Prop_OfficePartition",
+                "PF_Prop_OfficeDesk", "PF_Prop_OfficePrinter", "PF_Prop_TrashBin", "PF_Prop_PlanterLarge"));
+            storyProps.AddRange(LoadPrefabs(Chu2uScenePropsBuilder.F0F1PropDir,
+                "PF_Prop_VendingMachine", "PF_Prop_Bookshelf", "PF_Prop_SofaLounge", "PF_Prop_WaterCooler"));
+            var storyDecals = new List<GameObject>(LoadPrefabs(oldProps,
+                "PF_Decal_BedroomRug", "PF_Decal_SunbeamFloor", "PF_Decal_RecessedInset",
+                "PF_Decal_FloorDirtWear", "PF_Decal_ScatteredPapers", "PF_Decal_WindowCurtain",
+                "PF_Decal_WallPosters", "PF_Decal_WallNoticeBoard"));
+            storyDecals.AddRange(LoadPrefabs(Chu2uScenePropsBuilder.F0F1PropDir, "PF_Decal_ClutterMat", "PF_Decal_CautionTape"));
+            presenter.ConfigureFloors(asset, viridis);
+            presenter.ConfigureSceneDressing(storyProps.ToArray(), storyDecals.ToArray(),
                 LoadModulePrefab("PF_Tile_F0_BedroomFloor"), LoadModulePrefab("PF_Wall_F0_Bedroom"),
                 LoadModulePrefab("PF_Tile_F1_OfficeTerrazzo"), LoadModulePrefab("PF_Tile_F1_OfficeCarpet"),
                 LoadModulePrefab("PF_Wall_F1_Office"),
                 LoadMat("M_Env_UnexploredFloor"), LoadMat("M_Env_UnexploredWall"));
+
+            GameObject ViridisModule(string name) => LoadPrefab(Chu2uDungeonModulesBuilder.ViridisModuleDir, name);
+            const string viridisProps = Chu2uScenePropsBuilder.ViridisPropDir;
+            presenter.ConfigureViridisDressing(
+                ViridisModule("PF_Tile_F2A_Soil"), ViridisModule("PF_Tile_F2A_Path"), ViridisModule("PF_Wall_F2A_Conservatory"),
+                ViridisModule("PF_Tile_F2B_Epoxy"), ViridisModule("PF_Tile_F2B_Accent"), ViridisModule("PF_Wall_F2B_Lab"),
+                LoadPrefabs(viridisProps, "PF_Prop_FlowerBasket", "PF_Prop_GardenBush", "PF_Prop_GardenBench", "PF_Prop_LabBench", "PF_Prop_BioTank"),
+                LoadPrefabs(viridisProps, "PF_Decal_F2A_MossCreep", "PF_Decal_F2A_VineHang", "PF_Decal_F2B_LabWhiteboard", "PF_Decal_F2B_LabSpill"),
+                LoadMat("M_Env_F2_UnexploredFloor"), LoadMat("M_Env_F2_UnexploredWall"));
 
             presenter.ConfigureCutoutMaterials(
                 LoadCutoutMat("M_Cutout_VineHang"),
@@ -786,14 +874,14 @@ namespace Chu2uDungeon.Editor
             // =========================================================================
             var osTitlebar = MakePanel(rightPanelGo.transform, "Y2K_OS_Titlebar", new Vector2(0f, 0.946f), new Vector2(1f, 0.996f), new Vector2(3f, 0f), new Vector2(-3f, -2f), limeColor, sprTitlebar);
             MakeSpriteIcon(osTitlebar, "AlienCatLogo", sprAlienCat, new Vector2(0.012f, 0.12f), new Vector2(0.068f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
-            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.074f, 0f), new Vector2(0.42f, 1f), Vector2.zero, Vector2.zero, "0F 羽啾卧室 · 1F 公司异常走廊", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.074f, 0f), new Vector2(0.60f, 1f), Vector2.zero, Vector2.zero, "0F 卧室 / 1F 公司 · Lv.1", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
             MakeSpriteIcon(osTitlebar, "CheckerAccent", sprChecker, new Vector2(0.62f, 0.08f), new Vector2(0.79f, 0.92f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: false);
 
             var expTopActionRow = MakePanel(osTitlebar, "ExpandedTopActionRow", new Vector2(0.81f, 0.12f), new Vector2(0.988f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
             var expTopHl = expTopActionRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             expTopHl.spacing = 5f;
             expTopHl.childControlWidth = true; expTopHl.childControlHeight = true; expTopHl.childForceExpandWidth = true; expTopHl.childForceExpandHeight = true;
-            var expFloorBtn    = MakeIconButton(expTopActionRow, "BtnExpandedFloorLayers", icoFloorLayers, new Color(0.11f, 0.14f, 0.20f, 0.92f), limeColor, 1f, "楼层切换（预留槽位：当前 1F）", false, 0.16f);
+            var expFloorBtn    = MakeIconButton(expTopActionRow, "BtnExpandedFloorLayers", icoFloorLayers, new Color(0.11f, 0.14f, 0.20f, 0.92f), limeColor, 1f, "切换楼层 [Tab]", false, 0.16f);
             var expCollapseBtn = MakeIconButton(expTopActionRow, "BtnExpandedCollapse",    icoCollapse,    new Color(0.11f, 0.14f, 0.20f, 0.96f), limeColor, 1f, "收起为右上角小地图 [M / Esc]", false, 0.16f);
 
             // Compact Single-Line Telemetry + Glowing Radar Strip (y: 0.896 .. 0.942)
@@ -1062,7 +1150,7 @@ namespace Chu2uDungeon.Editor
             miniActHl.childControlHeight = true;
             miniActHl.childForceExpandWidth = true;
             miniActHl.childForceExpandHeight = true;
-            var miniFloorBtn  = MakeIconButton(miniActionRow, "BtnMiniFloorLayers", icoFloorLayers, new Color(0.15f, 0.20f, 0.29f, 0.96f), Chu2uPalette.UiTextLight, 1f, "楼层切换（预留槽位）", false, 0.16f);
+            var miniFloorBtn  = MakeIconButton(miniActionRow, "BtnMiniFloorLayers", icoFloorLayers, new Color(0.15f, 0.20f, 0.29f, 0.96f), Chu2uPalette.UiTextLight, 1f, "切换楼层 [Tab]", false, 0.16f);
             var miniExpandBtn = MakeIconButton(miniActionRow, "BtnMiniExpandMap",   icoExpand,      limeColor,                              inkDark,                  1f, "展开手绘地图 [M]",     false, 0.16f);
 
             // Square Live Minimap Well (bounded slot + AspectRatioFitter 1:1!)
@@ -1781,6 +1869,7 @@ namespace Chu2uDungeon.Editor
                 LoadMat("M_Env_ExploredFogGrey"),
                 LoadMat("M_Env_F1_OfficeTerrazzo")
             );
+            battleStage.ConfigureViridisTerrain(LoadMat("M_Env_F2A_SteppingStones"), LoadMat("M_Env_F2B_LabEpoxy"));
             var battleFlow = presenterGo.AddComponent<BattleFlowController>();
             battleFlow.Configure(controller, presenter, battleStage, pixelCam, heroGo.transform);
 
@@ -1861,13 +1950,11 @@ namespace Chu2uDungeon.Editor
 
         /// <summary>
         /// Headless CLI entry point (-executeMethod Chu2uDungeon.Editor.DungeonFloor01Builder.BatchRebuildAndBuildWebGL)
-        /// Rebuilds the 20x20 Floor01 asset, standardized socket prefabs, HDR skybox, scene, verifies all 3 custom shaders, and compiles WebGL.
+        /// Rebuilds both floors and their assets, validates custom shaders and materials, then builds WebGL.
         /// </summary>
         public static void BatchRebuildAndBuildWebGL()
         {
-            var floorAsset = CreateOrUpdateFloor01Asset();
-            AssetDatabase.SaveAssets();
-            RebuildSceneFromExistingAsset();
+            RebuildFloorsAndScene();
             WebOptimizer.EnforceCrispPixelArtUrpAssets();
 
             string[] shaderPaths =
@@ -1876,16 +1963,33 @@ namespace Chu2uDungeon.Editor
                 "Assets/_Project/Art/Shaders/Chu2u_PixelToonWallLit.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_PixelCutoutLit.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_PixelDecalTransparent.shader",
-                "Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader"
+                "Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_CosmicJelly.shader"
             };
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var shaderErrors = new List<string>();
             foreach (string path in shaderPaths)
             {
                 Shader sh = AssetDatabase.LoadAssetAtPath<Shader>(path);
-                if (sh == null || ShaderUtil.ShaderHasError(sh))
+                if (sh == null)
                 {
                     shaderErrors.Add(path);
-                    if (sh == null) continue;
+                    continue;
+                }
+                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                {
+                    var compileMaterial = new Material(sh);
+                    try
+                    {
+                        for (int pass = 0; pass < compileMaterial.passCount; pass++)
+                            ShaderUtil.CompilePass(compileMaterial, pass, forceSync: true);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(compileMaterial); }
+                }
+
+                if (ShaderUtil.ShaderHasError(sh))
+                {
+                    shaderErrors.Add(path);
                     foreach (var m in ShaderUtil.GetShaderMessages(sh))
                     {
                         if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
@@ -1896,29 +2000,54 @@ namespace Chu2uDungeon.Editor
 
             var materialErrors = new List<string>();
             var activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            foreach (var root in activeScene.GetRootGameObjects())
+            foreach (var root in activeScene.GetRootGameObjects()) CheckRenderers(root, activeScene.path);
+            CheckMaterial(RenderSettings.skybox, "Scene skybox");
+
+            // Validate generated prefab dependencies as well as prefabs hidden or unused in the initial view.
+            var prefabPaths = new HashSet<string>(AssetDatabase.GetDependencies(ScenePath, true));
+            prefabPaths.UnionWith(new[] { Chu2uPrefab, CatGreenPrefab, CatBluePrefab, CatPurplePrefab, CatRedPrefab, CatYellowPrefab, GhostCatPrefab });
+            foreach (string directory in new[] { Chu2uScenePropsBuilder.F0F1PropDir, Chu2uScenePropsBuilder.ViridisPropDir,
+                         Chu2uDungeonModulesBuilder.ViridisModuleDir })
             {
-                foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
-                {
-                    Material[] mats = renderer.sharedMaterials;
-                    if (mats == null || mats.Length == 0 || renderer.sharedMaterial == null)
-                        materialErrors.Add($"{renderer.name} (null material)");
-                    for (int i = 0; i < mats.Length; i++)
-                    {
-                        if (mats[i] == null || mats[i].shader == null || mats[i].shader.name == "Hidden/InternalErrorShader")
-                            materialErrors.Add($"{renderer.name} (missing/error shader)");
-                    }
-                }
+                foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { directory }))
+                    prefabPaths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            }
+            foreach (string path in prefabPaths)
+            {
+                if (!path.EndsWith(".prefab", System.StringComparison.OrdinalIgnoreCase)) continue;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) materialErrors.Add($"Missing prefab: {path}");
+                else CheckRenderers(prefab, path);
             }
 
-            Debug.Log($"[BatchBuild] Floor={floorAsset.Width}x{floorAsset.Height} DangerLv={floorAsset.DangerLevel} ShaderErrors={shaderErrors.Count} MaterialErrors={materialErrors.Count}");
+            foreach (var pair in Chu2uScenePropsBuilder.GetMaterials()) CheckMaterial(pair.Value, pair.Key);
+            foreach (string characterMaterial in new[] { "M_Chu2u_Chibi_V2", "M_CosmicCat_V2_Green", "M_CosmicCat_V2_Blue",
+                         "M_CosmicCat_V2_Purple", "M_CosmicCat_V2_Red", "M_CosmicCat_V2_Yellow", "M_CosmicCat_V2_GhostWave" })
+                CheckMaterial(AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{characterMaterial}.mat"), characterMaterial);
+
+            Debug.Log($"[BatchBuild] Floors=2 ShaderErrors={shaderErrors.Count} MaterialErrors={materialErrors.Count}");
             if (shaderErrors.Count > 0 || materialErrors.Count > 0)
-            {
-                throw new System.Exception($"Scene validation failed. Shaders=[{string.Join(", ", shaderErrors)}] Materials=[{string.Join(", ", materialErrors)}]");
-            }
+                throw new System.InvalidOperationException($"Build validation failed. Shaders=[{string.Join(", ", shaderErrors)}] Materials=[{string.Join(", ", materialErrors)}]");
 
             WebOptimizer.BuildWebGL();
             Debug.Log("[BatchBuild] WebGL build completed cleanly!");
+
+            void CheckRenderers(GameObject root, string owner)
+            {
+                foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] materials = renderer.sharedMaterials;
+                    if (materials.Length == 0) materialErrors.Add($"{owner}/{renderer.name}: empty materials");
+                    foreach (var material in materials) CheckMaterial(material, $"{owner}/{renderer.name}");
+                }
+            }
+
+            void CheckMaterial(Material material, string owner)
+            {
+                if (material == null || material.shader == null || material.shader.name == "Hidden/InternalErrorShader" ||
+                    ShaderUtil.ShaderHasError(material.shader))
+                    materialErrors.Add($"{owner}: missing or invalid material");
+            }
         }
     }
 }

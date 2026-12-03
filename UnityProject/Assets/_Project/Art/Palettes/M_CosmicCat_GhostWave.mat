@@ -22,7 +22,11 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Alpha: 0.86
@@ -34,6 +38,7 @@ Material:
     - _PulseSpeed: 2
     - _RimPower: 2.6
     - _RimStrength: 1.15
+    - _UseBaseMap: 0
     m_Colors:
     - _BaseColor: {r: 0.41568628, g: 0.72156864, b: 0.96862745, a: 1}
     - _CoreColor: {r: 1, g: 1, b: 1, a: 1}

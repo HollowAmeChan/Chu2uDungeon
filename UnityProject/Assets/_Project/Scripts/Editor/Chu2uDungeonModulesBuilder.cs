@@ -14,6 +14,7 @@ namespace Chu2uDungeon.Editor
     public static class Chu2uDungeonModulesBuilder
     {
         public const string ModuleDir = "Assets/_Project/Prefabs/Dungeon";
+        internal const string ViridisModuleDir = ModuleDir + "/F2_Viridis";
         public const string PropDir   = "Assets/_Project/Prefabs/Dungeon/Props";
         public const string MatDir    = "Assets/_Project/Art/Palettes";
         public const string SkyMatPath = "Assets/_Project/Art/Palettes/M_Chu2u_HdrAtmosphereSky.mat";
@@ -27,6 +28,7 @@ namespace Chu2uDungeon.Editor
         {
             Directory.CreateDirectory(Path.GetFullPath(ModuleDir));
             Directory.CreateDirectory(Path.GetFullPath(PropDir));
+            Directory.CreateDirectory(Path.GetFullPath(ViridisModuleDir));
 
             Chu2uPixelTexturesGenerator.GenerateAll();
             EnsureHdrAtmosphereSkyMaterial();
@@ -56,6 +58,13 @@ namespace Chu2uDungeon.Editor
             BuildStandardWallPrefab("PF_Wall_F1_Office", biomeMaterials["M_Env_F1_OfficeWall"], wallTrim, wallCap, signalGreen);
             BuildGateWallPrefab("PF_Dungeon_Wall_Door", wallLight, doorBlue, signalGreen, isShortcut: false);
             BuildGateWallPrefab("PF_Dungeon_Wall_OneWayShortcut", wallLight, signalGreen, signalGreen, isShortcut: true);
+
+            BuildFloorPrefab("PF_Tile_F2A_Soil", biomeMaterials["M_Env_F2A_GardenSoil"], false, ViridisModuleDir);
+            BuildFloorPrefab("PF_Tile_F2A_Path", biomeMaterials["M_Env_F2A_SteppingStones"], false, ViridisModuleDir);
+            BuildFloorPrefab("PF_Tile_F2B_Epoxy", biomeMaterials["M_Env_F2B_LabEpoxy"], false, ViridisModuleDir);
+            BuildFloorPrefab("PF_Tile_F2B_Accent", biomeMaterials["M_Env_F2B_LabTileAccent"], false, ViridisModuleDir);
+            BuildStandardWallPrefab("PF_Wall_F2A_Conservatory", biomeMaterials["M_Env_F2A_ConservatoryWall"], wallTrim, wallCap, signalGreen, ViridisModuleDir);
+            BuildStandardWallPrefab("PF_Wall_F2B_Lab", biomeMaterials["M_Env_F2B_LabWall"], wallTrim, wallCap, signalGreen, ViridisModuleDir);
 
             // 3. Standardized Socket-Mountable Cutout Prop Prefabs (Vines, Ferns, Reeds, Poster, Cable, FloorMoss!)
             Material LoadCutout(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{Chu2uPixelTexturesGenerator.CutoutMatDir}/{n}.mat");
@@ -108,7 +117,7 @@ namespace Chu2uDungeon.Editor
 
         private static Material LoadMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat");
 
-        private static void BuildFloorPrefab(string prefabName, Material mat, bool isChasm)
+        private static void BuildFloorPrefab(string prefabName, Material mat, bool isChasm, string directory = ModuleDir)
         {
             var root = new GameObject(prefabName);
             try
@@ -142,7 +151,7 @@ namespace Chu2uDungeon.Editor
                 var comp = root.AddComponent<DungeonModuleSockets>();
                 comp.SetSockets(list);
 
-                SavePrefab(root, $"{ModuleDir}/{prefabName}.prefab");
+                SavePrefab(root, $"{directory}/{prefabName}.prefab");
             }
             finally
             {
@@ -150,7 +159,7 @@ namespace Chu2uDungeon.Editor
             }
         }
 
-        private static void BuildStandardWallPrefab(string prefabName, Material wallLight, Material wallTrim, Material wallCap, Material signalGreen)
+        private static void BuildStandardWallPrefab(string prefabName, Material wallLight, Material wallTrim, Material wallCap, Material signalGreen, string directory = ModuleDir)
         {
             // Canonical orientation: Wall spans local X (-1..+1), height Y (0..1.78), inward face looks toward local -Z!
             // (So placing at North edge with rotY = 0 faces inward South toward the room center; rotate Y = 90/180/270 for E/S/W!)
@@ -190,7 +199,7 @@ namespace Chu2uDungeon.Editor
                 var comp = root.AddComponent<DungeonModuleSockets>();
                 comp.SetSockets(list);
 
-                SavePrefab(root, $"{ModuleDir}/{prefabName}.prefab");
+                SavePrefab(root, $"{directory}/{prefabName}.prefab");
             }
             finally
             {

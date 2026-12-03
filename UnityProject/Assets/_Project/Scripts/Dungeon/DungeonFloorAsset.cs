@@ -15,6 +15,24 @@ namespace Chu2uDungeon.Dungeon
         public DungeonCellData[] Cells = new DungeonCellData[144];
         public List<GridCoord> FoePatrolWaypoints = new List<GridCoord>();
 
+        public List<GridCoord> InitialWanderingEnemyCoords = new List<GridCoord>();
+
+        public bool TryFindProp(DungeonPropKind kind, out GridCoord coord)
+        {
+            for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+            {
+                var cell = GetCell(x, y);
+                if (cell.Prop == kind && cell.IsWalkable)
+                {
+                    coord = new GridCoord(x, y);
+                    return true;
+                }
+            }
+            coord = default;
+            return false;
+        }
+
         public void EnsureSize(int w, int h)
         {
             w = Mathf.Clamp(w, 4, 48);

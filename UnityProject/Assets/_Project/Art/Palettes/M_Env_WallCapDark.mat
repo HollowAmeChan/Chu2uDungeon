@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Env_WallCapDark
-  m_Shader: {fileID: 4800000, guid: 7172e27f8a581f14b8a42ab2c2f60b8c, type: 3}
+  m_Shader: {fileID: 4800000, guid: b7c6bb4d8de94ccf8a2b5367e16ad0f3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

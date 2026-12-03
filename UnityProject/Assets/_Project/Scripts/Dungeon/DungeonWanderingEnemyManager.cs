@@ -73,6 +73,15 @@ namespace Chu2uDungeon.Dungeon
             }
         }
 
+        public void AddInitialPatrol(DungeonFloorModel floor, GridCoord coord, GridCoord? foeCoord)
+        {
+            if (_enemies.Count >= MaxConcurrentEnemies || !floor.GetCell(coord).IsWalkable ||
+                coord == floor.PlayerCoord || coord == foeCoord || GetEnemyAt(coord) != null) return;
+            int variant = _spawnSerial++ % 4;
+            _enemies.Add(new WanderingEnemyState($"InitialPatrol_{_spawnSerial}", "游荡宇宙猫", variant,
+                coord, CardinalDirection.West));
+        }
+
         public void ClearAll()
         {
             _enemies.Clear();

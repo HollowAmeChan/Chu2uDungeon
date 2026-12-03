@@ -185,7 +185,11 @@ namespace Chu2uDungeon.Editor
 
                     switch (cell.Floor)
                     {
+                        case DungeonFloorKind.GardenSoil:
+                        case DungeonFloorKind.LabEpoxy:
                         case DungeonFloorKind.WarmStone:         btn.AddToClassList("cell-warm"); break;
+                        case DungeonFloorKind.GardenPath:
+                        case DungeonFloorKind.LabAccent:
                         case DungeonFloorKind.MintSignal:        btn.AddToClassList("cell-mint"); break;
                         case DungeonFloorKind.SightThroughChasm: btn.AddToClassList("cell-chasm"); break;
                         default:                                 btn.AddToClassList("cell-void"); break;
@@ -244,6 +248,7 @@ namespace Chu2uDungeon.Editor
             switch (cell.Prop)
             {
                 case DungeonPropKind.TreasureChest: return "箱";
+                case DungeonPropKind.StairsUp:
                 case DungeonPropKind.StairsDown:    return "梯";
                 case DungeonPropKind.SignalBeacon:  return "标";
                 case DungeonPropKind.FoeMarker:     return "F";

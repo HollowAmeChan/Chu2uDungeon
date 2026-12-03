@@ -257,6 +257,7 @@ namespace Chu2uDungeon.UI
             if (playerController != null)
             {
                 playerController.OnStateChanged += HandleStateChanged;
+                playerController.OnFloorChanged += HandleFloorChanged;
                 playerController.OnRandomEncounterTriggered += HandleRandomEncounter;
             }
             if (mapBoard != null)
@@ -272,6 +273,7 @@ namespace Chu2uDungeon.UI
             if (playerController != null)
             {
                 playerController.OnStateChanged -= HandleStateChanged;
+                playerController.OnFloorChanged -= HandleFloorChanged;
                 playerController.OnRandomEncounterTriggered -= HandleRandomEncounter;
             }
             if (mapBoard != null)
@@ -298,13 +300,13 @@ namespace Chu2uDungeon.UI
                 playerController.SuppressKeyboardInput = _mapExpanded && memoInputField.isFocused;
             }
 
-            // Hotkeys: [M] or [Tab] toggles Refrain minimap <-> Expanded Cartography; [Esc] collapses back!
+            // M toggles cartography. Tab keeps its map shortcut in legacy single-floor scenes.
             if (!_suppressedForBattle && (playerController == null || !playerController.IsInputSuppressed))
             {
                 var kb = Keyboard.current;
                 if (kb != null)
                 {
-                    if (kb.mKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+                    if (kb.mKey.wasPressedThisFrame || (kb.tabKey.wasPressedThisFrame && playerController?.CanSwitchFloors != true))
                     {
                         ToggleMapExpanded();
                     }
@@ -373,8 +375,8 @@ namespace Chu2uDungeon.UI
             if (minimapExpandBtn != null)      minimapExpandBtn.onClick.AddListener(() => SetMapExpanded(true));
             if (minimapCanvasClickBtn != null) minimapCanvasClickBtn.onClick.AddListener(() => SetMapExpanded(true));
             if (expandedCollapseBtn != null)   expandedCollapseBtn.onClick.AddListener(() => SetMapExpanded(false));
-            if (minimapFloorBtn != null)       minimapFloorBtn.onClick.AddListener(() => ShowLocalToast("0F 羽啾卧室 -> 1F 公司异常走廊"));
-            if (expandedFloorBtn != null)      expandedFloorBtn.onClick.AddListener(() => ShowLocalToast("0F 羽啾卧室 -> 1F 公司异常走廊"));
+            if (minimapFloorBtn != null)       minimapFloorBtn.onClick.AddListener(SwitchFloor);
+            if (expandedFloorBtn != null)      expandedFloorBtn.onClick.AddListener(SwitchFloor);
 
             if (toolBrushBtn != null) toolBrushBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.FloorBrush); RefreshToolbarHighlights(); });
             if (toolWallBtn != null)  toolWallBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.WallPen); RefreshToolbarHighlights(); });
@@ -505,6 +507,28 @@ namespace Chu2uDungeon.UI
             RefreshToolbarHighlights();
         }
 
+        private void SwitchFloor()
+        {
+            if (!_suppressedForBattle && memoInputField?.isFocused != true)
+                playerController?.ToggleNextFloor();
+        }
+
+        private void HandleFloorChanged(int index)
+        {
+            _localOverrideToast = null;
+            _localOverrideToastTimer = 0f;
+            mapBoard?.ForceSyncOverlays();
+            if (memoInputField != null)
+            {
+                GridCoord? selected = mapBoard?.SelectedMemoCell;
+                memoInputField.SetTextWithoutNotify(selected.HasValue
+                    ? playerController.MapModel.GetCell(selected.Value).Memo ?? string.Empty
+                    : string.Empty);
+            }
+            RefreshToolbarHighlights();
+            RefreshHoverInfo();
+        }
+
         private void HandleStateChanged(string toast)
         {
             RefreshAll(toast);
@@ -633,17 +657,15 @@ namespace Chu2uDungeon.UI
             var m = playerController.Model;
             var radar = playerController.RadarModel;
             int dangerLv = radar != null ? radar.DangerLevel : 1;
-            string dangerTag = dangerLv <= 0 ? "安全区" : $"危险度 Lv.{dangerLv}";
             string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
 
-            if (headerLabel != null)
-            {
-                headerLabel.text = $"0F 羽啾卧室 · 1F 公司异常走廊 · {dangerTag}";
-            }
-            if (minimapFloorLabel != null)
-            {
-                minimapFloorLabel.text = $"0F 卧室 / 1F 公司 · Lv.{dangerLv}";
-            }
+            string floorName = playerController.ActiveFloorIndex == 1 ? "2A 温室/2B 实验室" : "0F 卧室 / 1F 公司";
+            string floorTitle = $"{floorName} · Lv.{dangerLv}";
+            if (headerLabel != null) headerLabel.text = floorTitle;
+            if (minimapFloorLabel != null) minimapFloorLabel.text = floorTitle;
+            bool canSwitch = playerController.CanSwitchFloors && !playerController.IsInputSuppressed && !_suppressedForBattle;
+            if (minimapFloorBtn != null) minimapFloorBtn.interactable = canSwitch;
+            if (expandedFloorBtn != null) expandedFloorBtn.interactable = canSwitch;
 
             if (telemetryLabel != null)
             {
