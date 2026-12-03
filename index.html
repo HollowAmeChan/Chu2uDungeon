@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chu2uDungeon — 羽啾的异常电波回廊</title>
+    <style>
+      :root {
+        --bg: #0c1018;
+        --panel: rgba(16, 21, 33, 0.94);
+        --border: rgba(92, 118, 158, 0.55);
+        --lime: #d4da7b;
+        --cyan: #7cc4f8;
+        --text: #f4f7fa;
+        --muted: #9eb0ca;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        background: var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #unity-canvas {
+        width: 100vw;
+        height: 100vh;
+        display: block;
+        outline: none;
+        background: var(--bg);
+      }
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 42%, #182135 0%, #0c1018 74%);
+        gap: 14px;
+        z-index: 30;
+      }
+      .loading-title {
+        color: var(--lime);
+        font-weight: 700;
+        font-size: 20px;
+        letter-spacing: 0.04em;
+      }
+      .bar-wrap {
+        width: min(72vw, 420px);
+        height: 10px;
+        background: #1d2535;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      #progress-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #7ce875, var(--lime));
+        transition: width 0.12s ease;
+      }
+      #loading-text { font-size: 13px; color: var(--muted); }
+
+      /* Ultra-discreet collapsible debug/info trigger tucked in bottom-right corner (or press F9 / `) */
+      #dev-toggle {
+        position: fixed;
+        right: 10px;
+        bottom: 10px;
+        z-index: 20;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        border: 1px solid rgba(212, 218, 123, 0.35);
+        background: rgba(14, 18, 28, 0.52);
+        color: var(--lime);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        opacity: 0.22;
+        transition: opacity 0.18s ease, background 0.18s ease, transform 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #dev-toggle:hover, #dev-toggle.open {
+        opacity: 0.96;
+        background: rgba(20, 26, 40, 0.94);
+        transform: translateY(-1px);
+      }
+
+      /* Hidden-by-default floating debug & manual drawer */
+      #dev-drawer {
+        position: fixed;
+        right: 12px;
+        bottom: 46px;
+        width: min(92vw, 390px);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--lime);
+        border-radius: 10px;
+        padding: 14px 16px;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+        backdrop-filter: blur(8px);
+        z-index: 25;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #dev-drawer.open { display: flex; }
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .drawer-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--lime);
+      }
+      .drawer-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .drawer-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .drawer-btn {
+        background: #243123;
+        color: var(--text);
+        border: 1px solid var(--lime);
+        border-radius: 6px;
+        padding: 5px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .drawer-btn:hover { background: #334631; }
+      .drawer-btn.secondary {
+        background: #1b2436;
+        border-color: var(--border);
+      }
+      .drawer-btn.secondary:hover { background: #26334c; }
+      .key-list {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.65;
+        border-top: 1px solid rgba(92, 118, 158, 0.30);
+        padding-top: 8px;
+      }
+      .key-list strong { color: var(--cyan); font-weight: 600; }
+      .telemetry-line {
+        font-size: 11px;
+        color: #7b90b0;
+        border-top: 1px solid rgba(92, 118, 158, 0.22);
+        padding-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading-overlay">
+        <div class="loading-title">Chu2uDungeon · 正在校准异常电波回廊...</div>
+        <div class="bar-wrap"><div id="progress-fill"></div></div>
+        <div id="loading-text">0%</div>
+      </div>
+    </div>
+
+    <button id="dev-toggle" type="button" title="调试与操作说明 (F9 / `)">≡</button>
+
+    <aside id="dev-drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-title">Chu2uDungeon · 羽啾的异常电波回廊</div>
+          <div class="drawer-sub">非商用免费粉丝同人 DRPG · VirtuaReal 28 期生羽啾 Fan-Made</div>
+        </div>
+        <button id="btn-close-drawer" class="drawer-btn secondary" type="button">收起</button>
+      </div>
+      <div class="drawer-actions">
+        <button id="btn-fullscreen" class="drawer-btn" type="button">全屏游玩</button>
+        <button id="btn-focus" class="drawer-btn secondary" type="button">聚焦画面</button>
+      </div>
+      <div class="key-list">
+        <div><strong>探索</strong>：WASD 移动 · 左键点击地板自动寻路 · 右键长拖滚筒 90° 旋转视角 · 滚轮缩放视角</div>
+        <div><strong>功能</strong>：F 交互 · P 队伍/背包（切换主控）· M 悬浮手绘地图 · Space 原地待机</div>
+        <div><strong>战斗</strong>：按住 Space 自动普通攻击 · 点击底部行动角色卡展开指令 · 点击 3D 目标释放 · 1-5 快捷选技 · G 防御</div>
+        <div><strong>调试</strong>：B 普通单波战 · Shift+B FOE 两波战 · N 夹击/精英连战 · 5 原生高清 / 1-4 复古像素 · F9 展开/收起本栏</div>
+      </div>
+      <div id="dev-telemetry" class="telemetry-line">Viewport: ---</div>
+    </aside>
+
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      const devToggle = document.querySelector("#dev-toggle");
+      const devDrawer = document.querySelector("#dev-drawer");
+      const devTelemetry = document.querySelector("#dev-telemetry");
+      let unityRef = null;
+
+      function updateTelemetry() {
+        devTelemetry.textContent =
+          "Viewport: " + window.innerWidth + "x" + window.innerHeight +
+          " · DPR: " + (window.devicePixelRatio || 1).toFixed(2) +
+          " · Hotkey: F9 / `";
+      }
+      function setDrawerOpen(open) {
+        devDrawer.classList.toggle("open", open);
+        devToggle.classList.toggle("open", open);
+        devDrawer.setAttribute("aria-hidden", open ? "false" : "true");
+        if (open) updateTelemetry();
+      }
+      devToggle.onclick = () => setDrawerOpen(!devDrawer.classList.contains("open"));
+      document.querySelector("#btn-close-drawer").onclick = () => setDrawerOpen(false);
+      document.querySelector("#btn-focus").onclick = () => { setDrawerOpen(false); canvas.focus(); };
+      window.addEventListener("resize", updateTelemetry);
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "F9" || e.key === "`") {
+          e.preventDefault();
+          setDrawerOpen(!devDrawer.classList.contains("open"));
+        }
+      });
+
+      const buildUrl = "Build";
+      const loaderUrl = buildUrl + "/WebGL.loader.js";
+      const config = {
+        arguments: [],
+        dataUrl: buildUrl + "/WebGL.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Chu2uFanProject",
+        productName: "Chu2uDungeon",
+        productVersion: "0.4.0-vs"
+      };
+
+      const progressFill = document.querySelector("#progress-fill");
+      const loadingText = document.querySelector("#loading-text");
+      const loadingOverlay = document.querySelector("#loading-overlay");
+
+      const script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          const pct = Math.round(progress * 100);
+          progressFill.style.width = pct + "%";
+          loadingText.textContent = pct + "%";
+        }).then((unityInstance) => {
+          unityRef = unityInstance;
+          loadingOverlay.style.display = "none";
+          canvas.focus();
+          document.querySelector("#btn-fullscreen").onclick = () => {
+            if (unityRef) unityRef.SetFullscreen(1);
+          };
+          updateTelemetry();
+        }).catch((err) => {
+          loadingText.style.color = "#f06a78";
+          loadingText.textContent = "加载失败：" + err;
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
