@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Floor01_SignalAtrium
   m_EditorClassIdentifier: Chu2uDungeon.Dungeon::Chu2uDungeon.Dungeon.DungeonFloorAsset
   FloorDisplayName: "1F \xB7 \u5F02\u5E38\u4FE1\u53F7\u4E2D\u5EAD"
+  DangerLevel: 1
   Width: 12
   Height: 12
   StartCoord:

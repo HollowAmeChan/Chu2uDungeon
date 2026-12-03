@@ -89,6 +89,20 @@ namespace Chu2uDungeon.Editor
             SaveSprite("UI_Icon_Sword.png", BuildIconSword(64), Vector4.zero, FilterMode.Bilinear);
             SaveSprite("UI_Icon_Shield.png", BuildIconShield(64), Vector4.zero, FilterMode.Bilinear);
 
+            // 5. Refrain-Style Minimap Bar & Pure Icon-Only Etrian Cartography Icons
+            SaveSprite("UI_Icon_Expand.png",         BuildIconExpandCollapse(64, expand: true),  Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_Collapse.png",       BuildIconExpandCollapse(64, expand: false), Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_FloorLayers.png",    BuildIconFloorLayers(64),                   Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_Eraser.png",         BuildIconEraser(64),                        Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinDoor.png",        BuildIconPinDoor(64),                       Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinShortcut.png",    BuildIconPinShortcut(64),                   Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinChestClosed.png", BuildIconPinChest(64, opened: false),       Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinChestOpen.png",   BuildIconPinChest(64, opened: true),        Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinStairs.png",      BuildIconPinStairs(64),                     Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinFoe.png",         BuildIconPinFoe(64),                        Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinEvent.png",       BuildIconPinEvent(64),                      Vector4.zero, FilterMode.Bilinear);
+            SaveSprite("UI_Icon_PinBeacon.png",      BuildIconPinBeacon(64),                     Vector4.zero, FilterMode.Bilinear);
+
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             Debug.Log("[Chu2uUiSkinGenerator] Generated all Y2K Alien-Signal UI 9-slice frames & icons.");
         }
@@ -109,23 +123,52 @@ namespace Chu2uDungeon.Editor
         {
             string assetPath = $"{SkinDir}/{fileName}";
             string fullPath = Path.GetFullPath(assetPath);
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
             UnityEngine.Object.DestroyImmediate(tex);
 
-            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            bool needsWrite = true;
+            if (File.Exists(fullPath))
+            {
+                byte[] existing = File.ReadAllBytes(fullPath);
+                if (existing.Length == pngBytes.Length)
+                {
+                    needsWrite = false;
+                    for (int i = 0; i < existing.Length; i++)
+                    {
+                        if (existing[i] != pngBytes[i]) { needsWrite = true; break; }
+                    }
+                }
+            }
+
+            if (needsWrite)
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            }
             var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer != null)
             {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spriteBorder = border;
-                importer.spritePixelsPerUnit = 100f;
-                importer.mipmapEnabled = false;
-                importer.filterMode = filterMode;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.alphaIsTransparency = true;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
+                bool importerDirty =
+                    importer.textureType != TextureImporterType.Sprite ||
+                    importer.spriteImportMode != SpriteImportMode.Single ||
+                    importer.spriteBorder != border ||
+                    importer.filterMode != filterMode ||
+                    importer.mipmapEnabled ||
+                    importer.textureCompression != TextureImporterCompression.Uncompressed;
+
+                if (needsWrite || importerDirty)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.spriteBorder = border;
+                    importer.spritePixelsPerUnit = 100f;
+                    importer.mipmapEnabled = false;
+                    importer.filterMode = filterMode;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.alphaIsTransparency = true;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    importer.SaveAndReimport();
+                }
             }
         }
 
@@ -956,6 +999,286 @@ namespace Chu2uDungeon.Editor
                     float shade = Mathf.Lerp(0.84f, 1.0f, v);
                     float lum = Mathf.Lerp(1.0f, shade, inner);
                     px[y * w + x] = new Color(lum, lum, lum, outer);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        // =====================================================================
+        // Refrain Minimap Action Bar & Pure Icon-Only Cartography SDF Icons
+        // =====================================================================
+        private static Texture2D BuildIconExpandCollapse(int s, bool expand)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    float d = 999f;
+                    if (expand)
+                    {
+                        // Outward diagonal arrows (top-right & bottom-left)
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(4f, 4f), new Vector2(18f, 18f)) - 2.8f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(18f, 18f), new Vector2(8f, 18f)) - 2.6f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(18f, 18f), new Vector2(18f, 8f)) - 2.6f);
+
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-4f, -4f), new Vector2(-18f, -18f)) - 2.8f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-18f, -18f), new Vector2(-8f, -18f)) - 2.6f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-18f, -18f), new Vector2(-18f, -8f)) - 2.6f);
+                    }
+                    else
+                    {
+                        // Inward diagonal collapse arrows pointing toward center
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(19f, 19f), new Vector2(5f, 5f)) - 2.8f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(5f, 5f), new Vector2(15f, 5f)) - 2.6f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(5f, 5f), new Vector2(5f, 15f)) - 2.6f);
+
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-19f, -19f), new Vector2(-5f, -5f)) - 2.8f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-5f, -5f), new Vector2(-15f, -5f)) - 2.6f);
+                        d = Mathf.Min(d, SdfSegment(p, new Vector2(-5f, -5f), new Vector2(-5f, -15f)) - 2.6f);
+                    }
+                    px[y * s + x] = new Color(1f, 1f, 1f, SmoothCoverage(d));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconFloorLayers(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Top filled isometric diamond floor + two stacked chevron lines underneath
+                    Vector2 tp = p - new Vector2(0f, 9f);
+                    float topDiamond = (Mathf.Abs(tp.x) / 19f + Mathf.Abs(tp.y) / 9.5f - 1f) * 11f;
+                    float midL = SdfSegment(p, new Vector2(-17f, 0f), new Vector2(0f, -8.5f)) - 2.3f;
+                    float midR = SdfSegment(p, new Vector2( 17f, 0f), new Vector2(0f, -8.5f)) - 2.3f;
+                    float botL = SdfSegment(p, new Vector2(-17f, -9f), new Vector2(0f, -17.5f)) - 2.3f;
+                    float botR = SdfSegment(p, new Vector2( 17f, -9f), new Vector2(0f, -17.5f)) - 2.3f;
+                    float d = Mathf.Min(topDiamond, Mathf.Min(Mathf.Min(midL, midR), Mathf.Min(botL, botR)));
+                    px[y * s + x] = new Color(1f, 1f, 1f, SmoothCoverage(d));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconEraser(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            const float c = 0.70710678f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Tilted rubber eraser block + clean sweep baseline
+                    Vector2 rp = new Vector2((p.x + p.y) * c, (-p.x + p.y) * c);
+                    float block = SdfRoundedBox(rp - new Vector2(2f, 2f), new Vector2(15f, 9.5f), 2.5f);
+                    float body = SmoothCoverage(block);
+                    // Hollow lower half to make classic dual-sleeve eraser silhouette unmistakable!
+                    float lowerHollow = rp.x < 1f ? SmoothCoverage(block + 3.0f) : 0f;
+                    float baseLine = SmoothCoverage(SdfSegment(p, new Vector2(-18f, -18f), new Vector2(19f, -18f)) - 2.2f);
+                    float a = Mathf.Clamp01(Mathf.Max(body - lowerHollow * 0.85f, baseLine));
+                    px[y * s + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinDoor(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    float frame = SdfRoundedBox(p - new Vector2(0f, -1f), new Vector2(13.5f, 18.5f), 3.0f);
+                    float outer = SmoothCoverage(frame);
+                    float inner = SmoothCoverage(frame + 3.6f);
+                    float knob = SmoothCoverage((p - new Vector2(6.2f, -2f)).magnitude - 2.8f);
+                    float sill = SmoothCoverage(SdfSegment(p, new Vector2(-18f, -19.5f), new Vector2(18f, -19.5f)) - 2.2f);
+                    float a = Mathf.Clamp01(Mathf.Max(Mathf.Max(outer - inner, knob), sill));
+                    px[y * s + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinShortcut(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Bold right-pointing one-way arrow passing a vertical barrier bar!
+                    float bar = SdfSegment(p, new Vector2(-15f, -15f), new Vector2(-15f, 15f)) - 2.8f;
+                    float shaft = SdfSegment(p, new Vector2(-9f, 0f), new Vector2(16f, 0f)) - 3.2f;
+                    float head1 = SdfSegment(p, new Vector2(17f, 0f), new Vector2(4f, 12f)) - 3.0f;
+                    float head2 = SdfSegment(p, new Vector2(17f, 0f), new Vector2(4f, -12f)) - 3.0f;
+                    float d = Mathf.Min(bar, Mathf.Min(shaft, Mathf.Min(head1, head2)));
+                    px[y * s + x] = new Color(1f, 1f, 1f, SmoothCoverage(d));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinChest(int s, bool opened)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    float body = SdfRoundedBox(p - new Vector2(0f, -6f), new Vector2(16.5f, 10.5f), 2.5f);
+                    float a;
+                    if (!opened)
+                    {
+                        float lid = SdfRoundedBox(p - new Vector2(0f, 9f), new Vector2(17.5f, 6.5f), 4.5f);
+                        float seam = SmoothCoverage(Mathf.Abs(p.y - 3.5f) - 1.5f);
+                        float clasp = SmoothCoverage(SdfRoundedBox(p - new Vector2(0f, 3.0f), new Vector2(4.2f, 4.8f), 1.2f));
+                        a = Mathf.Clamp01(Mathf.Max(Mathf.Max(SmoothCoverage(body), SmoothCoverage(lid)) - seam * 0.85f, clasp));
+                    }
+                    else
+                    {
+                        // Hollow open chest base + tilted open lid above!
+                        float bodyRing = SmoothCoverage(body) - SmoothCoverage(body + 3.4f);
+                        float openLid = SmoothCoverage(SdfSegment(p, new Vector2(-16f, 8f), new Vector2(15f, 17f)) - 3.4f);
+                        float sparkV = SmoothCoverage(SdfSegment(p, new Vector2(0f, 1f), new Vector2(0f, 9f)) - 1.6f);
+                        float sparkH = SmoothCoverage(SdfSegment(p, new Vector2(-4f, 5f), new Vector2(4f, 5f)) - 1.6f);
+                        a = Mathf.Clamp01(Mathf.Max(Mathf.Max(bodyRing, openLid), Mathf.Max(sparkV, sparkH)));
+                    }
+                    px[y * s + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinStairs(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    float d = 999f;
+                    // 4 crisp stepped blocks climbing bottom-left to top-right
+                    d = Mathf.Min(d, SdfRoundedBox(p - new Vector2(-13.5f, -13.5f), new Vector2(5.5f, 4.5f), 1.0f));
+                    d = Mathf.Min(d, SdfRoundedBox(p - new Vector2( -4.5f,  -9.0f), new Vector2(5.5f, 9.0f), 1.0f));
+                    d = Mathf.Min(d, SdfRoundedBox(p - new Vector2(  4.5f,  -4.5f), new Vector2(5.5f, 13.5f), 1.0f));
+                    d = Mathf.Min(d, SdfRoundedBox(p - new Vector2( 13.5f,   0.0f), new Vector2(5.5f, 18.0f), 1.0f));
+                    px[y * s + x] = new Color(1f, 1f, 1f, SmoothCoverage(d));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinFoe(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Menacing horned Cosmic-Cat FOE emblem with angry slanted eyes!
+                    float head = (p - new Vector2(0f, -3f)).magnitude - 15.5f;
+                    float hornL = SdfSegment(p, new Vector2(-11f, 5f), new Vector2(-17f, 19f)) - Mathf.Lerp(5.2f, 1.4f, Mathf.Clamp01((p.y - 5f) / 14f));
+                    float hornR = SdfSegment(p, new Vector2( 11f, 5f), new Vector2( 17f, 19f)) - Mathf.Lerp(5.2f, 1.4f, Mathf.Clamp01((p.y - 5f) / 14f));
+                    float body = SmoothCoverage(Mathf.Min(head, Mathf.Min(hornL, hornR)));
+                    float eyeL = SmoothCoverage(SdfSegment(p, new Vector2(-9f, 1f), new Vector2(-3f, -2.5f)) - 2.2f);
+                    float eyeR = SmoothCoverage(SdfSegment(p, new Vector2( 9f, 1f), new Vector2( 3f, -2.5f)) - 2.2f);
+                    float mouth = SmoothCoverage(SdfSegment(p, new Vector2(-6f, -10f), new Vector2(6f, -10f)) - 1.8f);
+                    float a = Mathf.Clamp01(body - Mathf.Max(mouth, Mathf.Max(eyeL, eyeR)));
+                    px[y * s + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinEvent(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Diamond badge border + bold '!' exclamation mark
+                    float dia = (Mathf.Abs(p.x) + Mathf.Abs(p.y)) * 0.70710678f - 16.5f;
+                    float ring = SmoothCoverage(dia) - SmoothCoverage(dia + 3.0f);
+                    float bar = SmoothCoverage(SdfSegment(p, new Vector2(0f, 10f), new Vector2(0f, -2f)) - 3.0f);
+                    float dot = SmoothCoverage((p - new Vector2(0f, -9.5f)).magnitude - 3.0f);
+                    px[y * s + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(Mathf.Max(ring, Mathf.Max(bar, dot))));
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D BuildIconPinBeacon(int s)
+        {
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            var px = new Color[s * s];
+            float h = s * 0.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f - h, y + 0.5f - h);
+                    // Crisp 4-point celestial radio beacon star + halo ring
+                    float ax = Mathf.Abs(p.x);
+                    float ay = Mathf.Abs(p.y);
+                    float starH = SdfSegment(new Vector2(ax, ay), new Vector2(0f, 0f), new Vector2(18f, 0f)) - Mathf.Lerp(5.5f, 0.8f, Mathf.Clamp01(ax / 18f));
+                    float starV = SdfSegment(new Vector2(ax, ay), new Vector2(0f, 0f), new Vector2(0f, 18f)) - Mathf.Lerp(5.5f, 0.8f, Mathf.Clamp01(ay / 18f));
+                    float ring = Mathf.Abs(p.magnitude - 13.5f) - 1.6f;
+                    float a = Mathf.Clamp01(Mathf.Max(SmoothCoverage(Mathf.Min(starH, starV)), SmoothCoverage(ring) * 0.65f));
+                    px[y * s + x] = new Color(1f, 1f, 1f, a);
                 }
             }
             tex.SetPixels(px);

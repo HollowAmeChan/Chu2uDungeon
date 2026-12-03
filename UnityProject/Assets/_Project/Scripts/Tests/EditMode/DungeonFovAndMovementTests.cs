@@ -16,7 +16,7 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
-        public void FacingCone_SeesForwardAndExcludesBehindAndPerpendicularSide()
+        public void FacingCone_SeesForwardAndAdjacentMinimumSense_ExcludesFarBehindAndFarSide()
         {
             var model = BuildOpenRoom(7, 7, new GridCoord(3, 3), CardinalDirection.North);
             DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
@@ -27,9 +27,34 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 4), "Front-left diagonal visible");
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(4, 4), "Front-right diagonal visible");
 
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(3, 2), "Behind must NOT be visible");
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(2, 3), "Directly left must NOT be visible until Q turn");
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(4, 3), "Directly right must NOT be visible until E turn");
+            // Minimum 4-way adjacent awareness (reveals chasing monsters behind/beside!)
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 2), "Immediate rear neighbor must be visible via minimum 4-way sense");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 3), "Immediate left neighbor must be visible via minimum 4-way sense");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(4, 3), "Immediate right neighbor must be visible via minimum 4-way sense");
+
+            // Far behind and far perpendicular sides must remain unexplored outside the cone
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(3, 1), "2 tiles behind must NOT be visible");
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(1, 3), "2 tiles left must NOT be visible until Q turn");
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(5, 3), "2 tiles right must NOT be visible until E turn");
+        }
+
+        [Test]
+        public void MinimumAdjacentSense_WorksWhenBlindZeroRange_StillBlockedByThinWall()
+        {
+            var model = BuildOpenRoom(5, 5, new GridCoord(2, 2), CardinalDirection.North);
+            var cell = model.GetCell(2, 2);
+            cell.SouthEdge = DungeonEdgeKind.SolidWall;
+            model.SetCell(2, 2, cell);
+
+            // Simulates future Blindness debuff (viewDistance = 0): only origin + unobstructed 4 adjacent tiles visible!
+            DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 0);
+
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 2));
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 3), "Adjacent North visible when blind");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(1, 2), "Adjacent West visible when blind");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 2), "Adjacent East visible when blind");
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(2, 1), "Thin South wall must still block adjacent minimum sense");
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(2, 4), "2 tiles ahead must stay unseen when blind");
         }
 
         [Test]

@@ -40,17 +40,33 @@ namespace Chu2uDungeon.Dungeon
 
                     if (cell.IsSightTransparent)
                     {
-                        float rx = x - origin.X;
-                        float ry = y - origin.Y;
-                        float distSq = rx * rx + ry * ry;
+                        int dx = x - origin.X;
+                        int dy = y - origin.Y;
+                        int manhattan = Math.Abs(dx) + Math.Abs(dy);
 
-                        if (distSq <= maxDistSq)
+                        // Minimum close-quarters awareness: the 4 orthogonal adjacent tiles (N/E/S/W) are ALWAYS visible
+                        // unless blocked by an opaque thin wall (keeps chasing foes behind visible & supports Blindness debuff!).
+                        if (manhattan == 1)
                         {
-                            float dist = (float)Math.Sqrt(distSq);
-                            float dot = (rx * fdx + ry * fdy) / dist;
-                            if (dot >= cosThreshold - 1e-4f)
+                            CardinalDirection adjDir = dx > 0 ? CardinalDirection.East
+                                : (dx < 0 ? CardinalDirection.West
+                                : (dy > 0 ? CardinalDirection.North : CardinalDirection.South));
+                            visible = !model.IsEdgeOpaque(origin, adjDir);
+                        }
+                        else if (viewDistance > 0)
+                        {
+                            float rx = dx;
+                            float ry = dy;
+                            float distSq = rx * rx + ry * ry;
+
+                            if (distSq <= maxDistSq)
                             {
-                                visible = HasUnblockedLineOfSight(model, origin, coord);
+                                float dist = (float)Math.Sqrt(distSq);
+                                float dot = (rx * fdx + ry * fdy) / dist;
+                                if (dot >= cosThreshold - 1e-4f)
+                                {
+                                    visible = HasUnblockedLineOfSight(model, origin, coord);
+                                }
                             }
                         }
                     }

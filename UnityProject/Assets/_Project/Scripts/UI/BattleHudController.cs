@@ -18,6 +18,7 @@ namespace Chu2uDungeon.UI
     {
         [Header("Viewport & Root Panels")]
         [SerializeField] private BattleFlowController battleFlow;
+        [SerializeField] private DungeonExplorationHud explorationHud;
         [SerializeField] private RectTransform pixelDungeonViewport;
         [SerializeField] private GameObject explorationViewportFrame;
         [SerializeField] private GameObject explorationMapDock;
@@ -198,7 +199,8 @@ namespace Chu2uDungeon.UI
             UnityEngine.UI.Text[] statusPillLbls,
             UnityEngine.UI.Text[] spStatLbls,
             RectTransform[] commandPointers = null,
-            UnityEngine.UI.Text waveMedallion = null)
+            UnityEngine.UI.Text waveMedallion = null,
+            DungeonExplorationHud expHud = null)
         {
             explorationViewportFrame = viewportFrame;
             allyCardLiftRects = cardLiftRects;
@@ -208,6 +210,7 @@ namespace Chu2uDungeon.UI
             allyCardSpStatLabels = spStatLbls;
             allyCommandPointers = commandPointers;
             waveMedallionLabel = waveMedallion;
+            if (expHud != null) explorationHud = expHud;
         }
 
         private void OnEnable()
@@ -359,28 +362,33 @@ namespace Chu2uDungeon.UI
 
         private void HandleBattleModeChanged(bool inBattle)
         {
-            if (explorationMapDock != null) explorationMapDock.SetActive(!inBattle);
-            if (explorationViewportFrame != null) explorationViewportFrame.SetActive(!inBattle);
-            if (battleOverlayRoot != null)  battleOverlayRoot.SetActive(inBattle);
-
-            // Expand 3D pixel viewport to FULL 100% widescreen during battle; restore 66% split-screen in dungeon!
-            if (pixelDungeonViewport != null)
+            if (explorationHud != null)
             {
-                if (inBattle)
+                explorationHud.SetSuppressedForBattle(inBattle);
+            }
+            else
+            {
+                if (explorationMapDock != null) explorationMapDock.SetActive(!inBattle);
+                if (explorationViewportFrame != null) explorationViewportFrame.SetActive(!inBattle);
+                if (pixelDungeonViewport != null)
                 {
-                    pixelDungeonViewport.anchorMin = Vector2.zero;
-                    pixelDungeonViewport.anchorMax = Vector2.one;
-                    pixelDungeonViewport.offsetMin = Vector2.zero;
-                    pixelDungeonViewport.offsetMax = Vector2.zero;
-                }
-                else
-                {
-                    pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
-                    pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
-                    pixelDungeonViewport.offsetMin = new Vector2(14f, 14f);
-                    pixelDungeonViewport.offsetMax = new Vector2(-8f, -14f);
+                    if (inBattle)
+                    {
+                        pixelDungeonViewport.anchorMin = Vector2.zero;
+                        pixelDungeonViewport.anchorMax = Vector2.one;
+                        pixelDungeonViewport.offsetMin = Vector2.zero;
+                        pixelDungeonViewport.offsetMax = Vector2.zero;
+                    }
+                    else
+                    {
+                        pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
+                        pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
+                        pixelDungeonViewport.offsetMin = new Vector2(14f, 14f);
+                        pixelDungeonViewport.offsetMax = new Vector2(-8f, -14f);
+                    }
                 }
             }
+            if (battleOverlayRoot != null) battleOverlayRoot.SetActive(inBattle);
 
             if (inBattle)
             {

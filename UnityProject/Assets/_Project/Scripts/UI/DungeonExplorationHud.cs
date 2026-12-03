@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Chu2uDungeon.Core;
 using Chu2uDungeon.Dungeon;
@@ -9,12 +10,10 @@ using Chu2uDungeon.Rendering;
 namespace Chu2uDungeon.UI
 {
     /// <summary>
-    /// High-resolution uGUI exploration HUD decoupled from the low-res 3D pixel dungeon RenderTexture.
-    /// Hosts:
-    /// - Floor header & compact telemetry
-    /// - Classic Etrian Odyssey 3-stage Encounter Radar (SafeGreen -> CautionYellow -> DangerRed)
-    /// - Full Etrian Odyssey cartography toolbar (4 floor brushes + eraser, wall pen, 8 pins, memo editor, auto-map mode, undo/redo)
-    /// - Hover memo preview & event toast bar
+    /// High-resolution uGUI exploration HUD decoupled from the 3D dungeon RenderTexture.
+    /// Features Refrain-style collapsible top-right minimap (full-screen 3D exploration by default!)
+    /// with a clean top-right icon action row (Floor Switch slot + Expand/Collapse toggle),
+    /// expanding into an Etrian Odyssey pure icon-only cartography tablet with hover tooltips.
     /// </summary>
     public class DungeonExplorationHud : MonoBehaviour
     {
@@ -22,6 +21,23 @@ namespace Chu2uDungeon.UI
         [SerializeField] private DungeonPlayerController playerController;
         [SerializeField] private FixedOriginPixelCamera pixelCamera;
         [SerializeField] private DungeonMapBoardController mapBoard;
+
+        [Header("Refrain Collapsible Viewport & Minimap Chrome")]
+        [SerializeField] private RectTransform pixelDungeonViewport;
+        [SerializeField] private GameObject explorationViewportBezel;
+        [SerializeField] private GameObject expandedMapDock;
+        [SerializeField] private GameObject minimapFloatingDock;
+        [SerializeField] private GameObject floatingToastBar;
+        [SerializeField] private UnityEngine.UI.Text floatingToastLabel;
+        [SerializeField] private UnityEngine.UI.Button minimapExpandBtn;
+        [SerializeField] private UnityEngine.UI.Button minimapCanvasClickBtn;
+        [SerializeField] private UnityEngine.UI.Button expandedCollapseBtn;
+        [SerializeField] private UnityEngine.UI.Button minimapFloorBtn;
+        [SerializeField] private UnityEngine.UI.Button expandedFloorBtn;
+        [SerializeField] private UnityEngine.UI.Text minimapFloorLabel;
+        [SerializeField] private UnityEngine.UI.Image minimapRadarOrb;
+        [SerializeField] private UnityEngine.UI.Image minimapRadarFill;
+        [SerializeField] private UnityEngine.UI.Text minimapRadarText;
 
         [Header("Header & Telemetry")]
         [SerializeField] private UnityEngine.UI.Text headerLabel;
@@ -68,7 +84,15 @@ namespace Chu2uDungeon.UI
 
         private float _radarFlashTimer;
         private GridCoord? _hoveredCell;
+        private string _hoveredIconTooltip;
+        private string _localOverrideToast;
+        private float _localOverrideToastTimer;
+        private bool _mapExpanded;
+        private bool _suppressedForBattle;
         private bool _listenersWired;
+        private UiHoverTooltipTrigger[] _tooltipTriggers;
+
+        public bool IsMapExpanded => _mapExpanded;
 
         private static readonly Color BtnIdleColor       = new Color(0.17f, 0.21f, 0.29f, 1f);
         private static readonly Color BtnActiveColor     = new Color(0.83f, 0.85f, 0.48f, 1f); // Chu2u Lime #D4DA7B!
@@ -141,6 +165,102 @@ namespace Chu2uDungeon.UI
             clearMapBtn = clearMap;
         }
 
+        public void ConfigureCollapsibleMinimap(
+            RectTransform viewportRt,
+            GameObject viewportBezel,
+            GameObject rightExpandedDock,
+            GameObject miniDock,
+            GameObject miniToastBar,
+            UnityEngine.UI.Text miniToastLbl,
+            UnityEngine.UI.Button miniExpandBtn,
+            UnityEngine.UI.Button miniCanvasBtn,
+            UnityEngine.UI.Button collapseBtn,
+            UnityEngine.UI.Button miniFloorBtn,
+            UnityEngine.UI.Button expFloorBtn,
+            UnityEngine.UI.Text miniFloorLbl,
+            UnityEngine.UI.Image miniRadarOrb,
+            UnityEngine.UI.Image miniRadarFill,
+            UnityEngine.UI.Text miniRadarTxt)
+        {
+            pixelDungeonViewport = viewportRt;
+            explorationViewportBezel = viewportBezel;
+            expandedMapDock = rightExpandedDock;
+            minimapFloatingDock = miniDock;
+            floatingToastBar = miniToastBar;
+            floatingToastLabel = miniToastLbl;
+            minimapExpandBtn = miniExpandBtn;
+            minimapCanvasClickBtn = miniCanvasBtn;
+            expandedCollapseBtn = collapseBtn;
+            minimapFloorBtn = miniFloorBtn;
+            expandedFloorBtn = expFloorBtn;
+            minimapFloorLabel = miniFloorLbl;
+            minimapRadarOrb = miniRadarOrb;
+            minimapRadarFill = miniRadarFill;
+            minimapRadarText = miniRadarTxt;
+        }
+
+        public void SetMapExpanded(bool expanded)
+        {
+            _mapExpanded = expanded;
+            _hoveredIconTooltip = null;
+            if (!expanded) _hoveredCell = null;
+            ApplyExplorationLayout();
+        }
+
+        public void ToggleMapExpanded()
+        {
+            SetMapExpanded(!_mapExpanded);
+        }
+
+        public void SetSuppressedForBattle(bool suppressed)
+        {
+            _suppressedForBattle = suppressed;
+            ApplyExplorationLayout();
+        }
+
+        private void ApplyExplorationLayout()
+        {
+            if (_suppressedForBattle)
+            {
+                if (expandedMapDock != null) expandedMapDock.SetActive(false);
+                if (explorationViewportBezel != null) explorationViewportBezel.SetActive(false);
+                if (minimapFloatingDock != null) minimapFloatingDock.SetActive(false);
+                if (floatingToastBar != null) floatingToastBar.SetActive(false);
+                if (pixelDungeonViewport != null)
+                {
+                    pixelDungeonViewport.anchorMin = Vector2.zero;
+                    pixelDungeonViewport.anchorMax = Vector2.one;
+                    pixelDungeonViewport.offsetMin = Vector2.zero;
+                    pixelDungeonViewport.offsetMax = Vector2.zero;
+                }
+                return;
+            }
+
+            if (expandedMapDock != null) expandedMapDock.SetActive(_mapExpanded);
+            if (explorationViewportBezel != null) explorationViewportBezel.SetActive(_mapExpanded);
+            if (minimapFloatingDock != null) minimapFloatingDock.SetActive(!_mapExpanded);
+            if (floatingToastBar != null) floatingToastBar.SetActive(!_mapExpanded);
+
+            if (pixelDungeonViewport != null)
+            {
+                if (_mapExpanded)
+                {
+                    pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
+                    pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
+                    pixelDungeonViewport.offsetMin = new Vector2(14f, 14f);
+                    pixelDungeonViewport.offsetMax = new Vector2(-8f, -14f);
+                }
+                else
+                {
+                    // Full-screen immersive exploration with compact Refrain-style top-right minimap!
+                    pixelDungeonViewport.anchorMin = Vector2.zero;
+                    pixelDungeonViewport.anchorMax = Vector2.one;
+                    pixelDungeonViewport.offsetMin = Vector2.zero;
+                    pixelDungeonViewport.offsetMax = Vector2.zero;
+                }
+            }
+        }
+
         private void OnEnable()
         {
             if (playerController != null)
@@ -174,6 +294,8 @@ namespace Chu2uDungeon.UI
         private void Start()
         {
             WireButtonsOnce();
+            WireTooltipTriggers();
+            ApplyExplorationLayout();
             RefreshToolbarHighlights();
             RefreshAll(playerController != null ? playerController.LastToast : string.Empty);
         }
@@ -182,21 +304,86 @@ namespace Chu2uDungeon.UI
         {
             if (playerController != null && memoInputField != null)
             {
-                playerController.SuppressKeyboardInput = memoInputField.isFocused;
+                playerController.SuppressKeyboardInput = _mapExpanded && memoInputField.isFocused;
+            }
+
+            // Hotkeys: [M] or [Tab] toggles Refrain minimap <-> Expanded Cartography; [Esc] collapses back!
+            if (!_suppressedForBattle && (playerController == null || !playerController.IsInputSuppressed))
+            {
+                var kb = Keyboard.current;
+                if (kb != null)
+                {
+                    if (kb.mKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+                    {
+                        ToggleMapExpanded();
+                    }
+                    else if (_mapExpanded && kb.escapeKey.wasPressedThisFrame)
+                    {
+                        SetMapExpanded(false);
+                    }
+                }
             }
 
             if (_radarFlashTimer > 0f)
             {
                 _radarFlashTimer = Mathf.Max(0f, _radarFlashTimer - Time.unscaledDeltaTime);
             }
+            if (_localOverrideToastTimer > 0f)
+            {
+                _localOverrideToastTimer = Mathf.Max(0f, _localOverrideToastTimer - Time.unscaledDeltaTime);
+                if (_localOverrideToastTimer <= 0f) _localOverrideToast = null;
+            }
 
-            RefreshAll(playerController != null ? playerController.LastToast : string.Empty);
+            // Drive live map texture + arrow/FOE blips even while expanded panel is collapsed!
+            if (!_suppressedForBattle)
+            {
+                mapBoard?.ForceSyncOverlays();
+            }
+
+            string activeToast = !string.IsNullOrEmpty(_localOverrideToast)
+                ? _localOverrideToast
+                : (playerController != null ? playerController.LastToast : string.Empty);
+            RefreshAll(activeToast);
+        }
+
+        private void WireTooltipTriggers()
+        {
+            if (_tooltipTriggers != null)
+            {
+                for (int i = 0; i < _tooltipTriggers.Length; i++)
+                {
+                    if (_tooltipTriggers[i] != null) _tooltipTriggers[i].OnHoverTooltip -= HandleIconTooltip;
+                }
+            }
+            _tooltipTriggers = GetComponentsInChildren<UiHoverTooltipTrigger>(true);
+            for (int i = 0; i < _tooltipTriggers.Length; i++)
+            {
+                _tooltipTriggers[i].OnHoverTooltip += HandleIconTooltip;
+            }
+        }
+
+        private void HandleIconTooltip(string tip)
+        {
+            _hoveredIconTooltip = tip;
+            RefreshHoverInfo();
+        }
+
+        private void ShowLocalToast(string msg, float duration = 3.2f)
+        {
+            _localOverrideToast = msg;
+            _localOverrideToastTimer = duration;
         }
 
         private void WireButtonsOnce()
         {
             if (_listenersWired) return;
             _listenersWired = true;
+
+            if (minimapExpandBtn != null)      minimapExpandBtn.onClick.AddListener(() => SetMapExpanded(true));
+            if (minimapCanvasClickBtn != null) minimapCanvasClickBtn.onClick.AddListener(() => SetMapExpanded(true));
+            if (expandedCollapseBtn != null)   expandedCollapseBtn.onClick.AddListener(() => SetMapExpanded(false));
+            if (minimapFloorBtn != null)       minimapFloorBtn.onClick.AddListener(() => ShowLocalToast("当前位置：1F · 异常信号中庭（多楼层切换按钮槽位已预留）"));
+            if (expandedFloorBtn != null)      expandedFloorBtn.onClick.AddListener(() => ShowLocalToast("当前位置：1F · 异常信号中庭（多楼层切换按钮槽位已预留）"));
 
             if (toolBrushBtn != null) toolBrushBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.FloorBrush); RefreshToolbarHighlights(); });
             if (toolWallBtn != null)  toolWallBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.WallPen); RefreshToolbarHighlights(); });
@@ -403,14 +590,49 @@ namespace Chu2uDungeon.UI
             }
 
             var map = playerController?.MapModel;
-            if (autoMapCycleLabel != null && map != null)
+            if (map != null)
             {
-                autoMapCycleLabel.text = map.AutoMapMode switch
+                string autoModeDesc = map.AutoMapMode switch
                 {
-                    AutoMapMode.UnderfootFloorOnly     => "自动: 仅脚底",
-                    AutoMapMode.UnderfootFloorAndWalls => "自动: 脚底+墙",
-                    _                                  => "自动: 关闭"
+                    AutoMapMode.UnderfootFloorOnly     => "自动绘测：仅脚底地板（点击切换）",
+                    AutoMapMode.UnderfootFloorAndWalls => "自动绘测：脚底地板 + 相邻墙（点击切换）",
+                    _                                  => "自动绘测：已关闭（纯手绘模式 · 点击切换）"
                 };
+
+                if (autoMapCycleLabel != null)
+                {
+                    autoMapCycleLabel.text = map.AutoMapMode switch
+                    {
+                        AutoMapMode.UnderfootFloorOnly     => "自动: 仅脚底",
+                        AutoMapMode.UnderfootFloorAndWalls => "自动: 脚底+墙",
+                        _                                  => "自动: 关闭"
+                    };
+                }
+
+                if (autoMapCycleBtn != null)
+                {
+                    Color bgCol = map.AutoMapMode switch
+                    {
+                        AutoMapMode.UnderfootFloorAndWalls => new Color(0.20f, 0.30f, 0.22f, 1f),
+                        AutoMapMode.UnderfootFloorOnly     => new Color(0.16f, 0.26f, 0.36f, 1f),
+                        _                                  => BtnIdleColor
+                    };
+                    Color iconCol = map.AutoMapMode switch
+                    {
+                        AutoMapMode.UnderfootFloorAndWalls => BtnActiveColor,
+                        AutoMapMode.UnderfootFloorOnly     => new Color(0.46f, 0.86f, 1f, 1f),
+                        _                                  => InkDisabledColor
+                    };
+                    SetButtonTint(autoMapCycleBtn, bgCol);
+                    var iconT = autoMapCycleBtn.transform.Find("Icon");
+                    if (iconT != null)
+                    {
+                        var iconImg = iconT.GetComponent<UnityEngine.UI.Image>();
+                        if (iconImg != null) iconImg.color = iconCol;
+                    }
+                    var tipComp = autoMapCycleBtn.GetComponent<UiHoverTooltipTrigger>();
+                    if (tipComp != null) tipComp.TooltipText = autoModeDesc;
+                }
             }
         }
 
@@ -418,10 +640,18 @@ namespace Chu2uDungeon.UI
         {
             if (playerController == null || playerController.Model == null) return;
             var m = playerController.Model;
+            var radar = playerController.RadarModel;
+            int dangerLv = radar != null ? radar.DangerLevel : 1;
+            string dangerTag = dangerLv <= 0 ? "安全区" : $"危险度 Lv.{dangerLv}";
+            string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
 
             if (headerLabel != null)
             {
-                headerLabel.text = "CHU2U OS · 1F 异常信号中庭";
+                headerLabel.text = $"1F · {dangerTag}";
+            }
+            if (minimapFloorLabel != null)
+            {
+                minimapFloorLabel.text = $"1F · {dangerTag}";
             }
 
             if (telemetryLabel != null)
@@ -429,21 +659,21 @@ namespace Chu2uDungeon.UI
                 string res = pixelCamera != null
                     ? (pixelCamera.IsNativeHdMode ? $"HD {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : $"PX {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}")
                     : "---";
-                string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
                 telemetryLabel.text = $"{gridTag} ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
             }
 
-            // Classic 3-stage Encounter Radar refresh
-            var radar = playerController.RadarModel;
+            // Classic 3-stage Encounter Radar refresh (synced to BOTH Expanded Dock AND Compact Top-Right Minimap!)
             if (radar != null)
             {
                 EncounterDangerTier tier = radar.CurrentTier;
-                Color tierColor = tier switch
-                {
-                    EncounterDangerTier.DangerRed     => Chu2uPalette.RadarDangerRed,
-                    EncounterDangerTier.CautionYellow => Chu2uPalette.RadarWarnYellow,
-                    _                                 => Chu2uPalette.RadarSafeGreen
-                };
+                Color tierColor = dangerLv <= 0
+                    ? new Color(0.46f, 0.82f, 0.96f, 1f)
+                    : tier switch
+                    {
+                        EncounterDangerTier.DangerRed     => Chu2uPalette.RadarDangerRed,
+                        EncounterDangerTier.CautionYellow => Chu2uPalette.RadarWarnYellow,
+                        _                                 => Chu2uPalette.RadarSafeGreen
+                    };
 
                 float pulseSpeed = tier switch
                 {
@@ -451,47 +681,40 @@ namespace Chu2uDungeon.UI
                     EncounterDangerTier.CautionYellow => 4.2f,
                     _                                 => 1.6f
                 };
-                float pulse = 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * pulseSpeed);
 
                 if (_radarFlashTimer > 0f)
                 {
                     float flash = Mathf.Abs(Mathf.Sin(_radarFlashTimer * 18f));
                     tierColor = Color.Lerp(Chu2uPalette.RadarDangerRed, Color.white, flash);
-                    pulse = 1.15f;
                 }
 
-                if (radarOrbImage != null)
-                {
-                    radarOrbImage.color = tierColor;
-                    radarOrbImage.rectTransform.localScale = Vector3.one * (0.93f + 0.09f * Mathf.Sin(Time.unscaledTime * pulseSpeed));
-                }
+                float orbScale = 0.93f + 0.09f * Mathf.Sin(Time.unscaledTime * pulseSpeed);
+                float fill = _radarFlashTimer > 0f ? 1f : Mathf.Clamp01(radar.NormalizedFill);
 
-                if (radarBarFillImage != null)
-                {
-                    radarBarFillImage.color = tierColor;
-                    float fill = _radarFlashTimer > 0f ? 1f : Mathf.Clamp01(radar.NormalizedFill);
-                    if (radarBarFillImage.type == UnityEngine.UI.Image.Type.Filled)
-                    {
-                        radarBarFillImage.fillAmount = fill;
-                    }
-                    else
-                    {
-                        var rt = radarBarFillImage.rectTransform;
-                        rt.anchorMax = new Vector2(fill, 1f);
-                    }
-                }
+                ApplyRadarVisuals(radarOrbImage, radarBarFillImage, tierColor, orbScale, fill);
+                ApplyRadarVisuals(minimapRadarOrb, minimapRadarFill, tierColor, orbScale, fill);
 
                 if (radarTierLabel != null)
                 {
                     radarTierLabel.color = tierColor;
                     radarTierLabel.text = _radarFlashTimer > 0f
                         ? "[雷达] 附近刷出游荡怪!"
-                        : tier switch
-                        {
-                            EncounterDangerTier.DangerRed     => $"雷达: 危险 ({radar.DangerValue}%)",
-                            EncounterDangerTier.CautionYellow => $"雷达: 警戒 ({radar.DangerValue}%)",
-                            _                                 => $"雷达: 安全 ({radar.DangerValue}%)"
-                        };
+                        : dangerLv <= 0
+                            ? "雷达: 安全区 (0%)"
+                            : tier switch
+                            {
+                                EncounterDangerTier.DangerRed     => $"雷达: 危险 ({radar.DangerValue}%)",
+                                EncounterDangerTier.CautionYellow => $"雷达: 警戒 ({radar.DangerValue}%)",
+                                _                                 => $"雷达: 安全 ({radar.DangerValue}%)"
+                            };
+                }
+
+                if (minimapRadarText != null)
+                {
+                    minimapRadarText.color = tierColor;
+                    minimapRadarText.text = _radarFlashTimer > 0f
+                        ? "刷怪!"
+                        : $"{radar.DangerValue}% · {gridTag}";
                 }
             }
 
@@ -517,16 +740,50 @@ namespace Chu2uDungeon.UI
             {
                 toastLabel.text = toast;
             }
+            if (floatingToastLabel != null)
+            {
+                floatingToastLabel.text = string.IsNullOrEmpty(toast)
+                    ? $"{gridTag} · {m.PlayerFacing.ToShortLabel()} · 按 [M] 展开手绘地图"
+                    : toast;
+            }
+        }
+
+        private static void ApplyRadarVisuals(UnityEngine.UI.Image orb, UnityEngine.UI.Image fillImg, Color col, float orbScale, float fill)
+        {
+            if (orb != null)
+            {
+                orb.color = col;
+                orb.rectTransform.localScale = Vector3.one * orbScale;
+            }
+            if (fillImg != null)
+            {
+                fillImg.color = col;
+                if (fillImg.type == UnityEngine.UI.Image.Type.Filled)
+                {
+                    fillImg.fillAmount = fill;
+                }
+                else
+                {
+                    var rt = fillImg.rectTransform;
+                    rt.anchorMax = new Vector2(fill, 1f);
+                }
+            }
         }
 
         private void RefreshHoverInfo()
         {
             if (hoverInfoLabel == null || playerController?.MapModel == null) return;
 
+            if (!string.IsNullOrEmpty(_hoveredIconTooltip))
+            {
+                hoverInfoLabel.text = _hoveredIconTooltip;
+                return;
+            }
+
             GridCoord? focus = _hoveredCell ?? mapBoard?.SelectedMemoCell;
             if (!focus.HasValue)
             {
-                hoverInfoLabel.text = "地图提示：左键涂色/画墙/放图钉，右键擦除（远方宝箱需手动标记！）";
+                hoverInfoLabel.text = "左键绘制 · 右键擦除 · 悬停图标查看功能说明 · [M] 收起小地图";
                 return;
             }
 

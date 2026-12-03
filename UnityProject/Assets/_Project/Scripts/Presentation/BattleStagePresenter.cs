@@ -33,6 +33,12 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Material ghostSlotMat;
         [SerializeField] private Material enemySlotMat;
 
+        [Header("Optional Cutout Diorama Props for Expanded Backdrop Walls")]
+        [SerializeField] private Material cutoutVineHangMat;
+        [SerializeField] private Material cutoutCornerFernMat;
+        [SerializeField] private Material cutoutWallPosterMat;
+        [SerializeField] private Material cutoutCableLoopMat;
+
         private class ActorVisual
         {
             public BattleUnitState Unit;
@@ -64,10 +70,14 @@ namespace Chu2uDungeon.Presentation
         }
 
         private GameObject _stageRoot;
+        private Transform _platformRoot;
+        private float _platformUnfoldTimer;
         private readonly Dictionary<string, ActorVisual> _actors = new Dictionary<string, ActorVisual>();
         private readonly List<SlotTileVisual> _tiles = new List<SlotTileVisual>();
         private MaterialPropertyBlock _mpb;
         private static readonly int GhostAmountId = Shader.PropertyToID("_GhostAmount");
+        private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
+        private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
 
         // Wide Nippon Ichi / Disgaea tactical grid layout over real dungeon terrain:
         // - Generous midfield gap (3.05m) between frontlines
@@ -107,6 +117,14 @@ namespace Chu2uDungeon.Presentation
             enemySlotMat = enemySlot;
         }
 
+        public void ConfigureCutoutMaterials(Material vineHang, Material cornerFern, Material wallPoster, Material cableLoop)
+        {
+            cutoutVineHangMat = vineHang;
+            cutoutCornerFernMat = cornerFern;
+            cutoutWallPosterMat = wallPoster;
+            cutoutCableLoopMat = cableLoop;
+        }
+
         public Vector3 BuildBattleStage(Vector3 worldAnchor, BattleEngine engine, float arenaYawDegrees = 0f)
         {
             ClearStage();
@@ -118,10 +136,15 @@ namespace Chu2uDungeon.Presentation
             _stageRoot.transform.position = new Vector3(worldAnchor.x, 0.03f, worldAnchor.z);
             _stageRoot.transform.rotation = Quaternion.Euler(0f, arenaYawDegrees, 0f);
 
-            // Ultra-thin tactical midfield divider line floating crisply over the real pixel-art dungeon floor!
-            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.014f, -0.38f), new Vector3(6.4f, 0.010f, 0.045f), signalGreenMat);
-            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-3.24f, 0.022f, -0.38f), new Vector3(0.14f, 0.035f, 0.14f), wallTrimBlueMat);
-            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 3.24f, 0.022f, -0.38f), new Vector3(0.14f, 0.035f, 0.14f), wallTrimBlueMat);
+            // 1. Option D: In-Place "Signal Space Expansion" Arena Platform!
+            //    Unfolds a clean, generous 8.2m x 11.8m pixel-textured sandstone & mint battle deck right at the encounter site,
+            //    bridging any chasm/void and pushing framing backdrop walls safely outside so NO unit ever clips walls or floats over water!
+            BuildSignalSpaceExpansionDeck(_stageRoot.transform);
+
+            // Ultra-thin tactical midfield divider line floating crisply over the expanded pixel-art arena floor!
+            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.016f, -0.38f), new Vector3(6.8f, 0.010f, 0.048f), signalGreenMat);
+            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-3.44f, 0.024f, -0.38f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
+            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 3.44f, 0.024f, -0.38f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
 
             // 2. Pure Crisp Outline Borders for Player Grid (4 Front + 4 Back — NO ceramic slab fill!)
             Material allyLineMat = wallTrimBlueMat != null ? wallTrimBlueMat : wallCapDarkMat;
@@ -237,12 +260,119 @@ namespace Chu2uDungeon.Presentation
         {
             _actors.Clear();
             _tiles.Clear();
+            _platformRoot = null;
+            _platformUnfoldTimer = 0f;
             if (_stageRoot != null)
             {
                 _stageRoot.SetActive(false);
                 if (Application.isPlaying) Destroy(_stageRoot);
                 else DestroyImmediate(_stageRoot);
                 _stageRoot = null;
+            }
+        }
+
+        /// <summary>
+        /// Option D: Unfolds a seamless 8.2m x 11.8m pixel-textured sandstone & mint "Signal Space Expansion"
+        /// tactical arena deck right at the encounter site, bridging any chasm/void and framing the far back
+        /// and right flanks with clean dungeon backdrop walls + alpha-cutout vines/ferns!
+        /// </summary>
+        private void BuildSignalSpaceExpansionDeck(Transform parent)
+        {
+            var deckGo = new GameObject("SignalSpaceExpansionDeck");
+            deckGo.transform.SetParent(parent, false);
+            deckGo.transform.localPosition = Vector3.zero;
+            _platformRoot = deckGo.transform;
+            _platformUnfoldTimer = Application.isPlaying ? 0.30f : 0f;
+            if (Application.isPlaying)
+            {
+                _platformRoot.localScale = new Vector3(0.92f, 0.25f, 0.92f);
+            }
+
+            const float arenaW = 8.2f;
+            const float arenaL = 11.8f;
+            const float centerZ = 1.60f; // covers z = -4.30 .. +7.50 (PlayerBack=-3.15 -> GhostBack=+6.30)
+
+            // 1. Solid pixel-textured sandstone foundation deck (top at y = 0.00m, cleanly covers any chasm water!)
+            AddBox(_platformRoot, "ExpandedFloorDeck", new Vector3(0f, -0.09f, centerZ), new Vector3(arenaW, 0.18f, arenaL), floorWarmMat);
+
+            // 2. Central mint signal runway inlay leading from Chu2u's squad toward the enemy frontline!
+            AddBox(_platformRoot, "MintCenterRunway", new Vector3(0f, -0.002f, centerZ), new Vector3(2.85f, 0.014f, arenaL - 0.36f), floorMintMat);
+
+            // 3. Sleek dark-slate perimeter curbs + glowing lime Signal Expansion edge rails!
+            float halfW = arenaW * 0.5f;
+            float zMin = centerZ - arenaL * 0.5f;
+            float zMax = centerZ + arenaL * 0.5f;
+            AddBox(_platformRoot, "CurbLeft",  new Vector3(-halfW - 0.10f, -0.03f, centerZ), new Vector3(0.20f, 0.22f, arenaL + 0.40f), wallCapDarkMat);
+            AddBox(_platformRoot, "CurbRight", new Vector3( halfW + 0.10f, -0.03f, centerZ), new Vector3(0.20f, 0.22f, arenaL + 0.40f), wallCapDarkMat);
+            AddBox(_platformRoot, "CurbFront", new Vector3(0f, -0.03f, zMin - 0.10f),        new Vector3(arenaW + 0.20f, 0.22f, 0.20f), wallCapDarkMat);
+            AddBox(_platformRoot, "CurbBack",  new Vector3(0f, -0.03f, zMax + 0.10f),        new Vector3(arenaW + 0.20f, 0.22f, 0.20f), wallCapDarkMat);
+
+            AddBox(_platformRoot, "SignalRailLeft",  new Vector3(-halfW + 0.06f, 0.014f, centerZ), new Vector3(0.065f, 0.018f, arenaL - 0.20f), signalGreenMat);
+            AddBox(_platformRoot, "SignalRailRight", new Vector3( halfW - 0.06f, 0.014f, centerZ), new Vector3(0.065f, 0.018f, arenaL - 0.20f), signalGreenMat);
+
+            // 4 low-profile corner signal pylons anchoring the unfolded tactical field
+            Vector3[] pylonPts =
+            {
+                new Vector3(-halfW + 0.12f, 0f, zMin + 0.18f),
+                new Vector3( halfW - 0.12f, 0f, zMin + 0.18f),
+                new Vector3(-halfW + 0.12f, 0f, zMax - 0.18f),
+                new Vector3( halfW - 0.12f, 0f, zMax - 0.18f)
+            };
+            for (int p = 0; p < pylonPts.Length; p++)
+            {
+                Vector3 pt = pylonPts[p];
+                AddBox(_platformRoot, $"PylonBase_{p}", new Vector3(pt.x, 0.16f, pt.z), new Vector3(0.28f, 0.32f, 0.28f), wallTrimBlueMat);
+                AddBox(_platformRoot, $"PylonCap_{p}",  new Vector3(pt.x, 0.36f, pt.z), new Vector3(0.18f, 0.08f, 0.18f), signalGreenMat);
+            }
+
+            // 4. Clean Architectural Framing Backdrop Walls safely OUTSIDE the arena (zero clipping, zero camera block!)
+            //    Back wall sits behind Wave 2 ghosts (z = +7.82); Right flank wall frames the right diagonal side (x = +4.46).
+            const float wallH = 1.84f;
+            const float wallT = 0.26f;
+            float backZ = zMax + 0.32f;
+            AddBox(_platformRoot, "ArenaBackWall",       new Vector3(0f, wallH * 0.5f, backZ),         new Vector3(arenaW + 0.90f, wallH, wallT), wallLightMat);
+            AddBox(_platformRoot, "ArenaBackCap",        new Vector3(0f, wallH + 0.05f, backZ),        new Vector3(arenaW + 0.98f, 0.10f, wallT + 0.06f), wallCapDarkMat);
+            AddBox(_platformRoot, "ArenaBackTrim",       new Vector3(0f, wallH - 0.18f, backZ - 0.04f), new Vector3(arenaW + 0.84f, 0.14f, wallT + 0.02f), wallTrimBlueMat);
+            AddBox(_platformRoot, "ArenaBackSignalLine", new Vector3(0f, 0.36f, backZ - 0.15f),        new Vector3(arenaW + 0.40f, 0.08f, 0.05f), signalGreenMat);
+
+            float rightX = halfW + 0.36f;
+            float rightZCenter = 2.95f;
+            float rightLen = 9.75f;
+            AddBox(_platformRoot, "ArenaRightWall",  new Vector3(rightX, wallH * 0.5f, rightZCenter),        new Vector3(wallT, wallH, rightLen), wallLightMat);
+            AddBox(_platformRoot, "ArenaRightCap",   new Vector3(rightX, wallH + 0.05f, rightZCenter),       new Vector3(wallT + 0.06f, 0.10f, rightLen + 0.08f), wallCapDarkMat);
+            AddBox(_platformRoot, "ArenaRightTrim",  new Vector3(rightX - 0.04f, wallH - 0.18f, rightZCenter), new Vector3(wallT + 0.02f, 0.14f, rightLen - 0.06f), wallTrimBlueMat);
+
+            // Alpha-cutout vines, Chu2u poster, dangling cable & corner ferns on the backdrop walls!
+            float backFaceZ = backZ - wallT * 0.5f - 0.04f;
+            if (cutoutVineHangMat != null)
+            {
+                AddCutoutQuad(_platformRoot, "ArenaVine_B1", new Vector3(-2.6f, wallH - 0.34f, backFaceZ), Quaternion.identity, new Vector2(1.25f, 0.96f), cutoutVineHangMat);
+                AddCutoutQuad(_platformRoot, "ArenaVine_B2", new Vector3( 2.2f, wallH - 0.34f, backFaceZ), Quaternion.identity, new Vector2(1.25f, 0.96f), cutoutVineHangMat);
+                AddCutoutQuad(_platformRoot, "ArenaVine_R1", new Vector3(rightX - wallT * 0.5f - 0.04f, wallH - 0.34f, 1.4f), Quaternion.Euler(0f, 90f, 0f), new Vector2(1.15f, 0.90f), cutoutVineHangMat);
+                AddCutoutQuad(_platformRoot, "ArenaVine_R2", new Vector3(rightX - wallT * 0.5f - 0.04f, wallH - 0.34f, 5.2f), Quaternion.Euler(0f, 90f, 0f), new Vector2(1.15f, 0.90f), cutoutVineHangMat);
+            }
+            if (cutoutWallPosterMat != null)
+            {
+                AddCutoutQuad(_platformRoot, "ArenaPoster_B", new Vector3(-0.9f, 1.08f, backFaceZ), Quaternion.Euler(0f, 0f, -3f), new Vector2(0.84f, 0.84f), cutoutWallPosterMat);
+            }
+            if (cutoutCableLoopMat != null)
+            {
+                AddCutoutQuad(_platformRoot, "ArenaCable_B", new Vector3(0.85f, 1.32f, backFaceZ), Quaternion.identity, new Vector2(1.75f, 0.88f), cutoutCableLoopMat);
+            }
+            if (cutoutCornerFernMat != null)
+            {
+                AddCutoutCrossed(_platformRoot, "ArenaFern_BL", new Vector3(-3.65f, 0.30f, backFaceZ - 0.16f), new Vector2(0.74f, 0.68f), cutoutCornerFernMat);
+                AddCutoutCrossed(_platformRoot, "ArenaFern_BR", new Vector3( 3.65f, 0.30f, backFaceZ - 0.16f), new Vector2(0.74f, 0.68f), cutoutCornerFernMat);
+                AddCutoutCrossed(_platformRoot, "ArenaFern_R",  new Vector3(rightX - wallT * 0.5f - 0.18f, 0.30f, 0.2f), new Vector2(0.68f, 0.62f), cutoutCornerFernMat);
+            }
+
+            // Ensure all expanded platform renderers explicitly render at _Visibility=1 and _DitherFade=1
+            var allRends = _platformRoot.GetComponentsInChildren<Renderer>(true);
+            _mpb.SetFloat(VisibilityPropId, 1f);
+            _mpb.SetFloat(DitherFadePropId, 1f);
+            for (int i = 0; i < allRends.Length; i++)
+            {
+                allRends[i].SetPropertyBlock(_mpb);
             }
         }
 
@@ -500,6 +630,18 @@ namespace Chu2uDungeon.Presentation
             if (_stageRoot == null || !Application.isPlaying) return;
             float dt = Time.deltaTime;
 
+            if (_platformRoot != null && _platformUnfoldTimer > 0f)
+            {
+                _platformUnfoldTimer = Mathf.Max(0f, _platformUnfoldTimer - dt);
+                float t = 1f - (_platformUnfoldTimer / 0.30f);
+                float ease = 1f - Mathf.Pow(1f - t, 3f);
+                _platformRoot.localScale = new Vector3(
+                    Mathf.Lerp(0.92f, 1f, ease),
+                    Mathf.Lerp(0.25f, 1f, ease),
+                    Mathf.Lerp(0.92f, 1f, ease)
+                );
+            }
+
             foreach (var kv in _actors)
             {
                 var av = kv.Value;
@@ -592,6 +734,29 @@ namespace Chu2uDungeon.Presentation
             var r = go.GetComponent<Renderer>();
             if (r != null && mat != null) r.sharedMaterial = mat;
             return go;
+        }
+
+        private static GameObject AddCutoutQuad(Transform parent, string name, Vector3 localPos, Quaternion localRot, Vector2 size, Material mat)
+        {
+            if (mat == null) return null;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var col = go.GetComponent<Collider>();
+            if (col != null) DestroyImmediate(col);
+            var r = go.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = mat;
+            return go;
+        }
+
+        private static void AddCutoutCrossed(Transform parent, string name, Vector3 localPos, Vector2 size, Material mat)
+        {
+            if (mat == null) return;
+            AddCutoutQuad(parent, name + "_A", localPos, Quaternion.Euler(0f, 45f, 0f), size, mat);
+            AddCutoutQuad(parent, name + "_B", localPos, Quaternion.Euler(0f, -45f, 0f), size, mat);
         }
     }
 }

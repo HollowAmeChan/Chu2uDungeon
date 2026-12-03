@@ -30,6 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 0.34
+    - _DitherFade: 1
     - _FogGreyAmount: 0
     - _OutlineWidth: 0
     - _PatternScale: 2.5

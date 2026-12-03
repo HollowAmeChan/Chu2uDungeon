@@ -31,6 +31,9 @@ Shader "Chu2u/PixelToonLit"
         _UnseenBrightness ("Unseen Brightness", Range(0.05, 1.0)) = 0.36
         _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.58
         _UnseenTint ("Unseen Atmospheric Tint", Color) = (0.56, 0.65, 0.86, 1)
+
+        [Header(Bayer 4x4 Foreground Wall Dither Fade)]
+        _DitherFade ("Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
     }
 
     SubShader
@@ -88,7 +91,24 @@ Shader "Chu2u/PixelToonLit"
                 half _UnseenBrightness;
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
+                half _DitherFade;
             CBUFFER_END
+
+            void ApplyBayerDither4x4(float2 screenPosPx, half fade)
+            {
+                if (fade >= 0.999h) return;
+                if (fade <= 0.001h) clip(-1.0h);
+
+                // Crisp 2x2 screen-pixel Bayer 4x4 ordered dither (100% pure SM3.0 / WebGL2 safe!)
+                float2 p = floor(screenPosPx * 0.5);
+                float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
+                float2 b0 = step(1.5, q);
+                float2 b1 = step(0.5, frac(q * 0.5 + 0.001) * 2.0);
+                float xor1 = abs(b1.x - b1.y);
+                float xor0 = abs(b0.x - b0.y);
+                half bayer = (xor1 * 8.0h + b1.y * 4.0h + xor0 * 2.0h + b0.y) / 16.0h;
+                clip(fade - (bayer + 0.03125h));
+            }
 
             struct Attributes
             {
@@ -155,6 +175,7 @@ Shader "Chu2u/PixelToonLit"
             half4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade);
 
                 float3 normalWS = normalize(IN.normalWS);
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
@@ -254,7 +275,24 @@ Shader "Chu2u/PixelToonLit"
                 half _UnseenBrightness;
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
+                half _DitherFade;
             CBUFFER_END
+
+            void ApplyBayerDither4x4(float2 screenPosPx, half fade)
+            {
+                if (fade >= 0.999h) return;
+                if (fade <= 0.001h) clip(-1.0h);
+
+                // Crisp 2x2 screen-pixel Bayer 4x4 ordered dither (100% pure SM3.0 / WebGL2 safe!)
+                float2 p = floor(screenPosPx * 0.5);
+                float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
+                float2 b0 = step(1.5, q);
+                float2 b1 = step(0.5, frac(q * 0.5 + 0.001) * 2.0);
+                float xor1 = abs(b1.x - b1.y);
+                float xor0 = abs(b0.x - b0.y);
+                half bayer = (xor1 * 8.0h + b1.y * 4.0h + xor0 * 2.0h + b0.y) / 16.0h;
+                clip(fade - (bayer + 0.03125h));
+            }
 
             struct Attributes
             {
@@ -291,6 +329,7 @@ Shader "Chu2u/PixelToonLit"
             half4 OutlineFrag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade);
                 half vis = saturate(_Visibility);
                 half3 unseenCol = _OutlineColor.rgb * _UnseenBrightness * _UnseenTint.rgb;
                 half3 col = lerp(unseenCol, _OutlineColor.rgb, vis);

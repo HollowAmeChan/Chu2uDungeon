@@ -104,8 +104,10 @@ namespace Chu2uDungeon.Presentation
             _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorAndWalls);
             _mapModel.ApplyAutoMapUnderfoot(_model);
 
-            // M2: Classic 3-stage Etrian Odyssey Encounter Radar -> Refrain-style wandering enemy spawner!
-            _radarModel = new EncounterRadarModel(9, 15);
+            // M2: Floor Danger-Level driven 3-stage Encounter Radar -> Refrain-style wandering enemy spawner!
+            // Lv.0 = Safe (never rises), Lv.1 = ~30 steps/spawn, Lv.5 = ~10 steps/spawn.
+            int floorDangerLevel = presenter.FloorAsset != null ? presenter.FloorAsset.DangerLevel : 1;
+            _radarModel = EncounterRadarModel.ForDangerLevel(floorDangerLevel);
             _radarModel.OnEncounterTriggered += count => OnRandomEncounterTriggered?.Invoke(count);
             _wanderingEnemies = new DungeonWanderingEnemyManager();
 
@@ -121,6 +123,11 @@ namespace Chu2uDungeon.Presentation
                 _foeModel = null;
             }
             presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
+
+            if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
 
             presenter.RefreshVisibility();
 
@@ -271,7 +278,12 @@ namespace Chu2uDungeon.Presentation
                 _model.SetFacing(moveDir);
                 _targetYaw = _model.PlayerFacing.ToYawDegrees();
                 DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
-                presenter.RefreshVisibility();
+                if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
+            presenter.RefreshVisibility();
             }
 
             return StepDirection(moveDir);
@@ -344,6 +356,11 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
+            if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
 
@@ -406,6 +423,11 @@ namespace Chu2uDungeon.Presentation
             }
 
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+            if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
 
@@ -431,6 +453,11 @@ namespace Chu2uDungeon.Presentation
             _model.RotateLeft();
             _targetYaw = _model.PlayerFacing.ToYawDegrees();
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+            if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
             presenter.RefreshVisibility();
             NotifyState($"向左转身 → 面朝 {_model.PlayerFacing.ToShortLabel()}（0回合）");
         }
@@ -441,6 +468,11 @@ namespace Chu2uDungeon.Presentation
             _model.RotateRight();
             _targetYaw = _model.PlayerFacing.ToYawDegrees();
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
+            if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
             presenter.RefreshVisibility();
             NotifyState($"向右转身 → 面朝 {_model.PlayerFacing.ToShortLabel()}（0回合）");
         }
@@ -454,7 +486,12 @@ namespace Chu2uDungeon.Presentation
                 // Auto-refresh the interacted tile on the map (e.g. closed chest -> opened chest, shortcut/beacon pin!)
                 _mapModel?.ApplyInteractionRefresh(_model, interactedCoord, propKind);
                 DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
-                presenter.RefreshVisibility();
+                if (pixelCamera != null)
+            {
+                presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+            }
+
+            presenter.RefreshVisibility();
             }
             NotifyState(string.IsNullOrEmpty(msg) ? "眼前没有可交互的物体。" : msg);
             return ok;

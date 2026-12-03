@@ -47,11 +47,22 @@ namespace Chu2uDungeon.Presentation
         {
             public GameObject Root;
             public GameObject PropRoot;
-            public GameObject InternalNorthFullWallRoot;
+            public float VisibilityValue = 1f;
             public readonly List<GameObject> WallObjects = new List<GameObject>();
+            public readonly List<Renderer> FloorRenderers = new List<Renderer>();
             public readonly List<Renderer> StructuralRenderers = new List<Renderer>();
             public readonly List<GameObject> OneWayBlockers = new List<GameObject>();
             public DungeonPropKind PropKind;
+        }
+
+        private class WallDitherGroup
+        {
+            public GridCoord OwnerCell;
+            public CardinalDirection Dir;
+            public Vector3 WorldCenter;
+            public readonly List<Renderer> Renderers = new List<Renderer>();
+            public float CurrentFade = 1f;
+            public float TargetFade = 1f;
         }
 
         private class WanderingVisual
@@ -67,6 +78,7 @@ namespace Chu2uDungeon.Presentation
 
         private DungeonFloorModel _model;
         private CellVisual[] _cellVisuals;
+        private readonly List<WallDitherGroup> _wallDitherGroups = new List<WallDitherGroup>();
         private Transform _generatedRoot;
         private GameObject _liveFoeRoot;
         private GridCoord _liveFoeCoord;
@@ -80,8 +92,10 @@ namespace Chu2uDungeon.Presentation
         private bool _battleTerrainMode;
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
+        private float _exploreCameraYawDegrees = 14f;
         private MaterialPropertyBlock _mpb;
         private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
+        private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
 
         public DungeonFloorModel Model => _model;
         public DungeonFloorAsset FloorAsset => floorAsset;
@@ -143,6 +157,7 @@ namespace Chu2uDungeon.Presentation
             _model = floorAsset.CreateRuntimeModel();
             RebuildGeometry();
             RefreshVisibility();
+            UpdateWallDitherTargetsAndApply(instant: true);
             return _model;
         }
 
@@ -165,6 +180,7 @@ namespace Chu2uDungeon.Presentation
 
             _generatedRoot = new GameObject("_GeneratedDungeonGeometry").transform;
             _generatedRoot.SetParent(transform, false);
+            _wallDitherGroups.Clear();
 
             int total = _model.Width * _model.Height;
             _cellVisuals = new CellVisual[total];
@@ -188,37 +204,45 @@ namespace Chu2uDungeon.Presentation
                     if (cell.Floor == DungeonFloorKind.SightThroughChasm)
                     {
                         var water = AddBox(tileRoot.transform, "ChasmWater", new Vector3(0f, -0.38f, 0f), new Vector3(CellSize, 0.16f, CellSize), chasmWaterMat);
-                        cv.StructuralRenderers.Add(water.GetComponent<Renderer>());
+                        var wr = water.GetComponent<Renderer>();
+                        cv.FloorRenderers.Add(wr);
+                        cv.StructuralRenderers.Add(wr);
 
                         // Delicate Minecraft-style crossed pixel water reeds along chasm edges!
                         if (cutoutChasmReedMat != null)
                         {
                             float rx = (cellHash % 2 == 0) ? -0.68f : 0.68f;
                             float rz = ((cellHash / 2) % 2 == 0) ? 0.58f : -0.52f;
-                            AddCutoutCrossed(tileRoot.transform, "ChasmReed", new Vector3(rx, -0.02f, rz), new Vector2(0.58f, 0.62f), cutoutChasmReedMat, cv.StructuralRenderers, cv.WallObjects);
+                            AddCutoutCrossed(tileRoot.transform, "ChasmReed", new Vector3(rx, -0.02f, rz), new Vector2(0.58f, 0.62f), cutoutChasmReedMat, cv.FloorRenderers, cv.WallObjects);
                         }
                     }
                     else
                     {
                         Material fMat = cell.Floor == DungeonFloorKind.MintSignal ? floorMintMat : floorWarmMat;
                         var floor = AddBox(tileRoot.transform, "Floor", new Vector3(0f, -0.1f, 0f), new Vector3(CellSize - 0.02f, 0.2f, CellSize - 0.02f), fMat);
-                        cv.StructuralRenderers.Add(floor.GetComponent<Renderer>());
+                        var fr = floor.GetComponent<Renderer>();
+                        cv.FloorRenderers.Add(fr);
+                        cv.StructuralRenderers.Add(fr);
 
                         // Subtle flat floor pebble / clover moss cutout decals on select WarmStone tiles
                         if (cell.Floor == DungeonFloorKind.WarmStone && cutoutFloorMossMat != null && cell.Prop == DungeonPropKind.None && (cellHash % 3 == 0))
                         {
                             float yaw = (cellHash % 4) * 90f;
                             var decal = AddCutoutQuad(tileRoot.transform, "FloorMossDecal", new Vector3(0f, 0.012f, 0f), Quaternion.Euler(90f, yaw, 0f), new Vector2(1.45f, 1.45f), cutoutFloorMossMat);
-                            if (decal != null) cv.StructuralRenderers.Add(decal.GetComponent<Renderer>());
+                            if (decal != null)
+                            {
+                                var dr = decal.GetComponent<Renderer>();
+                                cv.FloorRenderers.Add(dr);
+                                cv.StructuralRenderers.Add(dr);
+                            }
                         }
                     }
 
-                    // 2. Thin Edge Walls & Automatic South-Wall Cutaway!
-                    BuildEdge(cv, coord, CardinalDirection.North, isSouthCutaway: false);
-                    BuildEdge(cv, coord, CardinalDirection.East,  isSouthCutaway: false);
-                    BuildEdge(cv, coord, CardinalDirection.West,  isSouthCutaway: false);
-                    // South edge faces camera foreground -> ALWAYS render as sleek low cutaway rim (0.24m tall) so character is NEVER occluded!
-                    BuildEdge(cv, coord, CardinalDirection.South, isSouthCutaway: true);
+                    // 2. Full-Height Architectural Walls on ALL 4 edges (with Bayer 4x4 foreground dither fade!)
+                    BuildEdge(cv, coord, CardinalDirection.North);
+                    BuildEdge(cv, coord, CardinalDirection.East);
+                    BuildEdge(cv, coord, CardinalDirection.West);
+                    BuildEdge(cv, coord, CardinalDirection.South);
 
                     // 3. Props (STRICTLY hidden when tile is ExploredOutOfSight!)
                     // Skip static FoeMarker when this floor spawns a live patrolling FOE along FoePatrolWaypoints.
@@ -236,7 +260,7 @@ namespace Chu2uDungeon.Presentation
             }
         }
 
-        private void BuildEdge(CellVisual cv, GridCoord coord, CardinalDirection dir, bool isSouthCutaway)
+        private void BuildEdge(CellVisual cv, GridCoord coord, CardinalDirection dir)
         {
             DungeonEdgeKind edge = _model.GetSharedEdge(coord, dir);
             GridCoord neighbor = coord.Step(dir);
@@ -245,11 +269,10 @@ namespace Chu2uDungeon.Presentation
             // Any boundary against void is always a structural room wall
             if (edge == DungeonEdgeKind.Open && !neighborIsVoid) return;
 
-            // Avoid duplicating internal walls between two valid tiles: let North/East own shared full walls,
-            // while South cutaway rim always renders on the room's southern perimeter against void OR shared wall.
-            if (!isSouthCutaway && !neighborIsVoid && (dir == CardinalDirection.West))
+            // Avoid duplicating internal walls between two valid tiles: North & East own shared internal walls,
+            // while outer South & West boundaries against Void build full-height architectural walls (smoothly Bayer-faded near player!).
+            if (!neighborIsVoid && (dir == CardinalDirection.West || dir == CardinalDirection.South))
             {
-                // East neighbor already draws this shared wall
                 return;
             }
 
@@ -257,8 +280,8 @@ namespace Chu2uDungeon.Presentation
             Vector3 offset;
             Vector3 wallScale;
             bool horizontal = (dir == CardinalDirection.North || dir == CardinalDirection.South);
-            float wallHeight = isSouthCutaway ? 0.24f : 1.78f;
-            float thickness = isSouthCutaway ? 0.20f : 0.24f;
+            const float wallHeight = 1.78f;
+            const float thickness = 0.24f;
 
             switch (dir)
             {
@@ -272,76 +295,62 @@ namespace Chu2uDungeon.Presentation
                 ? new Vector3(CellSize + 0.08f, wallHeight, thickness)
                 : new Vector3(thickness, wallHeight, CellSize + 0.08f);
 
-            // If this is an internal North full wall shared with a walkable tile to the north, group it under a
-            // toggleable root so it automatically cuts down when the player stands immediately behind (north of) it.
             Transform edgeParent = cv.Root.transform;
-            if (!isSouthCutaway && dir == CardinalDirection.North && !neighborIsVoid)
+            var ditherGroup = new WallDitherGroup
             {
-                var northGroup = new GameObject("InternalNorthFullWall");
-                northGroup.transform.SetParent(cv.Root.transform, false);
-                cv.InternalNorthFullWallRoot = northGroup;
-                edgeParent = northGroup.transform;
+                OwnerCell = coord,
+                Dir = dir,
+                WorldCenter = GridToWorld(coord) + new Vector3(offset.x, 0f, offset.z),
+                CurrentFade = 1f,
+                TargetFade = 1f
+            };
+            _wallDitherGroups.Add(ditherGroup);
+
+            void RegisterWallPart(GameObject go)
+            {
+                if (go == null) return;
+                var r = go.GetComponent<Renderer>();
+                if (r != null)
+                {
+                    cv.StructuralRenderers.Add(r);
+                    ditherGroup.Renderers.Add(r);
+                }
+                cv.WallObjects.Add(go);
             }
 
             if (edge == DungeonEdgeKind.Door || edge == DungeonEdgeKind.OneWayShortcut)
             {
                 Material frameMat = edge == DungeonEdgeKind.OneWayShortcut ? signalGreenMat : doorBlueMat;
-                if (isSouthCutaway)
-                {
-                    var threshold = AddBox(edgeParent, $"Edge_{dir}_{edge}", offset, new Vector3(CellSize * 0.55f, 0.16f, thickness * 1.1f), frameMat);
-                    cv.StructuralRenderers.Add(threshold.GetComponent<Renderer>());
-                    cv.WallObjects.Add(threshold);
-                }
-                else
-                {
-                    // Left & right pillars + top lintel + glowing gate bar
-                    Vector3 pillarScale = horizontal ? new Vector3(0.45f, wallHeight, thickness) : new Vector3(thickness, wallHeight, 0.45f);
-                    Vector3 sideAxis = horizontal ? Vector3.right : Vector3.forward;
-                    var p1 = AddBox(edgeParent, $"PillarA_{dir}", offset - sideAxis * 0.78f, pillarScale, wallLightMat);
-                    var p2 = AddBox(edgeParent, $"PillarB_{dir}", offset + sideAxis * 0.78f, pillarScale, wallLightMat);
-                    Vector3 lintelScale = horizontal ? new Vector3(CellSize + 0.06f, 0.34f, thickness + 0.04f) : new Vector3(thickness + 0.04f, 0.34f, CellSize + 0.06f);
-                    var lintel = AddBox(edgeParent, $"Lintel_{dir}", new Vector3(offset.x, wallHeight - 0.12f, offset.z), lintelScale, frameMat);
-                    cv.StructuralRenderers.Add(p1.GetComponent<Renderer>());
-                    cv.StructuralRenderers.Add(p2.GetComponent<Renderer>());
-                    cv.StructuralRenderers.Add(lintel.GetComponent<Renderer>());
-                    cv.WallObjects.Add(p1);
-                    cv.WallObjects.Add(p2);
-                    cv.WallObjects.Add(lintel);
+                Vector3 pillarScale = horizontal ? new Vector3(0.45f, wallHeight, thickness) : new Vector3(thickness, wallHeight, 0.45f);
+                Vector3 sideAxis = horizontal ? Vector3.right : Vector3.forward;
+                RegisterWallPart(AddBox(edgeParent, $"PillarA_{dir}", offset - sideAxis * 0.78f, pillarScale, wallLightMat));
+                RegisterWallPart(AddBox(edgeParent, $"PillarB_{dir}", offset + sideAxis * 0.78f, pillarScale, wallLightMat));
+                Vector3 lintelScale = horizontal ? new Vector3(CellSize + 0.06f, 0.34f, thickness + 0.04f) : new Vector3(thickness + 0.04f, 0.34f, CellSize + 0.06f);
+                RegisterWallPart(AddBox(edgeParent, $"Lintel_{dir}", new Vector3(offset.x, wallHeight - 0.12f, offset.z), lintelScale, frameMat));
 
-                    if (edge == DungeonEdgeKind.OneWayShortcut)
-                    {
-                        Vector3 barScale = horizontal ? new Vector3(1.1f, 0.9f, 0.10f) : new Vector3(0.10f, 0.9f, 1.1f);
-                        var gate = AddBox(edgeParent, $"ShortcutBarrier_{dir}", new Vector3(offset.x, 0.55f, offset.z), barScale, signalGreenMat);
-                        cv.OneWayBlockers.Add(gate);
-                        cv.StructuralRenderers.Add(gate.GetComponent<Renderer>());
-                        cv.WallObjects.Add(gate);
-                    }
+                if (edge == DungeonEdgeKind.OneWayShortcut)
+                {
+                    Vector3 barScale = horizontal ? new Vector3(1.1f, 0.9f, 0.10f) : new Vector3(0.10f, 0.9f, 1.1f);
+                    var gate = AddBox(edgeParent, $"ShortcutBarrier_{dir}", new Vector3(offset.x, 0.55f, offset.z), barScale, signalGreenMat);
+                    cv.OneWayBlockers.Add(gate);
+                    RegisterWallPart(gate);
                 }
                 return;
             }
 
-            // Solid wall (full height on N/E/W, sleek cutaway rim on South!)
-            var wall = AddBox(edgeParent, isSouthCutaway ? "SouthCutawayRim" : $"Wall_{dir}", offset, wallScale, isSouthCutaway ? wallCapDarkMat : wallLightMat);
-            cv.StructuralRenderers.Add(wall.GetComponent<Renderer>());
-            cv.WallObjects.Add(wall);
+            // Full-height solid pixel-textured stone wall + crisp dark architectural wall-top cap!
+            RegisterWallPart(AddBox(edgeParent, $"Wall_{dir}", offset, wallScale, wallLightMat));
 
-            // Crisp dark wall-top cap border (inspired by Rdytgy's room readability!)
             Vector3 capScale = horizontal
                 ? new Vector3(CellSize + 0.10f, 0.10f, thickness + 0.04f)
                 : new Vector3(thickness + 0.04f, 0.10f, CellSize + 0.10f);
-            var cap = AddBox(edgeParent, $"WallCap_{dir}", new Vector3(offset.x, wallHeight + 0.04f, offset.z), capScale, wallCapDarkMat);
-            cv.StructuralRenderers.Add(cap.GetComponent<Renderer>());
-            cv.WallObjects.Add(cap);
+            RegisterWallPart(AddBox(edgeParent, $"WallCap_{dir}", new Vector3(offset.x, wallHeight + 0.04f, offset.z), capScale, wallCapDarkMat));
 
-            if (!isSouthCutaway && dir == CardinalDirection.North)
+            if (dir == CardinalDirection.North)
             {
                 // Sky-blue upper trim & glowing green signal baseboard on north walls
-                var trim = AddBox(edgeParent, "NorthTrim", new Vector3(0f, wallHeight - 0.18f, offset.z - 0.03f), new Vector3(CellSize, 0.14f, thickness + 0.02f), wallTrimBlueMat);
-                var sig = AddBox(edgeParent, "NorthSignal", new Vector3(0f, 0.36f, offset.z - thickness * 0.52f), new Vector3(CellSize - 0.16f, 0.08f, 0.05f), signalGreenMat);
-                cv.StructuralRenderers.Add(trim.GetComponent<Renderer>());
-                cv.StructuralRenderers.Add(sig.GetComponent<Renderer>());
-                cv.WallObjects.Add(trim);
-                cv.WallObjects.Add(sig);
+                RegisterWallPart(AddBox(edgeParent, "NorthTrim", new Vector3(0f, wallHeight - 0.18f, offset.z - 0.03f), new Vector3(CellSize, 0.14f, thickness + 0.02f), wallTrimBlueMat));
+                RegisterWallPart(AddBox(edgeParent, "NorthSignal", new Vector3(0f, 0.36f, offset.z - thickness * 0.52f), new Vector3(CellSize - 0.16f, 0.08f, 0.05f), signalGreenMat));
 
                 // Minecraft-style alpha-cutout wall dressing: breaks rigid horizontal & corner edges!
                 int h = Mathf.Abs(coord.X * 19 + coord.Y * 31 + 7);
@@ -349,26 +358,28 @@ namespace Chu2uDungeon.Presentation
 
                 if (cutoutVineHangMat != null && (h % 2 == 0))
                 {
-                    var vine = AddCutoutQuad(edgeParent, "CutoutVine_N", new Vector3((h % 3 - 1) * 0.22f, wallHeight - 0.34f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.15f, 0.92f), cutoutVineHangMat);
-                    if (vine != null) { cv.StructuralRenderers.Add(vine.GetComponent<Renderer>()); cv.WallObjects.Add(vine); }
+                    RegisterWallPart(AddCutoutQuad(edgeParent, "CutoutVine_N", new Vector3((h % 3 - 1) * 0.22f, wallHeight - 0.34f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.15f, 0.92f), cutoutVineHangMat));
                 }
                 if (cutoutWallPosterMat != null && (h % 5 == 1))
                 {
-                    var poster = AddCutoutQuad(edgeParent, "CutoutPoster_N", new Vector3(-0.32f, 1.04f, faceZ - 0.01f), Quaternion.Euler(0f, 0f, -3.5f), new Vector2(0.76f, 0.76f), cutoutWallPosterMat);
-                    if (poster != null) { cv.StructuralRenderers.Add(poster.GetComponent<Renderer>()); cv.WallObjects.Add(poster); }
+                    RegisterWallPart(AddCutoutQuad(edgeParent, "CutoutPoster_N", new Vector3(-0.32f, 1.04f, faceZ - 0.01f), Quaternion.Euler(0f, 0f, -3.5f), new Vector2(0.76f, 0.76f), cutoutWallPosterMat));
                 }
                 else if (cutoutCableLoopMat != null && (h % 5 == 3))
                 {
-                    var cable = AddCutoutQuad(edgeParent, "CutoutCable_N", new Vector3(0f, 1.28f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.65f, 0.85f), cutoutCableLoopMat);
-                    if (cable != null) { cv.StructuralRenderers.Add(cable.GetComponent<Renderer>()); cv.WallObjects.Add(cable); }
+                    RegisterWallPart(AddCutoutQuad(edgeParent, "CutoutCable_N", new Vector3(0f, 1.28f, faceZ - 0.02f), Quaternion.identity, new Vector2(1.65f, 0.85f), cutoutCableLoopMat));
                 }
                 if (cutoutCornerFernMat != null && (h % 2 == 1) && _model.GetCell(coord).Floor != DungeonFloorKind.SightThroughChasm)
                 {
                     float fx = (h % 4 < 2) ? -0.64f : 0.64f;
-                    AddCutoutCrossed(edgeParent, "CutoutFern_N", new Vector3(fx, 0.30f, faceZ - 0.14f), new Vector2(0.68f, 0.62f), cutoutCornerFernMat, cv.StructuralRenderers, cv.WallObjects);
+                    AddCutoutCrossed(edgeParent, "CutoutFern_N", new Vector3(fx, 0.30f, faceZ - 0.14f), new Vector2(0.68f, 0.62f), cutoutCornerFernMat, ditherGroup.Renderers, cv.WallObjects);
                 }
             }
-            else if (!isSouthCutaway && (dir == CardinalDirection.East || dir == CardinalDirection.West))
+            else if (dir == CardinalDirection.South)
+            {
+                // Subtle architectural trim on outer South wall too so it looks rich when visible & dissolves cleanly via Bayer 4x4!
+                RegisterWallPart(AddBox(edgeParent, "SouthTrim", new Vector3(0f, wallHeight - 0.18f, offset.z), new Vector3(CellSize, 0.14f, thickness + 0.02f), wallTrimBlueMat));
+            }
+            else if (dir == CardinalDirection.East || dir == CardinalDirection.West)
             {
                 // Side-wall hanging vines & baseboard crossed ferns to soften E/W wall silhouettes too!
                 int h = Mathf.Abs(coord.X * 23 + coord.Y * 41 + (dir == CardinalDirection.East ? 3 : 11));
@@ -378,13 +389,12 @@ namespace Chu2uDungeon.Presentation
 
                 if (cutoutVineHangMat != null && (h % 3 == 0))
                 {
-                    var vine = AddCutoutQuad(edgeParent, $"CutoutVine_{dir}", new Vector3(faceX, wallHeight - 0.34f, 0f), sideRot, new Vector2(1.05f, 0.86f), cutoutVineHangMat);
-                    if (vine != null) { cv.StructuralRenderers.Add(vine.GetComponent<Renderer>()); cv.WallObjects.Add(vine); }
+                    RegisterWallPart(AddCutoutQuad(edgeParent, $"CutoutVine_{dir}", new Vector3(faceX, wallHeight - 0.34f, 0f), sideRot, new Vector2(1.05f, 0.86f), cutoutVineHangMat));
                 }
                 if (cutoutCornerFernMat != null && (h % 3 == 1) && _model.GetCell(coord).Floor != DungeonFloorKind.SightThroughChasm)
                 {
                     float fz = (h % 2 == 0) ? -0.58f : 0.58f;
-                    AddCutoutCrossed(edgeParent, $"CutoutFern_{dir}", new Vector3(faceX + inwardSign * 0.14f, 0.28f, fz), new Vector2(0.62f, 0.58f), cutoutCornerFernMat, cv.StructuralRenderers, cv.WallObjects);
+                    AddCutoutCrossed(edgeParent, $"CutoutFern_{dir}", new Vector3(faceX + inwardSign * 0.14f, 0.28f, fz), new Vector2(0.62f, 0.58f), cutoutCornerFernMat, ditherGroup.Renderers, cv.WallObjects);
                 }
             }
         }
@@ -482,25 +492,29 @@ namespace Chu2uDungeon.Presentation
 
                         // Transform offset into battle-local space (+Z = toward enemy wave!)
                         Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
-                        bool insideArenaFootprint = rel.x > -4.0f && rel.x < 4.0f && rel.z > -4.2f && rel.z < 7.1f;
-                        bool blocksCameraLens = rel.x < 1.8f && rel.x > -7.8f && rel.z < -1.5f && rel.z > -10.8f;
+                        // Option D ("Signal Space Expansion"): clear all dungeon walls/props inside the wide expanded 8.4m x 11.8m arena + backdrop & camera cone!
+                        bool insideArenaFootprint = rel.x > -5.4f && rel.x < 5.4f && rel.z > -5.2f && rel.z < 8.8f;
+                        bool blocksCameraLens = rel.x < 3.0f && rel.x > -9.2f && rel.z < -1.0f && rel.z > -12.6f;
                         bool hideCellWalls = insideArenaFootprint || blocksCameraLens;
 
                         for (int w = 0; w < cv.WallObjects.Count; w++)
                         {
                             if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(!hideCellWalls);
                         }
-                        if (cv.InternalNorthFullWallRoot != null)
-                        {
-                            cv.InternalNorthFullWallRoot.SetActive(!hideCellWalls);
-                        }
                         if (cv.PropRoot != null)
                         {
-                            // Keep distant chests, beacons & stairs visible in the background outside the grid!
+                            // Keep distant chests, beacons & stairs visible in the far background outside the expanded arena!
                             cv.PropRoot.SetActive(!insideArenaFootprint && !blocksCameraLens);
                         }
 
+                        cv.VisibilityValue = 1f;
                         _mpb.SetFloat(VisibilityPropId, 1f);
+                        _mpb.SetFloat(DitherFadePropId, 1f);
+                        for (int i = 0; i < cv.FloorRenderers.Count; i++)
+                        {
+                            var r = cv.FloorRenderers[i];
+                            if (r != null) r.SetPropertyBlock(_mpb);
+                        }
                         for (int i = 0; i < cv.StructuralRenderers.Count; i++)
                         {
                             var r = cv.StructuralRenderers[i];
@@ -539,19 +553,13 @@ namespace Chu2uDungeon.Presentation
 
                     // Shader-driven _Visibility (1.0 = lit in FOV, 0.0 = dimmed explored memory styled per-material!)
                     float visVal = inFacingFov ? 1f : 0f;
+                    cv.VisibilityValue = visVal;
                     _mpb.SetFloat(VisibilityPropId, visVal);
-                    for (int i = 0; i < cv.StructuralRenderers.Count; i++)
+                    _mpb.SetFloat(DitherFadePropId, 1f);
+                    for (int i = 0; i < cv.FloorRenderers.Count; i++)
                     {
-                        var r = cv.StructuralRenderers[i];
+                        var r = cv.FloorRenderers[i];
                         if (r != null) r.SetPropertyBlock(_mpb);
-                    }
-
-                    // Hide internal North wall immediately South of the player so Chu2u is NEVER occluded by divider walls!
-                    if (cv.InternalNorthFullWallRoot != null)
-                    {
-                        GridCoord p = _model.PlayerCoord;
-                        bool occludesPlayer = (y + 1 == p.Y) && (Mathf.Abs(x - p.X) <= 1);
-                        cv.InternalNorthFullWallRoot.SetActive(!occludesPlayer);
                     }
 
                     // Hide unlocked one-way shortcut barriers once opened
@@ -570,8 +578,71 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
+            UpdateWallDitherTargetsAndApply(instant: !Application.isPlaying);
             RefreshFoeVisibility();
             RefreshWanderingVisibility();
+        }
+
+        public void SetExploreCameraYaw(float yawDegrees)
+        {
+            _exploreCameraYawDegrees = yawDegrees;
+        }
+
+        private void UpdateWallDitherTargetsAndApply(bool instant)
+        {
+            if (_model == null || _cellVisuals == null || _wallDitherGroups.Count == 0) return;
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+
+            Vector3 playerWorld = GridToWorld(_model.PlayerCoord);
+            float yawRad = _exploreCameraYawDegrees * Mathf.Deg2Rad;
+            Vector3 camFwdXZ = new Vector3(Mathf.Sin(yawRad), 0f, Mathf.Cos(yawRad));
+            Vector3 camRightXZ = new Vector3(Mathf.Cos(yawRad), 0f, -Mathf.Sin(yawRad));
+
+            float dt = Application.isPlaying ? Time.deltaTime : 1f;
+
+            for (int i = 0; i < _wallDitherGroups.Count; i++)
+            {
+                var g = _wallDitherGroups[i];
+                var cv = _cellVisuals[_model.IndexOf(g.OwnerCell)];
+                if (cv == null || cv.Root == null || !cv.Root.activeSelf) continue;
+
+                float targetFade = 1f;
+                if (!_battleTerrainMode)
+                {
+                    Vector3 rel = g.WorldCenter - playerWorld;
+                    float depth = Vector3.Dot(rel, camFwdXZ); // negative = between oblique camera & Chu2u!
+                    float side = Mathf.Abs(Vector3.Dot(rel, camRightXZ));
+
+                    // 3x3 relative-South foreground occlusion zone with smooth graduated Bayer 4x4 dissolve!
+                    if (depth < -0.35f && depth > -4.10f && side < 3.45f)
+                    {
+                        float nd = (depth - (-1.45f)) / 2.65f;
+                        float ns = side / 3.45f;
+                        float r = Mathf.Sqrt(nd * nd + ns * ns);
+                        if (r <= 0.46f)
+                        {
+                            targetFade = 0f; // Core sightline right over Chu2u: 100% clear!
+                        }
+                        else if (r < 1f)
+                        {
+                            targetFade = Mathf.Lerp(0.18f, 0.86f, (r - 0.46f) / 0.54f);
+                        }
+                    }
+                }
+
+                g.TargetFade = targetFade;
+                g.CurrentFade = instant
+                    ? targetFade
+                    : Mathf.MoveTowards(g.CurrentFade, g.TargetFade, 4.8f * dt);
+
+                _mpb.SetFloat(VisibilityPropId, cv.VisibilityValue);
+                _mpb.SetFloat(DitherFadePropId, g.CurrentFade);
+                for (int r = 0; r < g.Renderers.Count; r++)
+                {
+                    var rend = g.Renderers[r];
+                    if (rend != null) rend.SetPropertyBlock(_mpb);
+                }
+            }
         }
 
         /// <summary>
@@ -755,6 +826,7 @@ namespace Chu2uDungeon.Presentation
             _battleYawDegrees = battleYawDegrees;
             if (_generatedRoot != null) _generatedRoot.gameObject.SetActive(true);
             RefreshVisibility();
+            UpdateWallDitherTargetsAndApply(instant: true);
         }
 
         public void SetDungeonGeometryVisible(bool visible)
@@ -768,6 +840,8 @@ namespace Chu2uDungeon.Presentation
         private void Update()
         {
             if (!Application.isPlaying) return;
+
+            UpdateWallDitherTargetsAndApply(instant: false);
 
             if (_hasLiveFoe && _liveFoeRoot != null)
             {

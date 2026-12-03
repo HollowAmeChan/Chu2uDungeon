@@ -171,6 +171,27 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
+        public void EncounterRadar_RespectsDangerLevel0Safe_Level1ThirtySteps_AndLevel5TenSteps()
+        {
+            // Midpoint deterministic RNG (t = 0.5) => exact expected step count!
+            var safeRadar = EncounterRadarModel.ForDangerLevel(0, (min, max) => 50);
+            for (int i = 0; i < 40; i++) Assert.IsFalse(safeRadar.AdvanceStep());
+            Assert.AreEqual(0, safeRadar.DangerValue, "Danger Level 0 safe zone must never rise");
+
+            var lv1 = EncounterRadarModel.ForDangerLevel(1, (min, max) => 50);
+            int lv1Steps = 0;
+            while (!lv1.AdvanceStep() && lv1Steps < 60) lv1Steps++;
+            lv1Steps++; // include triggering step
+            Assert.AreEqual(30, lv1Steps, "Danger Level 1 should trigger at ~30 steps");
+
+            var lv5 = EncounterRadarModel.ForDangerLevel(5, (min, max) => 50);
+            int lv5Steps = 0;
+            while (!lv5.AdvanceStep() && lv5Steps < 30) lv5Steps++;
+            lv5Steps++;
+            Assert.AreEqual(10, lv5Steps, "Danger Level 5 should trigger at ~10 steps");
+        }
+
+        [Test]
         public void PatrollingFoe_LoopsAlongWaypointsAndDetectsCollision()
         {
             var floor = BuildTestFloor(10, 10, new GridCoord(5, 8), CardinalDirection.North);

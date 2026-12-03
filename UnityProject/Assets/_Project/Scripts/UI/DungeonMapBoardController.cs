@@ -23,6 +23,12 @@ namespace Chu2uDungeon.UI
         [SerializeField] private RectTransform foeBlipRect;
         [SerializeField] private RectTransform[] wanderingBlipRects;
 
+        [Header("Compact Refrain-Style Top-Right Minimap Mirror")]
+        [SerializeField] private UnityEngine.UI.RawImage minimapImage;
+        [SerializeField] private RectTransform minimapPlayerArrowRect;
+        [SerializeField] private RectTransform minimapFoeBlipRect;
+        [SerializeField] private RectTransform[] minimapWanderingBlipRects;
+
         private DungeonMapTextureRenderer _renderer;
         private MapDrawingModel _boundMap;
         private bool _dirty = true;
@@ -60,6 +66,37 @@ namespace Chu2uDungeon.UI
             playerArrowRect = playerArrow;
             foeBlipRect = foeBlip;
             wanderingBlipRects = wanderingBlips;
+        }
+
+        public void ConfigureMinimapMirror(
+            UnityEngine.UI.RawImage miniImg,
+            RectTransform miniPlayerArrow,
+            RectTransform miniFoeBlip,
+            RectTransform[] miniWanderingBlips = null)
+        {
+            minimapImage = miniImg;
+            minimapPlayerArrowRect = miniPlayerArrow;
+            minimapFoeBlipRect = miniFoeBlip;
+            minimapWanderingBlipRects = miniWanderingBlips;
+        }
+
+        /// <summary>
+        /// Drives map texture binding, dirty redraw, and dynamic arrow/FOE blips for BOTH the full cartography
+        /// canvas and the compact top-right minimap (safe to invoke from an always-active HUD even while collapsed!).
+        /// </summary>
+        public void ForceSyncOverlays()
+        {
+            EnsureBound();
+            if (_boundMap == null || _renderer == null) return;
+
+            if (_dirty)
+            {
+                CardinalDirection? wallPreview = _activeTool == MapToolMode.WallPen ? _hoveredWallEdge : null;
+                _renderer.Redraw(_boundMap, _hoveredCell, wallPreview, _selectedMemoCell);
+                _dirty = false;
+            }
+
+            UpdateDynamicOverlays();
         }
 
         public void SetTool(MapToolMode tool)
@@ -106,23 +143,20 @@ namespace Chu2uDungeon.UI
 
         private void LateUpdate()
         {
-            EnsureBound();
-            if (_boundMap == null || _renderer == null) return;
-
-            if (_dirty)
-            {
-                CardinalDirection? wallPreview = _activeTool == MapToolMode.WallPen ? _hoveredWallEdge : null;
-                _renderer.Redraw(_boundMap, _hoveredCell, wallPreview, _selectedMemoCell);
-                _dirty = false;
-            }
-
-            UpdateDynamicOverlays();
+            ForceSyncOverlays();
         }
 
         private void EnsureBound()
         {
             if (playerController == null || playerController.MapModel == null) return;
-            if (_boundMap == playerController.MapModel && _renderer != null) return;
+            if (_boundMap == playerController.MapModel && _renderer != null)
+            {
+                if (minimapImage != null && minimapImage.texture != _renderer.Texture)
+                {
+                    minimapImage.texture = _renderer.Texture;
+                }
+                return;
+            }
 
             UnbindMap();
             _boundMap = playerController.MapModel;
@@ -134,30 +168,38 @@ namespace Chu2uDungeon.UI
             {
                 mapImage.texture = _renderer.Texture;
             }
+            if (minimapImage != null)
+            {
+                minimapImage.texture = _renderer.Texture;
+            }
 
-            // Ensure crisp runtime sprites for player arrow & live FOE blip
-            if (playerArrowRect != null)
-            {
-                var img = playerArrowRect.GetComponent<UnityEngine.UI.Image>();
-                if (img != null && img.sprite == null) img.sprite = DungeonMapTextureRenderer.CreatePlayerArrowSprite();
-            }
-            if (foeBlipRect != null)
-            {
-                var img = foeBlipRect.GetComponent<UnityEngine.UI.Image>();
-                if (img != null && img.sprite == null) img.sprite = DungeonMapTextureRenderer.CreateFoeBlipSprite();
-            }
-            if (wanderingBlipRects != null)
-            {
-                Sprite wSpr = DungeonMapTextureRenderer.CreateWanderingBlipSprite();
-                for (int i = 0; i < wanderingBlipRects.Length; i++)
-                {
-                    if (wanderingBlipRects[i] == null) continue;
-                    var img = wanderingBlipRects[i].GetComponent<UnityEngine.UI.Image>();
-                    if (img != null && img.sprite == null) img.sprite = wSpr;
-                }
-            }
+            // Ensure crisp runtime sprites for player arrow, FOE blip, and wandering blips on BOTH full map & compact minimap!
+            Sprite arrowSpr = DungeonMapTextureRenderer.CreatePlayerArrowSprite();
+            Sprite foeSpr = DungeonMapTextureRenderer.CreateFoeBlipSprite();
+            Sprite wanderSpr = DungeonMapTextureRenderer.CreateWanderingBlipSprite();
+
+            AssignMarkerSprite(playerArrowRect, arrowSpr);
+            AssignMarkerSprite(minimapPlayerArrowRect, arrowSpr);
+            AssignMarkerSprite(foeBlipRect, foeSpr);
+            AssignMarkerSprite(minimapFoeBlipRect, foeSpr);
+
+            AssignMarkerSprites(wanderingBlipRects, wanderSpr);
+            AssignMarkerSprites(minimapWanderingBlipRects, wanderSpr);
 
             _dirty = true;
+        }
+
+        private static void AssignMarkerSprite(RectTransform rt, Sprite spr)
+        {
+            if (rt == null || spr == null) return;
+            var img = rt.GetComponent<UnityEngine.UI.Image>();
+            if (img != null && img.sprite == null) img.sprite = spr;
+        }
+
+        private static void AssignMarkerSprites(RectTransform[] rts, Sprite spr)
+        {
+            if (rts == null || spr == null) return;
+            for (int i = 0; i < rts.Length; i++) AssignMarkerSprite(rts[i], spr);
         }
 
         private void UnbindMap()
@@ -176,32 +218,38 @@ namespace Chu2uDungeon.UI
 
         private void UpdateDynamicOverlays()
         {
-            if (playerController == null || playerController.Model == null || mapImage == null) return;
+            if (playerController == null || playerController.Model == null) return;
             var floor = playerController.Model;
 
-            if (playerArrowRect != null)
+            SyncOverlaySet(floor, playerArrowRect, foeBlipRect, wanderingBlipRects);
+            SyncOverlaySet(floor, minimapPlayerArrowRect, minimapFoeBlipRect, minimapWanderingBlipRects);
+        }
+
+        private void SyncOverlaySet(DungeonFloorModel floor, RectTransform arrowRt, RectTransform foeRt, RectTransform[] wanderRts)
+        {
+            if (arrowRt != null)
             {
                 Vector2 norm = new Vector2(
                     (floor.PlayerCoord.X + 0.5f) / floor.Width,
                     (floor.PlayerCoord.Y + 0.5f) / floor.Height
                 );
-                playerArrowRect.anchorMin = norm;
-                playerArrowRect.anchorMax = norm;
-                playerArrowRect.anchoredPosition = Vector2.zero;
+                arrowRt.anchorMin = norm;
+                arrowRt.anchorMax = norm;
+                arrowRt.anchoredPosition = Vector2.zero;
 
                 float targetZ = -floor.PlayerFacing.ToYawDegrees();
-                float curZ = playerArrowRect.localEulerAngles.z;
+                float curZ = arrowRt.localEulerAngles.z;
                 float nextZ = Mathf.MoveTowardsAngle(curZ, targetZ, 900f * Time.deltaTime);
-                playerArrowRect.localEulerAngles = new Vector3(0f, 0f, nextZ);
+                arrowRt.localEulerAngles = new Vector3(0f, 0f, nextZ);
             }
 
-            if (foeBlipRect != null)
+            if (foeRt != null)
             {
                 var foe = playerController.FoeModel;
                 bool showFoe = foe != null && floor.GetVisibility(foe.Coord) == TileVisibilityState.VisibleInFacingFov;
-                if (foeBlipRect.gameObject.activeSelf != showFoe)
+                if (foeRt.gameObject.activeSelf != showFoe)
                 {
-                    foeBlipRect.gameObject.SetActive(showFoe);
+                    foeRt.gameObject.SetActive(showFoe);
                 }
                 if (showFoe)
                 {
@@ -209,20 +257,20 @@ namespace Chu2uDungeon.UI
                         (foe.Coord.X + 0.5f) / floor.Width,
                         (foe.Coord.Y + 0.5f) / floor.Height
                     );
-                    foeBlipRect.anchorMin = fNorm;
-                    foeBlipRect.anchorMax = fNorm;
-                    foeBlipRect.anchoredPosition = Vector2.zero;
+                    foeRt.anchorMin = fNorm;
+                    foeRt.anchorMax = fNorm;
+                    foeRt.anchoredPosition = Vector2.zero;
                     float pulse = 1f + Mathf.Sin(Time.unscaledTime * 6.5f) * 0.14f;
-                    foeBlipRect.localScale = Vector3.one * pulse;
+                    foeRt.localScale = Vector3.one * pulse;
                 }
             }
 
-            if (wanderingBlipRects != null)
+            if (wanderRts != null)
             {
                 var enemies = playerController.WanderingEnemies != null ? playerController.WanderingEnemies.Enemies : null;
-                for (int i = 0; i < wanderingBlipRects.Length; i++)
+                for (int i = 0; i < wanderRts.Length; i++)
                 {
-                    var rt = wanderingBlipRects[i];
+                    var rt = wanderRts[i];
                     if (rt == null) continue;
                     bool show = enemies != null && i < enemies.Count
                         && floor.GetVisibility(enemies[i].Coord) == TileVisibilityState.VisibleInFacingFov;

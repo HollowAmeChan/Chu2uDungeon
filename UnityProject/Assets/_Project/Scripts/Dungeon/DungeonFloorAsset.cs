@@ -7,6 +7,7 @@ namespace Chu2uDungeon.Dungeon
     public class DungeonFloorAsset : ScriptableObject
     {
         public string FloorDisplayName = "1F · 异常信号中庭";
+        [Range(0, 5)] public int DangerLevel = 1; // 0=Safe(0), 1=~30 steps, 5=~10 steps
         public int Width = 12;
         public int Height = 12;
         public GridCoord StartCoord = new GridCoord(2, 1);

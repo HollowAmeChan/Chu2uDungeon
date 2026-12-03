@@ -27,10 +27,14 @@ namespace Chu2uDungeon.Rendering
         [SerializeField] private float orthoSize = 4.6f;
         [SerializeField] private bool enableSubPixelDisplaySmoothing = true;
 
+        [Header("Light Oblique Perspective Exploration")]
+        [SerializeField] private bool usePerspectiveExploration = true;
+        [SerializeField] private float explorePerspectiveFov = 34f;
+
         [Header("Follow Target (Logical Unsnapped Anchor)")]
         [SerializeField] private Transform followTarget;
-        [SerializeField] private Vector3 followOffset = new Vector3(0f, 11.5f, -9.6f);
-        [SerializeField] private Vector3 fixedEulerAngles = new Vector3(50f, 0f, 0f);
+        [SerializeField] private Vector3 followOffset = new Vector3(-2.77f, 8.27f, -11.10f);
+        [SerializeField] private Vector3 fixedEulerAngles = new Vector3(34f, 14f, 0f);
         [SerializeField] private float followLerpSpeed = 12f;
 
         [Header("High-Res UI Display Target")]
@@ -111,18 +115,23 @@ namespace Chu2uDungeon.Rendering
             return true;
         }
 
-        public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Chibi384x216, float initialOrthoSize = 4.6f, Vector3? customOffset = null, Vector3? customEuler = null)
+        public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Chibi384x216, float initialOrthoSize = 4.6f, Vector3? customOffset = null, Vector3? customEuler = null, bool perspectiveExploration = true, float exploreFov = 34f)
         {
             followTarget = target;
             displayTarget = uiDisplay;
             preset = initialPreset;
             orthoSize = initialOrthoSize;
+            usePerspectiveExploration = perspectiveExploration;
+            explorePerspectiveFov = Mathf.Clamp(exploreFov, 22f, 52f);
             if (customOffset.HasValue) followOffset = customOffset.Value;
             if (customEuler.HasValue) fixedEulerAngles = customEuler.Value;
             _hasSmoothedAnchor = false;
             EnsureCameraAndTarget();
             SnapCameraNow(instant: true);
         }
+
+        public float ExploreYawDegrees => fixedEulerAngles.y;
+        public bool UsePerspectiveExploration => usePerspectiveExploration && IsNativeHdMode;
 
         public void SetPreset(ResolutionPreset newPreset)
         {
@@ -170,8 +179,16 @@ namespace Chu2uDungeon.Rendering
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_battleBlend <= 0.001f)
             {
-                _cam.orthographic = true;
-                _cam.orthographicSize = orthoSize;
+                if (UsePerspectiveExploration)
+                {
+                    _cam.orthographic = false;
+                    _cam.fieldOfView = explorePerspectiveFov;
+                }
+                else
+                {
+                    _cam.orthographic = true;
+                    _cam.orthographicSize = orthoSize;
+                }
             }
 
             _cam.allowMSAA = IsNativeHdMode;
@@ -337,14 +354,24 @@ namespace Chu2uDungeon.Rendering
 
             Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles);
 
-            // Pure Orthographic Exploration Mode (smooth unsnapped in NativeHD; fixed-origin pixel snapped in Retro modes!)
+            // Exploration Mode: Light Oblique Perspective in NativeHD; fixed-origin snapped Orthographic in Retro modes!
             if (ease <= 0.001f)
             {
                 _cam.ResetProjectionMatrix();
-                _cam.orthographic = true;
                 transform.rotation = exploreRot;
                 _unsnappedCameraPosition = exploreWorldPos;
 
+                if (UsePerspectiveExploration)
+                {
+                    _cam.orthographic = false;
+                    _cam.fieldOfView = explorePerspectiveFov;
+                    transform.position = exploreWorldPos;
+                    _subPixelErrorPixels = Vector2.zero;
+                    ApplyDisplayUvOffset();
+                    return;
+                }
+
+                _cam.orthographic = true;
                 if (IsNativeHdMode)
                 {
                     _cam.orthographicSize = orthoSize;
@@ -397,6 +424,13 @@ namespace Chu2uDungeon.Rendering
                 _cam.ResetProjectionMatrix();
                 _cam.orthographic = false;
                 _cam.fieldOfView = _battlePerspectiveFov;
+            }
+            else if (UsePerspectiveExploration)
+            {
+                // Seamless Perspective -> Perspective swoop (zero Ortho-matrix distortion!)
+                _cam.ResetProjectionMatrix();
+                _cam.orthographic = false;
+                _cam.fieldOfView = Mathf.Lerp(explorePerspectiveFov, _battlePerspectiveFov, ease);
             }
             else
             {
