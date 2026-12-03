@@ -3,8 +3,7 @@ using System.Collections.Generic;
 namespace Chu2uDungeon.Battle
 {
     /// <summary>
-    /// Creates the default Floor 1 Vertical Slice Player Squad (4+4 active + hidden Support fans)
-    /// and 2-Wave Chain Encounters (Random Signal Squad & Giant Red Cosmic Cat FOE Boss).
+    /// Creates the default Floor 1 player squad, standard single-wave encounters, and special two-wave chains.
     /// </summary>
     public static class BattleEncounterFactory
     {
@@ -74,11 +73,29 @@ namespace Chu2uDungeon.Battle
             return squad;
         }
 
+        public static BattleEngine CreateFloor01StandardSingleWaveBattle(
+            IEnumerable<BattleUnitState> existingSquad = null, string customTitle = null)
+        {
+            var enemies = new List<BattleUnitState>
+            {
+                MakeEnemy("e_standard_green", "暴走绿宇宙猫", FanMascotSpecies.CosmicCatGreen,
+                    new BattleSlotCoord(BattleRowKind.Front, 1), hp: 46, atk: 17, def: 6, spd: 10, scale: 1.48f, exp: 28, isRanged: false),
+                MakeEnemy("e_standard_blue", "暴走蓝宇宙猫", FanMascotSpecies.CosmicCatBlue,
+                    new BattleSlotCoord(BattleRowKind.Front, 3), hp: 44, atk: 18, def: 6, spd: 15, scale: 1.48f, exp: 28, isRanged: true),
+                MakeEnemy("e_standard_purple", "暴走紫宇宙猫", FanMascotSpecies.CosmicCatPurple,
+                    new BattleSlotCoord(BattleRowKind.Back, 4), hp: 42, atk: 19, def: 5, spd: 22, scale: 1.45f, exp: 30, isRanged: true)
+            };
+
+            return new BattleEngine(
+                string.IsNullOrEmpty(customTitle) ? "异常宇宙猫小队" : customTitle,
+                existingSquad ?? CreateDefaultPlayerSquad(), enemies);
+        }
+
         /// <summary>
-        /// Standard Floor 1 2-Wave Random Chain Encounter:
-        /// Wave 1 (active 6x2): 3 Giant Cosmic Cats; Wave 2 (ghosted behind): 4 Giant Cosmic Cats waiting to slide forward!
+        /// Special two-wave enemy pack used for nearby reinforcements, elite wandering groups, and test encounters.
         /// </summary>
-        public static BattleEngine CreateFloor01RandomChainBattle(IEnumerable<BattleUnitState> existingSquad = null)
+        public static BattleEngine CreateFloor01RandomChainBattle(
+            IEnumerable<BattleUnitState> existingSquad = null, string customTitle = null)
         {
             var enemies = new List<BattleUnitState>();
 
@@ -98,7 +115,9 @@ namespace Chu2uDungeon.Battle
             enemies.Add(MakeEnemy("e_w2_3", "连战·电波紫宇宙猫", FanMascotSpecies.CosmicCatPurple,
                 new BattleSlotCoord(BattleRowKind.NextWaveBackPreview, 2), hp: 44, atk: 20, def: 6, spd: 15, scale: 1.48f, exp: 32, isRanged: true));
 
-            return new BattleEngine("异常粉丝团 · 两波连战", existingSquad ?? CreateDefaultPlayerSquad(), enemies);
+            return new BattleEngine(
+                string.IsNullOrEmpty(customTitle) ? "异常粉丝团 · 两波连战" : customTitle,
+                existingSquad ?? CreateDefaultPlayerSquad(), enemies);
         }
 
         /// <summary>

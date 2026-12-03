@@ -41,6 +41,7 @@ namespace Chu2uDungeon.Presentation
         private string _latestBattleLog = string.Empty;
         private string _activeWanderingEnemyId;
         private GridCoord? _engagedEnemyCoord;
+        private readonly List<string> _pulledReinforcementIds = new List<string>();
         private bool _battleEventsWired;
         private readonly List<string> _combatLogHistory = new List<string>();
 
@@ -121,8 +122,44 @@ namespace Chu2uDungeon.Presentation
             _activeWanderingEnemyId = enemy.Id;
             _engagedEnemyCoord = enemy.Coord;
             float approachYaw = ResolveApproachYaw(enemy.Coord);
+            GridCoord playerCoord = playerController?.Model != null
+                ? playerController.Model.PlayerCoord
+                : enemy.Coord;
+            var nearbyReinforcements = playerController?.WanderingEnemies?.GetNearbyReinforcements(
+                playerCoord, enemy.Id, maxManhattanDist: 2);
+            var foe = playerController?.FoeModel;
+            bool nearbyFoe = foe != null &&
+                Mathf.Abs(foe.Coord.X - playerCoord.X) + Mathf.Abs(foe.Coord.Y - playerCoord.Y) <= 2;
+
             PartyInventory.PrepareRosterForBattle();
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: approachYaw);
+            _pulledReinforcementIds.Clear();
+            if (nearbyReinforcements != null && nearbyReinforcements.Count > 0)
+            {
+                for (int i = 0; i < nearbyReinforcements.Count; i++)
+                    _pulledReinforcementIds.Add(nearbyReinforcements[i].Id);
+
+                BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(
+                    PartyInventory.Roster, "夹击连战 · 附近敌群增援"),
+                    instantCamera: false, encounterYawDegrees: approachYaw);
+            }
+            else if (enemy.IsSpecialChainPack)
+            {
+                BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(
+                    PartyInventory.Roster, "特殊怪群 · 暴走猫连战"),
+                    instantCamera: false, encounterYawDegrees: approachYaw);
+            }
+            else if (nearbyFoe)
+            {
+                BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(
+                    PartyInventory.Roster, "夹击连战 · FOE 闻声增援"),
+                    instantCamera: false, encounterYawDegrees: approachYaw);
+            }
+            else
+            {
+                BeginBattle(BattleEncounterFactory.CreateFloor01StandardSingleWaveBattle(
+                    PartyInventory.Roster, "异常宇宙猫小队"),
+                    instantCamera: false, encounterYawDegrees: approachYaw);
+            }
         }
 
         private void HandleFoeContact(DungeonFoeModel foe)
@@ -141,14 +178,29 @@ namespace Chu2uDungeon.Presentation
         {
             if (_inBattle) return;
             _activeWanderingEnemyId = null;
+            _engagedEnemyCoord = null;
+            _pulledReinforcementIds.Clear();
             PartyInventory.PrepareRosterForBattle();
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(
+                PartyInventory.Roster, "夹击 / 精英两波连战测试"), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+        }
+
+        public void StartStandardSingleWaveBattle()
+        {
+            if (_inBattle) return;
+            _activeWanderingEnemyId = null;
+            _engagedEnemyCoord = null;
+            _pulledReinforcementIds.Clear();
+            PartyInventory.PrepareRosterForBattle();
+            BeginBattle(BattleEncounterFactory.CreateFloor01StandardSingleWaveBattle(
+                PartyInventory.Roster, "异常宇宙猫小队"), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
 
         public void StartFoeBossBattle()
         {
             if (_inBattle) return;
             _activeWanderingEnemyId = null;
+            _pulledReinforcementIds.Clear();
             _engagedEnemyCoord = playerController?.FoeModel?.Coord;
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
@@ -218,8 +270,10 @@ namespace Chu2uDungeon.Presentation
             bool defeated = _engine != null && _engine.Outcome == BattleOutcome.Defeat;
             bool wonWanderingBattle = _engine != null && _engine.Outcome == BattleOutcome.Victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
             string clearedId = _activeWanderingEnemyId;
+            var clearedReinforcementIds = new List<string>(_pulledReinforcementIds);
             _activeWanderingEnemyId = null;
             _engagedEnemyCoord = null;
+            _pulledReinforcementIds.Clear();
 
             _inBattle = false;
             _engine = null;
@@ -244,6 +298,8 @@ namespace Chu2uDungeon.Presentation
             if (wonWanderingBattle)
             {
                 playerController?.RemoveDefeatedWanderingEnemy(clearedId);
+                for (int i = 0; i < clearedReinforcementIds.Count; i++)
+                    playerController?.RemoveDefeatedWanderingEnemy(clearedReinforcementIds[i]);
             }
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(true);
             if (pixelCamera != null) pixelCamera.SetBattleView(false, Vector3.zero);
@@ -447,10 +503,10 @@ namespace Chu2uDungeon.Presentation
                 {
                     if (kb.bKey.wasPressedThisFrame)
                     {
-                        bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
-                        if (shift) StartFoeBossBattle();
-                        else StartRandomChainBattle();
+                        if (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) StartFoeBossBattle();
+                        else StartStandardSingleWaveBattle();
                     }
+                    if (kb.nKey.wasPressedThisFrame) StartRandomChainBattle();
                 }
                 return;
             }

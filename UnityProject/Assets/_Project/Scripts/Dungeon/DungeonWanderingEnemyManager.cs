@@ -17,6 +17,7 @@ namespace Chu2uDungeon.Dungeon
         public GridCoord Coord { get; set; }
         public CardinalDirection Facing { get; set; }
         public WanderingEnemyAlertState AlertState { get; set; }
+        public bool IsSpecialChainPack { get; }
         private int _escapeGraceThroughTurn = -1;
 
         internal void GrantEscapeGrace(int currentTurn) =>
@@ -24,7 +25,8 @@ namespace Chu2uDungeon.Dungeon
 
         public bool HasEscapeGrace(int turn) => turn <= _escapeGraceThroughTurn;
 
-        public WanderingEnemyState(string id, string displayName, int variant, GridCoord coord, CardinalDirection facing)
+        public WanderingEnemyState(string id, string displayName, int variant, GridCoord coord,
+            CardinalDirection facing, bool isSpecialChainPack = false)
         {
             Id = id;
             DisplayName = displayName;
@@ -32,6 +34,7 @@ namespace Chu2uDungeon.Dungeon
             Coord = coord;
             Facing = facing;
             AlertState = WanderingEnemyAlertState.Patrol;
+            IsSpecialChainPack = isSpecialChainPack;
         }
     }
 
@@ -97,6 +100,23 @@ namespace Chu2uDungeon.Dungeon
             return null;
         }
 
+        public List<WanderingEnemyState> GetNearbyReinforcements(
+            GridCoord playerCoord, string primaryEnemyId, int maxManhattanDist = 2)
+        {
+            var nearby = new List<WanderingEnemyState>();
+            int maxDistance = Math.Max(0, maxManhattanDist);
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                var enemy = _enemies[i];
+                if (enemy == null || enemy.Id == primaryEnemyId) continue;
+
+                int distance = Math.Abs(enemy.Coord.X - playerCoord.X) + Math.Abs(enemy.Coord.Y - playerCoord.Y);
+                if (distance <= maxDistance) nearby.Add(enemy);
+            }
+
+            return nearby;
+        }
+
         /// <summary>
         /// Spawns a calm patrolling wandering enemy squad FAR away outside the player's current facing FOV
         /// (ideally 6..12 tiles away, never popping out of thin air right beside the player!).
@@ -156,7 +176,10 @@ namespace Chu2uDungeon.Dungeon
             GridCoord spawnPos = pool[_rngRange(0, pool.Count - 1)];
             _spawnSerial++;
             int variant = (_spawnSerial - 1) % 4;
-            string name = variant switch
+            bool isSpecialChainPack = _rngRange(1, 100) > 78;
+            string name = isSpecialChainPack
+                ? "【连战】暴走精英宇宙猫群"
+                : variant switch
             {
                 0 => "游荡紫宇宙猫小队",
                 1 => "游荡蓝宇宙猫小队",
@@ -166,7 +189,7 @@ namespace Chu2uDungeon.Dungeon
 
             // Start facing a natural corridor direction in CALM Patrol state (no instant aggro!)
             CardinalDirection face = (CardinalDirection)_rngRange(0, 3);
-            var spawned = new WanderingEnemyState($"wander_{_spawnSerial}", name, variant, spawnPos, face);
+            var spawned = new WanderingEnemyState($"wander_{_spawnSerial}", name, variant, spawnPos, face, isSpecialChainPack);
             _enemies.Add(spawned);
             return spawned;
         }

@@ -94,6 +94,31 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
+        public void StandardSingleWaveBattle_HasOneWaveAndNoGhostQueue()
+        {
+            var hero = new BattleUnitState("p_fast", "羽啾", BattleSide.Player, FanMascotSpecies.Chu2u,
+                new BattleSlotCoord(BattleRowKind.Front, 1), 1000, 20, 500, 100, 1000);
+            hero.Skills.Add(BattleSkillCatalog.GlowstickStrike);
+
+            var engine = BattleEncounterFactory.CreateFloor01StandardSingleWaveBattle(new[] { hero });
+
+            Assert.AreEqual(1, engine.TotalWaves);
+            Assert.AreEqual(0, engine.GetQueuedWaveEnemies().Count);
+            Assert.AreEqual(3, engine.GetActiveLivingUnits(BattleSide.Enemy).Count);
+
+            int actionLimit = 12;
+            while (engine.Outcome == BattleOutcome.InProgress && actionLimit-- > 0)
+            {
+                if (engine.CurrentActor.Side == BattleSide.Player)
+                    engine.ExecutePlayerCommand(BattleSkillCatalog.GlowstickStrike, engine.GetDefaultTargetSlot(BattleSide.Enemy));
+                else
+                    engine.ExecuteCurrentEnemyTurn();
+            }
+
+            Assert.AreEqual(BattleOutcome.Victory, engine.Outcome, "Clearing the single enemy wave must end the battle without promoting reinforcements");
+        }
+
+        [Test]
         public void GuardAction_ReducesIncomingDamageAndRecoversSp()
         {
             var hero = new BattleUnitState("p1", "羽啾", BattleSide.Player, FanMascotSpecies.Chu2u,

@@ -619,7 +619,7 @@ namespace Chu2uDungeon.Presentation
                 CancelAutoPath();
                 _hasHeldDir = false;
                 OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
-                NotifyState($"[遭遇] 与【{wanderingHit.DisplayName}】接敌！进入两波连战！");
+                NotifyState($"[遭遇] 与【{wanderingHit.DisplayName}】接敌！战斗波次将根据附近敌情决定。");
             }
             else if (newlySpawned != null)
             {
@@ -720,7 +720,7 @@ namespace Chu2uDungeon.Presentation
             else if (wanderingHit != null)
             {
                 OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
-                NotifyState($"[遭遇] 【{wanderingHit.DisplayName}】追上来了！进入两波连战！");
+                NotifyState($"[遭遇] 【{wanderingHit.DisplayName}】追上来了！战斗波次将根据附近敌情决定。");
             }
             else
             {

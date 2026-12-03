@@ -1058,7 +1058,7 @@ namespace Chu2uDungeon.Editor
             var floatingToastLbl = MakeLabel(floatingToastRt, "FloatingToastText", new Vector2(0f, 0.40f), new Vector2(1f, 0.96f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
                 "探索模式 · 按 [M] 展开手绘地图", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
             MakeLabel(floatingToastRt, "FloatingKeyHint", new Vector2(0f, 0.04f), new Vector2(1f, 0.44f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
-                "左键点击地板寻路 · 右键长拖滚筒 90° 转视角 · WASD 移动 · F 交互 · P 队伍/背包 · M 悬浮地图 · B 战斗测试", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
+                "左键地板寻路 · 右键长拖旋转 · 滚轮缩放 · WASD 移动 · F 交互 · P 队伍/背包 · M 地图 · B 普通单波 · Shift+B FOE 两波 · N 夹击/精英连战", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
 
             // =========================================================================
             // 4C. EXPLORATION TOP-LEFT COMPACT [队伍 / 背包] PILL (Opens Shared Party & Bag Modal!)

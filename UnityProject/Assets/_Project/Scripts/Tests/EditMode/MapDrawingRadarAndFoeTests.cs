@@ -284,5 +284,29 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.IsTrue(mgr.RemoveEnemy(spawned.Id));
             Assert.AreEqual(0, mgr.Enemies.Count);
         }
+
+        [Test]
+        public void WanderingEnemy_NearbySecondEnemyTriggersReinforcementPull_WhileIsolatedEnemyDoesNot()
+        {
+            var floor = BuildTestFloor(20, 20, new GridCoord(10, 10), CardinalDirection.North);
+            var mgr = new DungeonWanderingEnemyManager((min, max) => min);
+            var primary = mgr.TrySpawnNearPlayer(floor, null);
+            var second = mgr.TrySpawnNearPlayer(floor, null);
+
+            Assert.IsNotNull(primary);
+            Assert.IsNotNull(second);
+            Assert.AreNotEqual(primary.Id, second.Id);
+
+            primary.Coord = new GridCoord(1, 1);
+            second.Coord = new GridCoord(19, 19);
+            Assert.AreEqual(0, mgr.GetNearbyReinforcements(floor.PlayerCoord, primary.Id).Count,
+                "An isolated wandering enemy must not pull reinforcements");
+
+            second.Coord = new GridCoord(12, 10);
+            var reinforcements = mgr.GetNearbyReinforcements(floor.PlayerCoord, primary.Id, maxManhattanDist: 2);
+
+            Assert.AreEqual(1, reinforcements.Count);
+            Assert.AreSame(second, reinforcements[0]);
+        }
     }
 }
