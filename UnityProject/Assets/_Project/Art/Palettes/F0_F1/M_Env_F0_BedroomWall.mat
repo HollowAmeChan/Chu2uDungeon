@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Env_F0_BedroomWall
+  m_Shader: {fileID: 4800000, guid: 7172e27f8a581f14b8a42ab2c2f60b8c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: a547a13419658154fbf9ef24304d4665, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MacroMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientStrength: 0.32
+    - _DitherFade: 1
+    - _EnableSphereDither: 0
+    - _MacroStrength: 0
+    - _MacroTileScale: 0.125
+    - _OutlineWidth: 0
+    - _PatternScale: 2
+    - _PatternStrength: 0.12
+    - _PatternType: 0
+    - _RimPower: 4
+    - _ShadowFeather: 0.025
+    - _ShadowThreshold: 0.08
+    - _UnseenBrightness: 0.36
+    - _UnseenDesaturate: 0.58
+    - _UseWorldPixelUV: 0
+    - _Visibility: 1
+    - _WorldTileScale: 0.5
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _MacroTint: {r: 1, g: 1, b: 1, a: 1}
+    - _OutlineColor: {r: 0.13999996, g: 0.14999998, b: 0.20999995, a: 1}
+    - _RimColor: {r: 1, g: 1, b: 1, a: 0.22}
+    - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadowTint: {r: 0.47999996, g: 0.53, b: 0.68, a: 1}
+    - _UnseenTint: {r: 0.56, g: 0.65, b: 0.86, a: 1}
+    - _WorldUVOffset: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

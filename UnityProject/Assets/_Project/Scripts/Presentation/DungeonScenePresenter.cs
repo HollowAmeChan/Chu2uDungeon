@@ -33,6 +33,28 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject[] wanderingEnemyPrefabs;
         [SerializeField] private Material wanderingAuraMat;
 
+        [Header("F0 Bedroom and F1 Office Props")]
+        [SerializeField] private GameObject[] scenePropPrefabs;
+        [SerializeField] private GameObject[] sceneDecalPrefabs;
+        [SerializeField] private GameObject bedroomFloorPrefab;
+        [SerializeField] private GameObject bedroomWallPrefab;
+        [SerializeField] private GameObject officeTerrazzoPrefab;
+        [SerializeField] private GameObject officeCarpetPrefab;
+        [SerializeField] private GameObject officeWallPrefab;
+
+        public void ConfigureSceneDressing(
+            GameObject[] props, GameObject[] decals, GameObject bedroomFloor, GameObject bedroomWall,
+            GameObject officeTerrazzo, GameObject officeCarpet, GameObject officeWall)
+        {
+            scenePropPrefabs = props;
+            sceneDecalPrefabs = decals;
+            bedroomFloorPrefab = bedroomFloor;
+            bedroomWallPrefab = bedroomWall;
+            officeTerrazzoPrefab = officeTerrazzo;
+            officeCarpetPrefab = officeCarpet;
+            officeWallPrefab = officeWall;
+        }
+
         [Header("Standardized Modular Prefabs (2m x 2m Seamless + Sockets)")]
         [SerializeField] private GameObject floorWarmPrefab;
         [SerializeField] private GameObject floorMintPrefab;
@@ -314,7 +336,14 @@ namespace Chu2uDungeon.Presentation
                     }
                     else
                     {
-                        GameObject floorPrefab = cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
+                        bool inBedroom = coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
+                        bool carpetLane = (coord.X >= 8 && coord.X <= 11 && coord.Y >= 2 && coord.Y <= 3)
+                            || (coord.X >= 2 && coord.X <= 4 && coord.Y >= 6 && coord.Y <= 14);
+                        GameObject floorPrefab = inBedroom ? bedroomFloorPrefab
+                            : carpetLane ? officeCarpetPrefab
+                            : officeTerrazzoPrefab != null ? officeTerrazzoPrefab : cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
+                        if (floorPrefab == null)
+                            floorPrefab = cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
                         Material fMat = cell.Floor == DungeonFloorKind.MintSignal ? floorMintMat : floorWarmMat;
                         GameObject floorObj = floorPrefab != null
                             ? Instantiate(floorPrefab, tileRoot.transform)
@@ -323,8 +352,10 @@ namespace Chu2uDungeon.Presentation
                         floorObj.transform.localPosition = floorPrefab != null ? Vector3.zero : floorObj.transform.localPosition;
                         CollectRenderers(floorObj, cv.FloorRenderers, cv.StructuralRenderers);
 
-                        // Mount subtle floor pebble / clover moss decals onto standardized FloorCenter Socket!
-                        if (cell.Floor == DungeonFloorKind.WarmStone && cell.Prop == DungeonPropKind.None && (cellHash % 3 == 0))
+                        // Ruins moss and pebble dressing stays available for natural biomes only.
+                        bool hasF0F1InteriorKit = bedroomFloorPrefab != null && officeTerrazzoPrefab != null;
+                        if (!hasF0F1InteriorKit && cell.Floor == DungeonFloorKind.WarmStone &&
+                            cell.Prop == DungeonPropKind.None && (cellHash % 3 == 0))
                         {
                             float yaw = (cellHash % 4) * 90f;
                             var sockets = floorObj.GetComponent<DungeonModuleSockets>();
@@ -346,6 +377,7 @@ namespace Chu2uDungeon.Presentation
                     BuildEdge(cv, coord, CardinalDirection.East);
                     BuildEdge(cv, coord, CardinalDirection.West);
                     BuildEdge(cv, coord, CardinalDirection.South);
+                    MountStoryDressing(cv, coord);
 
                     // 3. Props (STRICTLY hidden when tile is ExploredOutOfSight!)
                     // Skip static FoeMarker when this floor spawns a live patrolling FOE along FoePatrolWaypoints.
@@ -361,6 +393,171 @@ namespace Chu2uDungeon.Presentation
                     _cellVisuals[_model.IndexOf(coord)] = cv;
                 }
             }
+        }
+
+        private void MountStoryDressing(CellVisual cell, GridCoord coord)
+        {
+            if (cell.Root == null) return;
+
+            int propIndex = -1;
+            Vector3 propOffset = Vector3.zero;
+            float propYaw = 0f;
+            if (coord.X == 3 && coord.Y == 4)
+            {
+                propIndex = 0;
+                propOffset = new Vector3(-0.12f, 0f, -0.12f);
+            }
+            else if (coord.X == 5 && coord.Y == 4)
+            {
+                propIndex = 1;
+                propOffset = new Vector3(0f, 0f, -0.20f);
+                propYaw = 180f;
+            }
+            else if (coord.X == 3 && coord.Y == 3)
+            {
+                propIndex = 2;
+                propOffset = new Vector3(-0.28f, 0f, 0.12f);
+                propYaw = 180f;
+            }
+            else if (coord.X == 5 && coord.Y == 3)
+            {
+                propIndex = 3;
+                propOffset = new Vector3(0.55f, 0f, 0.42f);
+            }
+            else if (coord.X == 2 && coord.Y == 3)
+            {
+                propIndex = 4;
+                propOffset = new Vector3(0.16f, 0f, -0.10f);
+            }
+            else if (coord.X == 6 && coord.Y == 3)
+            {
+                propIndex = 5;
+                propOffset = new Vector3(-0.28f, 0f, 0f);
+            }
+            else if (coord.X == 13 && coord.Y == 10)
+            {
+                propIndex = 6;
+                propOffset = new Vector3(0.10f, 0f, -0.18f);
+            }
+            else if (coord.X == 14 && coord.Y == 10)
+            {
+                propIndex = 7;
+                propOffset = new Vector3(0.08f, 0f, -0.08f);
+            }
+            else if (coord.X == 15 && coord.Y == 10)
+            {
+                propIndex = 8;
+                propOffset = new Vector3(-0.10f, 0f, -0.10f);
+                propYaw = 180f;
+            }
+            else if (coord.X == 16 && coord.Y == 10)
+            {
+                propIndex = 9;
+                propOffset = new Vector3(-0.10f, 0f, -0.06f);
+            }
+            else if (coord.X == 14 && coord.Y == 5)
+            {
+                propIndex = 10;
+                propOffset = new Vector3(0.42f, 0f, 0.08f);
+            }
+            else if (coord.X == 17 && coord.Y == 10)
+            {
+                propIndex = 11;
+                propOffset = new Vector3(-0.45f, 0f, -0.12f);
+            }
+            else if (coord.X == 2 && coord.Y == 7)
+            {
+                propIndex = 7;
+                propOffset = new Vector3(0.10f, 0f, 0.05f);
+            }
+            else if (coord.X == 2 && coord.Y == 8)
+            {
+                propIndex = 8;
+                propOffset = new Vector3(0.12f, 0f, -0.08f);
+                propYaw = 180f;
+            }
+            else if (coord.X == 2 && coord.Y == 9)
+            {
+                propIndex = 10;
+                propOffset = new Vector3(0.48f, 0f, 0f);
+            }
+            else if (coord.X == 2 && coord.Y == 11)
+            {
+                propIndex = 9;
+                propOffset = new Vector3(0.12f, 0f, -0.05f);
+            }
+            else if (coord.X == 3 && coord.Y == 16)
+            {
+                propIndex = 6;
+                propOffset = new Vector3(0f, 0f, -0.12f);
+            }
+            else if (coord.X == 5 && coord.Y == 16)
+            {
+                propIndex = 11;
+                propOffset = new Vector3(0f, 0f, -0.15f);
+            }
+
+            if (propIndex >= 0 && scenePropPrefabs != null && propIndex < scenePropPrefabs.Length &&
+                scenePropPrefabs[propIndex] != null)
+            {
+                Transform floor = cell.Root.transform.Find("Floor");
+                DungeonModuleSockets sockets = floor != null ? floor.GetComponent<DungeonModuleSockets>() : null;
+                GameObject prop = sockets != null
+                    ? sockets.AttachPrefab(DungeonSocketSlot.FloorCenter, scenePropPrefabs[propIndex])
+                    : Instantiate(scenePropPrefabs[propIndex], cell.Root.transform);
+                if (prop != null)
+                {
+                    prop.transform.localPosition = propOffset;
+                    prop.transform.localRotation = Quaternion.Euler(0f, propYaw, 0f);
+                    cell.WallObjects.Add(prop);
+                }
+            }
+
+            if (coord.X == 3 && coord.Y == 3)
+                MountFloorDecal(cell, 0, DungeonSocketSlot.FloorCenter);
+            if ((coord.X == 5 && coord.Y == 3))
+                MountFloorDecal(cell, 1, DungeonSocketSlot.FloorCenter);
+            if ((coord.X == 10 && coord.Y == 10) || (coord.X == 13 && coord.Y == 8))
+                MountFloorDecal(cell, 2, DungeonSocketSlot.FloorCenter);
+            if ((coord.X == 2 && coord.Y == 9) || (coord.X == 14 && coord.Y == 10))
+                MountFloorDecal(cell, 3, DungeonSocketSlot.FloorEdgeW);
+            if ((coord.X == 2 && coord.Y == 8) || (coord.X == 4 && coord.Y == 8) ||
+                (coord.X == 3 && coord.Y == 13) || (coord.X == 15 && coord.Y == 10))
+                MountFloorDecal(cell, 4, DungeonSocketSlot.FloorCornerSE);
+
+            if (coord.Y == 4 && coord.X == 3)
+                MountWallDecal(cell, CardinalDirection.North, 5);
+            if (coord.Y == 4 && coord.X == 5)
+                MountWallDecal(cell, CardinalDirection.North, 6);
+            if (coord.X == 6 && coord.Y == 2)
+                MountWallDecal(cell, CardinalDirection.East, 5);
+            if (coord.X == 6 && coord.Y == 3)
+                MountWallDecal(cell, CardinalDirection.East, 6);
+            if ((coord.X == 2 && coord.Y == 8) || (coord.X == 17 && coord.Y == 10))
+                MountWallDecal(cell, coord.X == 2 ? CardinalDirection.West : CardinalDirection.East, 7);
+        }
+
+        private void MountFloorDecal(CellVisual cell, int decalIndex, DungeonSocketSlot slot)
+        {
+            if (sceneDecalPrefabs == null || decalIndex >= sceneDecalPrefabs.Length ||
+                sceneDecalPrefabs[decalIndex] == null) return;
+            Transform floor = cell.Root.transform.Find("Floor");
+            DungeonModuleSockets sockets = floor != null ? floor.GetComponent<DungeonModuleSockets>() : null;
+            GameObject decal = sockets != null
+                ? sockets.AttachPrefab(slot, sceneDecalPrefabs[decalIndex])
+                : Instantiate(sceneDecalPrefabs[decalIndex], cell.Root.transform);
+            if (decal != null) cell.WallObjects.Add(decal);
+        }
+
+        private void MountWallDecal(CellVisual cell, CardinalDirection direction, int decalIndex)
+        {
+            if (sceneDecalPrefabs == null || decalIndex >= sceneDecalPrefabs.Length ||
+                sceneDecalPrefabs[decalIndex] == null) return;
+            string wallName = $"WallModule_{direction}_";
+            GameObject wall = cell.WallObjects.Find(item => item != null && item.name.StartsWith(wallName));
+            if (wall == null) return;
+            DungeonModuleSockets sockets = wall.GetComponent<DungeonModuleSockets>();
+            sockets?.AttachPrefab(DungeonSocketSlot.WallCenter, sceneDecalPrefabs[decalIndex]);
         }
 
         private static void CollectRenderers(GameObject root, List<Renderer> listA, List<Renderer> listB)
@@ -414,11 +611,13 @@ namespace Chu2uDungeon.Presentation
             };
             _wallDitherGroups.Add(ditherGroup);
 
+            bool inBedroom = coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
             GameObject wallPrefab = edge switch
             {
                 DungeonEdgeKind.Door           => wallDoorPrefab,
                 DungeonEdgeKind.OneWayShortcut => wallShortcutPrefab,
-                _                              => wallStandardPrefab
+                _                              => inBedroom && bedroomWallPrefab != null ? bedroomWallPrefab
+                    : officeWallPrefab != null ? officeWallPrefab : wallStandardPrefab
             };
 
             if (wallPrefab != null)
@@ -444,19 +643,20 @@ namespace Chu2uDungeon.Presentation
                         int h = Mathf.Abs(coord.X * 19 + coord.Y * 31 + (int)dir * 7 + 11);
                         bool isChasm = _model.GetCell(coord).Floor == DungeonFloorKind.SightThroughChasm;
 
-                        if (propVineHangPrefab != null && (h % 3 == 0))
+                        bool hasF0F1InteriorKit = bedroomWallPrefab != null && officeWallPrefab != null;
+                        if (!hasF0F1InteriorKit && propVineHangPrefab != null && (h % 3 == 0))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallTopHang, propVineHangPrefab);
                         }
-                        if (propWallPosterPrefab != null && (h % 9 == 1))
+                        if (!hasF0F1InteriorKit && propWallPosterPrefab != null && (h % 9 == 1))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallCenter, propWallPosterPrefab);
                         }
-                        else if (propCableLoopPrefab != null && (h % 8 == 3))
+                        else if (!hasF0F1InteriorKit && propCableLoopPrefab != null && (h % 8 == 3))
                         {
                             sockets.AttachPrefab(DungeonSocketSlot.WallTopHang, propCableLoopPrefab);
                         }
-                        if (propCornerFernPrefab != null && !isChasm && (h % 4 == 2))
+                        if (!hasF0F1InteriorKit && propCornerFernPrefab != null && !isChasm && (h % 4 == 2))
                         {
                             DungeonSocketSlot baseSlot = (h % 8 < 4) ? DungeonSocketSlot.WallBaseLeft : DungeonSocketSlot.WallBaseRight;
                             sockets.AttachPrefab(baseSlot, propCornerFernPrefab);

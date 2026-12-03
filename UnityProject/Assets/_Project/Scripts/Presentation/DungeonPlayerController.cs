@@ -74,7 +74,7 @@ namespace Chu2uDungeon.Presentation
         private readonly Queue<CardinalDirection> _autoPathQueue = new Queue<CardinalDirection>();
         private GridCoord? _autoPathGoal;
 
-        private string _lastToast = "左键点击已探索地板自动寻路 · 右键水平拖动 90° 切换视角 · [M] 悬浮手绘地图。";
+        private string _lastToast = "0F 羽啾卧室 -> 1F 公司异常走廊";
 
         public event Action<string> OnStateChanged;
         public event Action<int> OnTurnAdvanced;
@@ -369,15 +369,6 @@ namespace Chu2uDungeon.Presentation
             }
 
             var kb = Keyboard.current;
-
-            if (kb != null && pixelCamera != null)
-            {
-                if (kb.digit1Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Retro320x180); NotifyState("画面切换：复古像素屏 320x180"); }
-                if (kb.digit2Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Chibi384x216); NotifyState("画面切换：复古像素屏 384x216"); }
-                if (kb.digit3Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Refined480x270); NotifyState("画面切换：复古像素屏 480x270"); }
-                if (kb.digit4Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Crisp640x360); NotifyState("画面切换：复古像素屏 640x360"); }
-                if (kb.digit5Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.NativeHD); NotifyState("画面切换：原生高清 + 像素贴图插片（推荐·零蠕动）"); }
-            }
 
             // Shift + WASD strictly locks current facing while moving (WebGL & Unity Editor safe!)
             bool strafeLockHeld = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);

@@ -40,13 +40,20 @@ namespace Chu2uDungeon.Editor
             Material signalGreen = LoadMat("M_Env_SignalGreen");
             Material doorBlue    = LoadMat("M_Prop_DoorBlue");
 
+            Chu2uScenePropsBuilder.BuildAll();
+            var biomeMaterials = Chu2uScenePropsBuilder.GetMaterials();
             // 1. Standardized Seamless 2.0m x 2.0m Floor & Chasm Modules (ZERO gaps between tiles!)
             BuildFloorPrefab("PF_Dungeon_Floor_WarmStone", floorWarm, isChasm: false);
             BuildFloorPrefab("PF_Dungeon_Floor_MintSignal", floorMint, isChasm: false);
+            BuildFloorPrefab("PF_Tile_F0_BedroomFloor", biomeMaterials["M_Env_F0_BedroomFloor"], isChasm: false);
+            BuildFloorPrefab("PF_Tile_F1_OfficeTerrazzo", biomeMaterials["M_Env_F1_OfficeTerrazzo"], isChasm: false);
+            BuildFloorPrefab("PF_Tile_F1_OfficeCarpet", biomeMaterials["M_Env_F1_OfficeCarpet"], isChasm: false);
             BuildFloorPrefab("PF_Dungeon_Chasm_Water", chasmWater, isChasm: true);
 
             // 2. Standardized 2.0m Wall, Door & One-Way Shortcut Modules with 6 Inward Mount Sockets!
             BuildStandardWallPrefab("PF_Dungeon_Wall_Standard", wallLight, wallTrim, wallCap, signalGreen);
+            BuildStandardWallPrefab("PF_Wall_F0_Bedroom", biomeMaterials["M_Env_F0_BedroomWall"], wallTrim, wallCap, signalGreen);
+            BuildStandardWallPrefab("PF_Wall_F1_Office", biomeMaterials["M_Env_F1_OfficeWall"], wallTrim, wallCap, signalGreen);
             BuildGateWallPrefab("PF_Dungeon_Wall_Door", wallLight, doorBlue, signalGreen, isShortcut: false);
             BuildGateWallPrefab("PF_Dungeon_Wall_OneWayShortcut", wallLight, signalGreen, signalGreen, isShortcut: true);
 
@@ -151,6 +158,18 @@ namespace Chu2uDungeon.Editor
             try
             {
                 AddBox(root.transform, "WallBody",       new Vector3(0f, WallHeight * 0.5f, 0f), new Vector3(CellSize + 0.08f, WallHeight, WallThickness), wallLight);
+
+                // Use one consistently upright inward-facing UV surface. Built-in cube side UVs
+                // invert the bedroom wainscot on the canonical -Z room-facing wall.
+                var wallFace = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                wallFace.name = "WallInteriorSurface";
+                wallFace.transform.SetParent(root.transform, false);
+                wallFace.transform.localRotation = Quaternion.identity;
+                wallFace.transform.localPosition = new Vector3(0f, WallHeight * 0.5f, -(WallThickness * 0.5f + 0.003f));
+                wallFace.transform.localScale = new Vector3(CellSize + 0.08f, WallHeight, 1f);
+                Object.DestroyImmediate(wallFace.GetComponent<Collider>());
+                wallFace.GetComponent<Renderer>().sharedMaterial = wallLight;
+
                 AddBox(root.transform, "WallTopCap",     new Vector3(0f, WallHeight + 0.04f, 0f), new Vector3(CellSize + 0.12f, 0.10f, WallThickness + 0.04f), wallCap);
                 AddBox(root.transform, "WallUpperTrim",  new Vector3(0f, WallHeight - 0.18f, -0.02f), new Vector3(CellSize + 0.04f, 0.14f, WallThickness + 0.02f), wallTrim);
                 AddBox(root.transform, "WallSignalLine", new Vector3(0f, 0.36f, -(WallThickness * 0.5f + 0.01f)), new Vector3(CellSize - 0.14f, 0.08f, 0.04f), signalGreen);

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2af5d7bf7dced79479e8e65b05981482, type: 3}
   m_Name: Floor01_SignalAtrium
   m_EditorClassIdentifier: Chu2uDungeon.Dungeon::Chu2uDungeon.Dungeon.DungeonFloorAsset
-  FloorDisplayName: "1F \xB7 \u5F02\u5E38\u4FE1\u53F7\u4E2D\u5EAD"
+  FloorDisplayName: "0F \u7FBD\u557E\u5367\u5BA4 \xB7 1F \u516C\u53F8\u5F02\u5E38\u8D70\u5ECA"
   DangerLevel: 1
   Width: 20
   Height: 20
@@ -43,7 +43,28 @@ MonoBehaviour:
     Prop: 0
     PropNote: 
   - Floor: 0
-    NorthEdge: 0
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 1
     EastEdge: 0
     SouthEdge: 0
     WestEdge: 0
@@ -149,6 +170,69 @@ MonoBehaviour:
     PropNote: 
   - Floor: 0
     NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 1
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 1
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 1
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 1
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
     EastEdge: 0
     SouthEdge: 0
     WestEdge: 0
@@ -173,6 +257,69 @@ MonoBehaviour:
     EastEdge: 0
     SouthEdge: 0
     WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
     Prop: 0
     PropNote: 
   - Floor: 1
@@ -183,160 +330,6 @@ MonoBehaviour:
     Prop: 0
     PropNote: 
   - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
     NorthEdge: 0
     EastEdge: 0
     SouthEdge: 0
@@ -355,6 +348,13 @@ MonoBehaviour:
     EastEdge: 1
     SouthEdge: 0
     WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 1
     Prop: 0
     PropNote: 
   - Floor: 1
@@ -450,9 +450,16 @@ MonoBehaviour:
     PropNote: 
   - Floor: 0
     NorthEdge: 0
-    EastEdge: 0
+    EastEdge: 1
     SouthEdge: 0
     WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
     Prop: 0
     PropNote: 
   - Floor: 1
@@ -463,20 +470,6 @@ MonoBehaviour:
     Prop: 0
     PropNote: 
   - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
     NorthEdge: 0
     EastEdge: 0
     SouthEdge: 0
@@ -495,6 +488,13 @@ MonoBehaviour:
     EastEdge: 1
     SouthEdge: 0
     WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 1
     Prop: 0
     PropNote: 
   - Floor: 1
@@ -590,6 +590,62 @@ MonoBehaviour:
     PropNote: 
   - Floor: 0
     NorthEdge: 0
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 2
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 1
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 1
+    EastEdge: 1
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 1
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
     EastEdge: 0
     SouthEdge: 0
     WestEdge: 0
@@ -606,153 +662,97 @@ MonoBehaviour:
     NorthEdge: 0
     EastEdge: 0
     SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 0
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 0
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 1
+    WestEdge: 0
+    Prop: 0
+    PropNote: 
+  - Floor: 1
+    NorthEdge: 0
+    EastEdge: 0
+    SouthEdge: 1
     WestEdge: 0
     Prop: 0
     PropNote: 
   - Floor: 2
     NorthEdge: 0
     EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 0
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 1
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
-    WestEdge: 0
-    Prop: 0
-    PropNote: 
-  - Floor: 2
-    NorthEdge: 0
-    EastEdge: 0
-    SouthEdge: 0
+    SouthEdge: 2
     WestEdge: 0
     Prop: 3
     PropNote: "\u4E1C\u4FA7\u7535\u6CE2\u88C2\u9699\u5BF9\u5CB8\u6709\u5B9D\u7BB1\u95EA\u5149\uFF01\u6309
@@ -760,14 +760,14 @@ MonoBehaviour:
   - Floor: 2
     NorthEdge: 0
     EastEdge: 0
-    SouthEdge: 0
+    SouthEdge: 1
     WestEdge: 0
     Prop: 0
     PropNote: 
   - Floor: 1
     NorthEdge: 0
     EastEdge: 0
-    SouthEdge: 0
+    SouthEdge: 1
     WestEdge: 0
     Prop: 0
     PropNote: 

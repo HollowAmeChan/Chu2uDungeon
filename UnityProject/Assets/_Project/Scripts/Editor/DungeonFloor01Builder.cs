@@ -29,7 +29,7 @@ namespace Chu2uDungeon.Editor
     {
         private const string FloorAssetPath = "Assets/_Project/Data/Floor01_SignalAtrium.asset";
         private const string ScenePath      = "Assets/_Project/Scenes/DungeonFloor01.unity";
-        private const string VolumePath     = "Assets/_Project/Data/VP_ArtSandbox_Global.asset";
+        private const string VolumePath     = Chu2uCoreAssetsBuilder.VolumePath;
         private const string MatDir         = "Assets/_Project/Art/Palettes";
         private const string Chu2uPrefab     = "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab";
         private const string CatGreenPrefab  = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Green.prefab";
@@ -93,7 +93,7 @@ namespace Chu2uDungeon.Editor
         [MenuItem("Chu2uDungeon/M1/Build Floor 01 Asset & Scene")]
         public static void BuildAll()
         {
-            ArtSandboxBuilder.BuildAll();
+            Chu2uCoreAssetsBuilder.BuildCoreAssets();
             var asset = CreateOrUpdateFloor01Asset();
             BuildFloor01Scene(asset);
             AssetDatabase.SaveAssets();
@@ -120,7 +120,7 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.CreateAsset(asset, FloorAssetPath);
             }
 
-            asset.FloorDisplayName = "1F · 异常信号中庭";
+            asset.FloorDisplayName = "0F 羽啾卧室 · 1F 公司异常走廊";
             asset.DangerLevel = 1; // Lv.1 = ~30 steps/spawn (Lv.0 safe, Lv.5 = ~10 steps/spawn)
             asset.Width = 20;
             asset.Height = 20;
@@ -144,6 +144,20 @@ namespace Chu2uDungeon.Editor
             // 1. Spacious Entrance Safe Plaza (x=2..7, y=1..5) — roomy hub ready for future NPCs, save crystal & decor!
             PaintRect(2, 1, 7, 5, DungeonFloorKind.WarmStone);
             PaintRect(4, 1, 5, 5, DungeonFloorKind.MintSignal);
+
+            // 0F bedroom, with the walkable door tile opening directly into the company corridor.
+            PaintRect(2, 1, 6, 4, DungeonFloorKind.WarmStone);
+            for (int x = 2; x <= 6; x++)
+            {
+                if (x != 4) asset.SetSymmetricEdge(x, 4, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+                if (x != 2) asset.SetSymmetricEdge(x, 1, CardinalDirection.South, DungeonEdgeKind.SolidWall);
+            }
+            for (int y = 1; y <= 4; y++)
+            {
+                asset.SetSymmetricEdge(2, y, CardinalDirection.West, DungeonEdgeKind.SolidWall);
+                asset.SetSymmetricEdge(6, y, CardinalDirection.East, DungeonEdgeKind.SolidWall);
+            }
+            asset.SetSymmetricEdge(4, 4, CardinalDirection.North, DungeonEdgeKind.Door);
 
             // 2. Western Signal Gallery (x=2..4, y=6..14) + Secret West Alcove (x=0..1, y=9..11)
             PaintRect(2, 6, 4, 14, DungeonFloorKind.WarmStone);
@@ -224,14 +238,16 @@ namespace Chu2uDungeon.Editor
                 asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(assetPath);
             }
 
-            Material LoadMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat");
+            Material LoadMat(string name) =>
+                AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat")
+                ?? AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/F0_F1/{name}.mat");
 
             // Build standardized modular dungeon prefabs (with sockets!), multi-scale pixel textures & outer HDR Skybox!
             Chu2uDungeonModulesBuilder.BuildAll();
             Material hdrSky = Chu2uDungeonModulesBuilder.EnsureHdrAtmosphereSkyMaterial();
 
             // Outer HDR atmospheric sky dome + balanced ambient lighting
-            RenderSettings.skybox = hdrSky != null ? hdrSky : LoadMat("M_Chu2u_SkyGradient");
+            RenderSettings.skybox = hdrSky;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Chu2uPalette.AmbientSky;
             RenderSettings.ambientEquatorColor = Chu2uPalette.AmbientEquator;
@@ -243,8 +259,10 @@ namespace Chu2uDungeon.Editor
             sun.type = LightType.Directional;
             sun.color = Chu2uPalette.SunWarmLight;
             sun.intensity = 1.18f;
-            var snapper = sunGo.AddComponent<DirectionalShadowSnapper>();
-            snapper.ApplyStableShadowSettings();
+            sunGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            sun.shadows = LightShadows.None;
+            sun.shadowBias = 0.02f;
+            sun.shadowNormalBias = 0.25f;
 
             var volGo = new GameObject("Global Volume");
             var vol = volGo.AddComponent<Volume>();
@@ -288,6 +306,39 @@ namespace Chu2uDungeon.Editor
                 wanderingPrefabs,
                 LoadMat("M_Prop_ChestGold")
             );
+            GameObject[] LoadStoryProps()
+            {
+                var result = new GameObject[12];
+                string[] names =
+                {
+                    "PF_Prop_BedroomBed", "PF_Prop_StreamerDesk", "PF_Prop_RetroTV", "PF_Prop_StandingLamp",
+                    "PF_Prop_ParcelBoxes", "PF_Prop_FlowerPotSmall", "PF_Prop_OfficePillar",
+                    "PF_Prop_OfficePartition", "PF_Prop_OfficeDesk", "PF_Prop_OfficePrinter",
+                    "PF_Prop_TrashBin", "PF_Prop_PlanterLarge"
+                };
+                for (int i = 0; i < names.Length; i++)
+                    result[i] = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/DungeonProps/{names[i]}.prefab");
+                return result;
+            }
+            GameObject[] LoadStoryDecals()
+            {
+                string[] names =
+                {
+                    "PF_Decal_BedroomRug", "PF_Decal_SunbeamFloor", "PF_Decal_RecessedInset",
+                    "PF_Decal_FloorDirtWear", "PF_Decal_ScatteredPapers", "PF_Decal_WindowCurtain",
+                    "PF_Decal_WallPosters", "PF_Decal_F1_WallNoticeBoard"
+                };
+                var result = new GameObject[names.Length];
+                for (int i = 0; i < names.Length; i++)
+                    result[i] = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/DungeonProps/{names[i]}.prefab");
+                return result;
+            }
+            presenter.ConfigureSceneDressing(
+                LoadStoryProps(), LoadStoryDecals(),
+                LoadModulePrefab("PF_Tile_F0_BedroomFloor"), LoadModulePrefab("PF_Wall_F0_Bedroom"),
+                LoadModulePrefab("PF_Tile_F1_OfficeTerrazzo"), LoadModulePrefab("PF_Tile_F1_OfficeCarpet"),
+                LoadModulePrefab("PF_Wall_F1_Office"));
+
             presenter.ConfigureCutoutMaterials(
                 LoadCutoutMat("M_Cutout_VineHang"),
                 LoadCutoutMat("M_Cutout_CornerFern"),
@@ -734,7 +785,7 @@ namespace Chu2uDungeon.Editor
             // =========================================================================
             var osTitlebar = MakePanel(rightPanelGo.transform, "Y2K_OS_Titlebar", new Vector2(0f, 0.946f), new Vector2(1f, 0.996f), new Vector2(3f, 0f), new Vector2(-3f, -2f), limeColor, sprTitlebar);
             MakeSpriteIcon(osTitlebar, "AlienCatLogo", sprAlienCat, new Vector2(0.012f, 0.12f), new Vector2(0.068f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
-            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.074f, 0f), new Vector2(0.42f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.074f, 0f), new Vector2(0.42f, 1f), Vector2.zero, Vector2.zero, "0F 羽啾卧室 · 1F 公司异常走廊", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
             MakeSpriteIcon(osTitlebar, "CheckerAccent", sprChecker, new Vector2(0.62f, 0.08f), new Vector2(0.79f, 0.92f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: false);
 
             var expTopActionRow = MakePanel(osTitlebar, "ExpandedTopActionRow", new Vector2(0.81f, 0.12f), new Vector2(0.988f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
@@ -1001,7 +1052,7 @@ namespace Chu2uDungeon.Editor
             var miniTopBar = MakePanel(miniDockRt, "MinimapTopActionBar", new Vector2(0.025f, 0.855f), new Vector2(0.975f, 0.978f), Vector2.zero, Vector2.zero, new Color(0.085f, 0.112f, 0.168f, 0.92f), sprBadgePill);
             var miniLogoPill = MakePanel(miniTopBar, "MiniAlienBadge", new Vector2(0.018f, 0.12f), new Vector2(0.125f, 0.88f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
             MakeSpriteIcon(miniLogoPill, "MiniAlienIcon", sprAlienCat, new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f), Vector2.zero, Vector2.zero, Color.white);
-            var miniFloorLbl = MakeLabel(miniTopBar, "MinimapFloorLabel", new Vector2(0.14f, 0f), new Vector2(0.64f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var miniFloorLbl = MakeLabel(miniTopBar, "MinimapFloorLabel", new Vector2(0.14f, 0f), new Vector2(0.64f, 1f), Vector2.zero, Vector2.zero, "0F 卧室 / 1F 公司 · Lv.1", 12, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
 
             var miniActionRow = MakePanel(miniTopBar, "MinimapActionButtons", new Vector2(0.65f, 0.10f), new Vector2(0.98f, 0.90f), Vector2.zero, Vector2.zero, Color.clear);
             var miniActHl = miniActionRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
@@ -1697,11 +1748,8 @@ namespace Chu2uDungeon.Editor
             pixelCam.Configure(
                 heroGo.transform,
                 rawImg,
-                FixedOriginPixelCamera.ResolutionPreset.NativeHD,
-                4.95f,
                 new Vector3(-2.77f, 8.27f, -11.10f),
                 new Vector3(34f, 14f, 0f),
-                perspectiveExploration: true,
                 exploreFov: 34f
             );
 
@@ -1723,14 +1771,14 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatPurplePrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatRedPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab),
-                LoadMat("M_Env_FloorWarm"),
+                LoadMat("M_Env_F1_OfficeTerrazzo"),
                 LoadMat("M_Env_WallLight"),
                 LoadMat("M_Env_WallTrimBlue"),
                 LoadMat("M_Env_WallCapDark"),
                 LoadMat("M_Env_SignalGreen"),
                 LoadMat("M_Prop_ChestGold"),
                 LoadMat("M_Env_ExploredFogGrey"),
-                LoadMat("M_Env_FloorWarm")
+                LoadMat("M_Env_F1_OfficeTerrazzo")
             );
             var battleFlow = presenterGo.AddComponent<BattleFlowController>();
             battleFlow.Configure(controller, presenter, battleStage, pixelCam, heroGo.transform);
@@ -1806,8 +1854,7 @@ namespace Chu2uDungeon.Editor
 
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(ScenePath, true),
-                new EditorBuildSettingsScene("Assets/_Project/Scenes/ArtSandbox.unity", true)
+                new EditorBuildSettingsScene(ScenePath, true)
             };
         }
 

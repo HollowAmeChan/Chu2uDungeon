@@ -373,8 +373,8 @@ namespace Chu2uDungeon.UI
             if (minimapExpandBtn != null)      minimapExpandBtn.onClick.AddListener(() => SetMapExpanded(true));
             if (minimapCanvasClickBtn != null) minimapCanvasClickBtn.onClick.AddListener(() => SetMapExpanded(true));
             if (expandedCollapseBtn != null)   expandedCollapseBtn.onClick.AddListener(() => SetMapExpanded(false));
-            if (minimapFloorBtn != null)       minimapFloorBtn.onClick.AddListener(() => ShowLocalToast("当前位置：1F · 异常信号中庭（多楼层切换按钮槽位已预留）"));
-            if (expandedFloorBtn != null)      expandedFloorBtn.onClick.AddListener(() => ShowLocalToast("当前位置：1F · 异常信号中庭（多楼层切换按钮槽位已预留）"));
+            if (minimapFloorBtn != null)       minimapFloorBtn.onClick.AddListener(() => ShowLocalToast("0F 羽啾卧室 -> 1F 公司异常走廊"));
+            if (expandedFloorBtn != null)      expandedFloorBtn.onClick.AddListener(() => ShowLocalToast("0F 羽啾卧室 -> 1F 公司异常走廊"));
 
             if (toolBrushBtn != null) toolBrushBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.FloorBrush); RefreshToolbarHighlights(); });
             if (toolWallBtn != null)  toolWallBtn.onClick.AddListener(() => { mapBoard?.SetTool(MapToolMode.WallPen); RefreshToolbarHighlights(); });
@@ -638,17 +638,17 @@ namespace Chu2uDungeon.UI
 
             if (headerLabel != null)
             {
-                headerLabel.text = $"1F · {dangerTag}";
+                headerLabel.text = $"0F 羽啾卧室 · 1F 公司异常走廊 · {dangerTag}";
             }
             if (minimapFloorLabel != null)
             {
-                minimapFloorLabel.text = $"1F · {dangerTag}";
+                minimapFloorLabel.text = $"0F 卧室 / 1F 公司 · Lv.{dangerLv}";
             }
 
             if (telemetryLabel != null)
             {
                 string res = pixelCamera != null
-                    ? (pixelCamera.IsNativeHdMode ? $"HD {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}" : $"PX {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}")
+                    ? ($"HD {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}")
                     : "---";
                 telemetryLabel.text = $"{gridTag} ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
             }

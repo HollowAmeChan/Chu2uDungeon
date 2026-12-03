@@ -1,19 +1,9 @@
 """
-Zero-Bayer Structure-Preserving Cluster-Stipple Pixelizer
-=========================================================
-Chu2uDungeon Solo-Dev Consistent Pixel-Art Texture Pipeline
+V2 zero-Bayer cluster-stipple pixelizer for Chu2uDungeon.
 
-Art Direction Rules Enforced:
-  1. ZERO ordered Bayer 4x4 / checkerboard dithering.
-  2. Strict structure preservation: architectural seams, trims, frames, bevels,
-     and prop silhouettes are extracted/masked and kept crisp (never diffused).
-  3. Stronger cel two-tone / three-tone clustering ("二分多一点") via edge-preserving
-     tonal flattening + contrast S-curve before color assignment.
-  4. Richer hue-shifted light & shadow ("色彩明暗丰富一点"): warm luminous highlights,
-     vivid midtones, cool deep shadows (never muddy gray-black).
-  5. Organic small pixel-block pointillist cluster diffusion ("小块像素块点彩扩散")
-     strictly inside texture interiors using tileable 2x1 / 1x2 / 2x2 / 3px L-dabs,
-     plus controlled pigment flecks and 1px orphan despeckling.
+Protects structure lines and their shoulders, grades fine hue ramps, and paints
+connected dabs in adjacent palette colors. Optional wrapping includes the
+noise field, structural halo, stamps, and despeckling.
 
 Usage (CLI):
     python Tools/ArtPipeline/cluster_stipple_pixelizer.py input.png output.png --size 64 --seed 42
@@ -25,12 +15,12 @@ import argparse
 import math
 import os
 import random
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from PIL import Image
 
 RGB = Tuple[int, int, int]
-RGBA = Tuple[int, int, int, int]
+NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
 def hex_rgb(hex_str: str) -> RGB:
@@ -87,25 +77,40 @@ def build_hue_shifted_ramp(
     return [deep, sh, md, hi, rim]
 
 
-# Curated organic pixel-art paint cluster stamps (NO 1x1 checkerboard, NO Bayer grid!)
+def build_rich_hue_ramp(stops_hex: Sequence[str], subdivisions: int = 2) -> List[RGB]:
+    """Subdivide each hand-picked hue interval, retaining its endpoints once."""
+    if subdivisions < 1 or not stops_hex:
+        raise ValueError("Provide at least one ramp stop and one subdivision.")
+    stops = [hex_rgb(stop) for stop in stops_hex]
+    ramp = [
+        lerp_rgb(start, end, step / subdivisions)
+        for start, end in zip(stops, stops[1:])
+        for step in range(subdivisions)
+    ]
+    return list(dict.fromkeys([*ramp, stops[-1]]))
+
+
 CLUSTER_STAMPS_ISOTROPIC: Tuple[Tuple[Tuple[int, int], ...], ...] = (
     ((0, 0), (1, 0)),                     # 2x1 horizontal dab
     ((0, 0), (0, 1)),                     # 1x2 vertical dab
     ((0, 0), (1, 0), (0, 1)),             # 3px L-triad (TL)
     ((0, 0), (1, 0), (1, 1)),             # 3px L-triad (TR)
     ((0, 0), (0, 1), (1, 1)),             # 3px L-triad (BL)
-    ((1, 0), (0, 1), (1, 1)),             # 3px L-triad (BR)
+    ((0, 0), (-1, 1), (0, 1)),            # 3px L-triad (BR)
     ((0, 0), (1, 0), (0, 1), (1, 1)),     # 2x2 solid paint block
     ((0, 0), (1, 0), (2, 0), (1, 1)),     # 4px organic T-dab
 )
+CLUSTER_WEIGHTS_ISOTROPIC = (7, 7, 3, 3, 3, 3, 1, 1)
 
 CLUSTER_STAMPS_HORIZONTAL: Tuple[Tuple[Tuple[int, int], ...], ...] = (
     ((0, 0), (1, 0)),                     # 2x1 horizontal grain
     ((0, 0), (1, 0), (2, 0)),             # 3x1 horizontal brush streak
     ((0, 0), (1, 0), (0, 1)),             # 3px stepped wood/strata dab
-    ((0, 0), (1, 0), (1, 1), (2, 1)),     # 4px staggered strata dab
+    ((0, 0), (0, 1)),                     # short vertical grain
+    ((0, 0), (1, 0), (1, 1)),             # 3px stepped dab
     ((0, 0), (1, 0), (0, 1), (1, 1)),     # 2x2 block
 )
+CLUSTER_WEIGHTS_HORIZONTAL = (12, 4, 4, 2, 4, 1)
 
 
 def _tileable_value_noise(w: int, h: int, freq_x: int, freq_y: int, seed: int) -> List[List[float]]:
@@ -141,16 +146,16 @@ def extract_structure_mask(
     edge_threshold: float = 0.16,
     tileable: bool = True,
     external_mask: Optional[Image.Image] = None,
+    structure_halo: int = 1,
 ) -> List[List[bool]]:
-    """
-    Detects crisp architectural/silhouette edges (seams, mullions, trims, outlines)
-    using Scharr perceptual gradient so structural lines stay razor-sharp and are
-    NEVER eroded by pointillist texture diffusion.
-    """
+    """Detect Scharr edges, merge authored protection, and dilate both masks."""
+    if structure_halo < 0:
+        raise ValueError("Structure halo must be non-negative.")
     w, h = img_rgb.size
     px = img_rgb.load()
     lum = [[luma(px[x, y][:3]) for x in range(w)] for y in range(h)]
     mask = [[False] * w for _ in range(h)]
+    alpha = img_rgb.getchannel("A").load() if "A" in img_rgb.getbands() else None
 
     ext_px = None
     if external_mask is not None:
@@ -169,6 +174,16 @@ def extract_structure_mask(
             if ext_px is not None and ext_px[x, y] >= 128:
                 mask[y][x] = True
                 continue
+            if alpha is not None:
+                if alpha[x, y] == 0:
+                    continue
+                if any(
+                    alpha[(x + dx) % w, (y + dy) % h] == 0
+                    for dx, dy in NEIGHBORS
+                    if tileable or (0 <= x + dx < w and 0 <= y + dy < h)
+                ):
+                    mask[y][x] = True
+                    continue
             gx = (
                 -3.0 * sample_l(x - 1, y - 1) + 3.0 * sample_l(x + 1, y - 1)
                 - 10.0 * sample_l(x - 1, y) + 10.0 * sample_l(x + 1, y)
@@ -181,42 +196,42 @@ def extract_structure_mask(
             mag = math.hypot(gx, gy)
             if mag >= edge_threshold:
                 mask[y][x] = True
-    return mask
+    if structure_halo == 0:
+        return mask
+
+    dilated = [row[:] for row in mask]
+    for y, row in enumerate(mask):
+        for x, is_structure in enumerate(row):
+            if not is_structure:
+                continue
+            for ny in range(y - structure_halo, y + structure_halo + 1):
+                for nx in range(x - structure_halo, x + structure_halo + 1):
+                    if tileable or (0 <= nx < w and 0 <= ny < h):
+                        dilated[ny % h][nx % w] = True
+    return dilated
 
 
 def _edge_preserving_cel_grade(
     img_rgb: Image.Image,
     structure_mask: List[List[bool]],
-    cel_contrast: float = 1.38,
+    cel_contrast: float = 1.22,
     shadow_cool_shift: float = 0.14,
     highlight_warm_shift: float = 0.12,
     tileable: bool = True,
 ) -> List[List[RGB]]:
-    """
-    1) Flattens soft muddy micro-gradients inside non-structural regions via a 3x3
-       edge-preserving bilateral filter so cel two-tone planes read boldly.
-    2) Applies cel contrast S-curve ("二分多一点") + artistic hue-shifted grading
-       (warm luminous highlights + cool deep shadows, "色彩明暗丰富一点").
-    """
+    """Soften texture interiors with a bilateral filter before hue grading."""
     w, h = img_rgb.size
     px = img_rgb.load()
     src = [[px[x, y][:3] for x in range(w)] for y in range(h)]
     out: List[List[RGB]] = [[(0, 0, 0)] * w for _ in range(h)]
-
-    def at(ix: int, iy: int) -> RGB:
-        if tileable:
-            return src[iy % h][ix % w]
-        ix = 0 if ix < 0 else (w - 1 if ix >= w else ix)
-        iy = 0 if iy < 0 else (h - 1 if iy >= h else iy)
-        return src[iy][ix]
+    curve_scale = 0.5 / math.tanh(0.725 * cel_contrast) if cel_contrast else 0.0
 
     # Step 1: Bilateral edge-preserving smoothing (keeps structural boundaries sharp!)
     for y in range(h):
         for x in range(w):
             c0 = src[y][x]
-            if structure_mask[y][x]:
-                base = c0
-            else:
+            base = c0
+            if not structure_mask[y][x]:
                 sr = sg = sb = sw = 0.0
                 for dy in (-1, 0, 1):
                     for dx in (-1, 0, 1):
@@ -224,7 +239,7 @@ def _edge_preserving_cel_grade(
                         ny = (y + dy) % h if tileable else max(0, min(h - 1, y + dy))
                         if structure_mask[ny][nx]:
                             continue
-                        cn = at(x + dx, y + dy)
+                        cn = src[ny][nx]
                         dc = (
                             abs(cn[0] - c0[0]) + abs(cn[1] - c0[1]) + abs(cn[2] - c0[2])
                         ) / 765.0
@@ -235,14 +250,12 @@ def _edge_preserving_cel_grade(
                         sw += wt
                 if sw > 0.0:
                     base = (clamp_byte(sr / sw), clamp_byte(sg / sw), clamp_byte(sb / sw))
-                else:
-                    base = c0
 
             # Step 2: Cel S-curve contrast + warm-lit / cool-shadow artistic hue shift
             y_lum = luma(base)
             # Push tones away from muddy middle 0.5 toward clean lit/shadow cel bands
             centered = (y_lum - 0.5) * cel_contrast
-            pushed = 0.5 + 0.5 * math.tanh(centered * 1.45) / math.tanh(0.725 * cel_contrast)
+            pushed = 0.5 + curve_scale * math.tanh(centered * 1.45) if cel_contrast else y_lum
             gain = (pushed + 0.04) / (y_lum + 0.04)
             r = base[0] * gain
             g = base[1] * gain
@@ -270,219 +283,196 @@ def cluster_stipple_pixelize(
     target_size: Optional[Tuple[int, int]] = None,
     structure_mask: Optional[Image.Image] = None,
     edge_threshold: float = 0.15,
-    cel_contrast: float = 1.42,
-    cel_lock: float = 0.22,
-    stipple_strength: float = 0.85,
-    pigment_fleck_ratio: float = 0.06,
+    cel_contrast: float = 1.22,
+    cel_lock: float = 0.24,
+    stipple_strength: float = 0.54,
+    pigment_fleck_ratio: float = 0.032,
     directional_horizontal: bool = False,
     tileable: bool = True,
     despeckle_orphans: bool = True,
     seed: int = 101,
+    structure_halo: int = 1,
 ) -> Image.Image:
-    """
-    Converts a high-res painterly texture into a crisp, zero-Bayer pixel-art texture:
-      - Keeps structural silhouettes/seams sharp (zero diffusion across edges)
-      - Amplifies cel two-tone separation & warm/cool hue-shifted color richness
-      - Diffuses interior texture transitions using organic small pixel-block clusters
-        (2x1, 1x2, 2x2, 3px L-dabs) painted like pointillism.
-    """
+    """Quantize to the given palette and paint soft clusters while preserving alpha."""
     if not palette:
         raise ValueError("Palette must contain at least one RGB color.")
-    pal = list(palette)
+    pal = list(dict.fromkeys(palette))
     pal_luma = [luma(c) for c in pal]
+    adjacent = [
+        [abs(pl - sl) <= 0.14 and perceptual_dist_sq(p, s) <= 18000
+         for s, sl in zip(pal, pal_luma)]
+        for p, pl in zip(pal, pal_luma)
+    ]
 
     rgba = src_img.convert("RGBA")
+    alpha_small = rgba.getchannel("A")
     if target_size is not None and rgba.size != target_size:
-        w, h = target_size
-        # Downsample color with LANCZOS for clean tone; alpha preserved crisp
-        rgb_small = rgba.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-        alpha_small = rgba.getchannel("A").resize((w, h), Image.Resampling.NEAREST)
-    else:
-        w, h = rgba.size
-        rgb_small = rgba.convert("RGB")
-        alpha_small = rgba.getchannel("A")
-
+        # Pillow filters RGBA in premultiplied space, avoiding hidden RGB at edges.
+        rgba = rgba.resize(target_size, Image.Resampling.LANCZOS)
+        alpha_small = alpha_small.resize(target_size, Image.Resampling.NEAREST)
+        rgba.putalpha(alpha_small)
+    w, h = rgba.size
     a_px = alpha_small.load()
 
-    # 1. Extract crisp structural edge mask (locked from stipple diffusion)
     struct = extract_structure_mask(
-        rgb_small,
+        rgba,
         edge_threshold=edge_threshold,
         tileable=tileable,
         external_mask=structure_mask,
+        structure_halo=structure_halo,
     )
 
-    # 2. Edge-preserving cel flattening + hue-shifted warm/cool light-shadow grading
     graded = _edge_preserving_cel_grade(
-        rgb_small,
+        rgba,
         structure_mask=struct,
         cel_contrast=cel_contrast,
         tileable=tileable,
     )
 
-    # 3. For every pixel find closest (c1) & second-closest (c2) palette index + blend factor t in [0..0.5]
     primary_idx = [[0] * w for _ in range(h)]
     secondary_idx = [[0] * w for _ in range(h)]
     blend_t = [[0.0] * w for _ in range(h)]
 
     for y in range(h):
         for x in range(w):
-            if a_px[x, y] < 128:
+            if a_px[x, y] == 0:
                 continue
             c = graded[y][x]
-            best_i = 0
-            best_d = 1e18
-            sec_i = 0
-            sec_d = 1e18
-            for idx, pc in enumerate(pal):
-                d = perceptual_dist_sq(c, pc)
-                if d < best_d:
-                    sec_d, sec_i = best_d, best_i
-                    best_d, best_i = d, idx
-                elif d < sec_d:
-                    sec_d, sec_i = d, idx
+            distances = [perceptual_dist_sq(c, pc) for pc in pal]
+            best_i = min(range(len(pal)), key=distances.__getitem__)
             primary_idx[y][x] = best_i
+            sec_i = min(
+                (i for i, allowed in enumerate(adjacent[best_i]) if allowed and i != best_i),
+                key=distances.__getitem__,
+                default=best_i,
+            )
             secondary_idx[y][x] = sec_i
-            # Continuous transition ratio t in [0..0.5]: 0 = solidly primary, 0.5 = exact midpoint
-            d1 = math.sqrt(best_d)
-            d2 = math.sqrt(sec_d)
-            denom = d1 + d2
-            blend_t[y][x] = (d1 / denom) if denom > 1e-6 else 0.0
+            if sec_i != best_i and distances[best_i] > 0.0:
+                d1 = math.sqrt(distances[best_i])
+                d2 = math.sqrt(distances[sec_i])
+                blend_t[y][x] = d1 / (d1 + d2)
 
-    # Start canvas with crisp two-tone primary cel blocks
     final_idx = [row[:] for row in primary_idx]
-
-    # 4. Zero-Bayer Organic Pixel-Block Pointillist Cluster Diffusion (ONLY in non-structural texture zones!)
     rng = random.Random(seed)
-    stamps = CLUSTER_STAMPS_HORIZONTAL if directional_horizontal else CLUSTER_STAMPS_ISOTROPIC
-    # Smooth toroidal priority field breaks up boundaries into organic painter brushstrokes
+    if directional_horizontal:
+        stamps, weights = CLUSTER_STAMPS_HORIZONTAL, CLUSTER_WEIGHTS_HORIZONTAL
+    else:
+        stamps, weights = CLUSTER_STAMPS_ISOTROPIC, CLUSTER_WEIGHTS_ISOTROPIC
     macro_field = _tileable_value_noise(w, h, max(4, w // 8), max(4, h // 8), seed + 31)
     micro_field = _tileable_value_noise(w, h, max(8, w // 3), max(8, h // 3), seed + 73)
 
-    # Build deterministic shuffled visit order of 2x2-strided cluster anchor cells (gives organic masonry-like paint blocks)
-    anchors: List[Tuple[int, int]] = []
-    for y in range(0, h, 2):
-        for x in range(0, w, 2):
-            jx = (x + (1 if ((y // 2) % 2 == 1) else 0)) % w if tileable else min(w - 1, x + ((y // 2) % 2))
-            jy = y
-            anchors.append((jx, jy))
+    # Sample all pixel positions with equal probability, without anchor phases.
+    anchors = [(x, y) for y in range(h) for x in range(w)]
     rng.shuffle(anchors)
-
     claimed = [[False] * w for _ in range(h)]
 
-    for ax, ay in anchors:
-        if a_px[ax, ay] < 128 or struct[ay][ax]:
+    for ax, ay in anchors[:(len(anchors) + 3) // 4]:
+        alpha = a_px[ax, ay]
+        if alpha == 0 or struct[ay][ax] or claimed[ay][ax]:
             continue
-
-        # Determine if this anchor sits in a tonal transition belt (t >= cel_lock)
         t_here = blend_t[ay][ax]
-        p_here = primary_idx[ay][ax]
-        s_here = secondary_idx[ay][ax]
-        if p_here == s_here:
+        primary, chosen = primary_idx[ay][ax], secondary_idx[ay][ax]
+        if primary == chosen:
             continue
-
-        # Evaluate organic cluster threshold (NO Bayer grid!)
-        # Remap t from [cel_lock .. 0.50] -> [0 .. 1]
-        in_transition = t_here >= cel_lock
-        trigger_stipple = False
-        chosen_color_idx = s_here
-
-        if in_transition:
+        if t_here >= cel_lock:
             remapped = min(1.0, (t_here - cel_lock) / max(0.05, 0.50 - cel_lock))
             organic_thresh = 0.55 * macro_field[ay][ax] + 0.45 * micro_field[ay][ax]
-            # Higher stipple_strength lets more paint blocks diffuse organically across the cel border
-            if remapped * stipple_strength > organic_thresh * 0.88:
-                trigger_stipple = True
-        elif pigment_fleck_ratio > 0.0 and t_here >= (cel_lock * 0.48):
-            # Controlled painterly pointillist pigment clusters inside broad textures
-            # Only flip to an adjacent-luminance palette tone (never harsh jarring jump!)
-            l_diff = abs(pal_luma[p_here] - pal_luma[s_here])
-            if l_diff <= 0.24 and rng.random() < pigment_fleck_ratio:
-                trigger_stipple = True
-
-        if not trigger_stipple:
+            if remapped * stipple_strength <= organic_thresh * 0.88:
+                continue
+        elif t_here < cel_lock * 0.48 or rng.random() >= pigment_fleck_ratio:
             continue
 
-        stamp = rng.choice(stamps)
-        # Stamp the entire 2-4px pixel-block cluster cleanly (skipping any structural edge or transparent pixel!)
+        stamp = rng.choices(stamps, weights=weights, k=1)[0]
         cluster_cells: List[Tuple[int, int]] = []
-        valid_cluster = True
         for dx, dy in stamp:
-            nx = (ax + dx) % w if tileable else ax + dx
-            ny = (ay + dy) % h if tileable else ay + dy
-            if not tileable and (nx < 0 or nx >= w or ny < 0 or ny >= h):
-                continue
-            if a_px[ny, nx] if False else a_px[nx, ny] < 128:
-                continue
-            if struct[ny][nx] or claimed[ny][nx]:
-                continue
-            # Ensure cluster doesn't bleed across completely unrelated material islands
-            if perceptual_dist_sq(graded[ny][nx], graded[ay][ax]) > 42000.0:
-                valid_cluster = False
+            nx, ny = ax + dx, ay + dy
+            if tileable:
+                nx, ny = nx % w, ny % h
+            elif not (0 <= nx < w and 0 <= ny < h):
+                break
+            if (
+                (nx, ny) in cluster_cells
+                or a_px[nx, ny] == 0
+                or abs(a_px[nx, ny] - alpha) > 32
+                or struct[ny][nx]
+                or claimed[ny][nx]
+                or not adjacent[primary_idx[ny][nx]][chosen]
+                or chosen not in (primary_idx[ny][nx], secondary_idx[ny][nx])
+            ):
                 break
             cluster_cells.append((nx, ny))
-
-        if valid_cluster and len(cluster_cells) >= 2:
+        else:
+            # Place the intact stamp and reserve its support from later edits.
             for cx, cy in cluster_cells:
-                final_idx[cy][cx] = chosen_color_idx
+                final_idx[cy][cx] = chosen
                 claimed[cy][cx] = True
 
-    # 5. Optional Orphan 1px Despeckle (strictly inside non-structural zones so zero stray noise remains!)
     if despeckle_orphans:
-        cleaned = [row[:] for row in final_idx]
         for y in range(h):
             for x in range(w):
-                if a_px[x, y] < 128 or struct[y][x]:
+                if a_px[x, y] == 0 or struct[y][x] or claimed[y][x]:
                     continue
                 cur = final_idx[y][x]
-                same_neighbors = 0
-                counts = {}
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nx = (x + dx) % w if tileable else max(0, min(w - 1, x + dx))
-                    ny = (y + dy) % h if tileable else max(0, min(h - 1, y + dy))
-                    if a_px[nx, ny] < 128:
+                nearby = []
+                for dx, dy in NEIGHBORS:
+                    nx, ny = x + dx, y + dy
+                    if tileable:
+                        nx, ny = nx % w, ny % h
+                    elif not (0 <= nx < w and 0 <= ny < h):
                         continue
-                    nb = final_idx[ny][nx]
-                    if nb == cur:
-                        same_neighbors += 1
-                    counts[nb] = counts.get(nb, 0) + 1
-                if same_neighbors == 0 and counts:
-                    # Replace isolated 1px stray speck with dominant orthogonal neighbor
-                    cleaned[y][x] = max(counts.items(), key=lambda kv: kv[1])[0]
-        final_idx = cleaned
+                    if (nx, ny) != (x, y) and a_px[nx, ny] > 0:
+                        nearby.append(final_idx[ny][nx])
+                if cur not in nearby:
+                    allowed = [nb for nb in nearby if adjacent[cur][nb]]
+                    if allowed:
+                        # An in-place edit gives both pixels a stable same-color neighbor.
+                        final_idx[y][x] = max(allowed, key=allowed.count)
 
-    # Assemble crisp RGBA pixel-art image
     out_img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     opx = out_img.load()
     for y in range(h):
         for x in range(w):
             al = a_px[x, y]
-            if al < 128:
-                opx[x, y] = (0, 0, 0, 0)
-            else:
+            if al:
                 r, g, b = pal[final_idx[y][x]]
-                opx[x, y] = (r, g, b, 255)
+                opx[x, y] = (r, g, b, al)
     return out_img
 
 
 def extract_adaptive_hue_palette(img: Image.Image, n_colors: int = 16) -> List[RGB]:
     """Fallback palette extractor when no manual biome palette is supplied."""
-    q = img.convert("RGB").quantize(colors=n_colors, method=Image.Quantize.MEDIANCUT)
-    raw = q.getpalette()[: n_colors * 3]
-    return [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+    if not 1 <= n_colors <= 256:
+        raise ValueError("Adaptive palette must have 1 to 256 colors.")
+    rgba = img.convert("RGBA")
+    alpha = rgba.getchannel("A")
+    low, high = alpha.getextrema()
+    if high == 0:
+        return [(0, 0, 0)]
+    samples = rgba.convert("RGB")
+    if low == 0:
+        rgb = samples.tobytes()
+        visible = bytearray()
+        for i, opacity in enumerate(alpha.getdata()):
+            if opacity:
+                visible.extend(rgb[3 * i:3 * i + 3])
+        samples = Image.frombytes("RGB", (len(visible) // 3, 1), bytes(visible))
+    quantized = samples.quantize(colors=n_colors, method=Image.Quantize.MEDIANCUT)
+    raw = quantized.getpalette()
+    return [tuple(raw[3 * i:3 * i + 3]) for _, i in sorted(quantized.getcolors())]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Zero-Bayer Structure-Preserving Cluster-Stipple Pixelizer")
+    parser = argparse.ArgumentParser(description="V2 Zero-Bayer Cluster-Stipple Pixelizer")
     parser.add_argument("input", help="Path to high-res painterly input PNG/JPG")
     parser.add_argument("output", help="Path to crisp pixel-art output PNG")
     parser.add_argument("--size", type=int, default=64, help="Target square pixel size (default: 64)")
     parser.add_argument("--mask", type=str, default=None, help="Optional structural edge mask PNG (white=locked)")
     parser.add_argument("--colors", type=int, default=16, help="Adaptive palette count if no palette provided")
-    parser.add_argument("--cel-contrast", type=float, default=1.42, help="Two-tone cel contrast boost")
-    parser.add_argument("--cel-lock", type=float, default=0.22, help="Flat cel zone lock threshold [0..0.45]")
-    parser.add_argument("--stipple", type=float, default=0.85, help="Pointillist cluster diffusion strength")
-    parser.add_argument("--fleck", type=float, default=0.06, help="Sparse organic pigment fleck density")
+    parser.add_argument("--structure-halo", type=int, default=1, help="Protection pixels outside structure edges")
+    parser.add_argument("--cel-contrast", type=float, default=1.22, help="Cel contrast boost")
+    parser.add_argument("--cel-lock", type=float, default=0.24, help="Flat cel zone lock threshold [0..0.45]")
+    parser.add_argument("--stipple", type=float, default=0.54, help="Pointillist cluster diffusion strength")
+    parser.add_argument("--fleck", type=float, default=0.032, help="Sparse organic pigment fleck density")
     parser.add_argument("--horizontal", action="store_true", help="Favor horizontal wood/strata brush blocks")
     parser.add_argument("--no-tile", action="store_true", help="Disable toroidal wrap (use for non-tiling props)")
     parser.add_argument("--seed", type=int, default=101, help="Deterministic random seed")
@@ -496,6 +486,7 @@ def main() -> None:
         palette=pal,
         target_size=(args.size, args.size),
         structure_mask=mask_img,
+        structure_halo=args.structure_halo,
         cel_contrast=args.cel_contrast,
         cel_lock=args.cel_lock,
         stipple_strength=args.stipple,
