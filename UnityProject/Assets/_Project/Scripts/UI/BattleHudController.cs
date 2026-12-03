@@ -8,38 +8,47 @@ using Chu2uDungeon.Presentation;
 namespace Chu2uDungeon.UI
 {
     /// <summary>
-    /// High-resolution right-side Battle Command Dock that seamlessly swaps with the M2 Map Dock on encounter.
-    /// Displays:
-    /// - Encounter title, wave progress, active Formation bonus, and hidden Support fan summary
-    /// - Interactive 6x2 Enemy Grid selector synchronized 1:1 with 3D glowing floor highlights
-    /// - 4 Active Party status cards (HP/SP bars + Front/Back badges + acting highlight)
-    /// - Skill command buttons (with SP cost & grid target pattern), Confirm/Guard/Flee, and Victory EXP breakdown
+    /// Full-Viewport Etrian Odyssey / Labyrinth of Refrain style Battle HUD:
+    /// - Expands PixelDungeonViewport from 66% split-screen -> 100% full widescreen battle view!
+    /// - Bottom-Center: 4-member Party Status Bar with generated chibi head portraits, HP/SP bars & active-turn lift!
+    /// - Top-Center: compact fading combat-log queue (entries fade naturally after ~4.5s) + click-to-expand full History Drawer!
+    /// - Bottom-Left: sleek compact JRPG skill command column; Bottom-Right: compact 6x2 Enemy Target mini-grid synced 1:1 with 3D floor glow!
     /// </summary>
     public class BattleHudController : MonoBehaviour
     {
-        [Header("Dock Panels & Flow")]
+        [Header("Viewport & Root Panels")]
         [SerializeField] private BattleFlowController battleFlow;
+        [SerializeField] private RectTransform pixelDungeonViewport;
         [SerializeField] private GameObject explorationMapDock;
-        [SerializeField] private GameObject battleCommandDock;
+        [SerializeField] private GameObject battleOverlayRoot;
 
-        [Header("Header & Formation")]
+        [Header("Top-Left Encounter & Formation Pill")]
         [SerializeField] private UnityEngine.UI.Text titleLabel;
         [SerializeField] private UnityEngine.UI.Text formationLabel;
-        [SerializeField] private UnityEngine.UI.Text enemyGridHeaderLabel;
+        [SerializeField] private UnityEngine.UI.Text hiddenSupportSummaryLabel;
 
-        [Header("Interactive 6x2 Enemy Grid Buttons (0..5 = Back Row, 6..11 = Front Row)")]
-        [SerializeField] private UnityEngine.UI.Button[] enemySlotButtons;
-        [SerializeField] private UnityEngine.UI.Text[] enemySlotLabels;
+        [Header("Top-Center Fading Combat Log Queue & Expandable History Drawer")]
+        [SerializeField] private UnityEngine.UI.Button logToggleButton;
+        [SerializeField] private UnityEngine.UI.Text logToggleIndicatorLabel;
+        [SerializeField] private UnityEngine.UI.Text[] fadingQueueLabels;
+        [SerializeField] private CanvasGroup[] fadingQueueGroups;
+        [SerializeField] private GameObject historyDrawerRoot;
+        [SerializeField] private UnityEngine.UI.Text historyDrawerText;
 
-        [Header("Party Status Cards (4 Active Allies) & Hidden Support Strip")]
-        [SerializeField] private GameObject[] allyCardRoots;
+        [Header("Bottom-Center Party Portrait Cards (4 Active Allies)")]
+        [SerializeField] private RectTransform[] allyCardRects;
+        [SerializeField] private UnityEngine.UI.Image[] allyPortraitImages;
         [SerializeField] private UnityEngine.UI.Text[] allyCardNameLabels;
         [SerializeField] private UnityEngine.UI.Text[] allyCardStatLabels;
         [SerializeField] private UnityEngine.UI.Image[] allyHpFillImages;
         [SerializeField] private UnityEngine.UI.Image[] allySpFillImages;
-        [SerializeField] private UnityEngine.UI.Text hiddenSupportSummaryLabel;
+        [SerializeField] private Sprite portraitChu2u;
+        [SerializeField] private Sprite portraitCatGreen;
+        [SerializeField] private Sprite portraitCatBlue;
+        [SerializeField] private Sprite portraitCatYellow;
+        [SerializeField] private Sprite portraitCatPurple;
 
-        [Header("Command Deck & Outcome Panel")]
+        [Header("Bottom-Left Compact Command Menu")]
         [SerializeField] private GameObject commandDeckRoot;
         [SerializeField] private UnityEngine.UI.Text actorPromptLabel;
         [SerializeField] private UnityEngine.UI.Button[] skillButtons;
@@ -47,42 +56,63 @@ namespace Chu2uDungeon.UI
         [SerializeField] private UnityEngine.UI.Button confirmBtn;
         [SerializeField] private UnityEngine.UI.Button guardBtn;
         [SerializeField] private UnityEngine.UI.Button fleeBtn;
+        [SerializeField] private UnityEngine.UI.Text skillDescLabel;
 
+        [Header("Bottom-Right Compact 6x2 Enemy Target Selector")]
+        [SerializeField] private GameObject enemyGridRoot;
+        [SerializeField] private UnityEngine.UI.Text enemyGridHeaderLabel;
+        [SerializeField] private UnityEngine.UI.Button[] enemySlotButtons;
+        [SerializeField] private UnityEngine.UI.Text[] enemySlotLabels;
+
+        [Header("Center-Screen Victory / Defeat Overlay")]
         [SerializeField] private GameObject outcomePanelRoot;
         [SerializeField] private UnityEngine.UI.Text outcomeSummaryLabel;
         [SerializeField] private UnityEngine.UI.Button returnToDungeonBtn;
 
-        [Header("Bottom Description & Combat Log")]
-        [SerializeField] private UnityEngine.UI.Text skillDescLabel;
-        [SerializeField] private UnityEngine.UI.Text battleLogLabel;
+        private struct FadingLogEntry
+        {
+            public string Text;
+            public float Age;
+        }
 
+        private readonly List<FadingLogEntry> _fadingQueue = new List<FadingLogEntry>();
+        private bool _historyExpanded;
         private bool _listenersWired;
 
-        private static readonly Color SlotEmptyColor    = new Color(0.11f, 0.14f, 0.20f, 1f);
-        private static readonly Color SlotEnemyColor    = new Color(0.36f, 0.18f, 0.24f, 1f);
-        private static readonly Color SlotBossColor     = new Color(0.52f, 0.16f, 0.22f, 1f);
-        private static readonly Color SlotTargetedColor = new Color(0.46f, 0.44f, 0.20f, 1f);
-        private static readonly Color SkillIdleColor    = new Color(0.17f, 0.21f, 0.29f, 1f);
-        private static readonly Color SkillActiveColor  = new Color(0.30f, 0.37f, 0.24f, 1f);
-        private static readonly Color SkillLockedColor  = new Color(0.12f, 0.14f, 0.18f, 0.70f);
-        private static readonly Color CardIdleColor     = new Color(0.14f, 0.18f, 0.25f, 1f);
-        private static readonly Color CardActingColor   = new Color(0.24f, 0.30f, 0.22f, 1f);
+        private const float LogHoldSeconds = 4.2f;
+        private const float LogFadeSeconds = 1.4f;
+
+        private static readonly Color SlotEmptyColor    = new Color(0.10f, 0.13f, 0.19f, 0.85f);
+        private static readonly Color SlotEnemyColor    = new Color(0.38f, 0.17f, 0.24f, 0.92f);
+        private static readonly Color SlotBossColor     = new Color(0.56f, 0.16f, 0.22f, 0.96f);
+        private static readonly Color SlotTargetedColor = new Color(0.52f, 0.48f, 0.18f, 0.96f);
+        private static readonly Color SkillIdleColor    = new Color(0.14f, 0.18f, 0.25f, 0.92f);
+        private static readonly Color SkillActiveColor  = new Color(0.28f, 0.36f, 0.22f, 0.96f);
+        private static readonly Color SkillLockedColor  = new Color(0.10f, 0.12f, 0.16f, 0.68f);
+        private static readonly Color CardIdleColor     = new Color(0.11f, 0.14f, 0.20f, 0.90f);
+        private static readonly Color CardActingColor   = new Color(0.19f, 0.25f, 0.18f, 0.96f);
 
         public void ConfigureAll(
             BattleFlowController flow,
+            RectTransform viewportRect,
             GameObject mapDock,
-            GameObject battleDock,
+            GameObject battleRoot,
             UnityEngine.UI.Text title,
             UnityEngine.UI.Text formation,
-            UnityEngine.UI.Text enemyHeader,
-            UnityEngine.UI.Button[] eSlotBtns,
-            UnityEngine.UI.Text[] eSlotLbls,
-            GameObject[] cardRoots,
+            UnityEngine.UI.Text supportLbl,
+            UnityEngine.UI.Button logToggle,
+            UnityEngine.UI.Text logToggleLbl,
+            UnityEngine.UI.Text[] queueLabels,
+            CanvasGroup[] queueGroups,
+            GameObject historyRoot,
+            UnityEngine.UI.Text historyTxt,
+            RectTransform[] cardRects,
+            UnityEngine.UI.Image[] portraits,
             UnityEngine.UI.Text[] cardNames,
             UnityEngine.UI.Text[] cardStats,
             UnityEngine.UI.Image[] hpFills,
             UnityEngine.UI.Image[] spFills,
-            UnityEngine.UI.Text supportLbl,
+            Sprite sprChu2u, Sprite sprGreen, Sprite sprBlue, Sprite sprYellow, Sprite sprPurple,
             GameObject cmdRoot,
             UnityEngine.UI.Text actorLbl,
             UnityEngine.UI.Button[] skBtns,
@@ -90,26 +120,39 @@ namespace Chu2uDungeon.UI
             UnityEngine.UI.Button confirm,
             UnityEngine.UI.Button guard,
             UnityEngine.UI.Button flee,
+            UnityEngine.UI.Text descLbl,
+            GameObject eGridRoot,
+            UnityEngine.UI.Text enemyHeader,
+            UnityEngine.UI.Button[] eSlotBtns,
+            UnityEngine.UI.Text[] eSlotLbls,
             GameObject outRoot,
             UnityEngine.UI.Text outSummary,
-            UnityEngine.UI.Button returnBtn,
-            UnityEngine.UI.Text descLbl,
-            UnityEngine.UI.Text logLbl)
+            UnityEngine.UI.Button returnBtn)
         {
             battleFlow = flow;
+            pixelDungeonViewport = viewportRect;
             explorationMapDock = mapDock;
-            battleCommandDock = battleDock;
+            battleOverlayRoot = battleRoot;
             titleLabel = title;
             formationLabel = formation;
-            enemyGridHeaderLabel = enemyHeader;
-            enemySlotButtons = eSlotBtns;
-            enemySlotLabels = eSlotLbls;
-            allyCardRoots = cardRoots;
+            hiddenSupportSummaryLabel = supportLbl;
+            logToggleButton = logToggle;
+            logToggleIndicatorLabel = logToggleLbl;
+            fadingQueueLabels = queueLabels;
+            fadingQueueGroups = queueGroups;
+            historyDrawerRoot = historyRoot;
+            historyDrawerText = historyTxt;
+            allyCardRects = cardRects;
+            allyPortraitImages = portraits;
             allyCardNameLabels = cardNames;
             allyCardStatLabels = cardStats;
             allyHpFillImages = hpFills;
             allySpFillImages = spFills;
-            hiddenSupportSummaryLabel = supportLbl;
+            portraitChu2u = sprChu2u;
+            portraitCatGreen = sprGreen;
+            portraitCatBlue = sprBlue;
+            portraitCatYellow = sprYellow;
+            portraitCatPurple = sprPurple;
             commandDeckRoot = cmdRoot;
             actorPromptLabel = actorLbl;
             skillButtons = skBtns;
@@ -117,11 +160,14 @@ namespace Chu2uDungeon.UI
             confirmBtn = confirm;
             guardBtn = guard;
             fleeBtn = flee;
+            skillDescLabel = descLbl;
+            enemyGridRoot = eGridRoot;
+            enemyGridHeaderLabel = enemyHeader;
+            enemySlotButtons = eSlotBtns;
+            enemySlotLabels = eSlotLbls;
             outcomePanelRoot = outRoot;
             outcomeSummaryLabel = outSummary;
             returnToDungeonBtn = returnBtn;
-            skillDescLabel = descLbl;
-            battleLogLabel = logLbl;
         }
 
         private void OnEnable()
@@ -130,6 +176,7 @@ namespace Chu2uDungeon.UI
             {
                 battleFlow.OnBattleModeChanged += HandleBattleModeChanged;
                 battleFlow.OnBattleStateUpdated += RefreshBattleUi;
+                battleFlow.OnCombatLogPushed += HandleCombatLogPushed;
             }
         }
 
@@ -139,6 +186,7 @@ namespace Chu2uDungeon.UI
             {
                 battleFlow.OnBattleModeChanged -= HandleBattleModeChanged;
                 battleFlow.OnBattleStateUpdated -= RefreshBattleUi;
+                battleFlow.OnCombatLogPushed -= HandleCombatLogPushed;
             }
         }
 
@@ -148,10 +196,29 @@ namespace Chu2uDungeon.UI
             HandleBattleModeChanged(battleFlow != null && battleFlow.InBattle);
         }
 
+        private void Update()
+        {
+            if (battleFlow == null || !battleFlow.InBattle) return;
+            UpdateFadingLogQueue(Time.unscaledDeltaTime);
+        }
+
+        public void ToggleHistoryDrawer()
+        {
+            _historyExpanded = !_historyExpanded;
+            if (historyDrawerRoot != null) historyDrawerRoot.SetActive(_historyExpanded);
+            if (logToggleIndicatorLabel != null)
+            {
+                logToggleIndicatorLabel.text = _historyExpanded ? "历史 ▲" : "历史 ▼";
+            }
+            RefreshHistoryDrawerText();
+        }
+
         private void WireButtonsOnce()
         {
             if (_listenersWired) return;
             _listenersWired = true;
+
+            if (logToggleButton != null) logToggleButton.onClick.AddListener(ToggleHistoryDrawer);
 
             if (enemySlotButtons != null)
             {
@@ -165,14 +232,8 @@ namespace Chu2uDungeon.UI
                         enemySlotButtons[i].onClick.AddListener(() =>
                         {
                             if (battleFlow == null || !battleFlow.CanAcceptPlayerInput) return;
-                            if (battleFlow.SelectedTargetSlot == slot)
-                            {
-                                battleFlow.ConfirmCurrentPlayerAction();
-                            }
-                            else
-                            {
-                                battleFlow.SelectTargetSlot(slot);
-                            }
+                            if (battleFlow.SelectedTargetSlot == slot) battleFlow.ConfirmCurrentPlayerAction();
+                            else battleFlow.SelectTargetSlot(slot);
                         });
                     }
                 }
@@ -199,8 +260,111 @@ namespace Chu2uDungeon.UI
         private void HandleBattleModeChanged(bool inBattle)
         {
             if (explorationMapDock != null) explorationMapDock.SetActive(!inBattle);
-            if (battleCommandDock != null)  battleCommandDock.SetActive(inBattle);
-            if (inBattle) RefreshBattleUi();
+            if (battleOverlayRoot != null)  battleOverlayRoot.SetActive(inBattle);
+
+            // Expand 3D pixel viewport to FULL 100% widescreen during battle; restore 66% split-screen in dungeon!
+            if (pixelDungeonViewport != null)
+            {
+                if (inBattle)
+                {
+                    pixelDungeonViewport.anchorMin = Vector2.zero;
+                    pixelDungeonViewport.anchorMax = Vector2.one;
+                    pixelDungeonViewport.offsetMin = Vector2.zero;
+                    pixelDungeonViewport.offsetMax = Vector2.zero;
+                }
+                else
+                {
+                    pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
+                    pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
+                    pixelDungeonViewport.offsetMin = new Vector2(12f, 12f);
+                    pixelDungeonViewport.offsetMax = new Vector2(-6f, -12f);
+                }
+            }
+
+            if (inBattle)
+            {
+                _fadingQueue.Clear();
+                _historyExpanded = false;
+                if (historyDrawerRoot != null) historyDrawerRoot.SetActive(false);
+                if (logToggleIndicatorLabel != null) logToggleIndicatorLabel.text = "历史 ▼";
+                RefreshBattleUi();
+                UpdateFadingLogQueue(0f);
+            }
+        }
+
+        private void HandleCombatLogPushed(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            _fadingQueue.Add(new FadingLogEntry { Text = line, Age = 0f });
+            int cap = fadingQueueLabels != null ? fadingQueueLabels.Length : 3;
+            while (_fadingQueue.Count > Mathf.Max(1, cap))
+            {
+                _fadingQueue.RemoveAt(0);
+            }
+            UpdateFadingLogQueue(0f);
+            RefreshHistoryDrawerText();
+        }
+
+        private void UpdateFadingLogQueue(float dt)
+        {
+            for (int i = _fadingQueue.Count - 1; i >= 0; i--)
+            {
+                var e = _fadingQueue[i];
+                e.Age += dt;
+                if (e.Age >= LogHoldSeconds + LogFadeSeconds)
+                {
+                    _fadingQueue.RemoveAt(i);
+                }
+                else
+                {
+                    _fadingQueue[i] = e;
+                }
+            }
+
+            if (fadingQueueLabels == null || fadingQueueGroups == null) return;
+            for (int i = 0; i < fadingQueueLabels.Length && i < fadingQueueGroups.Length; i++)
+            {
+                bool has = i < _fadingQueue.Count;
+                if (fadingQueueLabels[i] != null)
+                {
+                    fadingQueueLabels[i].text = has ? _fadingQueue[i].Text : string.Empty;
+                }
+                if (fadingQueueGroups[i] != null)
+                {
+                    if (!has)
+                    {
+                        fadingQueueGroups[i].alpha = 0f;
+                    }
+                    else
+                    {
+                        float age = _fadingQueue[i].Age;
+                        float alpha = age <= LogHoldSeconds
+                            ? 1f
+                            : Mathf.Clamp01(1f - (age - LogHoldSeconds) / LogFadeSeconds);
+                        // Keep newest entry crisp white-lime; older queue lines slightly gentler
+                        fadingQueueGroups[i].alpha = alpha;
+                    }
+                }
+            }
+        }
+
+        private void RefreshHistoryDrawerText()
+        {
+            if (historyDrawerText == null || battleFlow == null) return;
+            var hist = battleFlow.CombatLogHistory;
+            if (hist == null || hist.Count == 0)
+            {
+                historyDrawerText.text = "暂无战斗记录。";
+                return;
+            }
+            int start = Mathf.Max(0, hist.Count - 14);
+            var sb = new System.Text.StringBuilder();
+            for (int i = start; i < hist.Count; i++)
+            {
+                if (i > start) sb.Append('\n');
+                sb.Append(hist[i]);
+            }
+            historyDrawerText.text = sb.ToString();
         }
 
         public void RefreshBattleUi()
@@ -216,19 +380,99 @@ namespace Chu2uDungeon.UI
 
             if (formationLabel != null)
             {
-                formationLabel.text = $"阵型: {form.DisplayName} ({form.BonusSummary}) | 支援 {form.ActiveSupportCount}/4";
+                formationLabel.text = $"阵型：{form.DisplayName}（{form.BonusSummary}）";
             }
 
+            // Collect active allies & hidden supports
+            var activeAllies = new List<BattleUnitState>();
+            var supportNames = new List<string>();
+            for (int i = 0; i < engine.PlayerUnits.Count; i++)
+            {
+                var u = engine.PlayerUnits[i];
+                if (u.IsHiddenSupport)
+                {
+                    string bonus = u.SupportAttackBonusPct > 0f
+                        ? $"+{Mathf.RoundToInt(u.SupportAttackBonusPct * 100)}%攻"
+                        : $"+{Mathf.RoundToInt(u.SupportMaxHpBonusPct * 100)}%HP";
+                    supportNames.Add($"{u.DisplayName}({bonus})");
+                }
+                else
+                {
+                    activeAllies.Add(u);
+                }
+            }
+
+            if (hiddenSupportSummaryLabel != null)
+            {
+                string sup = supportNames.Count > 0 ? string.Join(" · ", supportNames) : "无";
+                hiddenSupportSummaryLabel.text = $"隐藏支援 {form.ActiveSupportCount}/4（同获经验）：{sup}";
+            }
+
+            // Refresh Bottom-Center 4 Chibi Portrait Party Cards (with active-turn lift!)
+            if (allyCardRects != null)
+            {
+                for (int i = 0; i < allyCardRects.Length; i++)
+                {
+                    var cardRt = allyCardRects[i];
+                    if (cardRt == null) continue;
+                    bool hasAlly = i < activeAllies.Count;
+                    cardRt.gameObject.SetActive(hasAlly);
+                    if (!hasAlly) continue;
+
+                    var ally = activeAllies[i];
+                    bool isActing = engine.CurrentActor == ally && engine.Outcome == BattleOutcome.InProgress;
+
+                    // Lift the acting ally's portrait card up cleanly (+12px) with Chu2u lime glow!
+                    var bg = cardRt.GetComponent<UnityEngine.UI.Image>();
+                    var outline = cardRt.GetComponent<UnityEngine.UI.Outline>();
+                    if (bg != null) bg.color = isActing ? CardActingColor : CardIdleColor;
+                    if (outline != null) outline.enabled = isActing;
+
+                    if (allyPortraitImages != null && i < allyPortraitImages.Length && allyPortraitImages[i] != null)
+                    {
+                        allyPortraitImages[i].sprite = ResolvePortrait(ally.Species);
+                        allyPortraitImages[i].color = ally.IsAlive ? Color.white : new Color(0.45f, 0.45f, 0.50f, 1f);
+                    }
+
+                    string rowTag = ally.Slot.Row == BattleRowKind.Front ? "前" : "后";
+                    string buffTag = (ally.AttackBuffTurns > 0 ? " 攻↑" : string.Empty)
+                        + (ally.DefenseBuffTurns > 0 ? " 防↑" : string.Empty)
+                        + (ally.IsGuarding ? " 守" : string.Empty);
+
+                    if (allyCardNameLabels != null && i < allyCardNameLabels.Length && allyCardNameLabels[i] != null)
+                    {
+                        allyCardNameLabels[i].text = $"{ally.DisplayName} [{rowTag}]{buffTag}";
+                        allyCardNameLabels[i].color = ally.IsAlive
+                            ? (isActing ? Chu2uPalette.UiAccentLime : Chu2uPalette.UiTextLight)
+                            : Chu2uPalette.RadarDangerRed;
+                    }
+                    if (allyCardStatLabels != null && i < allyCardStatLabels.Length && allyCardStatLabels[i] != null)
+                    {
+                        allyCardStatLabels[i].text = $"HP {ally.Hp}/{ally.MaxHp}   SP {ally.Sp}/{ally.MaxSp}";
+                    }
+                    if (allyHpFillImages != null && i < allyHpFillImages.Length && allyHpFillImages[i] != null)
+                    {
+                        float ratio = Mathf.Clamp01(ally.Hp / (float)Mathf.Max(1, ally.MaxHp));
+                        allyHpFillImages[i].rectTransform.anchorMax = new Vector2(ratio, 1f);
+                        allyHpFillImages[i].color = ratio < 0.35f ? Chu2uPalette.RadarDangerRed : Chu2uPalette.RadarSafeGreen;
+                    }
+                    if (allySpFillImages != null && i < allySpFillImages.Length && allySpFillImages[i] != null)
+                    {
+                        float spRatio = ally.MaxSp > 0 ? Mathf.Clamp01(ally.Sp / (float)ally.MaxSp) : 0f;
+                        allySpFillImages[i].rectTransform.anchorMax = new Vector2(spRatio, 1f);
+                    }
+                }
+            }
+
+            // Refresh Bottom-Right Compact 6x2 Enemy Selector
             int ghostCount = engine.GetQueuedWaveEnemies().Count;
             if (enemyGridHeaderLabel != null)
             {
-                string ghostText = ghostCount > 0
-                    ? $"后排虚化连战波待命: {ghostCount} 体"
-                    : "当前已是最终波次";
-                enemyGridHeaderLabel.text = $"敌方 6×2 活跃格（点击选格/双击释放） · {ghostText}";
+                enemyGridHeaderLabel.text = ghostCount > 0
+                    ? $"敌 6×2 站位 · 虚化待命 {ghostCount} 体"
+                    : "敌 6×2 站位 · 最终波次";
             }
 
-            // Highlight affected enemy slots matching selected skill pattern
             List<BattleSlotCoord> previewEnemySlots = null;
             if (battleFlow.SelectedSkill != null && !battleFlow.SelectedSkill.TargetsAllies && engine.IsWaitingForPlayerCommand)
             {
@@ -258,88 +502,25 @@ namespace Chu2uDungeon.UI
 
                     if (enemySlotLabels[i] != null)
                     {
-                        string rowPrefix = row == BattleRowKind.Front ? "前" : "后";
                         if (enemy != null)
                         {
-                            string shortName = enemy.DisplayName.Length > 4 ? enemy.DisplayName.Substring(0, 4) : enemy.DisplayName;
-                            enemySlotLabels[i].text = $"{shortName}\n{enemy.Hp}/{enemy.MaxHp}";
+                            string shortTag = enemy.IsBossOrFoe ? "FOE" : (enemy.DisplayName.Length > 3 ? enemy.DisplayName.Substring(enemy.DisplayName.Length - 3) : enemy.DisplayName);
+                            enemySlotLabels[i].text = $"{shortTag}\n{enemy.Hp}";
                             enemySlotLabels[i].color = Chu2uPalette.UiTextLight;
                         }
                         else
                         {
-                            enemySlotLabels[i].text = $"{rowPrefix}{col + 1}\n·";
-                            enemySlotLabels[i].color = new Color(0.45f, 0.50f, 0.60f, 0.75f);
+                            enemySlotLabels[i].text = "·";
+                            enemySlotLabels[i].color = new Color(0.45f, 0.50f, 0.60f, 0.65f);
                         }
                     }
                 }
             }
 
-            // Refresh 4 Active Party Status Cards + Hidden Support strip
-            var activeAllies = new List<BattleUnitState>();
-            var supportNames = new List<string>();
-            for (int i = 0; i < engine.PlayerUnits.Count; i++)
-            {
-                var u = engine.PlayerUnits[i];
-                if (u.IsHiddenSupport)
-                {
-                    string bonus = u.SupportAttackBonusPct > 0f ? $"+{Mathf.RoundToInt(u.SupportAttackBonusPct * 100)}%" + "攻" : $"+{Mathf.RoundToInt(u.SupportMaxHpBonusPct * 100)}%" + "HP";
-                    supportNames.Add($"{u.DisplayName}({bonus})");
-                }
-                else
-                {
-                    activeAllies.Add(u);
-                }
-            }
-
-            if (allyCardRoots != null)
-            {
-                for (int i = 0; i < allyCardRoots.Length; i++)
-                {
-                    bool hasAlly = i < activeAllies.Count;
-                    if (allyCardRoots[i] != null) allyCardRoots[i].SetActive(hasAlly);
-                    if (!hasAlly) continue;
-
-                    var ally = activeAllies[i];
-                    bool isActing = engine.CurrentActor == ally && engine.Outcome == BattleOutcome.InProgress;
-                    var bg = allyCardRoots[i].GetComponent<UnityEngine.UI.Image>();
-                    var outline = allyCardRoots[i].GetComponent<UnityEngine.UI.Outline>();
-                    if (bg != null) bg.color = isActing ? CardActingColor : CardIdleColor;
-                    if (outline != null) outline.enabled = isActing;
-
-                    string rowTag = ally.Slot.Row == BattleRowKind.Front ? "前排" : "后排";
-                    string buffTag = (ally.AttackBuffTurns > 0 ? " 攻↑" : string.Empty) + (ally.DefenseBuffTurns > 0 ? " 防↑" : string.Empty) + (ally.IsGuarding ? " 守" : string.Empty);
-                    if (allyCardNameLabels != null && i < allyCardNameLabels.Length && allyCardNameLabels[i] != null)
-                    {
-                        allyCardNameLabels[i].text = $"{ally.DisplayName} [{rowTag}]{buffTag}";
-                        allyCardNameLabels[i].color = ally.IsAlive ? (isActing ? Chu2uPalette.UiAccentLime : Chu2uPalette.UiTextLight) : Chu2uPalette.RadarDangerRed;
-                    }
-                    if (allyCardStatLabels != null && i < allyCardStatLabels.Length && allyCardStatLabels[i] != null)
-                    {
-                        allyCardStatLabels[i].text = $"HP {ally.Hp}/{ally.MaxHp}   SP {ally.Sp}/{ally.MaxSp}";
-                    }
-                    if (allyHpFillImages != null && i < allyHpFillImages.Length && allyHpFillImages[i] != null)
-                    {
-                        float ratio = Mathf.Clamp01(ally.Hp / (float)Mathf.Max(1, ally.MaxHp));
-                        allyHpFillImages[i].rectTransform.anchorMax = new Vector2(ratio, 1f);
-                        allyHpFillImages[i].color = ratio < 0.35f ? Chu2uPalette.RadarDangerRed : Chu2uPalette.RadarSafeGreen;
-                    }
-                    if (allySpFillImages != null && i < allySpFillImages.Length && allySpFillImages[i] != null)
-                    {
-                        float spRatio = ally.MaxSp > 0 ? Mathf.Clamp01(ally.Sp / (float)ally.MaxSp) : 0f;
-                        allySpFillImages[i].rectTransform.anchorMax = new Vector2(spRatio, 1f);
-                    }
-                }
-            }
-
-            if (hiddenSupportSummaryLabel != null)
-            {
-                string supText = supportNames.Count > 0 ? string.Join(" · ", supportNames) : "无";
-                hiddenSupportSummaryLabel.text = $"隐藏支援位 (不占场·同获经验): {supText}";
-            }
-
-            // Outcome vs Active Command Deck
+            // Outcome vs Command Deck
             bool finished = engine.Outcome != BattleOutcome.InProgress;
             if (commandDeckRoot != null)  commandDeckRoot.SetActive(!finished);
+            if (enemyGridRoot != null)    enemyGridRoot.SetActive(!finished);
             if (outcomePanelRoot != null) outcomePanelRoot.SetActive(finished);
 
             if (finished)
@@ -355,7 +536,7 @@ namespace Chu2uDungeon.UI
                     }
                     else
                     {
-                        outcomeSummaryLabel.text = "小队信号中断……点击下方按钮返回迷宫重整队形。";
+                        outcomeSummaryLabel.text = "小队信号中断……点击返回迷宫重整队形。";
                         outcomeSummaryLabel.color = Chu2uPalette.RadarDangerRed;
                     }
                 }
@@ -367,8 +548,8 @@ namespace Chu2uDungeon.UI
                 if (actorPromptLabel != null)
                 {
                     actorPromptLabel.text = playerTurn && actor != null
-                        ? $"当前行动：【{actor.DisplayName}】  (1-5选技 · A/D换格 · Space释放)"
-                        : (actor != null ? $"敌方行动中：【{actor.DisplayName}】..." : "连战波次进场中...");
+                        ? $"【{actor.DisplayName}】回合"
+                        : (actor != null ? $"敌方【{actor.DisplayName}】行动中..." : "连战进场中...");
                 }
 
                 if (skillButtons != null && skillButtonLabels != null)
@@ -391,7 +572,7 @@ namespace Chu2uDungeon.UI
                         if (ol != null) ol.enabled = isSel;
 
                         string spTag = sk.SpCost > 0 ? $"{sk.SpCost}SP" : "0SP";
-                        skillButtonLabels[i].text = $"[{i + 1}] {sk.DisplayName}\n{sk.PatternShortLabel()} · {spTag}";
+                        skillButtonLabels[i].text = $"[{i + 1}] {sk.DisplayName}  ({sk.PatternShortLabel()}·{spTag})";
                         skillButtonLabels[i].color = canAfford ? Chu2uPalette.UiTextLight : new Color(0.55f, 0.58f, 0.65f, 1f);
                     }
                 }
@@ -399,18 +580,26 @@ namespace Chu2uDungeon.UI
                 if (confirmBtn != null) confirmBtn.interactable = playerTurn && battleFlow.SelectedSkill != null;
                 if (guardBtn != null)   guardBtn.interactable = playerTurn;
                 if (fleeBtn != null)    fleeBtn.interactable = true;
-            }
 
-            if (skillDescLabel != null)
-            {
-                skillDescLabel.text = battleFlow.SelectedSkill != null && !finished
-                    ? $"技能说明：{battleFlow.SelectedSkill.DisplayName} — {battleFlow.SelectedSkill.Description}"
-                    : "提示：可按 [B] 测试2波连战，[Shift+B] 测试巨型 FOE 强敌战！";
+                if (skillDescLabel != null)
+                {
+                    skillDescLabel.text = battleFlow.SelectedSkill != null
+                        ? battleFlow.SelectedSkill.Description
+                        : "1-5 选技 · WASD 瞄准 · Space 释放";
+                }
             }
+        }
 
-            if (battleLogLabel != null)
+        private Sprite ResolvePortrait(FanMascotSpecies species)
+        {
+            switch (species)
             {
-                battleLogLabel.text = battleFlow.LatestBattleLog;
+                case FanMascotSpecies.Chu2u:           return portraitChu2u;
+                case FanMascotSpecies.CosmicCatGreen:  return portraitCatGreen;
+                case FanMascotSpecies.CosmicCatBlue:   return portraitCatBlue;
+                case FanMascotSpecies.CosmicCatYellow: return portraitCatYellow;
+                case FanMascotSpecies.CosmicCatPurple: return portraitCatPurple;
+                default:                               return portraitCatGreen;
             }
         }
     }

@@ -68,17 +68,17 @@ namespace Chu2uDungeon.Presentation
         private MaterialPropertyBlock _mpb;
         private static readonly int GhostAmountId = Shader.PropertyToID("_GhostAmount");
 
-        // Subdivided tactical grid layout (tuned to fit cleanly inside the 66% pixel viewport at orthoSize ~3.35)
-        private const float PlayerColSpacing = 1.06f;
-        private const float EnemyColSpacing  = 0.96f;
-        private const float PlayerBackZ      = -2.20f;
-        private const float PlayerFrontZ     = -1.18f;
-        private const float EnemyFrontZ      =  0.58f;
-        private const float EnemyBackZ       =  1.68f;
-        private const float GhostFrontZ      =  2.98f;
-        private const float GhostBackZ       =  4.02f;
+        // Subdivided tactical grid layout tuned for dynamic diagonal 3/4 perspective depth directly over real dungeon terrain!
+        private const float PlayerColSpacing = 0.96f;
+        private const float EnemyColSpacing  = 0.92f;
+        private const float PlayerBackZ      = -2.05f;
+        private const float PlayerFrontZ     = -1.10f;
+        private const float EnemyFrontZ      =  0.65f;
+        private const float EnemyBackZ       =  1.72f;
+        private const float GhostFrontZ      =  2.92f;
+        private const float GhostBackZ       =  3.94f;
 
-        public Vector3 ArenaCameraFocusOffset => new Vector3(0f, 0.32f, 0.88f);
+        public Vector3 ArenaCameraFocusOffset => Vector3.zero;
 
         public void ConfigureAssets(
             GameObject chu2u,
@@ -111,30 +111,26 @@ namespace Chu2uDungeon.Presentation
             _mpb = new MaterialPropertyBlock();
             _stageRoot = new GameObject("_SubdividedBattleArena");
             _stageRoot.transform.SetParent(transform, false);
-            _stageRoot.transform.position = new Vector3(worldAnchor.x, 0f, worldAnchor.z);
+            _stageRoot.transform.position = new Vector3(worldAnchor.x, 0.04f, worldAnchor.z);
 
-            // 1. Sunlit Signal Atrium Base Floor + Stylized Backdrop Wall (consistent with Floor 1!)
-            AddBox(_stageRoot.transform, "ArenaFloorBase", new Vector3(0f, -0.14f, 0.95f), new Vector3(9.4f, 0.24f, 8.8f), floorWarmMat);
-            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.005f, -0.30f), new Vector3(6.4f, 0.02f, 0.12f), signalGreenMat);
-
-            // Backdrop Signal Wall behind the Ghost Next-Wave rows
-            AddBox(_stageRoot.transform, "ArenaBackWall", new Vector3(0f, 1.05f, 5.15f), new Vector3(9.6f, 2.1f, 0.30f), wallLightMat);
-            AddBox(_stageRoot.transform, "ArenaBackCap",  new Vector3(0f, 2.15f, 5.15f), new Vector3(9.7f, 0.12f, 0.36f), wallCapDarkMat);
-            AddBox(_stageRoot.transform, "ArenaBackTrim", new Vector3(0f, 1.82f, 5.02f), new Vector3(9.5f, 0.16f, 0.10f), wallTrimBlueMat);
-            AddBox(_stageRoot.transform, "ArenaBackSig",  new Vector3(0f, 0.42f, 4.98f), new Vector3(9.4f, 0.10f, 0.08f), signalGreenMat);
+            // Sleek tactical battle divider line projected directly over the REAL surrounding Floor 1 dungeon terrain!
+            // (No fake enclosing box wall — real dungeon side walls, blue chasm water, and distant corridors frame the battle!)
+            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.02f, -0.25f), new Vector3(5.8f, 0.024f, 0.10f), signalGreenMat);
+            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-2.95f, 0.04f, -0.25f), new Vector3(0.18f, 0.08f, 0.18f), wallTrimBlueMat);
+            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 2.95f, 0.04f, -0.25f), new Vector3(0.18f, 0.08f, 0.18f), wallTrimBlueMat);
 
             // 2. Subdivided Player Grid (4 Front + 4 Back)
             for (int c = 0; c < BattleGridTargeting.PlayerColumns; c++)
             {
-                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Front, c), floorMintMat, new Vector3(0.92f, 0.05f, 0.84f));
-                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.92f, 0.05f, 0.84f));
+                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Front, c), floorMintMat, new Vector3(0.84f, 0.05f, 0.80f));
+                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.84f, 0.05f, 0.80f));
             }
 
             // 3. Subdivided Enemy Active Grid (6 Front + 6 Back)
             for (int c = 0; c < BattleGridTargeting.EnemyColumns; c++)
             {
-                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Front, c), enemySlotMat != null ? enemySlotMat : floorWarmMat, new Vector3(0.84f, 0.05f, 0.88f));
-                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.84f, 0.05f, 0.88f));
+                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Front, c), enemySlotMat != null ? enemySlotMat : floorWarmMat, new Vector3(0.80f, 0.05f, 0.84f));
+                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.80f, 0.05f, 0.84f));
             }
 
             // 4. Subdivided Enemy Next-Wave Ghost Grid (6x2 directly behind — visible whenever a 2nd wave exists!)
@@ -143,8 +139,8 @@ namespace Chu2uDungeon.Presentation
                 Material gMat = ghostSlotMat != null ? ghostSlotMat : wallCapDarkMat;
                 for (int c = 0; c < BattleGridTargeting.EnemyColumns; c++)
                 {
-                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveFrontPreview, c), gMat, new Vector3(0.82f, 0.03f, 0.82f));
-                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveBackPreview, c),  gMat, new Vector3(0.82f, 0.03f, 0.82f));
+                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveFrontPreview, c), gMat, new Vector3(0.78f, 0.03f, 0.78f));
+                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveBackPreview, c),  gMat, new Vector3(0.78f, 0.03f, 0.78f));
                 }
             }
 

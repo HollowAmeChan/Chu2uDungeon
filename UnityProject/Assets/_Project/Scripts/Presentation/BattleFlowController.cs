@@ -28,17 +28,21 @@ namespace Chu2uDungeon.Presentation
         private BattleSkillData _selectedSkill;
         private BattleSlotCoord _selectedTargetSlot;
         private string _latestBattleLog = string.Empty;
+        private string _activeWanderingEnemyId;
         private bool _battleEventsWired;
+        private readonly List<string> _combatLogHistory = new List<string>();
 
         public bool InBattle => _inBattle;
         public BattleEngine Engine => _engine;
         public BattleSkillData SelectedSkill => _selectedSkill;
         public BattleSlotCoord SelectedTargetSlot => _selectedTargetSlot;
         public string LatestBattleLog => _latestBattleLog;
+        public IReadOnlyList<string> CombatLogHistory => _combatLogHistory;
         public bool CanAcceptPlayerInput => _inBattle && _actionPauseTimer <= 0f && _engine != null && _engine.IsWaitingForPlayerCommand;
 
         public event Action<bool> OnBattleModeChanged;
         public event Action OnBattleStateUpdated;
+        public event Action<string> OnCombatLogPushed;
 
         public void Configure(
             DungeonPlayerController playerCtrl,
@@ -68,7 +72,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (_battleEventsWired || playerController == null) return;
             _battleEventsWired = true;
-            playerController.OnRandomEncounterTriggered += HandleRandomEncounter;
+            playerController.OnWanderingEnemyContactTriggered += HandleWanderingEnemyContact;
             playerController.OnFoeContactTriggered += HandleFoeContact;
         }
 
@@ -76,27 +80,35 @@ namespace Chu2uDungeon.Presentation
         {
             if (!_battleEventsWired || playerController == null) return;
             _battleEventsWired = false;
-            playerController.OnRandomEncounterTriggered -= HandleRandomEncounter;
+            playerController.OnWanderingEnemyContactTriggered -= HandleWanderingEnemyContact;
             playerController.OnFoeContactTriggered -= HandleFoeContact;
         }
 
-        private void HandleRandomEncounter(int _)
+        private void HandleWanderingEnemyContact(WanderingEnemyState enemy)
         {
-            if (!_inBattle) StartRandomChainBattle();
+            if (_inBattle || enemy == null) return;
+            _activeWanderingEnemyId = enemy.Id;
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle());
         }
 
         private void HandleFoeContact(DungeonFoeModel _)
         {
-            if (!_inBattle) StartFoeBossBattle();
+            if (!_inBattle)
+            {
+                _activeWanderingEnemyId = null;
+                StartFoeBossBattle();
+            }
         }
 
         public void StartRandomChainBattle()
         {
+            _activeWanderingEnemyId = null;
             BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle());
         }
 
         public void StartFoeBossBattle()
         {
+            _activeWanderingEnemyId = null;
             BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle());
         }
 
@@ -106,32 +118,39 @@ namespace Chu2uDungeon.Presentation
 
             _engine = engine;
             _inBattle = true;
-            _actionPauseTimer = instantCamera ? 0f : 0.42f;
-            _latestBattleLog = $"⚡ 进入战斗【{_engine.EncounterTitle}】！阵型「{_engine.ActiveFormation.DisplayName}」生效（支援位 {_engine.ActiveFormation.ActiveSupportCount}/4）";
+            _combatLogHistory.Clear();
+            _actionPauseTimer = instantCamera ? 0f : 0.44f;
 
             if (playerController != null) playerController.SuppressForBattle = true;
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
-            if (dungeonPresenter != null) dungeonPresenter.SetDungeonGeometryVisible(false);
 
             Vector3 anchor = explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero;
-            Vector3 cameraFocus = stagePresenter != null
+            // Keep REAL surrounding Floor 1 dungeon terrain (side walls, blue chasm, distant corridors!) visible!
+            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor);
+
+            Vector3 cameraAnchor = stagePresenter != null
                 ? stagePresenter.BuildBattleStage(anchor, _engine)
                 : anchor;
 
             if (pixelCamera != null)
             {
-                pixelCamera.SetBattleView(true, cameraFocus, 3.35f, instant: instantCamera);
+                pixelCamera.SetBattleView(true, cameraAnchor, 36f, instant: instantCamera);
             }
 
             SyncDefaultSelectionForCurrentActor();
             Refresh3DSlotHighlights();
             OnBattleModeChanged?.Invoke(true);
+            PushCombatLog($"⚡ 进入【{_engine.EncounterTitle}】· 阵型「{_engine.ActiveFormation.DisplayName}」生效（支援位 {_engine.ActiveFormation.ActiveSupportCount}/4）");
             OnBattleStateUpdated?.Invoke();
         }
 
         public void ExitBattleToDungeon()
         {
             if (!_inBattle) return;
+
+            bool wonWanderingBattle = _engine != null && _engine.Outcome == BattleOutcome.Victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
+            string clearedId = _activeWanderingEnemyId;
+            _activeWanderingEnemyId = null;
 
             _inBattle = false;
             _engine = null;
@@ -140,8 +159,11 @@ namespace Chu2uDungeon.Presentation
             stagePresenter?.ClearStage();
             if (dungeonPresenter != null)
             {
-                dungeonPresenter.SetDungeonGeometryVisible(true);
-                dungeonPresenter.RefreshVisibility();
+                dungeonPresenter.SetBattleTerrainMode(false, Vector3.zero);
+            }
+            if (wonWanderingBattle)
+            {
+                playerController?.RemoveDefeatedWanderingEnemy(clearedId);
             }
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(true);
             if (pixelCamera != null) pixelCamera.SetBattleView(false, Vector3.zero);
@@ -209,7 +231,7 @@ namespace Chu2uDungeon.Presentation
         private void HandleResolvedAction(BattleActionRecord record)
         {
             if (record == null) return;
-            _latestBattleLog = record.SummaryLog;
+            PushCombatLog(record.SummaryLog);
             stagePresenter?.PlayActionVisuals(record);
 
             if (record.TriggeredWaveAdvance)
@@ -224,16 +246,25 @@ namespace Chu2uDungeon.Presentation
 
             if (_engine.Outcome == BattleOutcome.Victory)
             {
-                _latestBattleLog = $"★ 战斗胜利！全队及 {_engine.ActiveFormation.ActiveSupportCount} 名隐藏支援粉丝均获得 +{_engine.TotalExpEarned} EXP！";
+                PushCombatLog($"★ 战斗胜利！全队及 {_engine.ActiveFormation.ActiveSupportCount} 名隐藏支援粉丝均获得 +{_engine.TotalExpEarned} EXP！");
             }
             else if (_engine.Outcome == BattleOutcome.Defeat)
             {
-                _latestBattleLog = "小队信号中断……点击返回迷宫重整状态。";
+                PushCombatLog("小队信号中断……点击返回迷宫重整状态。");
             }
 
             SyncDefaultSelectionForCurrentActor();
             Refresh3DSlotHighlights();
             OnBattleStateUpdated?.Invoke();
+        }
+
+        private void PushCombatLog(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            _latestBattleLog = line;
+            _combatLogHistory.Add($"[R{(_engine != null ? _engine.RoundNumber : 1)}] {line}");
+            if (_combatLogHistory.Count > 40) _combatLogHistory.RemoveAt(0);
+            OnCombatLogPushed?.Invoke(line);
         }
 
         private void SyncDefaultSelectionForCurrentActor()

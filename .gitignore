@@ -64,3 +64,6 @@ UnityProject/Screenshots/
 *.blend2
 __pycache__/
 *.pyc
+
+# Local AI generated scratch images (processed sprites live under Assets/_Project/Art/UI/)
+generated-images/

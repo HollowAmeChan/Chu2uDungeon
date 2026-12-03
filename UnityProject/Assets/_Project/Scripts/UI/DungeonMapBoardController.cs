@@ -21,6 +21,7 @@ namespace Chu2uDungeon.UI
         [SerializeField] private UnityEngine.UI.RawImage mapImage;
         [SerializeField] private RectTransform playerArrowRect;
         [SerializeField] private RectTransform foeBlipRect;
+        [SerializeField] private RectTransform[] wanderingBlipRects;
 
         private DungeonMapTextureRenderer _renderer;
         private MapDrawingModel _boundMap;
@@ -51,12 +52,14 @@ namespace Chu2uDungeon.UI
             DungeonPlayerController controller,
             UnityEngine.UI.RawImage rawImg,
             RectTransform playerArrow,
-            RectTransform foeBlip)
+            RectTransform foeBlip,
+            RectTransform[] wanderingBlips = null)
         {
             playerController = controller;
             mapImage = rawImg;
             playerArrowRect = playerArrow;
             foeBlipRect = foeBlip;
+            wanderingBlipRects = wanderingBlips;
         }
 
         public void SetTool(MapToolMode tool)
@@ -143,6 +146,16 @@ namespace Chu2uDungeon.UI
                 var img = foeBlipRect.GetComponent<UnityEngine.UI.Image>();
                 if (img != null && img.sprite == null) img.sprite = DungeonMapTextureRenderer.CreateFoeBlipSprite();
             }
+            if (wanderingBlipRects != null)
+            {
+                Sprite wSpr = DungeonMapTextureRenderer.CreateWanderingBlipSprite();
+                for (int i = 0; i < wanderingBlipRects.Length; i++)
+                {
+                    if (wanderingBlipRects[i] == null) continue;
+                    var img = wanderingBlipRects[i].GetComponent<UnityEngine.UI.Image>();
+                    if (img != null && img.sprite == null) img.sprite = wSpr;
+                }
+            }
 
             _dirty = true;
         }
@@ -201,6 +214,29 @@ namespace Chu2uDungeon.UI
                     foeBlipRect.anchoredPosition = Vector2.zero;
                     float pulse = 1f + Mathf.Sin(Time.unscaledTime * 6.5f) * 0.14f;
                     foeBlipRect.localScale = Vector3.one * pulse;
+                }
+            }
+
+            if (wanderingBlipRects != null)
+            {
+                var enemies = playerController.WanderingEnemies != null ? playerController.WanderingEnemies.Enemies : null;
+                for (int i = 0; i < wanderingBlipRects.Length; i++)
+                {
+                    var rt = wanderingBlipRects[i];
+                    if (rt == null) continue;
+                    bool show = enemies != null && i < enemies.Count
+                        && floor.GetVisibility(enemies[i].Coord) == TileVisibilityState.VisibleInFacingFov;
+                    if (rt.gameObject.activeSelf != show) rt.gameObject.SetActive(show);
+                    if (show)
+                    {
+                        var ec = enemies[i].Coord;
+                        Vector2 wNorm = new Vector2((ec.X + 0.5f) / floor.Width, (ec.Y + 0.5f) / floor.Height);
+                        rt.anchorMin = wNorm;
+                        rt.anchorMax = wNorm;
+                        rt.anchoredPosition = Vector2.zero;
+                        float pulse = 0.92f + Mathf.Sin(Time.unscaledTime * 5.2f + i) * 0.12f;
+                        rt.localScale = Vector3.one * pulse;
+                    }
                 }
             }
         }

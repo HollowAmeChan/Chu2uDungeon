@@ -37,6 +37,7 @@ namespace Chu2uDungeon.Presentation
         private MapDrawingModel _mapModel;
         private EncounterRadarModel _radarModel;
         private DungeonFoeModel _foeModel;
+        private DungeonWanderingEnemyManager _wanderingEnemies;
 
         private bool _isStepping;
         private float _stepTimer;
@@ -56,17 +57,20 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        private string _lastToast = "已启用自动绘脚底地板+墙（远方可见宝箱需手动画到右侧地图！）。按 WASD 探索，Space 待机，F 交互。";
+        private string _lastToast = "已启用自动绘脚底地板+墙！雷达满载后会在附近刷新游荡小怪（可观察躲避或主动迎战）。";
 
         public event Action<string> OnStateChanged;
         public event Action<int> OnTurnAdvanced;
         public event Action<int> OnRandomEncounterTriggered;
+        public event Action<WanderingEnemyState> OnWanderingEnemySpawned;
+        public event Action<WanderingEnemyState> OnWanderingEnemyContactTriggered;
         public event Action<DungeonFoeModel> OnFoeContactTriggered;
 
         public DungeonFloorModel Model => _model;
         public MapDrawingModel MapModel => _mapModel;
         public EncounterRadarModel RadarModel => _radarModel;
         public DungeonFoeModel FoeModel => _foeModel;
+        public DungeonWanderingEnemyManager WanderingEnemies => _wanderingEnemies;
         public string LastToast => _lastToast;
 
         /// <summary>
@@ -100,9 +104,10 @@ namespace Chu2uDungeon.Presentation
             _mapModel = new MapDrawingModel(_model.Width, _model.Height, AutoMapMode.UnderfootFloorAndWalls);
             _mapModel.ApplyAutoMapUnderfoot(_model);
 
-            // M2: Classic 3-stage Etrian Odyssey Encounter Radar (SafeGreen -> CautionYellow -> DangerRed)
+            // M2: Classic 3-stage Etrian Odyssey Encounter Radar -> Refrain-style wandering enemy spawner!
             _radarModel = new EncounterRadarModel(9, 15);
             _radarModel.OnEncounterTriggered += count => OnRandomEncounterTriggered?.Invoke(count);
+            _wanderingEnemies = new DungeonWanderingEnemyManager();
 
             // M2: Live Patrolling Giant Cosmic Cat FOE
             var waypoints = presenter.FloorAsset != null ? presenter.FloorAsset.FoePatrolWaypoints : null;
@@ -115,6 +120,7 @@ namespace Chu2uDungeon.Presentation
             {
                 _foeModel = null;
             }
+            presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
 
             presenter.RefreshVisibility();
 
@@ -313,22 +319,48 @@ namespace Chu2uDungeon.Presentation
                 foeHit = walkedIntoFoe || foeSteppedOntoPlayer;
             }
 
+            // 4. Check & advance Refrain-style wandering enemies
+            WanderingEnemyState wanderingHit = null;
+            if (!foeHit && _wanderingEnemies != null)
+            {
+                wanderingHit = _wanderingEnemies.GetEnemyAt(_model.PlayerCoord);
+                if (wanderingHit == null)
+                {
+                    wanderingHit = _wanderingEnemies.StepAllOneTurn(_model, _foeModel?.Coord);
+                }
+                presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: false);
+            }
+
+            // 5. Advance 3-stage encounter radar -> when full (100%), spawn a visible wandering enemy nearby instead of ambushing on face!
+            WanderingEnemyState newlySpawned = null;
+            if (!foeHit && wanderingHit == null && _radarModel != null && _radarModel.AdvanceStep())
+            {
+                newlySpawned = _wanderingEnemies?.TrySpawnNearPlayer(_model, _foeModel?.Coord);
+                if (newlySpawned != null)
+                {
+                    presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
+                    OnWanderingEnemySpawned?.Invoke(newlySpawned);
+                }
+            }
+
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
-
-            // 4. Advance 3-stage encounter radar (unless FOE already intercepted!)
-            bool randomEncounter = !foeHit && _radarModel != null && _radarModel.AdvanceStep();
 
             if (foeHit)
             {
                 _hasHeldDir = false;
                 OnFoeContactTriggered?.Invoke(_foeModel);
-                NotifyState($"🚨 遭遇强敌【{_foeModel.DisplayName}】！（M3 将切入强敌战；可用 Space 原地待机错开它的巡逻路线）");
+                NotifyState($"🚨 遭遇强敌【{_foeModel.DisplayName}】！");
             }
-            else if (randomEncounter)
+            else if (wanderingHit != null)
             {
                 _hasHeldDir = false;
-                NotifyState($"⚡ 遇敌雷达爆红！触发第 {_radarModel.EncounterCount} 次随机遇敌！（M3 将在此切入 4+4 vs 6x2 战斗）");
+                OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
+                NotifyState($"⚡ 与【{wanderingHit.DisplayName}】接敌！进入两波连战！");
+            }
+            else if (newlySpawned != null)
+            {
+                NotifyState($"📡 雷达满载！迷宫附近 {newlySpawned.Coord} 刷出了【{newlySpawned.DisplayName}】（可在视野中观察躲避或主动迎战）！");
             }
             else
             {
@@ -338,9 +370,19 @@ namespace Chu2uDungeon.Presentation
             return true;
         }
 
+        public void RemoveDefeatedWanderingEnemy(string enemyId)
+        {
+            if (string.IsNullOrEmpty(enemyId) || _wanderingEnemies == null) return;
+            if (_wanderingEnemies.RemoveEnemy(enemyId))
+            {
+                presenter?.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: true);
+                presenter?.RefreshVisibility();
+            }
+        }
+
         /// <summary>
-        /// Passes 1 dungeon turn in place without moving or rotating — advances patrolling FOEs
-        /// without increasing the random encounter radar (classic Etrian Odyssey timing tactic!).
+        /// Passes 1 dungeon turn in place without moving or rotating — advances patrolling FOEs & wandering enemies
+        /// without increasing the random encounter radar (classic Etrian Odyssey / Refrain timing tactic!).
         /// </summary>
         public void WaitOneTurn()
         {
@@ -355,6 +397,13 @@ namespace Chu2uDungeon.Presentation
                 presenter.SyncLiveFoe(_foeModel.Coord, _foeModel.Facing, instant: false);
             }
 
+            WanderingEnemyState wanderingHit = null;
+            if (!foeHit && _wanderingEnemies != null)
+            {
+                wanderingHit = _wanderingEnemies.StepAllOneTurn(_model, _foeModel?.Coord);
+                presenter.SyncWanderingEnemies(_wanderingEnemies.Enemies, instant: false);
+            }
+
             DungeonFovCalculator.RecomputeVisibility(_model, fovRange, fovHalfConeDegrees);
             presenter.RefreshVisibility();
             OnTurnAdvanced?.Invoke(_model.TurnCount);
@@ -362,11 +411,16 @@ namespace Chu2uDungeon.Presentation
             if (foeHit)
             {
                 OnFoeContactTriggered?.Invoke(_foeModel);
-                NotifyState($"🚨 【{_foeModel.DisplayName}】巡逻撞上来了！（M3 将切入强敌战）");
+                NotifyState($"🚨 【{_foeModel.DisplayName}】巡逻撞上来了！");
+            }
+            else if (wanderingHit != null)
+            {
+                OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
+                NotifyState($"⚡ 【{wanderingHit.DisplayName}】追上来了！进入两波连战！");
             }
             else
             {
-                NotifyState($"原地待机 1 回合（第 {_model.TurnCount} 回合 · FOE 已推进 1 格，随机遇敌雷达不涨）");
+                NotifyState($"原地待机 1 回合（第 {_model.TurnCount} 回合 · 场上怪物已推进 1 格，遇敌雷达不涨）");
             }
         }
 

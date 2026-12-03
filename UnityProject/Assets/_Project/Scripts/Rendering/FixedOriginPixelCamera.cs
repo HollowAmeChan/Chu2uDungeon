@@ -53,23 +53,23 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
-        // Seamless Battle Camera Swoop Override (lerps smoothly from 50 deg overhead -> ~28 deg close behind-party DRPG view!)
+        // Seamless Battle Camera Swoop Override (Ortho 50 deg top-down -> Diagonal 3/4 Perspective low-angle DRPG view!)
         private bool _inBattleMode;
-        private float _battleBlend; // 0 = Exploration overhead, 1 = Battle close behind-party
+        private float _battleBlend; // 0 = Exploration overhead ortho, 1 = Battle diagonal 3/4 perspective
         private float _battleBlendSpeed = 2.6f;
-        private Vector3 _battleFocusPos;
-        private Vector3 _battleOffset = new Vector3(0f, 6.4f, -10.8f);
-        private Vector3 _battleEuler = new Vector3(29f, 0f, 0f);
-        private float _battleOrthoSize = 3.35f;
+        private Vector3 _battleAnchorWorld;
+        private Vector3 _battleCameraLocalOffset = new Vector3(-4.15f, 3.85f, -5.85f);
+        private Vector3 _battleLookAtLocalOffset = new Vector3(0.45f, 0.55f, 1.35f);
+        private float _battlePerspectiveFov = 36f;
 
         public bool InBattleMode => _inBattleMode;
         public float BattleBlend => _battleBlend;
 
-        public void SetBattleView(bool active, Vector3 arenaCenter, float customOrthoSize = 3.35f, bool instant = false)
+        public void SetBattleView(bool active, Vector3 arenaAnchorWorld, float customFov = 36f, bool instant = false)
         {
             _inBattleMode = active;
-            _battleFocusPos = arenaCenter;
-            _battleOrthoSize = Mathf.Max(1.8f, customOrthoSize);
+            _battleAnchorWorld = arenaAnchorWorld;
+            _battlePerspectiveFov = Mathf.Clamp(customFov, 24f, 55f);
             if (instant)
             {
                 _battleBlend = active ? 1f : 0f;
@@ -134,8 +134,11 @@ namespace Chu2uDungeon.Rendering
         private void EnsureCameraAndTarget()
         {
             if (_cam == null) _cam = GetComponent<Camera>();
-            _cam.orthographic = true;
-            _cam.orthographicSize = orthoSize;
+            if (_battleBlend <= 0.001f)
+            {
+                _cam.orthographic = true;
+                _cam.orthographicSize = orthoSize;
+            }
 
             var urpData = _cam.GetUniversalAdditionalCameraData();
             if (urpData != null)
@@ -219,11 +222,19 @@ namespace Chu2uDungeon.Rendering
         }
 
         /// <summary>
-        /// Snaps camera position onto the world-origin (0,0,0) pixel grid in camera-local Right/Up axes.
+        /// Exploration: snaps camera onto fixed world-origin (0,0,0) orthographic pixel grid (zero shimmer).
+        /// Battle: smoothly swoops into a dynamic diagonal 3/4 perspective camera showing depth & real dungeon walls.
         /// </summary>
         public void SnapCameraNow(bool instant = false)
         {
-            if (_cam == null || _rtHeight <= 0) return;
+            if (_cam == null) _cam = GetComponent<Camera>();
+            if (_cam == null) return;
+            GetDesiredDimensions(out int desiredW, out int desiredH);
+            if (_pixelRT == null || _rtWidth != desiredW || _rtHeight != desiredH)
+            {
+                RebuildRenderTexture();
+            }
+            if (_rtHeight <= 0) return;
 
             float targetBlend = _inBattleMode ? 1f : 0f;
             if (instant || !Application.isPlaying)
@@ -235,9 +246,6 @@ namespace Chu2uDungeon.Rendering
                 _battleBlend = Mathf.MoveTowards(_battleBlend, targetBlend, _battleBlendSpeed * Time.deltaTime);
             }
             float ease = _battleBlend * _battleBlend * (3f - 2f * _battleBlend);
-
-            Vector3 activeEuler = Vector3.Lerp(fixedEulerAngles, _battleEuler, ease);
-            transform.rotation = Quaternion.Euler(activeEuler);
 
             Vector3 exploreWorldPos;
             if (followTarget != null)
@@ -260,38 +268,75 @@ namespace Chu2uDungeon.Rendering
                 exploreWorldPos = _unsnappedCameraPosition;
             }
 
-            Vector3 battleWorldPos = _battleFocusPos + _battleOffset;
-            Vector3 desiredWorldPos = Vector3.Lerp(exploreWorldPos, battleWorldPos, ease);
-            _unsnappedCameraPosition = desiredWorldPos;
+            Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles);
 
-            // Total vertical span covers (_rtHeight + 2) allocated pixels so central _rtHeight stays exact
-            float activeOrtho = Mathf.Lerp(orthoSize, _battleOrthoSize, ease);
-            float allocHeight = _rtHeight + 2f;
-            float unitsPerPixel = (2f * activeOrtho) / _rtHeight;
-            _cam.orthographicSize = activeOrtho * (allocHeight / _rtHeight);
+            // Pure Orthographic Exploration Mode (strictly fixed world-origin pixel grid!)
+            if (ease <= 0.001f)
+            {
+                _cam.ResetProjectionMatrix();
+                _cam.orthographic = true;
+                transform.rotation = exploreRot;
+                _unsnappedCameraPosition = exploreWorldPos;
 
-            Vector3 camRight = transform.right;
-            Vector3 camUp = transform.up;
-            Vector3 camForward = transform.forward;
+                float allocHeight = _rtHeight + 2f;
+                float unitsPerPixel = (2f * orthoSize) / _rtHeight;
+                _cam.orthographicSize = orthoSize * (allocHeight / _rtHeight);
 
-            // Project desired world position relative to fixed world origin (0,0,0) onto camera basis
-            float projRight = Vector3.Dot(desiredWorldPos, camRight);
-            float projUp = Vector3.Dot(desiredWorldPos, camUp);
-            float projFwd = Vector3.Dot(desiredWorldPos, camForward);
+                Vector3 camRight = transform.right;
+                Vector3 camUp = transform.up;
+                Vector3 camForward = transform.forward;
 
-            float snappedRight = Mathf.Round(projRight / unitsPerPixel) * unitsPerPixel;
-            float snappedUp = Mathf.Round(projUp / unitsPerPixel) * unitsPerPixel;
+                float projRight = Vector3.Dot(exploreWorldPos, camRight);
+                float projUp = Vector3.Dot(exploreWorldPos, camUp);
+                float projFwd = Vector3.Dot(exploreWorldPos, camForward);
 
-            Vector3 snappedPos = camRight * snappedRight + camUp * snappedUp + camForward * projFwd;
-            transform.position = snappedPos;
+                float snappedRight = Mathf.Round(projRight / unitsPerPixel) * unitsPerPixel;
+                float snappedUp = Mathf.Round(projUp / unitsPerPixel) * unitsPerPixel;
 
-            // Residual sub-pixel error in pixel units [-0.5, +0.5]
-            _subPixelErrorPixels = new Vector2(
-                (projRight - snappedRight) / unitsPerPixel,
-                (projUp - snappedUp) / unitsPerPixel
-            );
+                transform.position = camRight * snappedRight + camUp * snappedUp + camForward * projFwd;
+                _subPixelErrorPixels = new Vector2(
+                    (projRight - snappedRight) / unitsPerPixel,
+                    (projUp - snappedUp) / unitsPerPixel
+                );
+                ApplyDisplayUvOffset();
+                return;
+            }
+
+            // Diagonal 3/4 Perspective Battle Framing (dynamic depth + surrounding dungeon terrain!)
+            Vector3 battleCamPos = _battleAnchorWorld + _battleCameraLocalOffset;
+            Vector3 battleLookPos = _battleAnchorWorld + _battleLookAtLocalOffset;
+            Quaternion battleRot = Quaternion.LookRotation((battleLookPos - battleCamPos).normalized, Vector3.up);
+
+            transform.position = Vector3.Lerp(exploreWorldPos, battleCamPos, ease);
+            transform.rotation = Quaternion.Slerp(exploreRot, battleRot, ease);
+            _unsnappedCameraPosition = transform.position;
+            _subPixelErrorPixels = Vector2.zero;
+
+            float aspect = (_rtWidth + 2f) / (_rtHeight + 2f);
+            if (ease >= 0.999f)
+            {
+                _cam.ResetProjectionMatrix();
+                _cam.orthographic = false;
+                _cam.fieldOfView = _battlePerspectiveFov;
+            }
+            else
+            {
+                float orthoH = orthoSize * ((_rtHeight + 2f) / _rtHeight);
+                float orthoW = orthoH * aspect;
+                Matrix4x4 orthoMat = Matrix4x4.Ortho(-orthoW, orthoW, -orthoH, orthoH, _cam.nearClipPlane, _cam.farClipPlane);
+                Matrix4x4 perspMat = Matrix4x4.Perspective(_battlePerspectiveFov, aspect, _cam.nearClipPlane, _cam.farClipPlane);
+                _cam.orthographic = false;
+                _cam.projectionMatrix = LerpMatrix(orthoMat, perspMat, ease);
+            }
 
             ApplyDisplayUvOffset();
+        }
+
+        private static Matrix4x4 LerpMatrix(Matrix4x4 a, Matrix4x4 b, float t)
+        {
+            var m = new Matrix4x4();
+            for (int i = 0; i < 16; i++) m[i] = Mathf.Lerp(a[i], b[i], t);
+            return m;
         }
 
         private void ApplyDisplayUvOffset()

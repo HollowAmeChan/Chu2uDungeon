@@ -30,15 +30,29 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Material doorBlueMat;
         [SerializeField] private Material foeCosmicCatMat;
         [SerializeField] private GameObject foeMascotPrefab;
+        [SerializeField] private GameObject[] wanderingEnemyPrefabs;
+        [SerializeField] private Material wanderingAuraMat;
 
         private class CellVisual
         {
             public GameObject Root;
             public GameObject PropRoot;
             public GameObject InternalNorthFullWallRoot;
+            public readonly List<GameObject> WallObjects = new List<GameObject>();
             public readonly List<Renderer> StructuralRenderers = new List<Renderer>();
             public readonly List<GameObject> OneWayBlockers = new List<GameObject>();
             public DungeonPropKind PropKind;
+        }
+
+        private class WanderingVisual
+        {
+            public GameObject Root;
+            public GridCoord Coord;
+            public Vector3 StartPos;
+            public Vector3 EndPos;
+            public float StepTimer;
+            public bool IsStepping;
+            public float TargetYaw;
         }
 
         private DungeonFloorModel _model;
@@ -52,6 +66,9 @@ namespace Chu2uDungeon.Presentation
         private bool _foeIsStepping;
         private float _foeTargetYaw;
         private bool _hasLiveFoe;
+        private readonly Dictionary<string, WanderingVisual> _wanderingVisuals = new Dictionary<string, WanderingVisual>();
+        private bool _battleTerrainMode;
+        private Vector3 _battleAnchorWorld;
         private MaterialPropertyBlock _mpb;
         private static readonly int FogGreyPropId = Shader.PropertyToID("_FogGreyAmount");
 
@@ -63,7 +80,8 @@ namespace Chu2uDungeon.Presentation
             Material floorWarm, Material floorMint, Material chasmWater,
             Material wallLight, Material wallTrimBlue, Material wallCapDark,
             Material signalGreen, Material chestGold, Material chestWood,
-            Material doorBlue, Material foeCat, GameObject foePrefab = null)
+            Material doorBlue, Material foeCat, GameObject foePrefab = null,
+            GameObject[] wanderingPrefabs = null, Material wanderingAura = null)
         {
             floorAsset = asset;
             floorWarmMat = floorWarm;
@@ -78,6 +96,8 @@ namespace Chu2uDungeon.Presentation
             doorBlueMat = doorBlue;
             foeCosmicCatMat = foeCat;
             foeMascotPrefab = foePrefab;
+            wanderingEnemyPrefabs = wanderingPrefabs;
+            wanderingAuraMat = wanderingAura;
         }
 
         public Vector3 GridToWorld(GridCoord c, float y = 0f)
@@ -227,6 +247,7 @@ namespace Chu2uDungeon.Presentation
                 {
                     var threshold = AddBox(edgeParent, $"Edge_{dir}_{edge}", offset, new Vector3(CellSize * 0.55f, 0.16f, thickness * 1.1f), frameMat);
                     cv.StructuralRenderers.Add(threshold.GetComponent<Renderer>());
+                    cv.WallObjects.Add(threshold);
                 }
                 else
                 {
@@ -240,6 +261,9 @@ namespace Chu2uDungeon.Presentation
                     cv.StructuralRenderers.Add(p1.GetComponent<Renderer>());
                     cv.StructuralRenderers.Add(p2.GetComponent<Renderer>());
                     cv.StructuralRenderers.Add(lintel.GetComponent<Renderer>());
+                    cv.WallObjects.Add(p1);
+                    cv.WallObjects.Add(p2);
+                    cv.WallObjects.Add(lintel);
 
                     if (edge == DungeonEdgeKind.OneWayShortcut)
                     {
@@ -247,6 +271,7 @@ namespace Chu2uDungeon.Presentation
                         var gate = AddBox(edgeParent, $"ShortcutBarrier_{dir}", new Vector3(offset.x, 0.55f, offset.z), barScale, signalGreenMat);
                         cv.OneWayBlockers.Add(gate);
                         cv.StructuralRenderers.Add(gate.GetComponent<Renderer>());
+                        cv.WallObjects.Add(gate);
                     }
                 }
                 return;
@@ -255,6 +280,7 @@ namespace Chu2uDungeon.Presentation
             // Solid wall (full height on N/E/W, sleek cutaway rim on South!)
             var wall = AddBox(edgeParent, isSouthCutaway ? "SouthCutawayRim" : $"Wall_{dir}", offset, wallScale, isSouthCutaway ? wallCapDarkMat : wallLightMat);
             cv.StructuralRenderers.Add(wall.GetComponent<Renderer>());
+            cv.WallObjects.Add(wall);
 
             // Crisp dark wall-top cap border (inspired by Rdytgy's room readability!)
             Vector3 capScale = horizontal
@@ -262,6 +288,7 @@ namespace Chu2uDungeon.Presentation
                 : new Vector3(thickness + 0.04f, 0.10f, CellSize + 0.10f);
             var cap = AddBox(edgeParent, $"WallCap_{dir}", new Vector3(offset.x, wallHeight + 0.04f, offset.z), capScale, wallCapDarkMat);
             cv.StructuralRenderers.Add(cap.GetComponent<Renderer>());
+            cv.WallObjects.Add(cap);
 
             if (!isSouthCutaway && dir == CardinalDirection.North)
             {
@@ -270,6 +297,8 @@ namespace Chu2uDungeon.Presentation
                 var sig = AddBox(edgeParent, "NorthSignal", new Vector3(0f, 0.36f, offset.z - thickness * 0.52f), new Vector3(CellSize - 0.16f, 0.08f, 0.05f), signalGreenMat);
                 cv.StructuralRenderers.Add(trim.GetComponent<Renderer>());
                 cv.StructuralRenderers.Add(sig.GetComponent<Renderer>());
+                cv.WallObjects.Add(trim);
+                cv.WallObjects.Add(sig);
             }
         }
 
@@ -342,6 +371,45 @@ namespace Chu2uDungeon.Presentation
                     var cv = _cellVisuals[idx];
                     if (cv == null || cv.Root == null) continue;
 
+                    if (_battleTerrainMode)
+                    {
+                        // Real-terrain battle backdrop: illuminate surrounding dungeon walls, chasm water & distant rooms
+                        // while clearing ONLY walls directly inside the battle grid footprint or blocking the diagonal camera!
+                        Vector3 cellWorld = GridToWorld(new GridCoord(x, y));
+                        Vector3 rel = cellWorld - _battleAnchorWorld;
+                        bool inBackdropRadius = rel.sqrMagnitude <= 17f * 17f;
+                        cv.Root.SetActive(inBackdropRadius);
+                        if (!inBackdropRadius) continue;
+
+                        // Keep side walls (|x| >= 3.2) and far background walls (z >= 4.4) standing in full color!
+                        bool insideArenaFootprint = rel.x > -3.2f && rel.x < 3.2f && rel.z > -3.1f && rel.z < 4.4f;
+                        bool blocksCameraLens = rel.x < 1.2f && rel.x > -6.5f && rel.z < -1.2f && rel.z > -8.5f;
+                        bool hideCellWalls = insideArenaFootprint || blocksCameraLens;
+
+                        for (int w = 0; w < cv.WallObjects.Count; w++)
+                        {
+                            if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(!hideCellWalls);
+                        }
+                        if (cv.InternalNorthFullWallRoot != null)
+                        {
+                            cv.InternalNorthFullWallRoot.SetActive(!hideCellWalls);
+                        }
+                        if (cv.PropRoot != null)
+                        {
+                            // Keep distant chests, beacons & stairs visible in the background outside the grid!
+                            cv.PropRoot.SetActive(!insideArenaFootprint && !blocksCameraLens);
+                        }
+
+                        _mpb.SetFloat(FogGreyPropId, 0f);
+                        for (int i = 0; i < cv.StructuralRenderers.Count; i++)
+                        {
+                            var r = cv.StructuralRenderers[i];
+                            if (r != null) r.SetPropertyBlock(_mpb);
+                        }
+                        continue;
+                    }
+
+                    // Normal Exploration 3-State Directional FOV
                     TileVisibilityState vis = _model.GetVisibility(x, y);
                     if (vis == TileVisibilityState.Unexplored)
                     {
@@ -352,13 +420,18 @@ namespace Chu2uDungeon.Presentation
                     cv.Root.SetActive(true);
                     bool inFacingFov = (vis == TileVisibilityState.VisibleInFacingFov);
 
+                    // Restore all walls when leaving battle terrain mode
+                    for (int w = 0; w < cv.WallObjects.Count; w++)
+                    {
+                        if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(true);
+                    }
+
                     // Strictly hide ALL dynamic props (chests, beacons, switches, FOEs) when explored-but-outside-FOV!
                     if (cv.PropRoot != null)
                     {
                         bool showProp = inFacingFov;
                         if (showProp && cv.PropKind == DungeonPropKind.TreasureChest && _model.IsPropInteracted(new GridCoord(x, y)))
                         {
-                            // Keep opened chest lowered/subtler
                             cv.PropRoot.transform.localScale = new Vector3(1f, 0.55f, 1f);
                         }
                         cv.PropRoot.SetActive(showProp);
@@ -398,6 +471,7 @@ namespace Chu2uDungeon.Presentation
             }
 
             RefreshFoeVisibility();
+            RefreshWanderingVisibility();
         }
 
         /// <summary>
@@ -468,13 +542,120 @@ namespace Chu2uDungeon.Presentation
         public void RefreshFoeVisibility()
         {
             if (!_hasLiveFoe || _liveFoeRoot == null || _model == null) return;
-            bool visible = _model.GetVisibility(_liveFoeCoord) == TileVisibilityState.VisibleInFacingFov;
+            bool visible = !_battleTerrainMode && _model.GetVisibility(_liveFoeCoord) == TileVisibilityState.VisibleInFacingFov;
             _liveFoeRoot.SetActive(visible);
         }
 
         /// <summary>
-        /// Toggles exploration dungeon geometry cleanly when diving into the temporary subdivided battle arena.
+        /// Spawns, moves, or removes Refrain-style wandering enemy symbols on the dungeon floor.
+        /// Strictly hidden whenever outside the player's facing FOV or during battle!
         /// </summary>
+        public void SyncWanderingEnemies(IReadOnlyList<WanderingEnemyState> enemies, bool instant)
+        {
+            if (_generatedRoot == null) return;
+
+            var activeIds = new HashSet<string>();
+            if (enemies != null)
+            {
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    var e = enemies[i];
+                    activeIds.Add(e.Id);
+
+                    if (!_wanderingVisuals.TryGetValue(e.Id, out var wv))
+                    {
+                        var root = new GameObject($"WanderingEnemy_{e.Id}");
+                        root.transform.SetParent(_generatedRoot, false);
+
+                        GameObject prefab = (wanderingEnemyPrefabs != null && wanderingEnemyPrefabs.Length > 0)
+                            ? wanderingEnemyPrefabs[e.ColorVariantIndex % wanderingEnemyPrefabs.Length]
+                            : foeMascotPrefab;
+
+                        if (prefab != null)
+                        {
+                            var model = Instantiate(prefab, root.transform);
+                            model.name = "Wandering_Visuals";
+                            model.transform.localPosition = Vector3.zero;
+                            model.transform.localScale = Vector3.one * 1.45f; // Clearly larger than Chu2u, smaller than 2.15x FOE
+                        }
+
+                        var auraDisc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        auraDisc.name = "Wandering_AmberAura";
+                        auraDisc.transform.SetParent(root.transform, false);
+                        auraDisc.transform.localPosition = new Vector3(0f, 0.025f, 0f);
+                        auraDisc.transform.localScale = new Vector3(1.18f, 0.016f, 1.18f);
+                        DestroyImmediate(auraDisc.GetComponent<Collider>());
+                        Material discMat = wanderingAuraMat != null ? wanderingAuraMat : chestGoldMat;
+                        if (discMat != null) auraDisc.GetComponent<Renderer>().sharedMaterial = discMat;
+
+                        wv = new WanderingVisual { Root = root };
+                        _wanderingVisuals[e.Id] = wv;
+                    }
+
+                    wv.Coord = e.Coord;
+                    wv.TargetYaw = e.Facing.ToYawDegrees();
+                    Vector3 targetWorld = GridToWorld(e.Coord);
+
+                    if (instant || !Application.isPlaying)
+                    {
+                        wv.Root.transform.position = targetWorld;
+                        wv.Root.transform.rotation = Quaternion.Euler(0f, wv.TargetYaw, 0f);
+                        wv.IsStepping = false;
+                    }
+                    else
+                    {
+                        wv.StartPos = wv.Root.transform.position;
+                        wv.EndPos = targetWorld;
+                        wv.StepTimer = 0f;
+                        wv.IsStepping = true;
+                    }
+                }
+            }
+
+            // Destroy removed/defeated wandering enemy visuals
+            var toRemove = new List<string>();
+            foreach (var kv in _wanderingVisuals)
+            {
+                if (!activeIds.Contains(kv.Key)) toRemove.Add(kv.Key);
+            }
+            for (int i = 0; i < toRemove.Count; i++)
+            {
+                var wv = _wanderingVisuals[toRemove[i]];
+                if (wv.Root != null)
+                {
+                    if (Application.isPlaying) Destroy(wv.Root);
+                    else DestroyImmediate(wv.Root);
+                }
+                _wanderingVisuals.Remove(toRemove[i]);
+            }
+
+            RefreshWanderingVisibility();
+        }
+
+        public void RefreshWanderingVisibility()
+        {
+            if (_model == null) return;
+            foreach (var kv in _wanderingVisuals)
+            {
+                var wv = kv.Value;
+                if (wv.Root == null) continue;
+                bool visible = !_battleTerrainMode && _model.GetVisibility(wv.Coord) == TileVisibilityState.VisibleInFacingFov;
+                wv.Root.SetActive(visible);
+            }
+        }
+
+        /// <summary>
+        /// Keeps real Floor 1 dungeon terrain (flanking walls, chasm water, distant corridors & props) visible during battle
+        /// while carving a clean sightline clearing around the battle anchor & diagonal camera!
+        /// </summary>
+        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld)
+        {
+            _battleTerrainMode = active;
+            _battleAnchorWorld = battleAnchorWorld;
+            if (_generatedRoot != null) _generatedRoot.gameObject.SetActive(true);
+            RefreshVisibility();
+        }
+
         public void SetDungeonGeometryVisible(bool visible)
         {
             if (_generatedRoot != null)
@@ -485,24 +666,51 @@ namespace Chu2uDungeon.Presentation
 
         private void Update()
         {
-            if (!_hasLiveFoe || _liveFoeRoot == null || !Application.isPlaying) return;
+            if (!Application.isPlaying) return;
 
-            float curYaw = _liveFoeRoot.transform.eulerAngles.y;
-            float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * Time.deltaTime);
-            _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
-
-            if (_foeIsStepping)
+            if (_hasLiveFoe && _liveFoeRoot != null)
             {
-                _foeStepTimer += Time.deltaTime;
-                float t = Mathf.Clamp01(_foeStepTimer / 0.14f);
-                float smoothT = t * t * (3f - 2f * t);
-                Vector3 pos = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
-                pos.y += Mathf.Sin(t * Mathf.PI) * 0.22f;
-                _liveFoeRoot.transform.position = pos;
-                if (t >= 1f)
+                float curYaw = _liveFoeRoot.transform.eulerAngles.y;
+                float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * Time.deltaTime);
+                _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
+
+                if (_foeIsStepping)
                 {
-                    _liveFoeRoot.transform.position = _foeEndPos;
-                    _foeIsStepping = false;
+                    _foeStepTimer += Time.deltaTime;
+                    float t = Mathf.Clamp01(_foeStepTimer / 0.14f);
+                    float smoothT = t * t * (3f - 2f * t);
+                    Vector3 pos = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
+                    pos.y += Mathf.Sin(t * Mathf.PI) * 0.22f;
+                    _liveFoeRoot.transform.position = pos;
+                    if (t >= 1f)
+                    {
+                        _liveFoeRoot.transform.position = _foeEndPos;
+                        _foeIsStepping = false;
+                    }
+                }
+            }
+
+            foreach (var kv in _wanderingVisuals)
+            {
+                var wv = kv.Value;
+                if (wv.Root == null) continue;
+                float curYaw = wv.Root.transform.eulerAngles.y;
+                float nextYaw = Mathf.MoveTowardsAngle(curYaw, wv.TargetYaw, 720f * Time.deltaTime);
+                wv.Root.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
+
+                if (wv.IsStepping)
+                {
+                    wv.StepTimer += Time.deltaTime;
+                    float t = Mathf.Clamp01(wv.StepTimer / 0.14f);
+                    float smoothT = t * t * (3f - 2f * t);
+                    Vector3 pos = Vector3.Lerp(wv.StartPos, wv.EndPos, smoothT);
+                    pos.y += Mathf.Sin(t * Mathf.PI) * 0.18f;
+                    wv.Root.transform.position = pos;
+                    if (t >= 1f)
+                    {
+                        wv.Root.transform.position = wv.EndPos;
+                        wv.IsStepping = false;
+                    }
                 }
             }
         }

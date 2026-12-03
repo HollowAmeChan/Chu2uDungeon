@@ -197,5 +197,28 @@ namespace Chu2uDungeon.Tests.EditMode
             foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(4, 9), foe.Coord);
             foe.StepOneTurn(floor); Assert.AreEqual(new GridCoord(4, 8), foe.Coord);
         }
+
+        [Test]
+        public void WanderingEnemy_SpawnsNearbyNeverOnPlayer_StalksOneStepPerTurn_AndRemovesOnVictory()
+        {
+            var floor = BuildTestFloor(8, 8, new GridCoord(3, 3), CardinalDirection.North);
+            var mgr = new DungeonWanderingEnemyManager((min, max) => min);
+
+            var spawned = mgr.TrySpawnNearPlayer(floor, new GridCoord(7, 7));
+            Assert.IsNotNull(spawned, "Radar peak must spawn a wandering enemy nearby");
+            Assert.AreNotEqual(floor.PlayerCoord, spawned.Coord, "Must never spawn directly on top of player's face");
+            int distBefore = System.Math.Abs(spawned.Coord.X - 3) + System.Math.Abs(spawned.Coord.Y - 3);
+            Assert.GreaterOrEqual(distBefore, 2);
+            Assert.LessOrEqual(distBefore, 4);
+
+            // Step 1 turn -> wandering enemy moves closer toward player
+            mgr.StepAllOneTurn(floor, new GridCoord(7, 7));
+            int distAfter = System.Math.Abs(spawned.Coord.X - 3) + System.Math.Abs(spawned.Coord.Y - 3);
+            Assert.LessOrEqual(distAfter, distBefore, "Nearby wandering enemy must stalk closer");
+
+            // Victory cleanup removes enemy cleanly
+            Assert.IsTrue(mgr.RemoveEnemy(spawned.Id));
+            Assert.AreEqual(0, mgr.Enemies.Count);
+        }
     }
 }

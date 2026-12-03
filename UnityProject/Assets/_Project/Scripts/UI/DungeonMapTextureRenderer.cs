@@ -392,20 +392,30 @@ namespace Chu2uDungeon.UI
         /// </summary>
         public static Sprite CreateFoeBlipSprite()
         {
+            return CreateDiamondBlipSprite("Spr_MapFoeBlip", Chu2uPalette.RadarDangerRed, new Color32(255, 232, 130, 255));
+        }
+
+        /// <summary>
+        /// Generates a crisp 32x32 amber-gold diamond sprite for Refrain-style wandering dungeon enemies.
+        /// </summary>
+        public static Sprite CreateWanderingBlipSprite()
+        {
+            return CreateDiamondBlipSprite("Spr_MapWanderingBlip", Chu2uPalette.RadarWarnYellow, new Color32(255, 255, 255, 255));
+        }
+
+        private static Sprite CreateDiamondBlipSprite(string name, Color32 mainCol, Color32 coreCol)
+        {
             const int size = 32;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "Spr_MapFoeBlip",
+                name = name,
                 filterMode = FilterMode.Point
             };
             var px = new Color32[size * size];
             Color32 clear = new Color32(0, 0, 0, 0);
             for (int i = 0; i < px.Length; i++) px[i] = clear;
 
-            Color32 outline = new Color32(28, 10, 16, 255);
-            Color32 red = Chu2uPalette.RadarDangerRed;
-            Color32 core = new Color32(255, 232, 130, 255);
-
+            Color32 outline = new Color32(22, 18, 28, 255);
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -413,8 +423,8 @@ namespace Chu2uDungeon.UI
                     int dist = Mathf.Abs(x - 16) + Mathf.Abs(y - 16);
                     if (dist <= 13)
                     {
-                        if (dist <= 4) px[y * size + x] = core;
-                        else if (dist <= 10) px[y * size + x] = red;
+                        if (dist <= 4) px[y * size + x] = coreCol;
+                        else if (dist <= 10) px[y * size + x] = mainCol;
                         else px[y * size + x] = outline;
                     }
                 }
