@@ -1,6 +1,18 @@
 # Chu2uDungeon（羽啾的异常电波回廊）
 
+<p align="center">
+  <a href="https://hollowamechan.github.io/Chu2uDungeon/">
+    <img src="https://img.shields.io/badge/%F0%9F%8E%AE_%E7%BD%91%E9%A1%B5%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-Play_in_Browser_(10.2MB)-7CE875?style=for-the-badge" alt="网页在线试玩" />
+  </a>
+</p>
+
+<p align="center">
+  <strong>▶ <a href="https://hollowamechan.github.io/Chu2uDungeon/">点击这里直接打开网页版即点即玩（免下载 · WebGL）</a></strong>
+</p>
+
 > **非商用同人声明**：本项目为 VirtuaReal 28 期生 **羽啾（Chu2u）** 主角的**非官方、完全免费粉丝同人 DRPG**，仅用于学习与同好交流，不包含任何提取自官方的立绘、Live2D、模型或音频资源。
+>
+> *(注：若仓库当前处于 Private 私有模式，需在 GitHub `Settings → Pages` 将 Source 设为 `GitHub Actions` 或 `Deploy from a branch → gh-pages / (root)`，并在公开仓库或拥有 GitHub Pro 后，上方链接即可直接打开游玩。)*
 
 ---
 
@@ -15,11 +27,21 @@
 ## 键位操作
 
 - **迷宫探索**：`WASD / 方向键` 转向并走 1 格 · `Shift + WASD` 锁定朝向平移/后撤 · `Q / E` 原地左/右转 90°（0 回合）· `Space / R` 原地待机 1 回合 · `F / Enter` 交互 · `1~4` 切换像素画布档位 · `B` / `Shift+B` 快速测试两波连战 / FOE 战
-- **右侧地图画板**：左键涂色/画墙/放图钉/选格备注 · 右键擦除
+- **右侧地图画板**：左键涂色/画墙/放图钉/选格备注 · 右键擦除（网页版已自动屏蔽浏览器右键菜单）
 - **全画幅战斗**：`1~5` 选技 · `WASD` 切换敌方目标格 · `Space / Enter` 确认释放 · `G` 防御蓄力 · `Esc` 撤退 · 点击顶部日志条展开/收起战斗历史
+
+## 网页版一键发布流程
+
+1. 在 Unity 菜单点击 **`Chu2uDungeon > M4 > Build WebGL Player`**（产物输出至 `Builds/WebGL`，整包约 `10.2 MB`）。
+2. 在仓库根目录执行：
+   ```powershell
+   .\Tools\publish_webgl_pages.ps1
+   ```
+   脚本会自动套用暗色 16:9 网页模板并将构建产物推送到独立的 `gh-pages` 分支（保持 `main` 纯净源代码），触发 GitHub Pages 自动部署至 `https://hollowamechan.github.io/Chu2uDungeon/`。
 
 ## 工程结构
 
 - `UnityProject/Assets/_Project/Scripts/`：纯 C# 领域层（`Core`, `Dungeon`, `MapDrawing`, `Battle`）与表现/UI 层严格解耦，含完整 EditMode 单元测试（`Tests/EditMode`）。
+- `UnityProject/Assets/WebGLTemplates/Chu2uPlay/`：暗色 16:9 网页版即点即玩外壳模板（已屏蔽右键菜单以兼容手绘地图右键擦除）。
 - `Tools/BlenderAddon/chu2u_dungeon_tools/`：配套 Blender 色板 UV 映射与比例参考插件（与 `Palette_Master.png` 1:1 同步）。
 - `Docs/GDD.md` & `Docs/ART_PIPELINE.md`：游戏设计文档与 3D/像素管线规范。

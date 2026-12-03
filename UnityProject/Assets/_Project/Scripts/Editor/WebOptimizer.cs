@@ -44,6 +44,7 @@ namespace Chu2uDungeon.Editor
             PlayerSettings.WebGL.wasm2023 = true;
             PlayerSettings.WebGL.initialMemorySize = 64;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
+            PlayerSettings.WebGL.template = "PROJECT:Chu2uPlay";
 
             string codeOptValue = SetWebGlCodeOptimization(forReleaseLto ? "DiskSizeLTO" : "BuildTimes");
 

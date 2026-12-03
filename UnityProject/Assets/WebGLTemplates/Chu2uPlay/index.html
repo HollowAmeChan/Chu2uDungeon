@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chu2uDungeon — 羽啾的异常电波回廊（网页试玩）</title>
+    <style>
+      :root {
+        --bg: #141923;
+        --panel: #1e2430;
+        --border: #344056;
+        --lime: #d4da7b;
+        --text: #f4f7fa;
+        --muted: #9aa8be;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+      }
+      .shell {
+        width: min(96vw, 1344px);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--lime);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        gap: 12px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--lime);
+      }
+      .badge {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .btn-fs {
+        background: #2c3824;
+        color: var(--text);
+        border: 1px solid var(--lime);
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .btn-fs:hover { background: #3b4d2e; }
+      .stage {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #0f131b;
+      }
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+      }
+      #loading-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #141923;
+        gap: 14px;
+        z-index: 10;
+      }
+      .bar-wrap {
+        width: min(72%, 420px);
+        height: 12px;
+        background: #232b3a;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      #progress-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #7ce875, var(--lime));
+        transition: width 0.12s ease;
+      }
+      #loading-text { font-size: 13px; color: var(--muted); }
+      .controls {
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        font-size: 12.5px;
+        color: var(--muted);
+        line-height: 1.6;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .controls strong { color: var(--lime); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="topbar">
+        <div>
+          <div class="title">Chu2uDungeon · 羽啾的异常电波回廊（1F 垂直切片）</div>
+          <div class="badge">非商用免费粉丝同人 DRPG · VirtuaReal 28 期生羽啾 Fan-Made · 纯浏览器即点即玩</div>
+        </div>
+        <button id="btn-fullscreen" class="btn-fs" type="button">全屏游玩</button>
+      </div>
+      <div class="stage">
+        <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+        <div id="loading-overlay">
+          <div style="color: var(--lime); font-weight: 700; font-size: 18px;">正在校准异常电波回廊...</div>
+          <div class="bar-wrap"><div id="progress-fill"></div></div>
+          <div id="loading-text">0%</div>
+        </div>
+      </div>
+      <div class="controls">
+        <span><strong>探索</strong>：WASD 转向移动 · Shift+WASD 锁朝向平移 · Q/E 原地转身(0回合) · Space 原地待机 · F 交互 · B/Shift+B 战斗测试</span>
+        <span><strong>右侧手绘地图</strong>：左键涂色/画墙/放图钉 · 右键擦除</span>
+      </div>
+    </div>
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      // Prevent browser right-click context menu so Right-Click Erase on the manual map board works seamlessly!
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      const buildUrl = "Build";
+      const loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      const config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}"
+      };
+
+      const progressFill = document.querySelector("#progress-fill");
+      const loadingText = document.querySelector("#loading-text");
+      const loadingOverlay = document.querySelector("#loading-overlay");
+
+      const script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          const pct = Math.round(progress * 100);
+          progressFill.style.width = pct + "%";
+          loadingText.textContent = pct + "%";
+        }).then((unityInstance) => {
+          loadingOverlay.style.display = "none";
+          document.querySelector("#btn-fullscreen").onclick = () => unityInstance.SetFullscreen(1);
+        }).catch((err) => {
+          loadingText.style.color = "#f06a78";
+          loadingText.textContent = "加载失败：" + err;
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

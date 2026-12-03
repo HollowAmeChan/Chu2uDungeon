@@ -4,9 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
-    paths:
-      - 'Builds/WebGL/**'
+      - gh-pages
 
 permissions:
   contents: read
@@ -24,13 +22,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout gh-pages build branch
         uses: actions/checkout@v4
+        with:
+          ref: gh-pages
 
-      - name: Verify WebGL build output exists
+      - name: Verify WebGL index.html exists
         run: |
-          if [ ! -f "Builds/WebGL/index.html" ]; then
-            echo "Builds/WebGL/index.html not found. Run Unity menu 'Chu2uDungeon/M4/Build WebGL Player' first or configure Unity CI build."
+          if [ ! -f "index.html" ]; then
+            echo "index.html not found on gh-pages. Run Tools/publish_webgl_pages.ps1 locally first."
             exit 1
           fi
 
@@ -40,7 +40,7 @@ jobs:
       - name: Upload WebGL artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: Builds/WebGL
+          path: .
 
       - name: Deploy to GitHub Pages
         id: deployment
