@@ -220,22 +220,26 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
-        public void WanderingEnemy_SpawnsNearbyNeverOnPlayer_StalksOneStepPerTurn_AndRemovesOnVictory()
+        public void WanderingEnemy_SpawnsFarOutOfSightInCalmPatrol_EntersAlertCloseUp_AndRemovesOnVictory()
         {
-            var floor = BuildTestFloor(8, 8, new GridCoord(3, 3), CardinalDirection.North);
+            var floor = BuildTestFloor(16, 16, new GridCoord(3, 3), CardinalDirection.North);
+            DungeonFovCalculator.RecomputeVisibility(floor, viewDistance: 5);
             var mgr = new DungeonWanderingEnemyManager((min, max) => min);
 
-            var spawned = mgr.TrySpawnNearPlayer(floor, new GridCoord(7, 7));
-            Assert.IsNotNull(spawned, "Radar peak must spawn a wandering enemy nearby");
+            var spawned = mgr.TrySpawnNearPlayer(floor, new GridCoord(15, 15));
+            Assert.IsNotNull(spawned, "Radar peak must spawn a wandering enemy");
             Assert.AreNotEqual(floor.PlayerCoord, spawned.Coord, "Must never spawn directly on top of player's face");
-            int distBefore = System.Math.Abs(spawned.Coord.X - 3) + System.Math.Abs(spawned.Coord.Y - 3);
-            Assert.GreaterOrEqual(distBefore, 2);
-            Assert.LessOrEqual(distBefore, 4);
+            Assert.AreEqual(WanderingEnemyAlertState.Patrol, spawned.AlertState, "Newly spawned enemy must start in calm Patrol state (no instant aggro)");
+            Assert.AreNotEqual(TileVisibilityState.VisibleInFacingFov, floor.GetVisibility(spawned.Coord), "Must spawn outside player's immediate FOV so monsters never pop in on screen");
+            int distSpawn = System.Math.Abs(spawned.Coord.X - 3) + System.Math.Abs(spawned.Coord.Y - 3);
+            Assert.GreaterOrEqual(distSpawn, 6, "Must spawn far away (>= 6 tiles)");
 
-            // Step 1 turn -> wandering enemy moves closer toward player
-            mgr.StepAllOneTurn(floor, new GridCoord(7, 7));
+            // Place enemy nearby (2 tiles east) -> enters Alert and stalks closer toward player!
+            spawned.Coord = new GridCoord(5, 3);
+            mgr.StepAllOneTurn(floor, new GridCoord(15, 15));
+            Assert.AreEqual(WanderingEnemyAlertState.Alert, spawned.AlertState, "Close unobstructed enemy must switch to Alert");
             int distAfter = System.Math.Abs(spawned.Coord.X - 3) + System.Math.Abs(spawned.Coord.Y - 3);
-            Assert.LessOrEqual(distAfter, distBefore, "Nearby wandering enemy must stalk closer");
+            Assert.Less(distAfter, 2, "Alert enemy must stalk closer toward player");
 
             // Victory cleanup removes enemy cleanly
             Assert.IsTrue(mgr.RemoveEnemy(spawned.Id));

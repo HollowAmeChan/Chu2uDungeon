@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using Chu2uDungeon.Dungeon;
 using Chu2uDungeon.MapDrawing;
@@ -57,7 +59,13 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        private string _lastToast = "已启用自动绘脚底地板+墙！雷达满载后会在附近刷新游荡小怪（可观察躲避或主动迎战）。";
+        // Right-Click Drag 90-degree camera orbit + Left-Click BFS auto-pathfinding
+        private bool _isRmbDragging;
+        private float _rmbDragAnchorX;
+        private readonly Queue<CardinalDirection> _autoPathQueue = new Queue<CardinalDirection>();
+        private GridCoord? _autoPathGoal;
+
+        private string _lastToast = "左键点击已探索地板自动寻路 · 右键水平拖动 90° 切换视角 · [M] 悬浮手绘地图。";
 
         public event Action<string> OnStateChanged;
         public event Action<int> OnTurnAdvanced;
@@ -127,6 +135,7 @@ namespace Chu2uDungeon.Presentation
             if (pixelCamera != null)
             {
                 presenter.SetExploreCameraYaw(pixelCamera.ExploreYawDegrees);
+                presenter.ConfigureSphereDitherTrackers(heroTransform, pixelCamera.transform);
             }
 
             presenter.RefreshVisibility();
@@ -141,6 +150,7 @@ namespace Chu2uDungeon.Presentation
             if (pixelCamera != null)
             {
                 pixelCamera.SnapCameraNow(instant: true);
+                presenter.PushGlobalSphereDitherUniforms();
             }
 
             NotifyState(_lastToast);
@@ -151,7 +161,119 @@ namespace Chu2uDungeon.Presentation
             if (_model == null) return;
 
             UpdateHeroMotion();
+            HandleMouseOrbitAndClickPath();
             HandleInput();
+        }
+
+        public void CancelAutoPath()
+        {
+            if (_autoPathQueue.Count > 0 || _autoPathGoal.HasValue)
+            {
+                _autoPathQueue.Clear();
+                _autoPathGoal = null;
+                presenter?.SetPathTargetMarker(null);
+            }
+        }
+
+        private void HandleMouseOrbitAndClickPath()
+        {
+            if (IsInputSuppressed || pixelCamera == null || presenter == null)
+            {
+                _isRmbDragging = false;
+                if (SuppressForBattle) CancelAutoPath();
+                return;
+            }
+
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+
+            bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            Vector2 mousePos = mouse.position.ReadValue();
+
+            // 1. Right-Click Horizontal Drag -> Discrete 90-degree Camera Orbit (zero free-angle drift!)
+            if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
+            {
+                _isRmbDragging = true;
+                _rmbDragAnchorX = mousePos.x;
+            }
+            if (_isRmbDragging)
+            {
+                if (!mouse.rightButton.isPressed)
+                {
+                    _isRmbDragging = false;
+                }
+                else
+                {
+                    float dx = mousePos.x - _rmbDragAnchorX;
+                    const float dragThresholdPx = 54f;
+                    if (Mathf.Abs(dx) >= dragThresholdPx)
+                    {
+                        int delta = dx > 0f ? -1 : 1;
+                        pixelCamera.RotateQuarterTurn(delta);
+                        _rmbDragAnchorX = mousePos.x;
+                        string viewLabel = pixelCamera.QuarterTurnIndex switch
+                        {
+                            1 => "东向 (+90°)",
+                            2 => "南向 (+180°)",
+                            3 => "西向 (+270°)",
+                            _ => "北向 (默认)"
+                        };
+                        NotifyState($"视角已 90° 旋转至 {viewLabel}（WASD 自动随视角对齐）");
+                    }
+                }
+            }
+
+            // 2. Left-Click on Explored 3D Floor Tile -> BFS Auto-Pathfinding!
+            if (mouse.leftButton.wasPressedThisFrame && !pointerOverUi && !_isRmbDragging)
+            {
+                if (pixelCamera.TryScreenPointToWorldRay(mousePos, out Ray worldRay))
+                {
+                    Plane floorPlane = new Plane(Vector3.up, Vector3.zero);
+                    if (floorPlane.Raycast(worldRay, out float enter) && enter > 0f)
+                    {
+                        Vector3 hit = worldRay.GetPoint(enter);
+                        int gx = Mathf.RoundToInt(hit.x / DungeonScenePresenter.CellSize);
+                        int gy = Mathf.RoundToInt(hit.z / DungeonScenePresenter.CellSize);
+                        var target = new GridCoord(gx, gy);
+
+                        if (_model.InBounds(target) && target != _model.PlayerCoord)
+                        {
+                            if (!_model.IsExplored(gx, gy))
+                            {
+                                NotifyState("未探索区域无法直接自动寻路，请先靠近照亮视野。");
+                            }
+                            else if (!_model.GetCell(target).IsWalkable)
+                            {
+                                NotifyState("目标地块无法通行。");
+                            }
+                            else
+                            {
+                                var path = DungeonPathfinder.FindPath(_model, _model.PlayerCoord, target, requireExplored: true);
+                                if (path.Count > 0)
+                                {
+                                    _autoPathQueue.Clear();
+                                    for (int i = 0; i < path.Count; i++) _autoPathQueue.Enqueue(path[i]);
+                                    _autoPathGoal = target;
+                                    presenter.SetPathTargetMarker(target);
+                                    NotifyState($"自动寻路前往 ({target.X},{target.Y})（共 {path.Count} 步 · 按方向键随时打断）");
+                                }
+                                else
+                                {
+                                    NotifyState("当前已探索路线无法抵达该地块。");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private CardinalDirection RotateForCameraOrbit(CardinalDirection screenDir)
+        {
+            int q = pixelCamera != null ? pixelCamera.QuarterTurnIndex : 0;
+            CardinalDirection result = screenDir;
+            for (int i = 0; i < q; i++) result = result.TurnRight();
+            return result;
         }
 
         private void HandleInput()
@@ -164,9 +286,8 @@ namespace Chu2uDungeon.Presentation
             }
 
             var kb = Keyboard.current;
-            if (kb == null) return;
 
-            if (pixelCamera != null)
+            if (kb != null && pixelCamera != null)
             {
                 if (kb.digit1Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Retro320x180); NotifyState("画面切换：复古像素屏 320x180"); }
                 if (kb.digit2Key.wasPressedThisFrame) { pixelCamera.SetPreset(FixedOriginPixelCamera.ResolutionPreset.Chibi384x216); NotifyState("画面切换：复古像素屏 384x216"); }
@@ -176,15 +297,16 @@ namespace Chu2uDungeon.Presentation
             }
 
             // Shift + WASD strictly locks current facing while moving (WebGL & Unity Editor safe!)
-            bool strafeLockHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            bool strafeLockHeld = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
 
             // Buffer a fresh directional tap during the 0.13s hop so rapid cornering never drops inputs
             if (_isStepping)
             {
-                if (TryGetPressedDirection(kb, out CardinalDirection queuedDir))
+                if (kb != null && TryGetPressedDirection(kb, out CardinalDirection queuedDir))
                 {
+                    CancelAutoPath();
                     _hasBufferedDir = true;
-                    _bufferedDir = queuedDir;
+                    _bufferedDir = RotateForCameraOrbit(queuedDir);
                     _bufferedStrafeLock = strafeLockHeld;
                 }
                 return;
@@ -200,60 +322,89 @@ namespace Chu2uDungeon.Presentation
                 return;
             }
 
-            // Dedicated in-place look-around (0 turns)
-            if (kb.qKey.wasPressedThisFrame) { _hasHeldDir = false; TurnLeft(); return; }
-            if (kb.eKey.wasPressedThisFrame) { _hasHeldDir = false; TurnRight(); return; }
-
-            // Wait 1 turn in place (for dodging / timing patrolling FOEs)
-            if (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
+            if (kb != null)
             {
-                _hasHeldDir = false;
-                WaitOneTurn();
-                return;
-            }
+                // Dedicated in-place look-around (0 turns)
+                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; TurnLeft(); return; }
+                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; TurnRight(); return; }
 
-            // Interact with chests, beacons, switches, or one-way shortcuts
-            if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
-            {
-                _hasHeldDir = false;
-                Interact();
-                return;
-            }
-
-            // 1. Fresh directional press
-            if (TryGetPressedDirection(kb, out CardinalDirection pressedDir))
-            {
-                ExecuteDirectionalPress(pressedDir, strafeLockHeld);
-                return;
-            }
-
-            // 2. Smooth key-hold continuation
-            if (_hasHeldDir && IsDirectionHeld(kb, _heldDir))
-            {
-                _holdTimer += Time.deltaTime;
-                float requiredDelay = strafeLockHeld ? holdStrafeRepeatDelay : holdStepRepeatDelay;
-                if (_holdTimer >= requiredDelay)
+                // Wait 1 turn in place (for dodging / timing patrolling FOEs)
+                if (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
                 {
+                    CancelAutoPath();
+                    _hasHeldDir = false;
+                    WaitOneTurn();
+                    return;
+                }
+
+                // Interact with chests, beacons, switches, or one-way shortcuts
+                if (kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+                {
+                    CancelAutoPath();
+                    _hasHeldDir = false;
+                    Interact();
+                    return;
+                }
+
+                // 1. Fresh directional press (automatically rotated to match 90° camera orbit!)
+                if (TryGetPressedDirection(kb, out CardinalDirection pressedDir))
+                {
+                    CancelAutoPath();
+                    ExecuteDirectionalPress(RotateForCameraOrbit(pressedDir), strafeLockHeld);
+                    return;
+                }
+
+                // 2. Smooth key-hold continuation
+                if (_hasHeldDir && IsWorldDirectionHeld(kb, _heldDir))
+                {
+                    _holdTimer += Time.deltaTime;
+                    float requiredDelay = strafeLockHeld ? holdStrafeRepeatDelay : holdStepRepeatDelay;
+                    if (_holdTimer >= requiredDelay)
+                    {
+                        _holdTimer = 0f;
+                        bool moved = strafeLockHeld ? StepDirection(_heldDir) : TurnAndStep(_heldDir);
+                        if (!moved) _hasHeldDir = false;
+                    }
+                    return;
+                }
+
+                // 3. Key rollover: smooth transition when rolling from one held direction onto another
+                if (TryGetAnyHeldDirection(kb, out CardinalDirection rolloverScreenDir))
+                {
+                    CardinalDirection rolloverWorldDir = RotateForCameraOrbit(rolloverScreenDir);
+                    if (!_hasHeldDir || rolloverWorldDir != _heldDir)
+                    {
+                        CancelAutoPath();
+                        ExecuteDirectionalPress(rolloverWorldDir, strafeLockHeld);
+                    }
+                    return;
+                }
+                else
+                {
+                    _hasHeldDir = false;
                     _holdTimer = 0f;
-                    bool moved = strafeLockHeld ? StepDirection(_heldDir) : TurnAndStep(_heldDir);
-                    if (!moved) _hasHeldDir = false;
                 }
-                return;
             }
 
-            // 3. Key rollover: smooth transition when rolling from one held direction onto another
-            if (TryGetAnyHeldDirection(kb, out CardinalDirection rolloverDir))
+            // 4. Advance click-to-move auto-pathfinding 1 step at a time when idle!
+            if (_autoPathQueue.Count > 0)
             {
-                if (!_hasHeldDir || rolloverDir != _heldDir)
+                CardinalDirection nextStep = _autoPathQueue.Dequeue();
+                bool ok = TurnAndStep(nextStep);
+                if (!ok || _autoPathQueue.Count == 0 || SuppressForBattle)
                 {
-                    ExecuteDirectionalPress(rolloverDir, strafeLockHeld);
+                    CancelAutoPath();
                 }
             }
-            else
+        }
+
+        private bool IsWorldDirectionHeld(Keyboard kb, CardinalDirection worldDir)
+        {
+            if (TryGetAnyHeldDirection(kb, out CardinalDirection heldScreen))
             {
-                _hasHeldDir = false;
-                _holdTimer = 0f;
+                return RotateForCameraOrbit(heldScreen) == worldDir;
             }
+            return false;
         }
 
         private void ExecuteDirectionalPress(CardinalDirection targetDir, bool strafeLockHeld)
@@ -366,19 +517,21 @@ namespace Chu2uDungeon.Presentation
 
             if (foeHit)
             {
+                CancelAutoPath();
                 _hasHeldDir = false;
                 OnFoeContactTriggered?.Invoke(_foeModel);
                 NotifyState($"[警报] 遭遇强敌【{_foeModel.DisplayName}】！");
             }
             else if (wanderingHit != null)
             {
+                CancelAutoPath();
                 _hasHeldDir = false;
                 OnWanderingEnemyContactTriggered?.Invoke(wanderingHit);
                 NotifyState($"[遭遇] 与【{wanderingHit.DisplayName}】接敌！进入两波连战！");
             }
             else if (newlySpawned != null)
             {
-                NotifyState($"[雷达] 雷达满载！迷宫附近 {newlySpawned.Coord} 刷出了【{newlySpawned.DisplayName}】（可在视野中观察躲避或主动迎战）！");
+                NotifyState("[雷达] 异常电波波动：迷宫深处出现了新的游荡反应……");
             }
             else
             {

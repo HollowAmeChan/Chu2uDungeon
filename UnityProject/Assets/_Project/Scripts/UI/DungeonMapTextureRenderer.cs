@@ -12,14 +12,15 @@ namespace Chu2uDungeon.UI
     /// </summary>
     public class DungeonMapTextureRenderer
     {
-        public const int PixelsPerCell = 48;
-
+        private readonly int _pixelsPerCell;
         private readonly int _gridW;
         private readonly int _gridH;
         private readonly int _texW;
         private readonly int _texH;
         private readonly Color32[] _pixels;
         private Texture2D _texture;
+
+        public int PixelsPerCell => _pixelsPerCell;
 
         // Palette colors (matching Chu2uPalette aesthetic)
         private static readonly Color32 ColBg         = new Color32(22, 27, 38, 255);
@@ -55,8 +56,10 @@ namespace Chu2uDungeon.UI
         {
             _gridW = Mathf.Max(1, gridW);
             _gridH = Mathf.Max(1, gridH);
-            _texW = _gridW * PixelsPerCell;
-            _texH = _gridH * PixelsPerCell;
+            // Adaptive texel budget: 48px/cell for <=16x16, 32px/cell for larger 20x20..24x24 floors (crisp 640..768px texture!)
+            _pixelsPerCell = (_gridW >= 18 || _gridH >= 18) ? 32 : 48;
+            _texW = _gridW * _pixelsPerCell;
+            _texH = _gridH * _pixelsPerCell;
             _pixels = new Color32[_texW * _texH];
 
             _texture = new Texture2D(_texW, _texH, TextureFormat.RGBA32, mipChain: false)
@@ -216,81 +219,86 @@ namespace Chu2uDungeon.UI
 
         private void DrawWallBarHorizontal(int px, int py, Color32 fill, Color32 ink)
         {
-            FillRect(px - 1, py - 1, PixelsPerCell + 2, 6, ink);
-            FillRect(px, py, PixelsPerCell, 4, fill);
+            int t = _pixelsPerCell >= 40 ? 4 : 3;
+            FillRect(px - 1, py - 1, _pixelsPerCell + 2, t + 2, ink);
+            FillRect(px, py, _pixelsPerCell, t, fill);
         }
 
         private void DrawWallBarVertical(int px, int py, Color32 fill, Color32 ink)
         {
-            FillRect(px - 1, py - 1, 6, PixelsPerCell + 2, ink);
-            FillRect(px, py, 4, PixelsPerCell, fill);
+            int t = _pixelsPerCell >= 40 ? 4 : 3;
+            FillRect(px - 1, py - 1, t + 2, _pixelsPerCell + 2, ink);
+            FillRect(px, py, t, _pixelsPerCell, fill);
         }
 
         private void DrawPinIcon(int px, int py, MapPinType pin)
         {
-            int cx = px + PixelsPerCell / 2;
-            int cy = py + PixelsPerCell / 2;
+            int cx = px + _pixelsPerCell / 2;
+            int cy = py + _pixelsPerCell / 2;
+            float k = _pixelsPerCell / 48f;
+            int S(float v) => Mathf.Max(1, Mathf.RoundToInt(v * k));
+            int O(float v) => Mathf.RoundToInt(v * k);
 
             switch (pin)
             {
                 case MapPinType.Door:
-                    FillRect(cx - 9, cy - 11, 18, 22, ColPinDark);
-                    FillRect(cx - 7, cy - 9, 14, 18, ColPinDoor);
-                    FillRect(cx + 2, cy - 1, 3, 3, ColWallFill);
+                    FillRect(cx - O(9), cy - O(11), S(18), S(22), ColPinDark);
+                    FillRect(cx - O(7), cy - O(9), S(14), S(18), ColPinDoor);
+                    FillRect(cx + O(2), cy - O(1), S(3), S(3), ColWallFill);
                     break;
 
                 case MapPinType.OneWayShortcut:
-                    // Bright lime twin-chevron shortcut arrow
-                    FillRect(cx - 11, cy - 8, 22, 16, ColPinDark);
-                    FillRect(cx - 9, cy - 3, 12, 6, ColPinShort);
-                    for (int i = 0; i < 7; i++)
+                    FillRect(cx - O(11), cy - O(8), S(22), S(16), ColPinDark);
+                    FillRect(cx - O(9), cy - O(3), S(12), S(6), ColPinShort);
+                    int tipLen = S(7);
+                    for (int i = 0; i < tipLen; i++)
                     {
-                        FillRect(cx + 2 + i, cy - (6 - i), 1, (6 - i) * 2 + 1, ColPinShort);
+                        int halfH = Mathf.Max(0, tipLen - 1 - i);
+                        FillRect(cx + O(2) + i, cy - halfH, 1, halfH * 2 + 1, ColPinShort);
                     }
                     break;
 
                 case MapPinType.TreasureClosed:
-                    FillRect(cx - 11, cy - 9, 22, 18, ColPinDark);
-                    FillRect(cx - 9, cy - 7, 18, 14, ColPinChest);
-                    FillRect(cx - 9, cy + 1, 18, 2, ColPinDark);
-                    FillRect(cx - 2, cy - 2, 4, 6, ColWallFill);
+                    FillRect(cx - O(11), cy - O(9), S(22), S(18), ColPinDark);
+                    FillRect(cx - O(9), cy - O(7), S(18), S(14), ColPinChest);
+                    FillRect(cx - O(9), cy + O(1), S(18), S(2), ColPinDark);
+                    FillRect(cx - O(2), cy - O(2), S(4), S(6), ColWallFill);
                     break;
 
                 case MapPinType.TreasureOpened:
-                    FillRect(cx - 11, cy - 9, 22, 16, ColPinDark);
-                    FillRect(cx - 9, cy - 7, 18, 10, ColPinChestOp);
-                    // Crisp open lid rim + checkmark
-                    FillRect(cx - 9, cy + 3, 18, 3, ColWallFill);
-                    FillRect(cx - 4, cy - 3, 3, 3, ColPinShort);
-                    FillRect(cx - 1, cy - 5, 3, 3, ColPinShort);
-                    FillRect(cx + 2, cy - 2, 4, 4, ColPinShort);
+                    FillRect(cx - O(11), cy - O(9), S(22), S(16), ColPinDark);
+                    FillRect(cx - O(9), cy - O(7), S(18), S(10), ColPinChestOp);
+                    FillRect(cx - O(9), cy + O(3), S(18), S(3), ColWallFill);
+                    FillRect(cx - O(4), cy - O(3), S(3), S(3), ColPinShort);
+                    FillRect(cx - O(1), cy - O(5), S(3), S(3), ColPinShort);
+                    FillRect(cx + O(2), cy - O(2), S(4), S(4), ColPinShort);
                     break;
 
                 case MapPinType.Stairs:
-                    FillRect(cx - 11, cy - 11, 22, 22, ColPinDark);
-                    FillRect(cx - 9, cy - 9, 18, 4, ColPinStairs);
-                    FillRect(cx - 5, cy - 4, 14, 4, ColPinStairs);
-                    FillRect(cx - 1, cy + 1, 10, 4, ColPinStairs);
-                    FillRect(cx + 3, cy + 6, 6, 3, ColPinStairs);
+                    FillRect(cx - O(11), cy - O(11), S(22), S(22), ColPinDark);
+                    FillRect(cx - O(9), cy - O(9), S(18), S(4), ColPinStairs);
+                    FillRect(cx - O(5), cy - O(4), S(14), S(4), ColPinStairs);
+                    FillRect(cx - O(1), cy + O(1), S(10), S(4), ColPinStairs);
+                    FillRect(cx + O(3), cy + O(6), S(6), S(3), ColPinStairs);
                     break;
 
                 case MapPinType.FoeMarker:
-                    DrawDiamond(cx, cy, 12, ColPinDark);
-                    DrawDiamond(cx, cy, 10, ColPinFoe);
-                    DrawDiamond(cx, cy, 4, ColWallFill);
+                    DrawDiamond(cx, cy, S(12), ColPinDark);
+                    DrawDiamond(cx, cy, S(10), ColPinFoe);
+                    DrawDiamond(cx, cy, S(4), ColWallFill);
                     break;
 
                 case MapPinType.EventExclamation:
-                    FillRect(cx - 9, cy - 11, 18, 22, ColPinDark);
-                    FillRect(cx - 3, cy - 1, 6, 10, ColPinEvent);
-                    FillRect(cx - 3, cy - 8, 6, 5, ColPinEvent);
+                    FillRect(cx - O(9), cy - O(11), S(18), S(22), ColPinDark);
+                    FillRect(cx - O(3), cy - O(1), S(6), S(10), ColPinEvent);
+                    FillRect(cx - O(3), cy - O(8), S(6), S(5), ColPinEvent);
                     break;
 
                 case MapPinType.GatherPoint:
-                    DrawDiamond(cx, cy, 11, ColPinDark);
-                    FillRect(cx - 2, cy - 9, 4, 18, ColPinGather);
-                    FillRect(cx - 9, cy - 2, 18, 4, ColPinGather);
-                    FillRect(cx - 4, cy - 4, 8, 8, ColWallFill);
+                    DrawDiamond(cx, cy, S(11), ColPinDark);
+                    FillRect(cx - O(2), cy - O(9), S(4), S(18), ColPinGather);
+                    FillRect(cx - O(9), cy - O(2), S(18), S(4), ColPinGather);
+                    FillRect(cx - O(4), cy - O(4), S(8), S(8), ColWallFill);
                     break;
             }
         }

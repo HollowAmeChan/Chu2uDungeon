@@ -18,8 +18,9 @@ Shader "Chu2u/PixelCutoutLit"
         _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.62
         _UnseenTint ("Unseen Atmospheric Tint", Color) = (0.54, 0.63, 0.84, 1)
 
-        [Header(Bayer 4x4 Foreground Wall Dither Fade)]
-        _DitherFade ("Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
+        [Header(Bayer 4x4 Spherical Foreground Wall Fade)]
+        _DitherFade ("Manual Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
+        _EnableSphereDither ("Spherical Camera-to-Player Bayer Fade (0=Off 1=Wall)", Range(0, 1)) = 0.0
     }
 
     SubShader
@@ -71,6 +72,7 @@ Shader "Chu2u/PixelCutoutLit"
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
                 half _DitherFade;
+                half _EnableSphereDither;
             CBUFFER_END
 
             struct Attributes
@@ -117,6 +119,10 @@ Shader "Chu2u/PixelCutoutLit"
                 return OUT;
             }
 
+            float4 _Chu2uPlayerPos;
+            float4 _Chu2uCamPos;
+            float4 _Chu2uDitherParams;
+
             void ApplyBayerDither4x4(float2 screenPosPx, half fade)
             {
                 if (fade >= 0.999h) return;
@@ -132,10 +138,30 @@ Shader "Chu2u/PixelCutoutLit"
                 clip(fade - (bayer + 0.03125h));
             }
 
+            half ComputeSphericalBayerFade(float3 posWS)
+            {
+                if (_EnableSphereDither < 0.5h || _Chu2uDitherParams.w < 0.5) return 1.0h;
+                float3 a = _Chu2uCamPos.xyz;
+                float3 b = _Chu2uPlayerPos.xyz;
+                float3 ab = b - a;
+                float abLen = max(length(ab), 0.001);
+                float3 abDir = ab / abLen;
+                float tRay = dot(posWS - a, abDir) / abLen;
+                half frontMask = smoothstep(0.992, 0.935, tRay) * smoothstep(0.03, 0.16, tRay);
+                if (frontMask <= 0.001h) return 1.0h;
+                float3 sphereCenter = b - abDir * 1.75;
+                float sphereDist = length(posWS - sphereCenter);
+                float3 closestOnRay = a + ab * saturate(tRay);
+                float rayDist = length(posWS - closestOnRay);
+                float dist = min(sphereDist, rayDist * 1.18);
+                half radialFade = smoothstep(_Chu2uDitherParams.x, _Chu2uDitherParams.y, dist);
+                return lerp(1.0h, max((half)_Chu2uDitherParams.z, radialFade), frontMask);
+            }
+
             half4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
                 clip(texCol.a - _Cutoff);
 
@@ -204,6 +230,7 @@ Shader "Chu2u/PixelCutoutLit"
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
                 half _DitherFade;
+                half _EnableSphereDither;
             CBUFFER_END
 
             float3 _LightDirection;
@@ -284,6 +311,7 @@ Shader "Chu2u/PixelCutoutLit"
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
                 half _DitherFade;
+                half _EnableSphereDither;
             CBUFFER_END
 
             struct Attributes

@@ -237,27 +237,17 @@ namespace Chu2uDungeon.UI
             }
 
             if (expandedMapDock != null) expandedMapDock.SetActive(_mapExpanded);
-            if (explorationViewportBezel != null) explorationViewportBezel.SetActive(_mapExpanded);
+            // Floating map NEVER squeezes or hides the full-screen 3D viewport!
+            if (explorationViewportBezel != null) explorationViewportBezel.SetActive(false);
             if (minimapFloatingDock != null) minimapFloatingDock.SetActive(!_mapExpanded);
             if (floatingToastBar != null) floatingToastBar.SetActive(!_mapExpanded);
 
             if (pixelDungeonViewport != null)
             {
-                if (_mapExpanded)
-                {
-                    pixelDungeonViewport.anchorMin = new Vector2(0f, 0f);
-                    pixelDungeonViewport.anchorMax = new Vector2(0.66f, 1f);
-                    pixelDungeonViewport.offsetMin = new Vector2(14f, 14f);
-                    pixelDungeonViewport.offsetMax = new Vector2(-8f, -14f);
-                }
-                else
-                {
-                    // Full-screen immersive exploration with compact Refrain-style top-right minimap!
-                    pixelDungeonViewport.anchorMin = Vector2.zero;
-                    pixelDungeonViewport.anchorMax = Vector2.one;
-                    pixelDungeonViewport.offsetMin = Vector2.zero;
-                    pixelDungeonViewport.offsetMax = Vector2.zero;
-                }
+                pixelDungeonViewport.anchorMin = Vector2.zero;
+                pixelDungeonViewport.anchorMax = Vector2.one;
+                pixelDungeonViewport.offsetMin = Vector2.zero;
+                pixelDungeonViewport.offsetMax = Vector2.zero;
             }
         }
 

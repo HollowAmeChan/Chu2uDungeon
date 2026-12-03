@@ -32,6 +32,7 @@ Material:
     - _AmbientStrength: 0.45
     - _Cutoff: 0.45
     - _DitherFade: 1
+    - _EnableSphereDither: 0
     - _FogGreyAmount: 0
     - _ShadowFeather: 0.05
     - _ShadowThreshold: -0.05

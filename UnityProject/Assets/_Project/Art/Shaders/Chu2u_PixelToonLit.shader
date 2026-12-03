@@ -20,7 +20,14 @@ Shader "Chu2u/PixelToonLit"
         [Header(Minecraft Style World Pixel UV)]
         _UseWorldPixelUV ("Use World Planar Pixel UV (0=MeshUV 1=World)", Range(0, 1)) = 0
         _WorldTileScale ("World Tiles Per Meter", Range(0.1, 4.0)) = 0.5
+        _WorldUVOffset ("World UV Offset (XY)", Vector) = (0, 0, 0, 0)
         _ScrollSpeed ("Pixel Texture Scroll (Water)", Vector) = (0, 0, 0, 0)
+
+        [Header(Controlled Multi Scale Macro Surface Overlay)]
+        _MacroMap ("Macro Scale Variation Map", 2D) = "white" {}
+        _MacroTileScale ("Macro Tiles Per Meter (Large Scale)", Range(0.02, 1.0)) = 0.125
+        _MacroStrength ("Macro Blend Strength", Range(0.0, 1.0)) = 0.0
+        _MacroTint ("Macro Overlay Tint", Color) = (1, 1, 1, 1)
 
         [Header(Crisp Chibi Ink Outline)]
         _OutlineWidth ("Outline Width (0=Off)", Range(0.0, 0.08)) = 0.0
@@ -32,8 +39,9 @@ Shader "Chu2u/PixelToonLit"
         _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.58
         _UnseenTint ("Unseen Atmospheric Tint", Color) = (0.56, 0.65, 0.86, 1)
 
-        [Header(Bayer 4x4 Foreground Wall Dither Fade)]
-        _DitherFade ("Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
+        [Header(Bayer 4x4 Spherical Foreground Wall Fade)]
+        _DitherFade ("Manual Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
+        _EnableSphereDither ("Spherical Camera-to-Player Bayer Fade (0=Off 1=Wall)", Range(0, 1)) = 0.0
     }
 
     SubShader
@@ -68,6 +76,12 @@ Shader "Chu2u/PixelToonLit"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_MacroMap);
+            SAMPLER(sampler_MacroMap);
+
+            float4 _Chu2uPlayerPos;
+            float4 _Chu2uCamPos;
+            float4 _Chu2uDitherParams; // x=innerR, y=outerR, z=minFade, w=enabled
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -84,7 +98,11 @@ Shader "Chu2u/PixelToonLit"
                 half _PatternStrength;
                 half _UseWorldPixelUV;
                 half _WorldTileScale;
+                float4 _WorldUVOffset;
                 float4 _ScrollSpeed;
+                half _MacroTileScale;
+                half _MacroStrength;
+                half4 _MacroTint;
                 half _OutlineWidth;
                 half4 _OutlineColor;
                 half _Visibility;
@@ -92,6 +110,7 @@ Shader "Chu2u/PixelToonLit"
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
                 half _DitherFade;
+                half _EnableSphereDither;
             CBUFFER_END
 
             void ApplyBayerDither4x4(float2 screenPosPx, half fade)
@@ -108,6 +127,32 @@ Shader "Chu2u/PixelToonLit"
                 float xor0 = abs(b0.x - b0.y);
                 half bayer = (xor1 * 8.0h + b1.y * 4.0h + xor0 * 2.0h + b0.y) / 16.0h;
                 clip(fade - (bayer + 0.03125h));
+            }
+
+            half ComputeSphericalBayerFade(float3 posWS)
+            {
+                if (_EnableSphereDither < 0.5h || _Chu2uDitherParams.w < 0.5) return 1.0h;
+
+                float3 a = _Chu2uCamPos.xyz;
+                float3 b = _Chu2uPlayerPos.xyz;
+                float3 ab = b - a;
+                float abLen = max(length(ab), 0.001);
+                float3 abDir = ab / abLen;
+                float tRay = dot(posWS - a, abDir) / abLen;
+
+                // Soft axial feather: ONLY dissolve pixels on the camera side of Chu2u (walls behind stay 100% solid!)
+                half frontMask = smoothstep(0.992, 0.935, tRay) * smoothstep(0.03, 0.16, tRay);
+                if (frontMask <= 0.001h) return 1.0h;
+
+                // True 3D spherical foreground halo centered slightly ahead of Chu2u + sightline capsule for distant tall walls!
+                float3 sphereCenter = b - abDir * 1.75;
+                float sphereDist = length(posWS - sphereCenter);
+                float3 closestOnRay = a + ab * saturate(tRay);
+                float rayDist = length(posWS - closestOnRay);
+                float dist = min(sphereDist, rayDist * 1.18);
+
+                half radialFade = smoothstep(_Chu2uDitherParams.x, _Chu2uDitherParams.y, dist);
+                return lerp(1.0h, max((half)_Chu2uDitherParams.z, radialFade), frontMask);
             }
 
             struct Attributes
@@ -175,28 +220,39 @@ Shader "Chu2u/PixelToonLit"
             half4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade);
+                half finalFade = _DitherFade * ComputeSphericalBayerFade(IN.positionWS);
+                ApplyBayerDither4x4(IN.positionCS.xy, finalFade);
 
                 float3 normalWS = normalize(IN.normalWS);
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
                 // Minecraft / Disgaea crisp uniform-texel planar UV when _UseWorldPixelUV > 0.5!
                 float2 sampleUV = IN.uv;
+                float2 worldPlanarPos = IN.positionWS.xz;
                 if (_UseWorldPixelUV > 0.5h)
                 {
                     float3 an = abs(normalWS);
                     if (an.y >= an.x && an.y >= an.z)
-                        sampleUV = IN.positionWS.xz * _WorldTileScale;
+                        worldPlanarPos = IN.positionWS.xz;
                     else if (an.x >= an.z)
-                        sampleUV = float2(IN.positionWS.z, IN.positionWS.y) * _WorldTileScale;
+                        worldPlanarPos = float2(IN.positionWS.z, IN.positionWS.y);
                     else
-                        sampleUV = float2(IN.positionWS.x, IN.positionWS.y) * _WorldTileScale;
+                        worldPlanarPos = float2(IN.positionWS.x, IN.positionWS.y);
 
+                    sampleUV = worldPlanarPos * _WorldTileScale + _WorldUVOffset.xy;
                     // Quantized pixel-step scrolling for chasm water (crisp retro sparkle!)
                     sampleUV += floor(_Time.y * _ScrollSpeed.xy * 16.0) / 16.0;
                 }
 
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, sampleUV) * _BaseColor;
+
+                // Controlled Multi-Scale Macro Overlay (breaks tiling repetition across large 20x20 rooms!)
+                if (_MacroStrength > 0.001h)
+                {
+                    float2 macroUV = worldPlanarPos * _MacroTileScale + _WorldUVOffset.zw;
+                    half3 macroSample = SAMPLE_TEXTURE2D(_MacroMap, sampler_MacroMap, macroUV).rgb * _MacroTint.rgb;
+                    texCol.rgb *= lerp(half3(1.0h, 1.0h, 1.0h), macroSample, _MacroStrength);
+                }
 
                 half patternMul = ComputeMicroPattern(IN.positionWS, normalWS);
                 half3 albedo = texCol.rgb * patternMul;
@@ -253,6 +309,10 @@ Shader "Chu2u/PixelToonLit"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            float4 _Chu2uPlayerPos;
+            float4 _Chu2uCamPos;
+            float4 _Chu2uDitherParams;
+
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
@@ -268,7 +328,11 @@ Shader "Chu2u/PixelToonLit"
                 half _PatternStrength;
                 half _UseWorldPixelUV;
                 half _WorldTileScale;
+                float4 _WorldUVOffset;
                 float4 _ScrollSpeed;
+                half _MacroTileScale;
+                half _MacroStrength;
+                half4 _MacroTint;
                 half _OutlineWidth;
                 half4 _OutlineColor;
                 half _Visibility;
@@ -276,6 +340,7 @@ Shader "Chu2u/PixelToonLit"
                 half _UnseenDesaturate;
                 half4 _UnseenTint;
                 half _DitherFade;
+                half _EnableSphereDither;
             CBUFFER_END
 
             void ApplyBayerDither4x4(float2 screenPosPx, half fade)
@@ -283,7 +348,6 @@ Shader "Chu2u/PixelToonLit"
                 if (fade >= 0.999h) return;
                 if (fade <= 0.001h) clip(-1.0h);
 
-                // Crisp 2x2 screen-pixel Bayer 4x4 ordered dither (100% pure SM3.0 / WebGL2 safe!)
                 float2 p = floor(screenPosPx * 0.5);
                 float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
                 float2 b0 = step(1.5, q);
@@ -292,6 +356,26 @@ Shader "Chu2u/PixelToonLit"
                 float xor0 = abs(b0.x - b0.y);
                 half bayer = (xor1 * 8.0h + b1.y * 4.0h + xor0 * 2.0h + b0.y) / 16.0h;
                 clip(fade - (bayer + 0.03125h));
+            }
+
+            half ComputeSphericalBayerFade(float3 posWS)
+            {
+                if (_EnableSphereDither < 0.5h || _Chu2uDitherParams.w < 0.5) return 1.0h;
+                float3 a = _Chu2uCamPos.xyz;
+                float3 b = _Chu2uPlayerPos.xyz;
+                float3 ab = b - a;
+                float abLen = max(length(ab), 0.001);
+                float3 abDir = ab / abLen;
+                float tRay = dot(posWS - a, abDir) / abLen;
+                half frontMask = smoothstep(0.992, 0.935, tRay) * smoothstep(0.03, 0.16, tRay);
+                if (frontMask <= 0.001h) return 1.0h;
+                float3 sphereCenter = b - abDir * 1.75;
+                float sphereDist = length(posWS - sphereCenter);
+                float3 closestOnRay = a + ab * saturate(tRay);
+                float rayDist = length(posWS - closestOnRay);
+                float dist = min(sphereDist, rayDist * 1.18);
+                half radialFade = smoothstep(_Chu2uDitherParams.x, _Chu2uDitherParams.y, dist);
+                return lerp(1.0h, max((half)_Chu2uDitherParams.z, radialFade), frontMask);
             }
 
             struct Attributes
@@ -304,6 +388,7 @@ Shader "Chu2u/PixelToonLit"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -316,12 +401,14 @@ Shader "Chu2u/PixelToonLit"
                 if (_OutlineWidth <= 0.0001h)
                 {
                     OUT.positionCS = float4(0, 0, 0, 0);
+                    OUT.positionWS = float3(0, 0, 0);
                     return OUT;
                 }
 
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
                 float3 normWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
                 posWS += normWS * _OutlineWidth;
+                OUT.positionWS = posWS;
                 OUT.positionCS = TransformWorldToHClip(posWS);
                 return OUT;
             }
@@ -329,7 +416,7 @@ Shader "Chu2u/PixelToonLit"
             half4 OutlineFrag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
                 half vis = saturate(_Visibility);
                 half3 unseenCol = _OutlineColor.rgb * _UnseenBrightness * _UnseenTint.rgb;
                 half3 col = lerp(unseenCol, _OutlineColor.rgb, vis);

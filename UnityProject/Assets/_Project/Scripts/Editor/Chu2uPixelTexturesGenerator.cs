@@ -29,15 +29,28 @@ namespace Chu2uDungeon.Editor
             var texWallCap    = SavePixelTex("Tex_WallCapDark_32.png", BuildWallCapDark32(), repeat: true);
             var texChasmWater = SavePixelTex("Tex_ChasmWater_32.png", BuildChasmWater32(), repeat: true);
             var texChestWood  = SavePixelTex("Tex_ChestWood_32.png",  BuildChestWood32(),  repeat: true);
+            var texMacroStone = SavePixelTex("Tex_WorldMacroStone_64.png", BuildWorldMacroStone64(), repeat: true, filterMode: FilterMode.Bilinear);
 
-            // 2. Wire Pixel-Art Surface Textures + World-Space Uniform Square-Texel UV into Environment Materials!
-            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_FloorWarm.mat",  texFloorWarm,  Color.white, worldScale: 0.5f, patternStrength: 0f);
-            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_FloorMint.mat",  texFloorMint,  Color.white, worldScale: 0.5f, patternStrength: 0f);
-            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_WallLight.mat",  texWallLight,  Color.white, worldScale: 0.5f, patternStrength: 0f);
-            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_WallCapDark.mat", texWallCap,   Color.white, worldScale: 0.5f, patternStrength: 0f);
+            // 2. Wire Multi-Scale Pixel-Art Surface Textures + Spherical Bayer Dither flags into Environment Materials!
+            //    Floors/Water: _EnableSphereDither = 0 (never fade!), subtle macro weathering breaks large-room repetition!
+            //    Walls/Trims/Caps/Doors: _EnableSphereDither = 1 (smooth spherical Bayer 4x4 cutaway around Chu2u in ALL 4 camera angles!)
+            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_FloorWarm.mat",  texFloorWarm,  Color.white, worldScale: 0.5f, patternStrength: 0f,
+                macroTex: texMacroStone, macroScale: 0.125f, macroStrength: 0.24f, enableSphereDither: false);
+            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_FloorMint.mat",  texFloorMint,  Color.white, worldScale: 0.5f, patternStrength: 0f,
+                macroTex: texMacroStone, macroScale: 0.125f, macroStrength: 0.16f, enableSphereDither: false);
+            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_WallLight.mat",  texWallLight,  Color.white, worldScale: 0.5f, patternStrength: 0f,
+                macroTex: texMacroStone, macroScale: 0.14f,  macroStrength: 0.20f, enableSphereDither: true);
+            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_WallCapDark.mat", texWallCap,   Color.white, worldScale: 0.5f, patternStrength: 0f,
+                enableSphereDither: true);
             ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Env_ChasmWater.mat", texChasmWater, Color.white, worldScale: 0.5f, patternStrength: 0f,
-                scrollSpeed: new Vector2(0.08f, 0.05f), emission: new Color(0.06f, 0.22f, 0.30f, 1f));
-            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Prop_ChestWood.mat", texChestWood,  Color.white, worldScale: 1.0f, patternStrength: 0f);
+                scrollSpeed: new Vector2(0.08f, 0.05f), emission: new Color(0.06f, 0.22f, 0.30f, 1f), enableSphereDither: false);
+            ApplySurfaceToMaterial("Assets/_Project/Art/Palettes/M_Prop_ChestWood.mat", texChestWood,  Color.white, worldScale: 1.0f, patternStrength: 0f,
+                enableSphereDither: false);
+
+            // Also enable smooth spherical Bayer dither on wall trim, wall signal rails, and door frames!
+            SetSphereDitherFlag("Assets/_Project/Art/Palettes/M_Env_WallTrimBlue.mat", true);
+            SetSphereDitherFlag("Assets/_Project/Art/Palettes/M_Env_SignalGreen.mat",  true);
+            SetSphereDitherFlag("Assets/_Project/Art/Palettes/M_Prop_DoorBlue.mat",    true);
 
             // 3. Crisp 32x32 Alpha-Cutout Transparent Diorama Card Textures (Minecraft edge-softening craft!)
             var texVineHang   = SavePixelTex("Cutout_VineHang_32.png",    BuildCutoutVineHang32(),   repeat: false);
@@ -49,44 +62,79 @@ namespace Chu2uDungeon.Editor
             var texSparkle    = SavePixelTex("Cutout_SparkleStar_32.png", BuildCutoutSparkle32(),    repeat: false);
             var texHoloRing   = SavePixelTex("Cutout_BeaconHolo_32.png",  BuildCutoutHoloRing32(),   repeat: false);
 
-            // 4. Create WebGL2-safe Chu2u/PixelCutoutLit Materials for every Cutout Card Prop
-            MakeCutoutMat("M_Cutout_VineHang",    texVineHang,   windSway: 0.032f, emission: Color.black);
-            MakeCutoutMat("M_Cutout_CornerFern",  texCornerFern, windSway: 0.038f, emission: new Color(0.04f, 0.12f, 0.05f, 1f));
-            MakeCutoutMat("M_Cutout_ChasmReed",   texChasmReed,  windSway: 0.042f, emission: new Color(0.05f, 0.16f, 0.20f, 1f));
-            MakeCutoutMat("M_Cutout_WallPoster",  texWallPoster, windSway: 0.0f,   emission: new Color(0.05f, 0.06f, 0.03f, 1f));
-            MakeCutoutMat("M_Cutout_CableLoop",   texCableLoop,  windSway: 0.012f, emission: new Color(0.04f, 0.10f, 0.04f, 1f));
-            MakeCutoutMat("M_Cutout_FloorMoss",   texFloorMoss,  windSway: 0.0f,   emission: Color.black);
-            MakeCutoutMat("M_Cutout_SparkleStar", texSparkle,    windSway: 0.020f, emission: new Color(0.45f, 0.42f, 0.14f, 1f));
-            MakeCutoutMat("M_Cutout_BeaconHolo",  texHoloRing,   windSway: 0.010f, emission: new Color(0.18f, 0.55f, 0.28f, 1f));
+            // 4. Create WebGL2-safe Chu2u/PixelCutoutLit Materials (wall-mounted cutouts fade smoothly with walls!)
+            MakeCutoutMat("M_Cutout_VineHang",    texVineHang,   windSway: 0.032f, emission: Color.black,                           enableSphereDither: true);
+            MakeCutoutMat("M_Cutout_CornerFern",  texCornerFern, windSway: 0.038f, emission: new Color(0.04f, 0.12f, 0.05f, 1f),    enableSphereDither: true);
+            MakeCutoutMat("M_Cutout_ChasmReed",   texChasmReed,  windSway: 0.042f, emission: new Color(0.05f, 0.16f, 0.20f, 1f),    enableSphereDither: false);
+            MakeCutoutMat("M_Cutout_WallPoster",  texWallPoster, windSway: 0.0f,   emission: new Color(0.05f, 0.06f, 0.03f, 1f),    enableSphereDither: true);
+            MakeCutoutMat("M_Cutout_CableLoop",   texCableLoop,  windSway: 0.012f, emission: new Color(0.04f, 0.10f, 0.04f, 1f),    enableSphereDither: true);
+            MakeCutoutMat("M_Cutout_FloorMoss",   texFloorMoss,  windSway: 0.0f,   emission: Color.black,                           enableSphereDither: false);
+            MakeCutoutMat("M_Cutout_SparkleStar", texSparkle,    windSway: 0.020f, emission: new Color(0.45f, 0.42f, 0.14f, 1f),    enableSphereDither: false);
+            MakeCutoutMat("M_Cutout_BeaconHolo",  texHoloRing,   windSway: 0.010f, emission: new Color(0.18f, 0.55f, 0.28f, 1f),    enableSphereDither: false);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             Debug.Log("[Chu2uPixelTexturesGenerator] Generated 6 HD-texel surface textures & 8 alpha-cutout diorama materials.");
         }
 
-        private static Texture2D SavePixelTex(string fileName, Texture2D tex, bool repeat)
+        private static Texture2D SavePixelTex(string fileName, Texture2D tex, bool repeat, FilterMode filterMode = FilterMode.Point)
         {
             string assetPath = $"{TexDir}/{fileName}";
-            File.WriteAllBytes(Path.GetFullPath(assetPath), tex.EncodeToPNG());
+            string fullPath = Path.GetFullPath(assetPath);
+            byte[] pngBytes = tex.EncodeToPNG();
             Object.DestroyImmediate(tex);
 
-            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            bool needsWrite = true;
+            if (File.Exists(fullPath))
+            {
+                byte[] existing = File.ReadAllBytes(fullPath);
+                if (existing.Length == pngBytes.Length)
+                {
+                    needsWrite = false;
+                    for (int i = 0; i < existing.Length; i++)
+                    {
+                        if (existing[i] != pngBytes[i]) { needsWrite = true; break; }
+                    }
+                }
+            }
+
+            if (needsWrite)
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            }
             var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (imp != null)
             {
-                imp.textureType = TextureImporterType.Default;
-                imp.mipmapEnabled = false;
-                imp.filterMode = FilterMode.Point;
-                imp.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-                imp.alphaIsTransparency = !repeat;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;
-                imp.anisoLevel = 0;
-                imp.SaveAndReimport();
+                TextureWrapMode desiredWrap = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                bool dirty =
+                    imp.textureType != TextureImporterType.Default ||
+                    imp.mipmapEnabled ||
+                    imp.filterMode != filterMode ||
+                    imp.wrapMode != desiredWrap ||
+                    imp.alphaIsTransparency != !repeat ||
+                    imp.textureCompression != TextureImporterCompression.Uncompressed;
+
+                if (needsWrite || dirty)
+                {
+                    imp.textureType = TextureImporterType.Default;
+                    imp.mipmapEnabled = false;
+                    imp.filterMode = filterMode;
+                    imp.wrapMode = desiredWrap;
+                    imp.alphaIsTransparency = !repeat;
+                    imp.textureCompression = TextureImporterCompression.Uncompressed;
+                    imp.anisoLevel = 0;
+                    imp.SaveAndReimport();
+                }
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
 
-        private static void ApplySurfaceToMaterial(string matPath, Texture2D tex, Color tint, float worldScale, float patternStrength, Vector2? scrollSpeed = null, Color? emission = null)
+        private static void ApplySurfaceToMaterial(
+            string matPath, Texture2D tex, Color tint, float worldScale, float patternStrength,
+            Vector2? scrollSpeed = null, Color? emission = null,
+            Texture2D macroTex = null, float macroScale = 0.125f, float macroStrength = 0f,
+            bool enableSphereDither = false)
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if (mat == null) return;
@@ -96,11 +144,31 @@ namespace Chu2uDungeon.Editor
             mat.SetFloat("_WorldTileScale", worldScale);
             mat.SetFloat("_PatternStrength", patternStrength);
             mat.SetVector("_ScrollSpeed", scrollSpeed.HasValue ? new Vector4(scrollSpeed.Value.x, scrollSpeed.Value.y, 0f, 0f) : Vector4.zero);
+            if (macroTex != null)
+            {
+                mat.SetTexture("_MacroMap", macroTex);
+                mat.SetFloat("_MacroTileScale", macroScale);
+                mat.SetFloat("_MacroStrength", macroStrength);
+                mat.SetColor("_MacroTint", Color.white);
+            }
+            else
+            {
+                mat.SetFloat("_MacroStrength", 0f);
+            }
+            mat.SetFloat("_EnableSphereDither", enableSphereDither ? 1f : 0f);
             if (emission.HasValue) mat.SetColor("_EmissionColor", emission.Value);
             EditorUtility.SetDirty(mat);
         }
 
-        private static Material MakeCutoutMat(string name, Texture2D tex, float windSway, Color emission)
+        private static void SetSphereDitherFlag(string matPath, bool enabled)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null) return;
+            mat.SetFloat("_EnableSphereDither", enabled ? 1f : 0f);
+            EditorUtility.SetDirty(mat);
+        }
+
+        private static Material MakeCutoutMat(string name, Texture2D tex, float windSway, Color emission, bool enableSphereDither = false)
         {
             Shader cutoutShader = Shader.Find("Chu2u/PixelCutoutLit");
             if (cutoutShader == null)
@@ -130,8 +198,39 @@ namespace Chu2uDungeon.Editor
             mat.SetFloat("_UnseenBrightness", 0.34f);
             mat.SetFloat("_UnseenDesaturate", 0.62f);
             mat.SetColor("_UnseenTint", new Color(0.54f, 0.63f, 0.84f, 1f));
+            mat.SetFloat("_EnableSphereDither", enableSphereDither ? 1f : 0f);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Texture2D BuildWorldMacroStone64()
+        {
+            // Seamless tileable 64x64 multi-scale world weathering & warm/cool tonal zoning overlay!
+            // Repeats cleanly over 8m x 8m spans so 20x20 rooms look organic and handcrafted instead of tiled.
+            const int s = 64;
+            var t = MakeBlank(s, s);
+            const float twoPi = Mathf.PI * 2f;
+            for (int y = 0; y < s; y++)
+            {
+                float ny = y / (float)s;
+                for (int x = 0; x < s; x++)
+                {
+                    float nx = x / (float)s;
+                    // Seamless periodic multi-octave waves
+                    float w1 = Mathf.Sin(nx * twoPi) * Mathf.Cos(ny * twoPi);
+                    float w2 = Mathf.Sin((nx * 2f + ny) * twoPi + 1.1f) * 0.55f;
+                    float w3 = Mathf.Cos((nx - ny * 3f) * twoPi + 2.4f) * 0.30f;
+                    float v = Mathf.Clamp01(0.5f + (w1 + w2 + w3) * 0.28f);
+
+                    // Subtle organic stone tonal variation (cool limestone patches <-> warm sunlit sandstone patches)
+                    float r = Mathf.Lerp(0.84f, 1.06f, v);
+                    float g = Mathf.Lerp(0.87f, 1.05f, v);
+                    float b = Mathf.Lerp(0.92f, 1.01f, v);
+                    t.SetPixel(x, y, new Color(Mathf.Clamp01(r), Mathf.Clamp01(g), Mathf.Clamp01(b), 1f));
+                }
+            }
+            t.Apply();
+            return t;
         }
 
         private static Color32 Hex(string hex, byte a = 255)

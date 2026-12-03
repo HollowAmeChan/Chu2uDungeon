@@ -58,6 +58,11 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
+        // Discrete 90-degree Right-Click Drag Camera Orbit (preserves exact Pitch 34 deg & crisp DRPG grid feel!)
+        private int _quarterTurnIndex; // 0=North (+14°), 1=East (+104°), 2=South (+194°), 3=West (+284°)
+        private float _currentOrbitOffsetDeg;
+        private float _orbitVelocityDeg;
+
         // Seamless Battle Camera Swoop Override (Comfortable Oblique -> Wide Diagonal 3/4 Perspective oriented toward enemy wave!)
         private bool _inBattleMode;
         private float _battleBlend; // 0 = Exploration oblique ortho, 1 = Battle diagonal 3/4 perspective
@@ -130,8 +135,29 @@ namespace Chu2uDungeon.Rendering
             SnapCameraNow(instant: true);
         }
 
-        public float ExploreYawDegrees => fixedEulerAngles.y;
+        public float ExploreYawDegrees => fixedEulerAngles.y + _currentOrbitOffsetDeg;
+        public int QuarterTurnIndex => _quarterTurnIndex;
         public bool UsePerspectiveExploration => usePerspectiveExploration && IsNativeHdMode;
+
+        /// <summary>
+        /// Snaps exploration camera orbit by discrete 90-degree increments (+1 CW, -1 CCW) with silky damping.
+        /// Never allows free-floating awkward angles that break grid navigation!
+        /// </summary>
+        public void RotateQuarterTurn(int deltaQuarterTurns)
+        {
+            if (deltaQuarterTurns == 0) return;
+            _quarterTurnIndex = ((_quarterTurnIndex + deltaQuarterTurns) % 4 + 4) % 4;
+        }
+
+        public void ResetQuarterTurn(bool instant = false)
+        {
+            _quarterTurnIndex = 0;
+            if (instant)
+            {
+                _currentOrbitOffsetDeg = 0f;
+                _orbitVelocityDeg = 0f;
+            }
+        }
 
         public void SetPreset(ResolutionPreset newPreset)
         {
@@ -331,6 +357,21 @@ namespace Chu2uDungeon.Rendering
             }
             float ease = _battleBlend * _battleBlend * (3f - 2f * _battleBlend);
 
+            // Smooth discrete 90-degree camera orbit (RMB drag snaps target by +/-90° without free-angle drift!)
+            float targetOrbitDeg = _quarterTurnIndex * 90f;
+            if (instant || !Application.isPlaying)
+            {
+                _currentOrbitOffsetDeg = targetOrbitDeg;
+                _orbitVelocityDeg = 0f;
+            }
+            else
+            {
+                _currentOrbitOffsetDeg = Mathf.SmoothDampAngle(_currentOrbitOffsetDeg, targetOrbitDeg, ref _orbitVelocityDeg, 0.12f, 720f, Time.deltaTime);
+            }
+
+            Quaternion orbitYawRot = Quaternion.Euler(0f, _currentOrbitOffsetDeg, 0f);
+            Vector3 rotatedOffset = orbitYawRot * followOffset;
+
             Vector3 exploreWorldPos;
             if (followTarget != null)
             {
@@ -345,14 +386,14 @@ namespace Chu2uDungeon.Rendering
                     float t = 1f - Mathf.Exp(-followLerpSpeed * Time.deltaTime);
                     _smoothedAnchorPos = Vector3.Lerp(_smoothedAnchorPos, targetAnchor, t);
                 }
-                exploreWorldPos = _smoothedAnchorPos + followOffset;
+                exploreWorldPos = _smoothedAnchorPos + rotatedOffset;
             }
             else
             {
                 exploreWorldPos = _unsnappedCameraPosition;
             }
 
-            Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles);
+            Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles.x, fixedEulerAngles.y + _currentOrbitOffsetDeg, fixedEulerAngles.z);
 
             // Exploration Mode: Light Oblique Perspective in NativeHD; fixed-origin snapped Orthographic in Retro modes!
             if (ease <= 0.001f)

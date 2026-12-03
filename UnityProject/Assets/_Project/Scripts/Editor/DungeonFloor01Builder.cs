@@ -116,10 +116,10 @@ namespace Chu2uDungeon.Editor
 
             asset.FloorDisplayName = "1F · 异常信号中庭";
             asset.DangerLevel = 1; // Lv.1 = ~30 steps/spawn (Lv.0 safe, Lv.5 = ~10 steps/spawn)
-            asset.Width = 12;
-            asset.Height = 12;
-            asset.Cells = new DungeonCellData[12 * 12];
-            asset.StartCoord = new GridCoord(2, 1);
+            asset.Width = 20;
+            asset.Height = 20;
+            asset.Cells = new DungeonCellData[20 * 20];
+            asset.StartCoord = new GridCoord(4, 2);
             asset.StartFacing = CardinalDirection.North;
 
             void PaintRect(int x0, int y0, int x1, int y1, DungeonFloorKind kind)
@@ -135,38 +135,51 @@ namespace Chu2uDungeon.Editor
                 }
             }
 
-            // 1. Entrance Atrium (bottom-left: x=1..4, y=1..3)
-            PaintRect(1, 1, 4, 3, DungeonFloorKind.WarmStone);
-            PaintRect(2, 1, 2, 3, DungeonFloorKind.MintSignal);
+            // 1. Spacious Entrance Safe Plaza (x=2..7, y=1..5) — roomy hub ready for future NPCs, save crystal & decor!
+            PaintRect(2, 1, 7, 5, DungeonFloorKind.WarmStone);
+            PaintRect(4, 1, 5, 5, DungeonFloorKind.MintSignal);
 
-            // 2. Western Inspection Corridor (x=1..2, y=4..8) with West peek alcove at (0, 5)
-            PaintRect(1, 4, 2, 8, DungeonFloorKind.WarmStone);
-            PaintRect(0, 5, 0, 5, DungeonFloorKind.MintSignal);
+            // 2. Western Signal Gallery (x=2..4, y=6..14) + Secret West Alcove (x=0..1, y=9..11)
+            PaintRect(2, 6, 4, 14, DungeonFloorKind.WarmStone);
+            PaintRect(0, 9, 1, 11, DungeonFloorKind.WarmStone);
+            PaintRect(0, 10, 1, 10, DungeonFloorKind.MintSignal);
 
-            // 3. Signature Etrian Odyssey "Sight-Through Chasm" (x=3..5, y=4..5)
-            PaintRect(3, 4, 5, 5, DungeonFloorKind.SightThroughChasm);
+            // 3. Central Sight-Through Chasm Vista (x=5..8, y=6..9) — look East across sparkling water to spot chest at (9,7)!
+            PaintRect(5, 6, 8, 9, DungeonFloorKind.SightThroughChasm);
 
-            // 4. Northern Balcony & Bridge (x=2..9, y=7..9) leading over to Eastern Treasure Chamber
-            PaintRect(2, 7, 9, 9, DungeonFloorKind.WarmStone);
-            PaintRect(4, 8, 7, 8, DungeonFloorKind.MintSignal);
+            // 4. Northern Grand Bridge & Giant FOE Patrol Courtyard (x=3..16, y=12..16)
+            PaintRect(3, 12, 16, 16, DungeonFloorKind.WarmStone);
+            PaintRect(6, 14, 13, 14, DungeonFloorKind.MintSignal);
 
-            // 5. Eastern Treasure Chamber (x=6..9, y=3..6)
-            PaintRect(6, 3, 9, 6, DungeonFloorKind.WarmStone);
-            PaintRect(6, 4, 6, 4, DungeonFloorKind.MintSignal);
+            // 5. Eastern Crystal Treasury (x=9..17, y=4..11) — connects North at x=13..15 into Northern Courtyard!
+            PaintRect(9, 4, 17, 11, DungeonFloorKind.WarmStone);
+            PaintRect(9, 7, 10, 7, DungeonFloorKind.MintSignal);
+            PaintRect(15, 5, 16, 5, DungeonFloorKind.MintSignal);
 
-            // 6. Southern Shortcut Corridor connecting back to Entrance (x=5..7, y=2..2)
-            PaintRect(5, 2, 7, 2, DungeonFloorKind.WarmStone);
+            // 6. Southern One-Way Shortcut Passage (x=8..11, y=2..3) looping from Eastern Treasury back to Entrance Plaza!
+            PaintRect(8, 2, 11, 3, DungeonFloorKind.WarmStone);
 
-            // 7. Northern Signal Core & Stairs Down Room (x=8..10, y=10..11)
-            PaintRect(8, 10, 10, 11, DungeonFloorKind.MintSignal);
+            // 7. North-East Signal Tower Sanctum & 2F Core Stairs (x=15..18, y=17..19)
+            PaintRect(15, 17, 18, 19, DungeonFloorKind.MintSignal);
 
             // --- Thin Walls, Doors & One-Way Shortcut ---
-            asset.SetSymmetricEdge(3, 3, CardinalDirection.East, DungeonEdgeKind.SolidWall);
-            asset.SetSymmetricEdge(5, 2, CardinalDirection.West, DungeonEdgeKind.OneWayShortcut);
-            asset.SetSymmetricEdge(9, 9, CardinalDirection.North, DungeonEdgeKind.Door);
-            asset.SetSymmetricEdge(8, 9, CardinalDirection.North, DungeonEdgeKind.SolidWall);
-            asset.SetSymmetricEdge(5, 7, CardinalDirection.North, DungeonEdgeKind.SolidWall);
-            asset.SetSymmetricEdge(6, 7, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            // Separate Entrance Plaza from Southern Shortcut Passage except via One-Way Shortcut at (8,3) West!
+            asset.SetSymmetricEdge(8, 2, CardinalDirection.West, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(8, 3, CardinalDirection.West, DungeonEdgeKind.OneWayShortcut);
+
+            // Framing divider walls between Northern Courtyard & Eastern Treasury (leaving x=13..15 wide open!)
+            asset.SetSymmetricEdge(9,  11, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(10, 11, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(11, 11, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(12, 11, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+
+            // Decorative tactical cover dividers inside Northern Courtyard (gives clear FOE-dodging rhythm!)
+            asset.SetSymmetricEdge(8,  13, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(10, 13, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+
+            // Door guarding North-East Signal Tower Sanctum
+            asset.SetSymmetricEdge(15, 16, CardinalDirection.North, DungeonEdgeKind.SolidWall);
+            asset.SetSymmetricEdge(16, 16, CardinalDirection.North, DungeonEdgeKind.Door);
 
             // --- Props ---
             void SetProp(int x, int y, DungeonPropKind prop, string note)
@@ -177,18 +190,19 @@ namespace Chu2uDungeon.Editor
                 asset.SetCell(x, y, c);
             }
 
-            SetProp(2, 3, DungeonPropKind.SignalBeacon, "东侧裂隙对面有宝箱闪光！");
-            SetProp(0, 5, DungeonPropKind.TreasureChest, "侧室隐藏宝箱：获得「荧光薄荷糖 ×2」！");
-            SetProp(6, 4, DungeonPropKind.TreasureChest, "裂隙对岸宝箱：获得「羽啾猫脸麦克风（原型）」！");
-            SetProp(7, 8, DungeonPropKind.FoeMarker, "巨型暴走宇宙猫 FOE 巡逻区");
-            SetProp(9, 11, DungeonPropKind.StairsDown, "前往 2F 屋顶信号塔核心");
+            SetProp(4,  5,  DungeonPropKind.SignalBeacon,  "东侧电波裂隙对岸有宝箱闪光！按 [M] 打开悬浮地图标记下来吧。");
+            SetProp(0,  10, DungeonPropKind.TreasureChest, "西翼侧室宝箱：获得「荧光薄荷糖 ×3」！");
+            SetProp(9,  7,  DungeonPropKind.TreasureChest, "裂隙对岸宝箱：获得「羽啾猫脸麦克风（原型）」！");
+            SetProp(16, 5,  DungeonPropKind.TreasureChest, "东翼收藏箱：获得「星尘护盾贴纸 ×2」！");
+            SetProp(12, 13, DungeonPropKind.FoeMarker,     "巨型暴走宇宙猫 FOE 巡逻区");
+            SetProp(17, 18, DungeonPropKind.StairsDown,    "前往 2F 屋顶信号塔核心");
 
             asset.FoePatrolWaypoints = new List<GridCoord>
             {
-                new GridCoord(7, 8),
-                new GridCoord(7, 9),
-                new GridCoord(4, 9),
-                new GridCoord(4, 8)
+                new GridCoord(12, 13),
+                new GridCoord(12, 15),
+                new GridCoord(6,  15),
+                new GridCoord(6,  13)
             };
 
             EditorUtility.SetDirty(asset);
@@ -206,8 +220,12 @@ namespace Chu2uDungeon.Editor
 
             Material LoadMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat");
 
-            // Bright palette-derived lighting & sky
-            RenderSettings.skybox = LoadMat("M_Chu2u_SkyGradient");
+            // Build standardized modular dungeon prefabs (with sockets!), multi-scale pixel textures & outer HDR Skybox!
+            Chu2uDungeonModulesBuilder.BuildAll();
+            Material hdrSky = Chu2uDungeonModulesBuilder.EnsureHdrAtmosphereSkyMaterial();
+
+            // Outer HDR atmospheric sky dome + balanced ambient lighting
+            RenderSettings.skybox = hdrSky != null ? hdrSky : LoadMat("M_Chu2u_SkyGradient");
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Chu2uPalette.AmbientSky;
             RenderSettings.ambientEquatorColor = Chu2uPalette.AmbientEquator;
@@ -243,9 +261,9 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab)
             };
-            // Generate crisp 32x32 Point-filtered world pixel textures & 8 Minecraft alpha-cutout diorama materials!
-            Chu2uPixelTexturesGenerator.GenerateAll();
             Material LoadCutoutMat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Chu2uPixelTexturesGenerator.CutoutMatDir}/{name}.mat");
+            GameObject LoadModulePrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Chu2uDungeonModulesBuilder.ModuleDir}/{name}.prefab");
+            GameObject LoadPropPrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Chu2uDungeonModulesBuilder.PropDir}/{name}.prefab");
 
             presenter.ConfigureMaterials(
                 asset,
@@ -273,6 +291,20 @@ namespace Chu2uDungeon.Editor
                 LoadCutoutMat("M_Cutout_FloorMoss"),
                 LoadCutoutMat("M_Cutout_SparkleStar"),
                 LoadCutoutMat("M_Cutout_BeaconHolo")
+            );
+            presenter.ConfigureModularPrefabs(
+                LoadModulePrefab("PF_Dungeon_Floor_WarmStone"),
+                LoadModulePrefab("PF_Dungeon_Floor_MintSignal"),
+                LoadModulePrefab("PF_Dungeon_Chasm_Water"),
+                LoadModulePrefab("PF_Dungeon_Wall_Standard"),
+                LoadModulePrefab("PF_Dungeon_Wall_Door"),
+                LoadModulePrefab("PF_Dungeon_Wall_OneWayShortcut"),
+                LoadPropPrefab("PF_Prop_Cutout_VineHang"),
+                LoadPropPrefab("PF_Prop_Cutout_CornerFern"),
+                LoadPropPrefab("PF_Prop_Cutout_ChasmReed"),
+                LoadPropPrefab("PF_Prop_Cutout_WallPoster"),
+                LoadPropPrefab("PF_Prop_Cutout_CableLoop"),
+                LoadPropPrefab("PF_Prop_Cutout_FloorMoss")
             );
 
             // Spawn Chibi Chu2u Hero + subtle directional facing chevron at feet
@@ -393,21 +425,21 @@ namespace Chu2uDungeon.Editor
             rawImg.color = Color.white;
             rawImg.raycastTarget = false;
 
-            // Right 34% High-Res "CHU2U OS" Alien-Signal Cartography Tablet Dock
+            // Floating Translucent "CHU2U OS" Cartography Tablet Overlay (NEVER squeezes the 100% full-screen 3D viewport!)
             var rightPanelGo = new GameObject("RightMapAndTelemetryDock");
             rightPanelGo.transform.SetParent(canvasGo.transform, false);
             var rightRect = rightPanelGo.AddComponent<RectTransform>();
-            rightRect.anchorMin = new Vector2(0.66f, 0f);
-            rightRect.anchorMax = new Vector2(1f, 1f);
-            rightRect.offsetMin = new Vector2(6f, 10f);
-            rightRect.offsetMax = new Vector2(-10f, -10f);
+            rightRect.anchorMin = new Vector2(0.498f, 0.028f);
+            rightRect.anchorMax = new Vector2(0.988f, 0.976f);
+            rightRect.offsetMin = Vector2.zero;
+            rightRect.offsetMax = Vector2.zero;
             var rightBg = rightPanelGo.AddComponent<UnityEngine.UI.Image>();
             rightBg.sprite = sprWindow;
             rightBg.type = UnityEngine.UI.Image.Type.Sliced;
-            rightBg.color = limeColor; // Tints the crisp outer border lime while keeping inner slate dark!
-            rightBg.raycastTarget = false;
+            rightBg.color = limeColor;
+            rightBg.raycastTarget = true; // Blocks 3D floor click / RMB orbit while interacting with floating map!
 
-            // Dark inner backing inside the terminal window so the window body stays rich deep night-slate
+            // Translucent dark night-slate glass backing inside the floating cartography window
             var rightInnerGo = new GameObject("TerminalBodyFill");
             rightInnerGo.transform.SetParent(rightPanelGo.transform, false);
             var rightInnerRt = rightInnerGo.AddComponent<RectTransform>();
@@ -418,8 +450,8 @@ namespace Chu2uDungeon.Editor
             var rightInnerImg = rightInnerGo.AddComponent<UnityEngine.UI.Image>();
             rightInnerImg.sprite = sprBadgePill;
             rightInnerImg.type = UnityEngine.UI.Image.Type.Sliced;
-            rightInnerImg.color = new Color(0.082f, 0.102f, 0.148f, 0.99f);
-            rightInnerImg.raycastTarget = false;
+            rightInnerImg.color = new Color(0.068f, 0.086f, 0.130f, 0.92f);
+            rightInnerImg.raycastTarget = true;
 
             Font uiFont = LoadBundledUiFont();
 
@@ -649,84 +681,76 @@ namespace Chu2uDungeon.Editor
             }
 
             // =========================================================================
-            // 1. Y2K "CHU2U OS" TITLEBAR (y: 0.946 .. 0.996) + TOP-RIGHT ACTION ICONS
+            // 1. COMPACT FLOATING "CHU2U OS" TITLEBAR & RADAR HEADER (y: 0.910 .. 0.994)
             // =========================================================================
             var osTitlebar = MakePanel(rightPanelGo.transform, "Y2K_OS_Titlebar", new Vector2(0f, 0.946f), new Vector2(1f, 0.996f), new Vector2(3f, 0f), new Vector2(-3f, -2f), limeColor, sprTitlebar);
-            MakeSpriteIcon(osTitlebar, "AlienCatLogo", sprAlienCat, new Vector2(0.015f, 0.12f), new Vector2(0.095f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
-            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.10f, 0f), new Vector2(0.60f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 19, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
-            MakeSpriteIcon(osTitlebar, "CheckerAccent", sprChecker, new Vector2(0.58f, 0.08f), new Vector2(0.75f, 0.92f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: false);
+            MakeSpriteIcon(osTitlebar, "AlienCatLogo", sprAlienCat, new Vector2(0.012f, 0.12f), new Vector2(0.068f, 0.88f), Vector2.zero, Vector2.zero, Color.white);
+            var headerTxt = MakeLabel(osTitlebar, "HeaderText", new Vector2(0.074f, 0f), new Vector2(0.42f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+            MakeSpriteIcon(osTitlebar, "CheckerAccent", sprChecker, new Vector2(0.62f, 0.08f), new Vector2(0.79f, 0.92f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: false);
 
-            // Clean horizontal action button row on top-right of expanded map (Floor Switch slot + Collapse button!)
-            var expTopActionRow = MakePanel(osTitlebar, "ExpandedTopActionRow", new Vector2(0.77f, 0.12f), new Vector2(0.985f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
+            var expTopActionRow = MakePanel(osTitlebar, "ExpandedTopActionRow", new Vector2(0.81f, 0.12f), new Vector2(0.988f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
             var expTopHl = expTopActionRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             expTopHl.spacing = 5f;
-            expTopHl.childControlWidth = true;
-            expTopHl.childControlHeight = true;
-            expTopHl.childForceExpandWidth = true;
-            expTopHl.childForceExpandHeight = true;
+            expTopHl.childControlWidth = true; expTopHl.childControlHeight = true; expTopHl.childForceExpandWidth = true; expTopHl.childForceExpandHeight = true;
             var expFloorBtn    = MakeIconButton(expTopActionRow, "BtnExpandedFloorLayers", icoFloorLayers, new Color(0.11f, 0.14f, 0.20f, 0.92f), limeColor, 1f, "楼层切换（预留槽位：当前 1F）", false, 0.16f);
             var expCollapseBtn = MakeIconButton(expTopActionRow, "BtnExpandedCollapse",    icoCollapse,    new Color(0.11f, 0.14f, 0.20f, 0.96f), limeColor, 1f, "收起为右上角小地图 [M / Esc]", false, 0.16f);
 
-            // Telemetry + Encounter Radar Row (y: 0.858 .. 0.940)
-            var headerBar = MakePanel(rightPanelGo.transform, "HeaderAndRadarBar", new Vector2(0f, 0.858f), new Vector2(1f, 0.940f), new Vector2(12f, 0f), new Vector2(-12f, 0f), Color.clear);
+            // Compact Single-Line Telemetry + Glowing Radar Strip (y: 0.896 .. 0.942)
+            var headerBar = MakePanel(rightPanelGo.transform, "HeaderAndRadarBar", new Vector2(0.014f, 0.896f), new Vector2(0.986f, 0.942f), Vector2.zero, Vector2.zero, Color.clear);
+            var telePod = MakeBorderedWell(headerBar, "TelemetryPod", new Vector2(0f, 0.04f), new Vector2(0.56f, 0.96f), Vector2.zero, Vector2.zero, new Color(0.048f, 0.064f, 0.102f, 0.94f), borderSteel);
+            var telemetryTxt = MakeLabel(telePod, "TelemetryText", new Vector2(0.03f, 0f), new Vector2(0.97f, 1f), Vector2.zero, Vector2.zero, "R5 (4,2) · N(北) · T:0", 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
 
-            // Left 54%: Recessed Telemetry Pod
-            var telePod = MakeBorderedWell(headerBar, "TelemetryPod", new Vector2(0f, 0.06f), new Vector2(0.54f, 0.94f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.112f, 0.96f), borderSteel);
-            MakeLabel(telePod, "ChannelTag", new Vector2(0.04f, 0.54f), new Vector2(0.68f, 0.94f), Vector2.zero, Vector2.zero, "CH.28 SIGNAL // 实测坐标", 13, new Color(0.56f, 0.78f, 0.94f, 0.92f), TextAnchor.MiddleLeft);
-            MakeSpriteIcon(telePod, "TeleEqualizer", sprEqualizer, new Vector2(0.72f, 0.58f), new Vector2(0.96f, 0.90f), Vector2.zero, Vector2.zero, new Color(0.83f, 0.85f, 0.48f, 0.80f));
-            var telemetryTxt = MakeLabel(telePod, "TelemetryText", new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.54f), Vector2.zero, Vector2.zero, "K3 (2,1) · N(北) · T:0", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
-
-            // Right 44%: Glowing Encounter Radar Scope Pod
-            var radarBox = MakeBorderedWell(headerBar, "EncounterRadarBox", new Vector2(0.56f, 0.06f), new Vector2(1f, 0.94f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.112f, 0.96f), borderCyan);
+            var radarBox = MakeBorderedWell(headerBar, "EncounterRadarBox", new Vector2(0.575f, 0.04f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero, new Color(0.048f, 0.064f, 0.102f, 0.94f), borderCyan);
             var radarOrbGo = new GameObject("RadarSignalOrb");
             radarOrbGo.transform.SetParent(radarBox, false);
             var radarOrbRt = radarOrbGo.AddComponent<RectTransform>();
-            radarOrbRt.anchorMin = new Vector2(0.03f, 0.08f);
-            radarOrbRt.anchorMax = new Vector2(0.28f, 0.92f);
-            radarOrbRt.offsetMin = Vector2.zero;
-            radarOrbRt.offsetMax = Vector2.zero;
+            radarOrbRt.anchorMin = new Vector2(0.02f, 0.08f);
+            radarOrbRt.anchorMax = new Vector2(0.16f, 0.92f);
+            radarOrbRt.offsetMin = Vector2.zero; radarOrbRt.offsetMax = Vector2.zero;
             var radarOrbImg = radarOrbGo.AddComponent<UnityEngine.UI.Image>();
             radarOrbImg.sprite = sprRadarScope;
             radarOrbImg.preserveAspect = true;
             radarOrbImg.color = Chu2uPalette.RadarSafeGreen;
             radarOrbImg.raycastTarget = false;
-
-            var radarTierTxt = MakeLabel(radarBox, "RadarTierText", new Vector2(0.30f, 0.50f), new Vector2(0.96f, 0.95f), Vector2.zero, Vector2.zero, "雷达: 安全 (0%)", 16, Chu2uPalette.RadarSafeGreen, TextAnchor.MiddleLeft);
-            var radarFillImg = MakeSlantedBar(radarBox, "RadarBar", new Vector2(0.30f, 0.12f), new Vector2(0.95f, 0.44f), Chu2uPalette.RadarSafeGreen, initialFill: 0f);
+            var radarFillImg = MakeSlantedBar(radarBox, "RadarBar", new Vector2(0.18f, 0.20f), new Vector2(0.58f, 0.80f), Chu2uPalette.RadarSafeGreen, initialFill: 0f);
+            var radarTierTxt = MakeLabel(radarBox, "RadarTierText", new Vector2(0.60f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, "安全 (0%)", 13, Chu2uPalette.RadarSafeGreen, TextAnchor.MiddleRight, FontStyle.Bold);
 
             // =========================================================================
-            // 2. RECESSED 12x12 SQUARE MAP BOARD WITH A-L / 1-12 COORDINATE RULERS (y: 0.376 .. 0.850)
+            // 2. LARGE 20x20 INTERACTIVE MAP BOARD WITH DYNAMIC A-T / 1-20 RULERS (x: 0.014..0.835, y: 0.072..0.890)
             // =========================================================================
-            var mapFrame = MakeBorderedWell(rightPanelGo.transform, "MapBoardFrame", new Vector2(0.022f, 0.376f), new Vector2(0.978f, 0.850f), Vector2.zero, Vector2.zero, new Color(0.050f, 0.066f, 0.102f, 0.98f), borderCyan);
+            var mapFrame = MakeBorderedWell(rightPanelGo.transform, "MapBoardFrame", new Vector2(0.014f, 0.072f), new Vector2(0.835f, 0.890f), Vector2.zero, Vector2.zero, new Color(0.045f, 0.060f, 0.095f, 0.95f), borderCyan);
 
             var mapSquareHost = new GameObject("MapBoardSquareHost");
             mapSquareHost.transform.SetParent(mapFrame, false);
             var mapSquareRt = mapSquareHost.AddComponent<RectTransform>();
             mapSquareRt.anchorMin = Vector2.zero;
             mapSquareRt.anchorMax = Vector2.one;
-            mapSquareRt.offsetMin = new Vector2(8f, 8f);
-            mapSquareRt.offsetMax = new Vector2(-8f, -8f);
+            mapSquareRt.offsetMin = new Vector2(6f, 6f);
+            mapSquareRt.offsetMax = new Vector2(-6f, -6f);
             var mapSquareAspect = mapSquareHost.AddComponent<UnityEngine.UI.AspectRatioFitter>();
             mapSquareAspect.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
             mapSquareAspect.aspectRatio = 1f;
 
-            // Coordinate Ruler Corner + Top 1..12 + Left A..L (5.8% ruler gutter -> remaining 94.2% x 94.2% is exact 1:1 square!)
-            const float rulerFrac = 0.058f;
+            // Dynamic Coordinate Rulers (A..T / 1..20 for 20x20 floor!)
+            int mapCols = Mathf.Max(1, asset.Width);
+            int mapRows = Mathf.Max(1, asset.Height);
+            const float rulerFrac = 0.046f;
             Color rulerTextCol = new Color(0.62f, 0.80f, 0.96f, 0.90f);
-            MakeLabel(mapSquareRt, "RulerCornerMark", new Vector2(0f, 1f - rulerFrac), new Vector2(rulerFrac, 1f), Vector2.zero, Vector2.zero, "◆", 11, limeColor, TextAnchor.MiddleCenter);
+            MakeLabel(mapSquareRt, "RulerCornerMark", new Vector2(0f, 1f - rulerFrac), new Vector2(rulerFrac, 1f), Vector2.zero, Vector2.zero, "◆", 10, limeColor, TextAnchor.MiddleCenter);
 
-            float cellStep = (1f - rulerFrac) / 12f;
-            for (int col = 0; col < 12; col++)
+            float colStep = (1f - rulerFrac) / mapCols;
+            float rowStep = (1f - rulerFrac) / mapRows;
+            int rulerFontSize = mapCols >= 18 ? 10 : 12;
+            for (int col = 0; col < mapCols; col++)
             {
-                float x0 = rulerFrac + col * cellStep;
-                MakeLabel(mapSquareRt, $"ColRuler_{col + 1}", new Vector2(x0, 1f - rulerFrac), new Vector2(x0 + cellStep, 1f), Vector2.zero, Vector2.zero, (col + 1).ToString(), 12, rulerTextCol, TextAnchor.MiddleCenter);
+                float x0 = rulerFrac + col * colStep;
+                MakeLabel(mapSquareRt, $"ColRuler_{col + 1}", new Vector2(x0, 1f - rulerFrac), new Vector2(x0 + colStep, 1f), Vector2.zero, Vector2.zero, (col + 1).ToString(), rulerFontSize, rulerTextCol, TextAnchor.MiddleCenter);
             }
-            for (int row = 0; row < 12; row++)
+            for (int row = 0; row < mapRows; row++)
             {
-                // Top row = 'A' (y=11), bottom row = 'L' (y=0)
-                float y1 = (1f - rulerFrac) - row * cellStep;
-                float y0 = y1 - cellStep;
-                MakeLabel(mapSquareRt, $"RowRuler_{(char)('A' + row)}", new Vector2(0f, y0), new Vector2(rulerFrac, y1), Vector2.zero, Vector2.zero, ((char)('A' + row)).ToString(), 12, rulerTextCol, TextAnchor.MiddleCenter);
+                float y1 = (1f - rulerFrac) - row * rowStep;
+                float y0 = y1 - rowStep;
+                MakeLabel(mapSquareRt, $"RowRuler_{(char)('A' + row)}", new Vector2(0f, y0), new Vector2(rulerFrac, y1), Vector2.zero, Vector2.zero, ((char)('A' + row)).ToString(), rulerFontSize, rulerTextCol, TextAnchor.MiddleCenter);
             }
 
             var mapCanvasGo = new GameObject("MapCanvasRawImage");
@@ -740,30 +764,28 @@ namespace Chu2uDungeon.Editor
             mapRawImg.color = Color.white;
             mapRawImg.raycastTarget = true;
 
-            // Live Player Directional Arrow Overlay (raycastTarget = false so clicks reach mapRawImg!)
+            float markerSz = mapCols >= 18 ? 22f : 28f;
             var playerArrowGo = new GameObject("PlayerArrowMarker");
             playerArrowGo.transform.SetParent(mapCanvasGo.transform, false);
             var playerArrowRt = playerArrowGo.AddComponent<RectTransform>();
             playerArrowRt.anchorMin = new Vector2(0.5f, 0.5f);
             playerArrowRt.anchorMax = new Vector2(0.5f, 0.5f);
-            playerArrowRt.sizeDelta = new Vector2(28f, 28f);
+            playerArrowRt.sizeDelta = new Vector2(markerSz, markerSz);
             var playerArrowImg = playerArrowGo.AddComponent<UnityEngine.UI.Image>();
             playerArrowImg.color = Color.white;
             playerArrowImg.raycastTarget = false;
 
-            // Live Visible FOE Blip Overlay (strictly hidden when outside facing FOV!)
             var foeBlipGo = new GameObject("LiveFoeBlipMarker");
             foeBlipGo.transform.SetParent(mapCanvasGo.transform, false);
             var foeBlipRt = foeBlipGo.AddComponent<RectTransform>();
             foeBlipRt.anchorMin = new Vector2(0.5f, 0.5f);
             foeBlipRt.anchorMax = new Vector2(0.5f, 0.5f);
-            foeBlipRt.sizeDelta = new Vector2(28f, 28f);
+            foeBlipRt.sizeDelta = new Vector2(markerSz, markerSz);
             var foeBlipImg = foeBlipGo.AddComponent<UnityEngine.UI.Image>();
             foeBlipImg.color = Color.white;
             foeBlipImg.raycastTarget = false;
             foeBlipGo.SetActive(false);
 
-            // Live Visible Wandering Enemy Blip Overlays (amber-gold, Refrain radar spawns, strictly FOV-gated!)
             var wanderingBlipRts = new RectTransform[DungeonWanderingEnemyManager.MaxConcurrentEnemies];
             for (int w = 0; w < wanderingBlipRts.Length; w++)
             {
@@ -772,7 +794,7 @@ namespace Chu2uDungeon.Editor
                 var wRt = wGo.AddComponent<RectTransform>();
                 wRt.anchorMin = new Vector2(0.5f, 0.5f);
                 wRt.anchorMax = new Vector2(0.5f, 0.5f);
-                wRt.sizeDelta = new Vector2(24f, 24f);
+                wRt.sizeDelta = new Vector2(markerSz * 0.85f, markerSz * 0.85f);
                 var wImg = wGo.AddComponent<UnityEngine.UI.Image>();
                 wImg.color = Color.white;
                 wImg.raycastTarget = false;
@@ -783,37 +805,48 @@ namespace Chu2uDungeon.Editor
             var mapBoard = mapCanvasGo.AddComponent<DungeonMapBoardController>();
 
             // =========================================================================
-            // 3. PURE ICON-ONLY ETRIAN CARTOGRAPHY TOOLBAR (ZERO TEXT CLUTTER! y: 0.126 .. 0.368)
+            // 3. COMPACT VERTICAL RIGHT-SIDE PURE-ICON TOOLBAR (EXACT USER SKETCH!)
+            //    - Slim Contextual Sub-Column (x: 0.842..0.908): Swatches/Eraser OR 8 Pin Icons stacked vertically!
+            //    - Main Vertical Pure-Icon Rail (x: 0.914..0.986): Brush/Wall/Pin/Memo + AutoMap/Undo/Redo/Clear!
             // =========================================================================
-            var toolbar = MakeBorderedWell(rightPanelGo.transform, "CartographyToolbar", new Vector2(0.022f, 0.126f), new Vector2(0.978f, 0.368f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.112f, 0.96f), borderSteel);
-
-            // Row 1: 4 Pure-Icon Tool Mode Tabs (y: 0.74 .. 0.95)
-            var toolRow = MakePanel(toolbar, "ToolModeRow", new Vector2(0.022f, 0.74f), new Vector2(0.978f, 0.95f), Vector2.zero, Vector2.zero, Color.clear);
-            var toolLayout = toolRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            toolLayout.spacing = 8f;
-            toolLayout.childControlWidth = true;
-            toolLayout.childControlHeight = true;
-            toolLayout.childForceExpandWidth = true;
-            toolLayout.childForceExpandHeight = true;
-
             Color btnDark = new Color(0.17f, 0.21f, 0.29f, 1f);
-            var toolBrushBtn = MakeIconButton(toolRow, "BtnToolBrush", icoBrush, btnDark, Chu2uPalette.UiTextLight, 1f, "涂色笔：左键绘制地板，右键擦除", false, 0.15f);
-            var toolWallBtn  = MakeIconButton(toolRow, "BtnToolWall",  icoWall,  btnDark, Chu2uPalette.UiTextLight, 1f, "画墙线：沿格子边缘左键画墙，右键擦墙", false, 0.15f);
-            var toolPinBtn   = MakeIconButton(toolRow, "BtnToolPin",   icoPin,   btnDark, Chu2uPalette.UiTextLight, 1f, "图钉标记：左键放置或取消图钉", false, 0.15f);
-            var toolMemoBtn  = MakeIconButton(toolRow, "BtnToolMemo",  icoMemo,  btnDark, Chu2uPalette.UiTextLight, 1f, "格子备注：点击地图格子编辑注释", false, 0.15f);
 
-            // Row 2: Pure-Icon Context Sub-Panels (y: 0.37 .. 0.71)
-            var contextZone = MakePanel(toolbar, "ToolContextZone", new Vector2(0.022f, 0.37f), new Vector2(0.978f, 0.71f), Vector2.zero, Vector2.zero, Color.clear);
+            // 3A. Main Right-Edge Vertical Icon Rail (8 compact pure-icon buttons!)
+            var mainRail = MakeBorderedWell(rightPanelGo.transform, "VerticalMainIconRail", new Vector2(0.914f, 0.072f), new Vector2(0.986f, 0.890f), Vector2.zero, Vector2.zero, new Color(0.050f, 0.066f, 0.105f, 0.95f), borderSteel);
+            var mainRailStack = MakePanel(mainRail, "MainRailStack", new Vector2(0.08f, 0.02f), new Vector2(0.92f, 0.98f), Vector2.zero, Vector2.zero, Color.clear);
+            var mainRailVl = mainRailStack.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            mainRailVl.spacing = 7f;
+            mainRailVl.childControlWidth = true; mainRailVl.childControlHeight = true; mainRailVl.childForceExpandWidth = true; mainRailVl.childForceExpandHeight = true;
 
-            // 2a. Pure Color Swatch Chips + Pure Eraser Icon (ZERO text!)
-            var brushPanel = MakePanel(contextZone, "BrushPalettePanel", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear);
-            var brushLayout = brushPanel.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            brushLayout.spacing = 8f;
-            brushLayout.padding = new RectOffset(0, 0, 8, 8);
-            brushLayout.childControlWidth = true;
-            brushLayout.childControlHeight = true;
-            brushLayout.childForceExpandWidth = true;
-            brushLayout.childForceExpandHeight = true;
+            var toolBrushBtn = MakeIconButton(mainRailStack, "BtnToolBrush",    icoBrush, btnDark, Chu2uPalette.UiTextLight, 1f, "涂色笔：左键绘制地板，右键擦除", false, 0.18f);
+            var toolWallBtn  = MakeIconButton(mainRailStack, "BtnToolWall",     icoWall,  btnDark, Chu2uPalette.UiTextLight, 1f, "画墙线：沿格子边缘左键画墙，右键擦墙", false, 0.18f);
+            var toolPinBtn   = MakeIconButton(mainRailStack, "BtnToolPin",      icoPin,   btnDark, Chu2uPalette.UiTextLight, 1f, "图钉标记：左键放置或取消图钉", false, 0.18f);
+            var toolMemoBtn  = MakeIconButton(mainRailStack, "BtnToolMemo",     icoMemo,  btnDark, Chu2uPalette.UiTextLight, 1f, "格子备注：点击地图格子编辑注释", false, 0.18f);
+
+            // Subtle divider line between Tool Modes and Utilities
+            var railSepGo = new GameObject("RailSeparator");
+            railSepGo.transform.SetParent(mainRailStack, false);
+            railSepGo.AddComponent<RectTransform>();
+            var sepLe = railSepGo.AddComponent<UnityEngine.UI.LayoutElement>();
+            sepLe.minHeight = 4f; sepLe.preferredHeight = 4f; sepLe.flexibleHeight = 0.08f;
+            var sepImg = railSepGo.AddComponent<UnityEngine.UI.Image>();
+            sepImg.color = new Color(0.35f, 0.48f, 0.66f, 0.55f);
+            sepImg.raycastTarget = false;
+
+            var autoMapBtn = MakeIconButton(mainRailStack, "BtnAutoMapCycle", icoAuto,  new Color(0.20f, 0.30f, 0.22f, 1f), Chu2uPalette.UiAccentLime, 1f, "自动绘测：脚底地板 + 相邻墙（点击切换）", false, 0.18f);
+            UnityEngine.UI.Text autoMapLbl = null;
+            var undoBtn    = MakeIconButton(mainRailStack, "BtnUndo",         icoUndo,  btnDark, Chu2uPalette.UiTextLight, 1f, "撤销上一步绘制", false, 0.18f);
+            var redoBtn    = MakeIconButton(mainRailStack, "BtnRedo",         icoRedo,  btnDark, Chu2uPalette.UiTextLight, 1f, "重做绘制", false, 0.18f);
+            var clearBtn   = MakeIconButton(mainRailStack, "BtnClearMap",     icoClear, new Color(0.32f, 0.17f, 0.21f, 1f), Chu2uPalette.UiTextLight, 1f, "清空全部手绘标记", false, 0.18f);
+
+            // 3B. Slim Contextual Sub-Palette Vertical Rail (right next to the main icon rail!)
+            var subRail = MakeBorderedWell(rightPanelGo.transform, "VerticalSubPaletteRail", new Vector2(0.842f, 0.072f), new Vector2(0.908f, 0.890f), Vector2.zero, Vector2.zero, new Color(0.048f, 0.064f, 0.100f, 0.94f), borderSteel);
+
+            // 2a. Vertical Brush Swatches + Eraser Icon
+            var brushPanel = MakePanel(subRail, "BrushPalettePanel", new Vector2(0.10f, 0.18f), new Vector2(0.90f, 0.96f), Vector2.zero, Vector2.zero, Color.clear);
+            var brushVl = brushPanel.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            brushVl.spacing = 8f;
+            brushVl.childControlWidth = true; brushVl.childControlHeight = true; brushVl.childForceExpandWidth = true; brushVl.childForceExpandHeight = true;
 
             var brushButtons = new[]
             {
@@ -821,122 +854,88 @@ namespace Chu2uDungeon.Editor
                 MakeSwatchButton(brushPanel, "SwatchSafe",    new Color32(138, 214, 158, 255), 1f, "画笔颜色：安全薄荷"),
                 MakeSwatchButton(brushPanel, "SwatchHazard",  new Color32(94, 168, 230, 255),  1f, "画笔颜色：裂隙 / 水域"),
                 MakeSwatchButton(brushPanel, "SwatchSpecial", new Color32(236, 196, 91, 255),  1f, "画笔颜色：重点标记"),
-                MakeIconButton(brushPanel,   "SwatchErase",   icoEraser, new Color(0.26f, 0.20f, 0.25f, 1f), Chu2uPalette.UiTextLight, 0.92f, "橡皮擦：清除格子地板色", true, 0.16f)
+                MakeIconButton(brushPanel,   "SwatchErase",   icoEraser, new Color(0.26f, 0.20f, 0.25f, 1f), Chu2uPalette.UiTextLight, 1f, "橡皮擦：清除格子地板色", true, 0.18f)
             };
 
-            // 2b. Clean Minimal Wall Pen Cue
-            var wallPanel = MakePanel(contextZone, "WallTipPanel", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.11f, 0.14f, 0.21f, 1f), sprBtnPill);
-            MakeSpriteIcon(wallPanel, "WallCueIcon", icoWall, new Vector2(0.08f, 0.18f), new Vector2(0.24f, 0.82f), Vector2.zero, Vector2.zero, limeColor);
-            MakeLabel(wallPanel, "WallTipText", new Vector2(0.26f, 0f), new Vector2(0.95f, 1f), Vector2.zero, Vector2.zero,
-                "左键沿格边画墙  ·  右键擦除墙线", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+            // 2b. Compact Vertical Wall Cue Badge
+            var wallPanel = MakePanel(subRail, "WallTipPanel", new Vector2(0.08f, 0.28f), new Vector2(0.92f, 0.88f), Vector2.zero, Vector2.zero, new Color(0.11f, 0.14f, 0.21f, 0.95f), sprBtnPill);
+            MakeSpriteIcon(wallPanel, "WallCueIcon", icoWall, new Vector2(0.18f, 0.72f), new Vector2(0.82f, 0.94f), Vector2.zero, Vector2.zero, limeColor);
+            MakeLabel(wallPanel, "WallTipText", new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.68f), Vector2.zero, Vector2.zero,
+                "左\n键\n画\n墙\n\n右\n键\n擦\n墙", 12, Chu2uPalette.UiTextLight, TextAnchor.MiddleCenter);
             wallPanel.gameObject.SetActive(false);
 
-            // 2c. 8 Pure-Icon Pin Stamp Grid (2 rows x 4 cols — ZERO text!)
-            var pinPanel = MakePanel(contextZone, "PinPalettePanel", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear);
-            var pinRowTop = MakePanel(pinPanel, "PinRowTop", new Vector2(0f, 0.52f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, Color.clear);
-            var pinRowBot = MakePanel(pinPanel, "PinRowBot", new Vector2(0f, 0f), new Vector2(1f, 0.48f), Vector2.zero, Vector2.zero, Color.clear);
-            foreach (var pr in new[] { pinRowTop, pinRowBot })
-            {
-                var hl = pr.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-                hl.spacing = 8f;
-                hl.childControlWidth = true;
-                hl.childControlHeight = true;
-                hl.childForceExpandWidth = true;
-                hl.childForceExpandHeight = true;
-            }
+            // 2c. Vertical 8 Pure-Icon Pin Stamp Column (compact & ZERO text!)
+            var pinPanel = MakePanel(subRail, "PinPalettePanel", new Vector2(0.10f, 0.02f), new Vector2(0.90f, 0.98f), Vector2.zero, Vector2.zero, Color.clear);
+            var pinVl = pinPanel.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            pinVl.spacing = 6f;
+            pinVl.childControlWidth = true; pinVl.childControlHeight = true; pinVl.childForceExpandWidth = true; pinVl.childForceExpandHeight = true;
 
             var pinButtons = new[]
             {
-                MakeIconButton(pinRowTop, "PinDoor",      icoPinDoor,        btnDark, new Color32(126, 194, 248, 255), 1f, "图钉：门",       true, 0.13f),
-                MakeIconButton(pinRowTop, "PinShortcut",  icoPinShortcut,    btnDark, new Color32(138, 232, 130, 255), 1f, "图钉：单向捷径", true, 0.13f),
-                MakeIconButton(pinRowTop, "PinChest",     icoPinChestClosed, btnDark, new Color32(248, 204, 88, 255),  1f, "图钉：未开宝箱", true, 0.13f),
-                MakeIconButton(pinRowTop, "PinChestOpen", icoPinChestOpen,   btnDark, new Color32(180, 188, 202, 255), 1f, "图钉：已开宝箱", true, 0.13f),
-                MakeIconButton(pinRowBot, "PinStairs",    icoPinStairs,      btnDark, new Color32(128, 220, 250, 255), 1f, "图钉：楼梯",     true, 0.13f),
-                MakeIconButton(pinRowBot, "PinFoe",       icoPinFoe,         btnDark, new Color32(245, 110, 125, 255), 1f, "图钉：强敌 FOE", true, 0.13f),
-                MakeIconButton(pinRowBot, "PinEvent",     icoPinEvent,       btnDark, new Color32(255, 228, 108, 255), 1f, "图钉：事件 (!)", true, 0.13f),
-                MakeIconButton(pinRowBot, "PinGather",    icoPinBeacon,      btnDark, new Color32(132, 244, 184, 255), 1f, "图钉：电波信标", true, 0.13f)
+                MakeIconButton(pinPanel, "PinDoor",      icoPinDoor,        btnDark, new Color32(126, 194, 248, 255), 1f, "图钉：门",       true, 0.16f),
+                MakeIconButton(pinPanel, "PinShortcut",  icoPinShortcut,    btnDark, new Color32(138, 232, 130, 255), 1f, "图钉：单向捷径", true, 0.16f),
+                MakeIconButton(pinPanel, "PinChest",     icoPinChestClosed, btnDark, new Color32(248, 204, 88, 255),  1f, "图钉：未开宝箱", true, 0.16f),
+                MakeIconButton(pinPanel, "PinChestOpen", icoPinChestOpen,   btnDark, new Color32(180, 188, 202, 255), 1f, "图钉：已开宝箱", true, 0.16f),
+                MakeIconButton(pinPanel, "PinStairs",    icoPinStairs,      btnDark, new Color32(128, 220, 250, 255), 1f, "图钉：楼梯",     true, 0.16f),
+                MakeIconButton(pinPanel, "PinFoe",       icoPinFoe,         btnDark, new Color32(245, 110, 125, 255), 1f, "图钉：强敌 FOE", true, 0.16f),
+                MakeIconButton(pinPanel, "PinEvent",     icoPinEvent,       btnDark, new Color32(255, 228, 108, 255), 1f, "图钉：事件 (!)", true, 0.16f),
+                MakeIconButton(pinPanel, "PinGather",    icoPinBeacon,      btnDark, new Color32(132, 244, 184, 255), 1f, "图钉：电波信标", true, 0.16f)
             };
             pinPanel.gameObject.SetActive(false);
 
-            // 2d. Memo Editor Panel (InputField + Save/Clear + Quick Preset Chips)
-            var memoPanel = MakePanel(contextZone, "MemoEditorPanel", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.clear);
-            var memoTop = MakePanel(memoPanel, "MemoInputRow", new Vector2(0f, 0.50f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, Color.clear);
+            // 2d. Floating Compact Memo Input Strip (pops over bottom of map ONLY when Memo icon is selected!)
+            var memoPanel = MakeBorderedWell(rightPanelGo.transform, "MemoEditorPanel", new Vector2(0.024f, 0.082f), new Vector2(0.825f, 0.215f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.96f), limeColor);
+            var memoTop = MakePanel(memoPanel, "MemoInputRow", new Vector2(0.02f, 0.50f), new Vector2(0.98f, 0.94f), Vector2.zero, Vector2.zero, Color.clear);
             var memoInputGo = new GameObject("MemoInputField");
             memoInputGo.transform.SetParent(memoTop, false);
             var memoInputRt = memoInputGo.AddComponent<RectTransform>();
             memoInputRt.anchorMin = new Vector2(0f, 0.04f);
-            memoInputRt.anchorMax = new Vector2(0.70f, 0.96f);
-            memoInputRt.offsetMin = Vector2.zero;
-            memoInputRt.offsetMax = Vector2.zero;
+            memoInputRt.anchorMax = new Vector2(0.72f, 0.96f);
+            memoInputRt.offsetMin = Vector2.zero; memoInputRt.offsetMax = Vector2.zero;
             var memoInputBg = memoInputGo.AddComponent<UnityEngine.UI.Image>();
             memoInputBg.sprite = sprBtnPill;
             memoInputBg.type = UnityEngine.UI.Image.Type.Sliced;
             memoInputBg.color = new Color(0.12f, 0.16f, 0.23f, 1f);
             memoInputBg.raycastTarget = true;
 
-            var memoPlaceholder = MakeLabel(memoInputGo.transform, "Placeholder", Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-8f, -2f), "点击格子并输入备注...", 15, new Color(0.55f, 0.62f, 0.72f, 1f), TextAnchor.MiddleLeft);
-            var memoTextComp = MakeLabel(memoInputGo.transform, "Text", Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-8f, -2f), string.Empty, 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+            var memoPlaceholder = MakeLabel(memoInputGo.transform, "Placeholder", Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-8f, -2f), "点击格子并输入备注...", 14, new Color(0.55f, 0.62f, 0.72f, 1f), TextAnchor.MiddleLeft);
+            var memoTextComp = MakeLabel(memoInputGo.transform, "Text", Vector2.zero, Vector2.one, new Vector2(10f, 2f), new Vector2(-8f, -2f), string.Empty, 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
             var memoInput = memoInputGo.AddComponent<UnityEngine.UI.InputField>();
             memoInput.textComponent = memoTextComp;
             memoInput.placeholder = memoPlaceholder;
             memoInput.targetGraphic = memoInputBg;
             memoInput.characterLimit = 28;
 
-            var memoBtnGroup = MakePanel(memoTop, "MemoActionBtns", new Vector2(0.715f, 0.04f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero, Color.clear);
+            var memoBtnGroup = MakePanel(memoTop, "MemoActionBtns", new Vector2(0.735f, 0.04f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero, Color.clear);
             var memoBtnHl = memoBtnGroup.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             memoBtnHl.spacing = 4f;
-            memoBtnHl.childControlWidth = true;
-            memoBtnHl.childControlHeight = true;
-            memoBtnHl.childForceExpandWidth = true;
-            memoBtnHl.childForceExpandHeight = true;
-            var memoSaveBtn  = MakeButton(memoBtnGroup, "BtnMemoSave",  "保存", new Color(0.24f, 0.36f, 0.25f, 1f), Chu2uPalette.UiTextLight, 15, 1f);
-            var memoClearBtn = MakeButton(memoBtnGroup, "BtnMemoClear", "清除", new Color(0.35f, 0.19f, 0.23f, 1f), Chu2uPalette.UiTextLight, 15, 1f);
+            memoBtnHl.childControlWidth = true; memoBtnHl.childControlHeight = true; memoBtnHl.childForceExpandWidth = true; memoBtnHl.childForceExpandHeight = true;
+            var memoSaveBtn  = MakeButton(memoBtnGroup, "BtnMemoSave",  "保存", new Color(0.24f, 0.36f, 0.25f, 1f), Chu2uPalette.UiTextLight, 14, 1f);
+            var memoClearBtn = MakeButton(memoBtnGroup, "BtnMemoClear", "清除", new Color(0.35f, 0.19f, 0.23f, 1f), Chu2uPalette.UiTextLight, 14, 1f);
 
-            var memoPresetsRow = MakePanel(memoPanel, "MemoPresetsRow", new Vector2(0f, 0f), new Vector2(1f, 0.44f), Vector2.zero, Vector2.zero, Color.clear);
+            var memoPresetsRow = MakePanel(memoPanel, "MemoPresetsRow", new Vector2(0.02f, 0.06f), new Vector2(0.98f, 0.46f), Vector2.zero, Vector2.zero, Color.clear);
             var presetHl = memoPresetsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             presetHl.spacing = 5f;
-            presetHl.childControlWidth = true;
-            presetHl.childControlHeight = true;
-            presetHl.childForceExpandWidth = true;
-            presetHl.childForceExpandHeight = true;
+            presetHl.childControlWidth = true; presetHl.childControlHeight = true; presetHl.childForceExpandWidth = true; presetHl.childForceExpandHeight = true;
             string[] presetStrings = { "裂隙对面宝箱", "FOE巡逻", "单向捷径", "危险绕行" };
             var presetBtns = new UnityEngine.UI.Button[presetStrings.Length];
             for (int i = 0; i < presetStrings.Length; i++)
             {
-                presetBtns[i] = MakeButton(memoPresetsRow, $"BtnPreset_{i}", presetStrings[i], new Color(0.14f, 0.18f, 0.26f, 1f), Chu2uPalette.UiAccentLime, 13, 1f);
+                presetBtns[i] = MakeButton(memoPresetsRow, $"BtnPreset_{i}", presetStrings[i], new Color(0.14f, 0.18f, 0.26f, 1f), Chu2uPalette.UiAccentLime, 12, 1f);
             }
             memoPanel.gameObject.SetActive(false);
 
-            // Row 3: Pure-Icon Utility Bar (AutoMap + Undo + Redo + Clear — ZERO text!) (y: 0.15 .. 0.34)
-            var utilRow = MakePanel(toolbar, "UtilityRow", new Vector2(0.022f, 0.15f), new Vector2(0.978f, 0.34f), Vector2.zero, Vector2.zero, Color.clear);
-            var utilHl = utilRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            utilHl.spacing = 8f;
-            utilHl.childControlWidth = true;
-            utilHl.childControlHeight = true;
-            utilHl.childForceExpandWidth = true;
-            utilHl.childForceExpandHeight = true;
-
-            var autoMapBtn = MakeIconButton(utilRow, "BtnAutoMapCycle", icoAuto,  new Color(0.20f, 0.30f, 0.22f, 1f), Chu2uPalette.UiAccentLime, 1f, "自动绘测：脚底地板 + 相邻墙（点击切换）", false, 0.15f);
-            UnityEngine.UI.Text autoMapLbl = null;
-            var undoBtn    = MakeIconButton(utilRow, "BtnUndo",         icoUndo,  btnDark, Chu2uPalette.UiTextLight, 1f, "撤销上一步绘制", false, 0.15f);
-            var redoBtn    = MakeIconButton(utilRow, "BtnRedo",         icoRedo,  btnDark, Chu2uPalette.UiTextLight, 1f, "重做绘制", false, 0.15f);
-            var clearBtn   = MakeIconButton(utilRow, "BtnClearMap",     icoClear, new Color(0.32f, 0.17f, 0.21f, 1f), Chu2uPalette.UiTextLight, 1f, "清空全部手绘标记", false, 0.15f);
-
-            // Row 4: Compact Key Strip (y: 0.01 .. 0.13)
-            MakeLabel(toolbar, "ControlsCheatSheet", new Vector2(0.022f, 0.01f), new Vector2(0.978f, 0.13f), Vector2.zero, Vector2.zero,
-                "[M] 收起地图 · WASD 移动 · Q/E 转身 · Space 待机 · F 交互 · 5高清 / 1-4像素 · B 战斗", 11, new Color(0.64f, 0.74f, 0.86f, 0.88f), TextAnchor.MiddleCenter);
-
             // =========================================================================
-            // 4. BOTTOM SIGNAL LOG & HOVER MEMO TERMINAL (y: 0.012 .. 0.118)
+            // 4. COMPACT 1-LINE BOTTOM HOVER TOOLTIP & STATUS BAR (y: 0.010 .. 0.066)
             // =========================================================================
-            var toastBox = MakeBorderedWell(rightPanelGo.transform, "ToastAndMemoBar", new Vector2(0.022f, 0.012f), new Vector2(0.978f, 0.118f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.112f, 0.96f), borderSteel);
-            MakePanel(toastBox, "ToastLimeEdge", new Vector2(0f, 0.12f), new Vector2(0f, 0.88f), new Vector2(4f, 0f), new Vector2(9f, 0f), limeColor, sprBadgePill);
-            var hoverInfoTxt = MakeLabel(toastBox, "HoverInfoText", new Vector2(0f, 0.56f), new Vector2(1f, 0.96f), new Vector2(18f, 0f), new Vector2(-12f, 0f),
-                "地图提示：左键涂色/画墙/放图钉，右键擦除（远方宝箱需手动标记！）", 14, limeColor, TextAnchor.MiddleLeft);
-            var toastTxt = MakeLabel(toastBox, "ToastText", new Vector2(0f, 0.05f), new Vector2(1f, 0.56f), new Vector2(18f, 0f), new Vector2(-12f, 0f),
-                string.Empty, 16, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+            var toastBox = MakeBorderedWell(rightPanelGo.transform, "ToastAndMemoBar", new Vector2(0.014f, 0.010f), new Vector2(0.986f, 0.066f), Vector2.zero, Vector2.zero, new Color(0.048f, 0.064f, 0.102f, 0.94f), borderSteel);
+            MakePanel(toastBox, "ToastLimeEdge", new Vector2(0f, 0.14f), new Vector2(0f, 0.86f), new Vector2(4f, 0f), new Vector2(8f, 0f), limeColor, sprBadgePill);
+            var hoverInfoTxt = MakeLabel(toastBox, "HoverInfoText", new Vector2(0.02f, 0.48f), new Vector2(0.98f, 0.96f), Vector2.zero, Vector2.zero,
+                "左键绘制 · 右键擦除 · 悬停右侧图标查看说明 · [M] 收起悬浮地图", 12, limeColor, TextAnchor.MiddleLeft);
+            var toastTxt = MakeLabel(toastBox, "ToastText", new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.50f), Vector2.zero, Vector2.zero,
+                string.Empty, 12, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
 
-            // Default state is COLLAPSED (full-screen exploration + sleek Refrain top-right minimap)!
+            // Default state is COLLAPSED (100% full-screen exploration + sleek Refrain top-right minimap)!
             rightPanelGo.SetActive(false);
 
             // =========================================================================
@@ -946,11 +945,13 @@ namespace Chu2uDungeon.Editor
                 new Vector2(0.802f, 0.568f), new Vector2(0.988f, 0.982f),
                 Vector2.zero, Vector2.zero,
                 new Color(0.058f, 0.076f, 0.120f, 0.88f), borderCyan);
+            miniDockRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = true; // Prevent click-through to 3D floor!
 
-            // Top Action Bar (Floor + Danger Tag on left | Clean Horizontal Icon Button Strip on right!)
+            // Top Action Bar (Luminous Alien-Cat Badge + Floor/Danger Tag | Clean Horizontal Icon Button Strip!)
             var miniTopBar = MakePanel(miniDockRt, "MinimapTopActionBar", new Vector2(0.025f, 0.855f), new Vector2(0.975f, 0.978f), Vector2.zero, Vector2.zero, new Color(0.085f, 0.112f, 0.168f, 0.92f), sprBadgePill);
-            MakeSpriteIcon(miniTopBar, "MiniAlienIcon", sprAlienCat, new Vector2(0.02f, 0.14f), new Vector2(0.12f, 0.86f), Vector2.zero, Vector2.zero, limeColor);
-            var miniFloorLbl = MakeLabel(miniTopBar, "MinimapFloorLabel", new Vector2(0.13f, 0f), new Vector2(0.64f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var miniLogoPill = MakePanel(miniTopBar, "MiniAlienBadge", new Vector2(0.018f, 0.12f), new Vector2(0.125f, 0.88f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
+            MakeSpriteIcon(miniLogoPill, "MiniAlienIcon", sprAlienCat, new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f), Vector2.zero, Vector2.zero, Color.white);
+            var miniFloorLbl = MakeLabel(miniTopBar, "MinimapFloorLabel", new Vector2(0.14f, 0f), new Vector2(0.64f, 1f), Vector2.zero, Vector2.zero, "1F · 危险度 Lv.1", 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
 
             var miniActionRow = MakePanel(miniTopBar, "MinimapActionButtons", new Vector2(0.65f, 0.10f), new Vector2(0.98f, 0.90f), Vector2.zero, Vector2.zero, Color.clear);
             var miniActHl = miniActionRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
@@ -1035,7 +1036,7 @@ namespace Chu2uDungeon.Editor
             var floatingToastLbl = MakeLabel(floatingToastRt, "FloatingToastText", new Vector2(0f, 0.40f), new Vector2(1f, 0.96f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
                 "探索模式 · 按 [M] 展开手绘地图", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
             MakeLabel(floatingToastRt, "FloatingKeyHint", new Vector2(0f, 0.04f), new Vector2(1f, 0.44f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
-                "WASD 移动 · Q/E 转身 · Space 待机 · F 交互 · M 展开地图 · 5高清 / 1-4像素 · B 战斗测试", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
+                "左键点击地板寻路 · 右键拖动 90° 转视角 · WASD 移动 · F 交互 · M 悬浮地图 · B 战斗测试", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
 
             // =========================================================================
             // 5. FULL-VIEWPORT NIPPON ICHI (GALLERIA x DISGAEA 7) x CHU2U BATTLE HUD
@@ -1337,14 +1338,14 @@ namespace Chu2uDungeon.Editor
             battleOverlayGo.SetActive(false);
 
             // World Camera: Option 1 Light Oblique Perspective Exploration (Pitch 34 deg, Yaw 14 deg, FOV 34 deg)
-            // -> Smooth Perspective-to-Perspective Battle Swoop facing enemy approach!
+            // + Outer HDR Atmospheric Skybox + Discrete 90° RMB Drag Orbit -> Seamless Battle Swoop!
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
             pixelCamGo.tag = "MainCamera";
             var cam = pixelCamGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.11f, 0.13f, 0.18f, 1f);
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.backgroundColor = new Color(0.08f, 0.11f, 0.20f, 1f);
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 100f;
+            cam.farClipPlane = 120f;
             cam.depth = -1;
             var pixelCam = pixelCamGo.AddComponent<FixedOriginPixelCamera>();
             pixelCam.Configure(
@@ -1449,10 +1450,12 @@ namespace Chu2uDungeon.Editor
                 hud
             );
 
-            // Pre-build initial EditMode visual preview so opening the scene immediately displays the oblique atrium with Bayer South fade
+            // Pre-build initial EditMode visual preview so opening the scene immediately displays the 20x20 atrium with HDR sky & spherical Bayer fade
             presenter.SetExploreCameraYaw(pixelCam.ExploreYawDegrees);
+            presenter.ConfigureSphereDitherTrackers(heroGo.transform, pixelCamGo.transform);
             presenter.InitializeFloor();
             pixelCam.SnapCameraNow(instant: true);
+            presenter.PushGlobalSphereDitherUniforms();
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(ScenePath)));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -1462,6 +1465,43 @@ namespace Chu2uDungeon.Editor
                 new EditorBuildSettingsScene(ScenePath, true),
                 new EditorBuildSettingsScene("Assets/_Project/Scenes/ArtSandbox.unity", true)
             };
+        }
+
+        /// <summary>
+        /// Headless CLI entry point (-executeMethod Chu2uDungeon.Editor.DungeonFloor01Builder.BatchRebuildAndBuildWebGL)
+        /// Rebuilds the 20x20 Floor01 asset, standardized socket prefabs, HDR skybox, scene, verifies all 3 custom shaders, and compiles WebGL.
+        /// </summary>
+        public static void BatchRebuildAndBuildWebGL()
+        {
+            var floorAsset = CreateOrUpdateFloor01Asset();
+            AssetDatabase.SaveAssets();
+            RebuildSceneFromExistingAsset();
+            WebOptimizer.EnforceCrispPixelArtUrpAssets();
+
+            var sToon = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_PixelToonLit.shader") ?? Shader.Find("Chu2u/PixelToonLit");
+            var sCut  = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_PixelCutoutLit.shader") ?? Shader.Find("Chu2u/PixelCutoutLit");
+            var sSky  = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader") ?? Shader.Find("Chu2u/HdrAtmosphereSkybox");
+            bool toonErr = sToon == null || ShaderUtil.ShaderHasError(sToon);
+            bool cutErr  = sCut  == null || ShaderUtil.ShaderHasError(sCut);
+            bool skyErr  = sSky  == null || ShaderUtil.ShaderHasError(sSky);
+
+            Debug.Log($"[BatchBuild] Floor={floorAsset.Width}x{floorAsset.Height} DangerLv={floorAsset.DangerLevel} ToonErr={toonErr} CutoutErr={cutErr} SkyErr={skyErr}");
+            if (toonErr || cutErr || skyErr)
+            {
+                foreach (var sh in new[] { sToon, sCut, sSky })
+                {
+                    if (sh == null) continue;
+                    foreach (var m in ShaderUtil.GetShaderMessages(sh))
+                    {
+                        if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
+                            Debug.LogError($"[ShaderErr] {sh.name} L{m.line}: {m.message}");
+                    }
+                }
+                throw new System.Exception($"Shader compile error: Toon={toonErr}, Cutout={cutErr}, Sky={skyErr}");
+            }
+
+            WebOptimizer.BuildWebGL();
+            Debug.Log("[BatchBuild] WebGL build completed cleanly!");
         }
     }
 }

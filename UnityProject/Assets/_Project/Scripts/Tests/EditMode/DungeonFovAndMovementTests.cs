@@ -174,5 +174,32 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual(new GridCoord(2, 2), model.PlayerCoord, "Wait must not change player position");
             Assert.AreEqual(CardinalDirection.North, model.PlayerFacing, "Wait must not change player facing");
         }
+
+        [Test]
+        public void ClickPathfinder_FindsShortestExploredPathAroundChasm_RejectsUnexploredTiles()
+        {
+            var model = BuildOpenRoom(5, 5, new GridCoord(1, 1), CardinalDirection.North);
+            // Put an impassable chasm straight ahead at (1, 2)
+            var chasm = model.GetCell(1, 2);
+            chasm.Floor = DungeonFloorKind.SightThroughChasm;
+            model.SetCell(1, 2, chasm);
+
+            // Reveal area around (1,1) -> (2,1) -> (2,2) -> (2,3) -> (1,3), leaving (4,4) unexplored
+            DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 3);
+
+            var path = DungeonPathfinder.FindPath(model, new GridCoord(1, 1), new GridCoord(1, 3), requireExplored: true);
+            Assert.GreaterOrEqual(path.Count, 4, "Shortest detour around chasm (1,2) requires at least 4 steps");
+
+            // Walking the returned path must land cleanly on (1, 3) without hitting the chasm
+            for (int i = 0; i < path.Count; i++)
+            {
+                Assert.IsTrue(model.TryMove(path[i], out _));
+            }
+            Assert.AreEqual(new GridCoord(1, 3), model.PlayerCoord);
+
+            // Unexplored distant tile must be rejected when requireExplored = true
+            var blocked = DungeonPathfinder.FindPath(model, model.PlayerCoord, new GridCoord(4, 4), requireExplored: true);
+            Assert.AreEqual(0, blocked.Count, "Click-to-move must not route through unexplored tiles");
+        }
     }
 }

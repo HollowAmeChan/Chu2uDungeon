@@ -3,6 +3,12 @@ using System.Collections.Generic;
 
 namespace Chu2uDungeon.Dungeon
 {
+    public enum WanderingEnemyAlertState
+    {
+        Patrol = 0, // Calm ambient wandering (default on spawn — never instantly aggros!)
+        Alert  = 1  // Spotted player nearby -> actively stalks toward player
+    }
+
     public class WanderingEnemyState
     {
         public string Id { get; }
@@ -10,6 +16,7 @@ namespace Chu2uDungeon.Dungeon
         public int ColorVariantIndex { get; } // 0=Purple, 1=Blue, 2=Yellow, 3=Green (distinct from Red FOE!)
         public GridCoord Coord { get; set; }
         public CardinalDirection Facing { get; set; }
+        public WanderingEnemyAlertState AlertState { get; set; }
 
         public WanderingEnemyState(string id, string displayName, int variant, GridCoord coord, CardinalDirection facing)
         {
@@ -18,18 +25,19 @@ namespace Chu2uDungeon.Dungeon
             ColorVariantIndex = variant;
             Coord = coord;
             Facing = facing;
+            AlertState = WanderingEnemyAlertState.Patrol;
         }
     }
 
     /// <summary>
-    /// Labyrinth of Refrain-style dungeon spawner: when the 3-stage Encounter Radar fills to 100%,
-    /// instead of ambush-teleporting into battle on the player's face, a visible wandering enemy symbol
-    /// materializes on a nearby walkable floor tile (2..4 tiles away). It steps 1 tile per player turn
-    /// (stalking when close) and strictly obeys directional FOV rules!
+    /// Labyrinth of Refrain-style dungeon spawner: when the Encounter Radar fills to 100%,
+    /// spawns a calm patrolling wandering enemy FAR AWAY outside the player's immediate FOV (6..12 tiles away)
+    /// so monsters never pop out of thin air in front of the player or instantly aggro!
+    /// They roam corridors naturally and only enter Alert chase when the player enters close proximity.
     /// </summary>
     public class DungeonWanderingEnemyManager
     {
-        public const int MaxConcurrentEnemies = 2;
+        public const int MaxConcurrentEnemies = 4;
 
         private readonly List<WanderingEnemyState> _enemies = new List<WanderingEnemyState>();
         private readonly Func<int, int, int> _rngRange;
@@ -78,15 +86,18 @@ namespace Chu2uDungeon.Dungeon
         }
 
         /// <summary>
-        /// Spawns a visible wandering enemy squad 2..4 tiles away from the player when the radar peaks.
-        /// Never spawns directly on the player's tile, on chasms/void, or on top of the FOE.
+        /// Spawns a calm patrolling wandering enemy squad FAR away outside the player's current facing FOV
+        /// (ideally 6..12 tiles away, never popping out of thin air right beside the player!).
+        /// Gracefully falls back on tiny test arenas so unit tests remain deterministic.
         /// </summary>
         public WanderingEnemyState TrySpawnNearPlayer(DungeonFloorModel floor, GridCoord? foeCoord)
         {
             if (floor == null || _enemies.Count >= MaxConcurrentEnemies) return null;
 
-            var preferredCandidates = new List<GridCoord>();
-            var fallbackCandidates = new List<GridCoord>();
+            var tier1FarOutOfSight = new List<GridCoord>();   // Ideal: dist 6..12 AND outside VisibleInFacingFov
+            var tier2MidOutOfSight = new List<GridCoord>();   // Fallback: dist 5+ (or any out-of-sight >= 4)
+            var tier3AnyFar        = new List<GridCoord>();   // Fallback: dist >= 5 even if visible
+            var tier4TinyMapFallback = new List<GridCoord>(); // Fallback for tiny unit-test grids: dist >= 2
             GridCoord p = floor.PlayerCoord;
 
             for (int y = 0; y < floor.Height; y++)
@@ -102,18 +113,32 @@ namespace Chu2uDungeon.Dungeon
                     if (!cell.IsWalkable) continue;
 
                     int dist = Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y);
-                    if (dist >= 2 && dist <= 4)
+                    bool inPlayerFov = floor.GetVisibility(c) == TileVisibilityState.VisibleInFacingFov;
+
+                    if (dist >= 6 && dist <= 13 && !inPlayerFov)
                     {
-                        preferredCandidates.Add(c);
+                        tier1FarOutOfSight.Add(c);
                     }
-                    else if (dist >= 5 && dist <= 7)
+                    else if (dist >= 4 && !inPlayerFov)
                     {
-                        fallbackCandidates.Add(c);
+                        tier2MidOutOfSight.Add(c);
+                    }
+                    else if (dist >= 5)
+                    {
+                        tier3AnyFar.Add(c);
+                    }
+                    else if (dist >= 2)
+                    {
+                        tier4TinyMapFallback.Add(c);
                     }
                 }
             }
 
-            var pool = preferredCandidates.Count > 0 ? preferredCandidates : fallbackCandidates;
+            List<GridCoord> pool =
+                tier1FarOutOfSight.Count > 0 ? tier1FarOutOfSight :
+                tier2MidOutOfSight.Count > 0 ? tier2MidOutOfSight :
+                tier3AnyFar.Count > 0 ? tier3AnyFar :
+                tier4TinyMapFallback;
             if (pool.Count == 0) return null;
 
             GridCoord spawnPos = pool[_rngRange(0, pool.Count - 1)];
@@ -127,15 +152,17 @@ namespace Chu2uDungeon.Dungeon
                 _ => "游荡绿宇宙猫小队"
             };
 
-            CardinalDirection face = ResolveDirToward(spawnPos, p, CardinalDirection.South);
+            // Start facing a natural corridor direction in CALM Patrol state (no instant aggro!)
+            CardinalDirection face = (CardinalDirection)_rngRange(0, 3);
             var spawned = new WanderingEnemyState($"wander_{_spawnSerial}", name, variant, spawnPos, face);
             _enemies.Add(spawned);
             return spawned;
         }
 
         /// <summary>
-        /// Advances all active wandering enemies by 1 tile on a player turn.
-        /// Enemies within Manhattan distance 3 gently stalk toward the player; farther enemies roam nearby corridors.
+        /// Advances all active wandering enemies by 1 tile on a player turn:
+        /// - Patrol state (default): calmly roams corridors (preferring forward momentum over jerky backtracking).
+        /// - Alert state: engages only when player enters close proximity (dist <= 3 with clear approach) and drops aggro if player pulls away (dist >= 6).
         /// Returns the first enemy that steps onto PlayerCoord (or null if none).
         /// </summary>
         public WanderingEnemyState StepAllOneTurn(DungeonFloorModel floor, GridCoord? foeCoord)
@@ -155,11 +182,25 @@ namespace Chu2uDungeon.Dungeon
                 }
 
                 int dist = Math.Abs(enemy.Coord.X - playerPos.X) + Math.Abs(enemy.Coord.Y - playerPos.Y);
+
+                // Update calm Patrol <-> Alert aggro state
+                if (enemy.AlertState == WanderingEnemyAlertState.Patrol)
+                {
+                    if (dist <= 3 && HasClearProximitySight(floor, enemy.Coord, playerPos))
+                    {
+                        enemy.AlertState = WanderingEnemyAlertState.Alert;
+                    }
+                }
+                else if (dist >= 6)
+                {
+                    enemy.AlertState = WanderingEnemyAlertState.Patrol;
+                }
+
                 CardinalDirection? chosenDir = null;
 
-                if (dist <= 3)
+                if (enemy.AlertState == WanderingEnemyAlertState.Alert)
                 {
-                    // Gentle stalk toward player along open edges
+                    // Alert chase toward player along open edges
                     CardinalDirection primary = ResolveDirToward(enemy.Coord, playerPos, enemy.Facing);
                     if (CanEnemyStep(floor, enemy, primary, foeCoord))
                     {
@@ -177,16 +218,34 @@ namespace Chu2uDungeon.Dungeon
 
                 if (!chosenDir.HasValue)
                 {
-                    // Roam randomly along valid open edges
-                    var validDirs = new List<CardinalDirection>(4);
+                    // Calm corridor patrol: prefer continuing forward or turning 90 deg; only reverse at dead ends!
+                    var nonReverseDirs = new List<CardinalDirection>(3);
+                    CardinalDirection backDir = enemy.Facing.Opposite();
+                    bool canReverse = false;
+
                     for (int d = 0; d < 4; d++)
                     {
                         var dir = (CardinalDirection)d;
-                        if (CanEnemyStep(floor, enemy, dir, foeCoord)) validDirs.Add(dir);
+                        if (!CanEnemyStep(floor, enemy, dir, foeCoord)) continue;
+                        if (dir == backDir) canReverse = true;
+                        else nonReverseDirs.Add(dir);
                     }
-                    if (validDirs.Count > 0)
+
+                    if (nonReverseDirs.Count > 0)
                     {
-                        chosenDir = validDirs[_rngRange(0, validDirs.Count - 1)];
+                        // Mild momentum bias toward continuing straight when corridor allows
+                        if (nonReverseDirs.Contains(enemy.Facing) && _rngRange(0, 2) > 0)
+                        {
+                            chosenDir = enemy.Facing;
+                        }
+                        else
+                        {
+                            chosenDir = nonReverseDirs[_rngRange(0, nonReverseDirs.Count - 1)];
+                        }
+                    }
+                    else if (canReverse)
+                    {
+                        chosenDir = backDir;
                     }
                 }
 
@@ -203,6 +262,35 @@ namespace Chu2uDungeon.Dungeon
             }
 
             return collided;
+        }
+
+        private static bool HasClearProximitySight(DungeonFloorModel floor, GridCoord from, GridCoord to)
+        {
+            int dx = to.X - from.X;
+            int dy = to.Y - from.Y;
+            int manhattan = Math.Abs(dx) + Math.Abs(dy);
+            if (manhattan <= 1)
+            {
+                CardinalDirection stepDir = ResolveDirToward(from, to, CardinalDirection.North);
+                return !floor.IsEdgeOpaque(from, stepDir);
+            }
+            if (dx == 0 || dy == 0)
+            {
+                CardinalDirection stepDir = ResolveDirToward(from, to, CardinalDirection.North);
+                GridCoord cur = from;
+                for (int s = 0; s < manhattan; s++)
+                {
+                    if (floor.IsEdgeOpaque(cur, stepDir)) return false;
+                    cur = cur.Step(stepDir);
+                }
+                return true;
+            }
+            // Diagonal within dist <= 3: allow if either L-corner path isn't wall-blocked
+            CardinalDirection hDir = dx > 0 ? CardinalDirection.East : CardinalDirection.West;
+            CardinalDirection vDir = dy > 0 ? CardinalDirection.North : CardinalDirection.South;
+            bool clearHV = !floor.IsEdgeOpaque(from, hDir) && !floor.IsEdgeOpaque(from.Step(hDir), vDir);
+            bool clearVH = !floor.IsEdgeOpaque(from, vDir) && !floor.IsEdgeOpaque(from.Step(vDir), hDir);
+            return clearHV || clearVH;
         }
 
         private bool CanEnemyStep(DungeonFloorModel floor, WanderingEnemyState self, CardinalDirection dir, GridCoord? foeCoord)
