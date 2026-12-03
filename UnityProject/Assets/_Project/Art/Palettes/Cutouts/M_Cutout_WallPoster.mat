@@ -34,6 +34,9 @@ Material:
     - _FogGreyAmount: 0
     - _ShadowFeather: 0.05
     - _ShadowThreshold: -0.05
+    - _UnseenBrightness: 0.34
+    - _UnseenDesaturate: 0.62
+    - _Visibility: 1
     - _WindSpeed: 2.2
     - _WindSway: 0
     m_Colors:
@@ -41,5 +44,6 @@ Material:
     - _EmissionColor: {r: 0.05, g: 0.06, b: 0.03, a: 1}
     - _FogGreyColor: {r: 0.47843137, g: 0.50980395, b: 0.5803922, a: 1}
     - _ShadowTint: {r: 0.34509805, g: 0.3882353, b: 0.50980395, a: 1}
+    - _UnseenTint: {r: 0.54, g: 0.63, b: 0.84, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

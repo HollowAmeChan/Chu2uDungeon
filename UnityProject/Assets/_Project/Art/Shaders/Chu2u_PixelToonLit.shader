@@ -26,9 +26,11 @@ Shader "Chu2u/PixelToonLit"
         _OutlineWidth ("Outline Width (0=Off)", Range(0.0, 0.08)) = 0.0
         _OutlineColor ("Outline Ink Color", Color) = (0.14, 0.15, 0.21, 1)
 
-        [Header(Explored Out of FOV Grey)]
-        _FogGreyAmount ("Explored Out-of-FOV Grey", Range(0.0, 1.0)) = 0.0
-        _FogGreyColor ("Explored Grey Color", Color) = (0.45, 0.48, 0.56, 1)
+        [Header(Shader Visibility Control)]
+        _Visibility ("Visibility (0=Explored 1=Visible)", Range(0.0, 1.0)) = 1.0
+        _UnseenBrightness ("Unseen Brightness", Range(0.05, 1.0)) = 0.36
+        _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.58
+        _UnseenTint ("Unseen Atmospheric Tint", Color) = (0.56, 0.65, 0.86, 1)
     }
 
     SubShader
@@ -82,8 +84,10 @@ Shader "Chu2u/PixelToonLit"
                 float4 _ScrollSpeed;
                 half _OutlineWidth;
                 half4 _OutlineColor;
-                half _FogGreyAmount;
-                half4 _FogGreyColor;
+                half _Visibility;
+                half _UnseenBrightness;
+                half _UnseenDesaturate;
+                half4 _UnseenTint;
             CBUFFER_END
 
             struct Attributes
@@ -198,10 +202,11 @@ Shader "Chu2u/PixelToonLit"
                 shaded += _RimColor.rgb * _RimColor.a * rimMask;
                 shaded += _EmissionColor.rgb;
 
-                // Explored-but-out-of-facing-FOV stripped greyscale (no bright details)
-                half greyShade = lerp(0.58h, 0.88h, toonBand) * lerp(1.0h, patternMul, 0.45h);
-                half3 strippedGrey = _FogGreyColor.rgb * greyShade;
-                half3 finalColor = lerp(shaded, strippedGrey, _FogGreyAmount);
+                // Shader-driven visibility dimming (preserves pixel textures & allows per-material unseen art styling!)
+                half vis = saturate(_Visibility);
+                half luma = dot(shaded, half3(0.299h, 0.587h, 0.114h));
+                half3 unseenCol = lerp(shaded, half3(luma, luma, luma), _UnseenDesaturate) * _UnseenBrightness * _UnseenTint.rgb;
+                half3 finalColor = lerp(unseenCol, shaded, vis);
 
                 finalColor = MixFog(finalColor, IN.fogFactor);
                 return half4(finalColor, 1.0h);
@@ -245,8 +250,10 @@ Shader "Chu2u/PixelToonLit"
                 float4 _ScrollSpeed;
                 half _OutlineWidth;
                 half4 _OutlineColor;
-                half _FogGreyAmount;
-                half4 _FogGreyColor;
+                half _Visibility;
+                half _UnseenBrightness;
+                half _UnseenDesaturate;
+                half4 _UnseenTint;
             CBUFFER_END
 
             struct Attributes
@@ -284,7 +291,9 @@ Shader "Chu2u/PixelToonLit"
             half4 OutlineFrag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                half3 col = lerp(_OutlineColor.rgb, _FogGreyColor.rgb * 0.45h, _FogGreyAmount);
+                half vis = saturate(_Visibility);
+                half3 unseenCol = _OutlineColor.rgb * _UnseenBrightness * _UnseenTint.rgb;
+                half3 col = lerp(unseenCol, _OutlineColor.rgb, vis);
                 return half4(col, 1.0h);
             }
             ENDHLSL

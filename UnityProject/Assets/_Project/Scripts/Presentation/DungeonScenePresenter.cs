@@ -79,8 +79,9 @@ namespace Chu2uDungeon.Presentation
         private readonly Dictionary<string, WanderingVisual> _wanderingVisuals = new Dictionary<string, WanderingVisual>();
         private bool _battleTerrainMode;
         private Vector3 _battleAnchorWorld;
+        private float _battleYawDegrees;
         private MaterialPropertyBlock _mpb;
-        private static readonly int FogGreyPropId = Shader.PropertyToID("_FogGreyAmount");
+        private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
 
         public DungeonFloorModel Model => _model;
         public DungeonFloorAsset FloorAsset => floorAsset;
@@ -472,16 +473,17 @@ namespace Chu2uDungeon.Presentation
                     if (_battleTerrainMode)
                     {
                         // Real-terrain battle backdrop: illuminate surrounding dungeon walls, chasm water & distant rooms
-                        // while clearing ONLY walls directly inside the battle grid footprint or blocking the diagonal camera!
+                        // rotated into the battle arena's encounter approach direction so side walls & background frame cleanly!
                         Vector3 cellWorld = GridToWorld(new GridCoord(x, y));
-                        Vector3 rel = cellWorld - _battleAnchorWorld;
-                        bool inBackdropRadius = rel.sqrMagnitude <= 17f * 17f;
+                        Vector3 relWorld = cellWorld - _battleAnchorWorld;
+                        bool inBackdropRadius = relWorld.sqrMagnitude <= 19f * 19f;
                         cv.Root.SetActive(inBackdropRadius);
                         if (!inBackdropRadius) continue;
 
-                        // Keep side walls (|x| >= 3.2) and far background walls (z >= 4.4) standing in full color!
-                        bool insideArenaFootprint = rel.x > -3.2f && rel.x < 3.2f && rel.z > -3.1f && rel.z < 4.4f;
-                        bool blocksCameraLens = rel.x < 1.2f && rel.x > -6.5f && rel.z < -1.2f && rel.z > -8.5f;
+                        // Transform offset into battle-local space (+Z = toward enemy wave!)
+                        Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
+                        bool insideArenaFootprint = rel.x > -4.0f && rel.x < 4.0f && rel.z > -4.2f && rel.z < 7.1f;
+                        bool blocksCameraLens = rel.x < 1.8f && rel.x > -7.8f && rel.z < -1.5f && rel.z > -10.8f;
                         bool hideCellWalls = insideArenaFootprint || blocksCameraLens;
 
                         for (int w = 0; w < cv.WallObjects.Count; w++)
@@ -498,7 +500,7 @@ namespace Chu2uDungeon.Presentation
                             cv.PropRoot.SetActive(!insideArenaFootprint && !blocksCameraLens);
                         }
 
-                        _mpb.SetFloat(FogGreyPropId, 0f);
+                        _mpb.SetFloat(VisibilityPropId, 1f);
                         for (int i = 0; i < cv.StructuralRenderers.Count; i++)
                         {
                             var r = cv.StructuralRenderers[i];
@@ -535,9 +537,9 @@ namespace Chu2uDungeon.Presentation
                         cv.PropRoot.SetActive(showProp);
                     }
 
-                    // Apply stripped neutral greyscale to structural geometry when explored-out-of-sight
-                    float greyVal = inFacingFov ? 0f : 1f;
-                    _mpb.SetFloat(FogGreyPropId, greyVal);
+                    // Shader-driven _Visibility (1.0 = lit in FOV, 0.0 = dimmed explored memory styled per-material!)
+                    float visVal = inFacingFov ? 1f : 0f;
+                    _mpb.SetFloat(VisibilityPropId, visVal);
                     for (int i = 0; i < cv.StructuralRenderers.Count; i++)
                     {
                         var r = cv.StructuralRenderers[i];
@@ -746,10 +748,11 @@ namespace Chu2uDungeon.Presentation
         /// Keeps real Floor 1 dungeon terrain (flanking walls, chasm water, distant corridors & props) visible during battle
         /// while carving a clean sightline clearing around the battle anchor & diagonal camera!
         /// </summary>
-        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld)
+        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld, float battleYawDegrees = 0f)
         {
             _battleTerrainMode = active;
             _battleAnchorWorld = battleAnchorWorld;
+            _battleYawDegrees = battleYawDegrees;
             if (_generatedRoot != null) _generatedRoot.gameObject.SetActive(true);
             RefreshVisibility();
         }

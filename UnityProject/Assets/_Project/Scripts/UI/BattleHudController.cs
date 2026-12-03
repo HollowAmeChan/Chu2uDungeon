@@ -741,9 +741,23 @@ namespace Chu2uDungeon.UI
 
                 if (skillDescLabel != null)
                 {
-                    skillDescLabel.text = battleFlow.SelectedSkill != null
-                        ? battleFlow.SelectedSkill.Description
-                        : "1-5 选技 · WASD 瞄准 · Space 释放";
+                    if (battleFlow.SelectedSkill != null)
+                    {
+                        var selSkill = battleFlow.SelectedSkill;
+                        string targetHint = string.Empty;
+                        if (!selSkill.TargetsAllies)
+                        {
+                            var aimed = engine.GetActiveUnitAt(BattleSide.Enemy, battleFlow.SelectedTargetSlot);
+                            targetHint = aimed != null
+                                ? $"\n锁定：{aimed.DisplayName} (HP {aimed.Hp}/{aimed.MaxHp}) · 点击释放"
+                                : "\n移鼠点击 3D 怪物或地板框释放";
+                        }
+                        skillDescLabel.text = $"{selSkill.Description}{targetHint}";
+                    }
+                    else
+                    {
+                        skillDescLabel.text = "1-5 选技 · 鼠标点击3D怪物/地板框释放";
+                    }
                 }
             }
         }

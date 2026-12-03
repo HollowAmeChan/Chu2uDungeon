@@ -126,7 +126,10 @@ namespace Chu2uDungeon.Editor
             mat.SetFloat("_WindSway", windSway);
             mat.SetFloat("_WindSpeed", 2.2f);
             mat.SetColor("_EmissionColor", emission);
-            mat.SetColor("_FogGreyColor", Chu2uPalette.ExploredFogGrey);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_UnseenBrightness", 0.34f);
+            mat.SetFloat("_UnseenDesaturate", 0.62f);
+            mat.SetColor("_UnseenTint", new Color(0.54f, 0.63f, 0.84f, 1f));
             EditorUtility.SetDirty(mat);
             return mat;
         }

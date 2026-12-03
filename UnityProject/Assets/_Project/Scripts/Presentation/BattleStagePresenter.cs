@@ -58,8 +58,9 @@ namespace Chu2uDungeon.Presentation
         {
             public BattleSide Side;
             public BattleSlotCoord Coord;
-            public Renderer TileRenderer;
-            public Material DefaultMat;
+            public readonly List<Renderer> BorderRenderers = new List<Renderer>();
+            public GameObject InnerHighlightFrame;
+            public Material DefaultBorderMat;
         }
 
         private GameObject _stageRoot;
@@ -68,15 +69,18 @@ namespace Chu2uDungeon.Presentation
         private MaterialPropertyBlock _mpb;
         private static readonly int GhostAmountId = Shader.PropertyToID("_GhostAmount");
 
-        // Subdivided tactical grid layout tuned for dynamic diagonal 3/4 perspective depth directly over real dungeon terrain!
-        private const float PlayerColSpacing = 0.96f;
-        private const float EnemyColSpacing  = 0.92f;
-        private const float PlayerBackZ      = -2.05f;
-        private const float PlayerFrontZ     = -1.10f;
-        private const float EnemyFrontZ      =  0.65f;
-        private const float EnemyBackZ       =  1.72f;
-        private const float GhostFrontZ      =  2.92f;
-        private const float GhostBackZ       =  3.94f;
+        // Wide Nippon Ichi / Disgaea tactical grid layout over real dungeon terrain:
+        // - Generous midfield gap (3.05m) between frontlines
+        // - All 4 allies (front + back) clearly visible in wide diagonal framing
+        // - Next-wave ghost enemies pushed far back (+2.7m deep) as atmospheric background foreshadowing
+        private const float PlayerColSpacing = 1.12f;
+        private const float EnemyColSpacing  = 1.04f;
+        private const float PlayerBackZ      = -3.15f;
+        private const float PlayerFrontZ     = -1.90f;
+        private const float EnemyFrontZ      =  1.15f;
+        private const float EnemyBackZ       =  2.38f;
+        private const float GhostFrontZ      =  5.10f;
+        private const float GhostBackZ       =  6.30f;
 
         public Vector3 ArenaCameraFocusOffset => Vector3.zero;
 
@@ -103,7 +107,7 @@ namespace Chu2uDungeon.Presentation
             enemySlotMat = enemySlot;
         }
 
-        public Vector3 BuildBattleStage(Vector3 worldAnchor, BattleEngine engine)
+        public Vector3 BuildBattleStage(Vector3 worldAnchor, BattleEngine engine, float arenaYawDegrees = 0f)
         {
             ClearStage();
             if (engine == null) return worldAnchor;
@@ -111,38 +115,31 @@ namespace Chu2uDungeon.Presentation
             _mpb = new MaterialPropertyBlock();
             _stageRoot = new GameObject("_SubdividedBattleArena");
             _stageRoot.transform.SetParent(transform, false);
-            _stageRoot.transform.position = new Vector3(worldAnchor.x, 0.04f, worldAnchor.z);
+            _stageRoot.transform.position = new Vector3(worldAnchor.x, 0.03f, worldAnchor.z);
+            _stageRoot.transform.rotation = Quaternion.Euler(0f, arenaYawDegrees, 0f);
 
-            // Sleek tactical battle divider line projected directly over the REAL surrounding Floor 1 dungeon terrain!
-            // (No fake enclosing box wall — real dungeon side walls, blue chasm water, and distant corridors frame the battle!)
-            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.02f, -0.25f), new Vector3(5.8f, 0.024f, 0.10f), signalGreenMat);
-            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-2.95f, 0.04f, -0.25f), new Vector3(0.18f, 0.08f, 0.18f), wallTrimBlueMat);
-            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 2.95f, 0.04f, -0.25f), new Vector3(0.18f, 0.08f, 0.18f), wallTrimBlueMat);
+            // Ultra-thin tactical midfield divider line floating crisply over the real pixel-art dungeon floor!
+            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.014f, -0.38f), new Vector3(6.4f, 0.010f, 0.045f), signalGreenMat);
+            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-3.24f, 0.022f, -0.38f), new Vector3(0.14f, 0.035f, 0.14f), wallTrimBlueMat);
+            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 3.24f, 0.022f, -0.38f), new Vector3(0.14f, 0.035f, 0.14f), wallTrimBlueMat);
 
-            // 2. Subdivided Player Grid (4 Front + 4 Back)
+            // 2. Pure Crisp Outline Borders for Player Grid (4 Front + 4 Back — NO ceramic slab fill!)
+            Material allyLineMat = wallTrimBlueMat != null ? wallTrimBlueMat : wallCapDarkMat;
             for (int c = 0; c < BattleGridTargeting.PlayerColumns; c++)
             {
-                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Front, c), floorMintMat, new Vector3(0.84f, 0.05f, 0.80f));
-                BuildSlotTile(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.84f, 0.05f, 0.80f));
+                BuildSlotOutline(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Front, c), allyLineMat, 0.96f, 0.96f);
+                BuildSlotOutline(BattleSide.Player, new BattleSlotCoord(BattleRowKind.Back, c),  allyLineMat, 0.96f, 0.96f);
             }
 
-            // 3. Subdivided Enemy Active Grid (6 Front + 6 Back)
+            // 3. Pure Crisp Outline Borders for Active Enemy 6x2 Grid (real dungeon stone shines straight through!)
+            Material enemyLineMat = wallCapDarkMat != null ? wallCapDarkMat : enemySlotMat;
             for (int c = 0; c < BattleGridTargeting.EnemyColumns; c++)
             {
-                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Front, c), enemySlotMat != null ? enemySlotMat : floorWarmMat, new Vector3(0.80f, 0.05f, 0.84f));
-                BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Back, c),  floorWarmMat, new Vector3(0.80f, 0.05f, 0.84f));
+                BuildSlotOutline(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Front, c), enemyLineMat, 0.92f, 0.96f);
+                BuildSlotOutline(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.Back, c),  enemyLineMat, 0.92f, 0.96f);
             }
 
-            // 4. Subdivided Enemy Next-Wave Ghost Grid (6x2 directly behind — visible whenever a 2nd wave exists!)
-            if (engine.TotalWaves > 1)
-            {
-                Material gMat = ghostSlotMat != null ? ghostSlotMat : wallCapDarkMat;
-                for (int c = 0; c < BattleGridTargeting.EnemyColumns; c++)
-                {
-                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveFrontPreview, c), gMat, new Vector3(0.78f, 0.03f, 0.78f));
-                    BuildSlotTile(BattleSide.Enemy, new BattleSlotCoord(BattleRowKind.NextWaveBackPreview, c),  gMat, new Vector3(0.78f, 0.03f, 0.78f));
-                }
-            }
+            // 4. Next-Wave Ghost Enemies lurk deep in the background without intrusive grid slabs!
 
             // 5. Spawn Active Player Units (Hidden Support fans are intentionally NOT placed on the 3D field!)
             for (int i = 0; i < engine.PlayerUnits.Count; i++)
@@ -151,7 +148,7 @@ namespace Chu2uDungeon.Presentation
                 if (u.IsActiveOnField) SpawnUnitActor(u);
             }
 
-            // 6. Spawn Active Wave 1 Enemies AND Spectral Ghost Wave 2 Enemies simultaneously!
+            // 6. Spawn Active Wave 1 Enemies AND Deep-Background Spectral Wave 2 Enemies simultaneously!
             for (int i = 0; i < engine.EnemyUnits.Count; i++)
             {
                 var u = engine.EnemyUnits[i];
@@ -159,6 +156,81 @@ namespace Chu2uDungeon.Presentation
             }
 
             return _stageRoot.transform.position + ArenaCameraFocusOffset;
+        }
+
+        /// <summary>
+        /// Direct 3D mouse picking for monsters and floor grid slots (zero colliders needed — WebGL stripping proof!):
+        /// 1) Checks living unit 3D bounding spheres first so clicking directly on a monster always locks onto its slot.
+        /// 2) Falls back to mathematical ray-plane intersection with the battle floor grid in oriented stage-local space.
+        /// </summary>
+        public bool TryPickBattleSlot(Ray worldRay, BattleSide targetSide, out BattleSlotCoord pickedSlot)
+        {
+            pickedSlot = default;
+            if (_stageRoot == null) return false;
+
+            // 1. Direct monster / ally 3D body hit test (closest sphere hit along ray wins!)
+            float bestDist = float.MaxValue;
+            bool hitActor = false;
+            foreach (var kv in _actors)
+            {
+                var av = kv.Value;
+                if (av.Unit == null || !av.Unit.IsAlive || !av.Unit.IsActiveOnField || av.Unit.Side != targetSide) continue;
+                if (av.Root == null || !av.Root.activeInHierarchy) continue;
+
+                float radius = 0.56f * Mathf.Clamp(av.Unit.VisualScale, 0.75f, 1.9f);
+                Vector3 center = av.Root.transform.position + Vector3.up * (radius * 0.82f);
+                Vector3 oc = center - worldRay.origin;
+                float proj = Vector3.Dot(oc, worldRay.direction);
+                if (proj <= 0f) continue;
+                float dSq = oc.sqrMagnitude - proj * proj;
+                if (dSq <= radius * radius && proj < bestDist)
+                {
+                    bestDist = proj;
+                    pickedSlot = av.Unit.Slot;
+                    hitActor = true;
+                }
+            }
+            if (hitActor) return true;
+
+            // 2. Fallback: exact mathematical floor plane intersection in oriented stage-local space
+            Plane floorPlane = new Plane(Vector3.up, _stageRoot.transform.position + Vector3.up * 0.03f);
+            if (!floorPlane.Raycast(worldRay, out float enter) || enter <= 0f) return false;
+
+            Vector3 hitWorld = worldRay.GetPoint(enter);
+            Vector3 local = _stageRoot.transform.InverseTransformPoint(hitWorld);
+
+            if (targetSide == BattleSide.Enemy)
+            {
+                BattleRowKind row;
+                if (Mathf.Abs(local.z - EnemyFrontZ) <= 0.62f) row = BattleRowKind.Front;
+                else if (Mathf.Abs(local.z - EnemyBackZ) <= 0.62f) row = BattleRowKind.Back;
+                else return false;
+
+                float halfSpan = (BattleGridTargeting.EnemyColumns - 1) * 0.5f;
+                float colFloat = (local.x / EnemyColSpacing) + halfSpan;
+                int col = Mathf.RoundToInt(colFloat);
+                if (col < 0 || col >= BattleGridTargeting.EnemyColumns) return false;
+                if (Mathf.Abs(colFloat - col) > 0.54f) return false;
+
+                pickedSlot = new BattleSlotCoord(row, col);
+                return true;
+            }
+            else
+            {
+                BattleRowKind row;
+                if (Mathf.Abs(local.z - PlayerFrontZ) <= 0.62f) row = BattleRowKind.Front;
+                else if (Mathf.Abs(local.z - PlayerBackZ) <= 0.62f) row = BattleRowKind.Back;
+                else return false;
+
+                float halfSpan = (BattleGridTargeting.PlayerColumns - 1) * 0.5f;
+                float colFloat = (local.x / PlayerColSpacing) + halfSpan;
+                int col = Mathf.RoundToInt(colFloat);
+                if (col < 0 || col >= BattleGridTargeting.PlayerColumns) return false;
+                if (Mathf.Abs(colFloat - col) > 0.54f) return false;
+
+                pickedSlot = new BattleSlotCoord(row, col);
+                return true;
+            }
         }
 
         public void ClearStage()
@@ -182,8 +254,6 @@ namespace Chu2uDungeon.Presentation
             for (int i = 0; i < _tiles.Count; i++)
             {
                 var tv = _tiles[i];
-                if (tv.TileRenderer == null) continue;
-
                 bool isTarget = false;
                 if (targetSide.HasValue && tv.Side == targetSide.Value && targetSlots != null)
                 {
@@ -194,18 +264,22 @@ namespace Chu2uDungeon.Presentation
                 }
 
                 bool isActor = actingUnit != null && actingUnit.Side == tv.Side && actingUnit.Slot == tv.Coord;
+                Material borderMat = isTarget
+                    ? (targetGoldMat != null ? targetGoldMat : signalGreenMat)
+                    : (isActor ? signalGreenMat : tv.DefaultBorderMat);
 
-                if (isTarget)
+                for (int r = 0; r < tv.BorderRenderers.Count; r++)
                 {
-                    tv.TileRenderer.sharedMaterial = targetGoldMat != null ? targetGoldMat : signalGreenMat;
+                    if (tv.BorderRenderers[r] != null) tv.BorderRenderers[r].sharedMaterial = borderMat;
                 }
-                else if (isActor)
+                if (tv.InnerHighlightFrame != null)
                 {
-                    tv.TileRenderer.sharedMaterial = signalGreenMat;
-                }
-                else
-                {
-                    tv.TileRenderer.sharedMaterial = tv.DefaultMat;
+                    tv.InnerHighlightFrame.SetActive(isTarget || isActor);
+                    var innerRend = tv.InnerHighlightFrame.GetComponentsInChildren<Renderer>(true);
+                    for (int r = 0; r < innerRend.Length; r++)
+                    {
+                        innerRend[r].sharedMaterial = borderMat;
+                    }
                 }
             }
         }
@@ -276,8 +350,9 @@ namespace Chu2uDungeon.Presentation
 
                 vis.AnimStartLocalPos = vis.Root.transform.localPosition;
                 vis.BaseLocalPos = SlotToLocalPos(u.Side, u.Slot);
+                vis.BaseScale = Vector3.one * u.VisualScale;
                 vis.MoveTimer = 0f;
-                vis.MoveDuration = 0.55f;
+                vis.MoveDuration = 0.62f;
                 vis.GhostStart = vis.GhostValue;
                 vis.GhostTarget = 0f;
             }
@@ -292,7 +367,7 @@ namespace Chu2uDungeon.Presentation
             Vector3 localPos = SlotToLocalPos(unit.Side, unit.Slot);
             root.transform.localPosition = localPos;
             root.transform.localRotation = Quaternion.Euler(0f, unit.Side == BattleSide.Player ? 0f : 180f, 0f);
-            Vector3 baseScale = Vector3.one * unit.VisualScale;
+            Vector3 baseScale = Vector3.one * (unit.IsQueuedNextWave ? unit.VisualScale * 0.86f : unit.VisualScale);
             root.transform.localScale = baseScale;
 
             GameObject visual;
@@ -328,25 +403,48 @@ namespace Chu2uDungeon.Presentation
             _actors[unit.UnitId] = av;
         }
 
-        private void BuildSlotTile(BattleSide side, BattleSlotCoord coord, Material mat, Vector3 size)
+        private void BuildSlotOutline(BattleSide side, BattleSlotCoord coord, Material borderMat, float width, float depth)
         {
+            // Pure crisp hollow grid border frame (4 thin flat strips resting cleanly on the real dungeon floor!)
             Vector3 pos = SlotToLocalPos(side, coord);
-            var frame = AddBox(_stageRoot.transform, $"SlotFrame_{side}_{coord.Row}_{coord.Column}",
-                new Vector3(pos.x, 0.005f, pos.z),
-                new Vector3(size.x + 0.06f, 0.02f, size.z + 0.06f),
-                wallCapDarkMat);
+            var slotRoot = new GameObject($"SlotOutline_{side}_{coord.Row}_{coord.Column}");
+            slotRoot.transform.SetParent(_stageRoot.transform, false);
+            slotRoot.transform.localPosition = new Vector3(pos.x, 0.012f, pos.z);
 
-            var tile = AddBox(_stageRoot.transform, $"Slot_{side}_{coord.Row}_{coord.Column}",
-                new Vector3(pos.x, 0.022f, pos.z),
-                size,
-                mat);
-            _tiles.Add(new SlotTileVisual
+            const float lineW = 0.036f;
+            const float lineH = 0.008f;
+            float hx = width * 0.5f;
+            float hz = depth * 0.5f;
+
+            var tv = new SlotTileVisual
             {
                 Side = side,
                 Coord = coord,
-                TileRenderer = tile.GetComponent<Renderer>(),
-                DefaultMat = mat
-            });
+                DefaultBorderMat = borderMat
+            };
+
+            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeN", new Vector3(0f, 0f,  hz), new Vector3(width + lineW, lineH, lineW), borderMat).GetComponent<Renderer>());
+            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeS", new Vector3(0f, 0f, -hz), new Vector3(width + lineW, lineH, lineW), borderMat).GetComponent<Renderer>());
+            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeE", new Vector3( hx, 0f, 0f), new Vector3(lineW, lineH, depth + lineW), borderMat).GetComponent<Renderer>());
+            tv.BorderRenderers.Add(AddBox(slotRoot.transform, "EdgeW", new Vector3(-hx, 0f, 0f), new Vector3(lineW, lineH, depth + lineW), borderMat).GetComponent<Renderer>());
+
+            // Sleek glowing inner highlight ring (visible ONLY when targeted / hovered / acting!)
+            var innerGo = new GameObject("TargetInnerFrame");
+            innerGo.transform.SetParent(slotRoot.transform, false);
+            innerGo.transform.localPosition = new Vector3(0f, 0.006f, 0f);
+            float iw = width - 0.14f;
+            float id = depth - 0.14f;
+            float ihx = iw * 0.5f;
+            float ihz = id * 0.5f;
+            const float iLineW = 0.048f;
+            AddBox(innerGo.transform, "InN", new Vector3(0f, 0f,  ihz), new Vector3(iw + iLineW, lineH, iLineW), targetGoldMat);
+            AddBox(innerGo.transform, "InS", new Vector3(0f, 0f, -ihz), new Vector3(iw + iLineW, lineH, iLineW), targetGoldMat);
+            AddBox(innerGo.transform, "InE", new Vector3( ihx, 0f, 0f), new Vector3(iLineW, lineH, id + iLineW), targetGoldMat);
+            AddBox(innerGo.transform, "InW", new Vector3(-ihx, 0f, 0f), new Vector3(iLineW, lineH, id + iLineW), targetGoldMat);
+            innerGo.SetActive(false);
+            tv.InnerHighlightFrame = innerGo;
+
+            _tiles.Add(tv);
         }
 
         private static Vector3 SlotToLocalPos(BattleSide side, BattleSlotCoord slot)
@@ -417,6 +515,7 @@ namespace Chu2uDungeon.Presentation
                     pos = Vector3.Lerp(av.AnimStartLocalPos, av.BaseLocalPos, ease);
                     pos.y += Mathf.Sin(t * Mathf.PI) * 0.24f;
                     ApplyGhostValue(av, Mathf.Lerp(av.GhostStart, av.GhostTarget, ease));
+                    av.Root.transform.localScale = Vector3.Lerp(av.Root.transform.localScale, av.BaseScale, ease);
                     if (av.MoveTimer >= av.MoveDuration)
                     {
                         av.MoveDuration = 0f;

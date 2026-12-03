@@ -12,8 +12,11 @@ Shader "Chu2u/PixelCutoutLit"
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
         _WindSway ("Gentle Wind Sway Amplitude", Range(0.0, 0.15)) = 0.025
         _WindSpeed ("Wind Sway Speed", Range(0.0, 6.0)) = 2.1
-        _FogGreyAmount ("Explored Out-of-FOV Grey", Range(0.0, 1.0)) = 0.0
-        _FogGreyColor ("Explored Grey Color", Color) = (0.45, 0.48, 0.56, 1)
+        [Header(Shader Visibility Control)]
+        _Visibility ("Visibility (0=Explored 1=Visible)", Range(0.0, 1.0)) = 1.0
+        _UnseenBrightness ("Unseen Brightness", Range(0.05, 1.0)) = 0.34
+        _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.62
+        _UnseenTint ("Unseen Atmospheric Tint", Color) = (0.54, 0.63, 0.84, 1)
     }
 
     SubShader
@@ -60,8 +63,10 @@ Shader "Chu2u/PixelCutoutLit"
                 half4 _EmissionColor;
                 half _WindSway;
                 half _WindSpeed;
-                half _FogGreyAmount;
-                half4 _FogGreyColor;
+                half _Visibility;
+                half _UnseenBrightness;
+                half _UnseenDesaturate;
+                half4 _UnseenTint;
             CBUFFER_END
 
             struct Attributes
@@ -131,8 +136,10 @@ Shader "Chu2u/PixelCutoutLit"
                 half3 shadowTerm = _ShadowTint.rgb * 0.80h + ambientBounce * 0.50h;
                 half3 shaded = texCol.rgb * lerp(shadowTerm, litTerm, toonBand) + _EmissionColor.rgb;
 
-                half3 strippedGrey = _FogGreyColor.rgb * lerp(0.55h, 0.82h, toonBand);
-                half3 finalColor = lerp(shaded, strippedGrey, _FogGreyAmount);
+                half vis = saturate(_Visibility);
+                half luma = dot(shaded, half3(0.299h, 0.587h, 0.114h));
+                half3 unseenCol = lerp(shaded, half3(luma, luma, luma), _UnseenDesaturate) * _UnseenBrightness * _UnseenTint.rgb;
+                half3 finalColor = lerp(unseenCol, shaded, vis);
                 finalColor = MixFog(finalColor, IN.fogFactor);
                 return half4(finalColor, 1.0h);
             }
@@ -172,8 +179,10 @@ Shader "Chu2u/PixelCutoutLit"
                 half4 _EmissionColor;
                 half _WindSway;
                 half _WindSpeed;
-                half _FogGreyAmount;
-                half4 _FogGreyColor;
+                half _Visibility;
+                half _UnseenBrightness;
+                half _UnseenDesaturate;
+                half4 _UnseenTint;
             CBUFFER_END
 
             float3 _LightDirection;
@@ -249,8 +258,10 @@ Shader "Chu2u/PixelCutoutLit"
                 half4 _EmissionColor;
                 half _WindSway;
                 half _WindSpeed;
-                half _FogGreyAmount;
-                half4 _FogGreyColor;
+                half _Visibility;
+                half _UnseenBrightness;
+                half _UnseenDesaturate;
+                half4 _UnseenTint;
             CBUFFER_END
 
             struct Attributes

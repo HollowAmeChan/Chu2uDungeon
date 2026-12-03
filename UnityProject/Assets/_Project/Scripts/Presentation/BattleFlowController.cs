@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using Chu2uDungeon.Battle;
 using Chu2uDungeon.Dungeon;
@@ -88,31 +89,53 @@ namespace Chu2uDungeon.Presentation
         {
             if (_inBattle || enemy == null) return;
             _activeWanderingEnemyId = enemy.Id;
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle());
+            float approachYaw = ResolveApproachYaw(enemy.Coord);
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(), instantCamera: false, encounterYawDegrees: approachYaw);
         }
 
-        private void HandleFoeContact(DungeonFoeModel _)
+        private void HandleFoeContact(DungeonFoeModel foe)
         {
             if (!_inBattle)
             {
                 _activeWanderingEnemyId = null;
-                StartFoeBossBattle();
+                float approachYaw = foe != null ? ResolveApproachYaw(foe.Coord) : ResolvePlayerFacingYaw();
+                BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(), instantCamera: false, encounterYawDegrees: approachYaw);
             }
         }
 
         public void StartRandomChainBattle()
         {
             _activeWanderingEnemyId = null;
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle());
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
 
         public void StartFoeBossBattle()
         {
             _activeWanderingEnemyId = null;
-            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle());
+            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
 
-        public void BeginBattle(BattleEngine engine, bool instantCamera = false)
+        private float ResolvePlayerFacingYaw()
+        {
+            if (playerController?.Model != null) return playerController.Model.PlayerFacing.ToYawDegrees();
+            return 0f;
+        }
+
+        private float ResolveApproachYaw(GridCoord enemyCoord)
+        {
+            if (playerController?.Model == null) return 0f;
+            GridCoord p = playerController.Model.PlayerCoord;
+            int dx = enemyCoord.X - p.X;
+            int dy = enemyCoord.Y - p.Y;
+            if (dx == 0 && dy == 0) return playerController.Model.PlayerFacing.ToYawDegrees();
+            if (Mathf.Abs(dx) >= Mathf.Abs(dy))
+            {
+                return dx > 0 ? CardinalDirection.East.ToYawDegrees() : CardinalDirection.West.ToYawDegrees();
+            }
+            return dy > 0 ? CardinalDirection.North.ToYawDegrees() : CardinalDirection.South.ToYawDegrees();
+        }
+
+        public void BeginBattle(BattleEngine engine, bool instantCamera = false, float? encounterYawDegrees = null)
         {
             if (engine == null || _inBattle) return;
 
@@ -120,21 +143,22 @@ namespace Chu2uDungeon.Presentation
             _inBattle = true;
             _combatLogHistory.Clear();
             _actionPauseTimer = instantCamera ? 0f : 0.44f;
+            float battleYaw = encounterYawDegrees ?? ResolvePlayerFacingYaw();
 
             if (playerController != null) playerController.SuppressForBattle = true;
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
 
             Vector3 anchor = explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero;
-            // Keep REAL surrounding Floor 1 dungeon terrain (side walls, blue chasm, distant corridors!) visible!
-            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor);
+            // Keep REAL surrounding Floor 1 dungeon terrain rotated in lockstep with the encounter approach direction!
+            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw);
 
             Vector3 cameraAnchor = stagePresenter != null
-                ? stagePresenter.BuildBattleStage(anchor, _engine)
+                ? stagePresenter.BuildBattleStage(anchor, _engine, battleYaw)
                 : anchor;
 
             if (pixelCamera != null)
             {
-                pixelCamera.SetBattleView(true, cameraAnchor, 36f, instant: instantCamera);
+                pixelCamera.SetBattleView(true, cameraAnchor, 38f, instant: instantCamera, arenaYawDegrees: battleYaw);
             }
 
             SyncDefaultSelectionForCurrentActor();
@@ -352,6 +376,34 @@ namespace Chu2uDungeon.Presentation
                 var enemyRec = _engine.ExecuteCurrentEnemyTurn();
                 HandleResolvedAction(enemyRec);
                 return;
+            }
+
+            // Direct 3D mouse hover & click-to-strike picking directly on monsters & floor outline grid!
+            if (CanAcceptPlayerInput && _selectedSkill != null && stagePresenter != null && pixelCamera != null)
+            {
+                var mouse = Mouse.current;
+                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                if (mouse != null && !overUi)
+                {
+                    Vector2 screenPos = mouse.position.ReadValue();
+                    BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+                    if (pixelCamera.TryScreenPointToWorldRay(screenPos, out Ray worldRay) &&
+                        stagePresenter.TryPickBattleSlot(worldRay, targetSide, out BattleSlotCoord hoveredSlot))
+                    {
+                        if (_selectedTargetSlot != hoveredSlot)
+                        {
+                            _selectedTargetSlot = hoveredSlot;
+                            Refresh3DSlotHighlights();
+                            OnBattleStateUpdated?.Invoke();
+                        }
+
+                        if (mouse.leftButton.wasPressedThisFrame)
+                        {
+                            ConfirmCurrentPlayerAction();
+                            return;
+                        }
+                    }
+                }
             }
 
             // Snappy keyboard shortcuts during player command turn

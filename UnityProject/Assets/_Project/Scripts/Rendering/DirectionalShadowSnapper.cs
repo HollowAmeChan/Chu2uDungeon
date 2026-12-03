@@ -32,7 +32,8 @@ namespace Chu2uDungeon.Rendering
             if (_light == null || _light.type != LightType.Directional) return;
 
             transform.rotation = Quaternion.Euler(stableSunEuler);
-            _light.shadows = LightShadows.Soft;
+            // Indoor dungeon atrium: disable directional shadow casting so rooms never look roofless!
+            _light.shadows = LightShadows.None;
             _light.shadowBias = shadowBias;
             _light.shadowNormalBias = shadowNormalBias;
         }

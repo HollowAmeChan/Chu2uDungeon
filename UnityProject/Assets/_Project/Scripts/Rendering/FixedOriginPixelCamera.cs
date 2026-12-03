@@ -54,28 +54,61 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
-        // Seamless Battle Camera Swoop Override (Ortho 50 deg top-down -> Diagonal 3/4 Perspective low-angle DRPG view!)
+        // Seamless Battle Camera Swoop Override (Comfortable Oblique -> Wide Diagonal 3/4 Perspective oriented toward enemy wave!)
         private bool _inBattleMode;
-        private float _battleBlend; // 0 = Exploration overhead ortho, 1 = Battle diagonal 3/4 perspective
+        private float _battleBlend; // 0 = Exploration oblique ortho, 1 = Battle diagonal 3/4 perspective
         private float _battleBlendSpeed = 2.6f;
         private Vector3 _battleAnchorWorld;
-        private Vector3 _battleCameraLocalOffset = new Vector3(-4.15f, 3.85f, -5.85f);
-        private Vector3 _battleLookAtLocalOffset = new Vector3(0.45f, 0.55f, 1.35f);
-        private float _battlePerspectiveFov = 36f;
+        private float _battleYawDegrees;
+        // Pulled back & elevated so ALL 4 allies (front+back) + 6x2 active enemies + deep ghost wave frame cleanly!
+        private Vector3 _battleCameraLocalOffset = new Vector3(-5.9f, 5.45f, -8.8f);
+        private Vector3 _battleLookAtLocalOffset = new Vector3(0.35f, 0.45f, 0.55f);
+        private float _battlePerspectiveFov = 38f;
 
         public bool InBattleMode => _inBattleMode;
         public float BattleBlend => _battleBlend;
+        public Camera WorldCamera => _cam != null ? _cam : GetComponent<Camera>();
+        public RawImage DisplayTarget => displayTarget;
 
-        public void SetBattleView(bool active, Vector3 arenaAnchorWorld, float customFov = 36f, bool instant = false)
+        public void SetBattleView(bool active, Vector3 arenaAnchorWorld, float customFov = 38f, bool instant = false, float arenaYawDegrees = 0f)
         {
             _inBattleMode = active;
             _battleAnchorWorld = arenaAnchorWorld;
+            _battleYawDegrees = arenaYawDegrees;
             _battlePerspectiveFov = Mathf.Clamp(customFov, 24f, 55f);
             if (instant)
             {
                 _battleBlend = active ? 1f : 0f;
                 SnapCameraNow(instant: true);
             }
+        }
+
+        /// <summary>
+        /// Converts a screen-space mouse position into a world-space ray through the DisplayTarget RawImage viewport.
+        /// Works identically in both full-screen Battle mode and split-screen Exploration mode across any WebGL canvas DPI.
+        /// </summary>
+        public bool TryScreenPointToWorldRay(Vector2 screenPos, out Ray worldRay)
+        {
+            worldRay = default;
+            if (_cam == null) _cam = GetComponent<Camera>();
+            if (_cam == null || displayTarget == null) return false;
+
+            RectTransform rt = displayTarget.rectTransform;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screenPos, null, out Vector2 localPt))
+                return false;
+
+            Rect r = rt.rect;
+            if (r.width <= 1f || r.height <= 1f) return false;
+
+            float nx = (localPt.x - r.xMin) / r.width;
+            float ny = (localPt.y - r.yMin) / r.height;
+            if (nx < 0f || nx > 1f || ny < 0f || ny > 1f) return false;
+
+            // Map through uvRect so both NativeHD (0..1) and Retro padded RTs map pixel-accurately!
+            Rect uv = displayTarget.uvRect;
+            Vector3 vp = new Vector3(uv.x + nx * uv.width, uv.y + ny * uv.height, 0f);
+            worldRay = _cam.ViewportPointToRay(vp);
+            return true;
         }
 
         public void Configure(Transform target, RawImage uiDisplay, ResolutionPreset initialPreset = ResolutionPreset.Chibi384x216, float initialOrthoSize = 4.6f, Vector3? customOffset = null, Vector3? customEuler = null)
@@ -345,9 +378,10 @@ namespace Chu2uDungeon.Rendering
                 return;
             }
 
-            // Diagonal 3/4 Perspective Battle Framing (dynamic depth + surrounding dungeon terrain!)
-            Vector3 battleCamPos = _battleAnchorWorld + _battleCameraLocalOffset;
-            Vector3 battleLookPos = _battleAnchorWorld + _battleLookAtLocalOffset;
+            // Diagonal 3/4 Perspective Battle Framing rotated to match enemy wave approach direction!
+            Quaternion battleYawRot = Quaternion.Euler(0f, _battleYawDegrees, 0f);
+            Vector3 battleCamPos = _battleAnchorWorld + battleYawRot * _battleCameraLocalOffset;
+            Vector3 battleLookPos = _battleAnchorWorld + battleYawRot * _battleLookAtLocalOffset;
             Quaternion battleRot = Quaternion.LookRotation((battleLookPos - battleCamPos).normalized, Vector3.up);
 
             transform.position = Vector3.Lerp(exploreWorldPos, battleCamPos, ease);

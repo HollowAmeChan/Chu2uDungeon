@@ -209,8 +209,10 @@ namespace Chu2uDungeon.Editor
                 mat.SetFloat("_PatternStrength", patternStrength);
                 mat.SetFloat("_OutlineWidth", outlineWidth);
                 mat.SetColor("_OutlineColor", Chu2uPalette.Chu2uTechBlack);
-                mat.SetFloat("_FogGreyAmount", fogGrey);
-                mat.SetColor("_FogGreyColor", Chu2uPalette.ExploredFogGrey);
+                mat.SetFloat("_Visibility", 1f - fogGrey);
+                mat.SetFloat("_UnseenBrightness", 0.36f);
+                mat.SetFloat("_UnseenDesaturate", 0.58f);
+                mat.SetColor("_UnseenTint", new Color(0.56f, 0.65f, 0.86f, 1f));
                 mat.SetColor("_EmissionColor", emission ?? Color.black);
                 EditorUtility.SetDirty(mat);
                 return mat;

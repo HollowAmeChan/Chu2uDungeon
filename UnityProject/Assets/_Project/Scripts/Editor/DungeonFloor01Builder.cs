@@ -927,8 +927,8 @@ namespace Chu2uDungeon.Editor
             var hiddenSupportLbl = MakeLabel(bHeaderInner, "HiddenSupportSummary", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.32f), Vector2.zero, Vector2.zero, "隐藏支援 2/4", 12, new Color(0.82f, 0.78f, 0.98f, 0.95f), TextAnchor.MiddleLeft);
 
             // 5.4 Bottom-Center 4 FULL-BLEED HERO PORTRAIT CARDS (Labyrinth of Galleria x Disgaea 7!)
-            //     Generous vertical showcase (y: 0.038..0.242) with hanging Vanguard/Rearguard tab underneath!
-            var partyBar = MakePanel(battleOverlayGo.transform, "BottomPartyPortraitBar", new Vector2(0.232f, 0.038f), new Vector2(0.778f, 0.242f), Vector2.zero, Vector2.zero, Color.clear);
+            //     Now that the redundant bottom-right 6x2 UI panel is gone, center the 4 cards cleanly across x: 0.255..0.855!
+            var partyBar = MakePanel(battleOverlayGo.transform, "BottomPartyPortraitBar", new Vector2(0.255f, 0.038f), new Vector2(0.855f, 0.242f), Vector2.zero, Vector2.zero, Color.clear);
             var partyHl = partyBar.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             partyHl.spacing = 14f;
             partyHl.childControlWidth = true;
@@ -1115,32 +1115,12 @@ namespace Chu2uDungeon.Editor
             var guardBtn   = MakeButton(actRow, "BtnGuard",         "防御", new Color(0.18f, 0.30f, 0.44f, 0.96f), Chu2uPalette.UiTextLight, 14, 1.15f, false, icoShield);
             var fleeBtn    = MakeButton(actRow, "BtnFlee",          "撤退", new Color(0.40f, 0.18f, 0.24f, 0.96f), Chu2uPalette.UiTextLight, 14, 0.85f);
 
-            var descPill = MakeBorderedWell(cmdDeckRoot, "SkillDescPill", new Vector2(0f, 0f), new Vector2(0.94f, 0.098f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.88f), borderSteel);
-            var skillDescLbl = MakeLabel(descPill, "SkillDescText", new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), Vector2.zero, Vector2.zero, string.Empty, 12, new Color(0.86f, 0.94f, 0.80f, 0.98f), TextAnchor.MiddleLeft);
+            var descPill = MakeBorderedWell(cmdDeckRoot, "SkillDescPill", new Vector2(0f, -0.01f), new Vector2(1.04f, 0.105f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.90f), borderSteel);
+            var skillDescLbl = MakeLabel(descPill, "SkillDescText", new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, string.Empty, 12, new Color(0.86f, 0.94f, 0.80f, 0.98f), TextAnchor.MiddleLeft);
 
-            // 5.6 Bottom-Right Disgaea-Crisp 6x2 Enemy Tactical Radar Panel (x: 0.790..0.988, y: 0.025..0.245)
-            var bEnemyBox = MakePanel(battleOverlayGo.transform, "CompactEnemyGridPanel", new Vector2(0.790f, 0.025f), new Vector2(0.988f, 0.245f), Vector2.zero, Vector2.zero, borderCoral, sprChamfer);
-            var bEnemyInner = MakePanel(bEnemyBox, "EnemyInner", Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f), new Color(0.062f, 0.080f, 0.126f, 0.92f), sprChamfer);
-            var bEnemyHeader = MakeLabel(bEnemyInner, "EnemyGridHeader", new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.97f), Vector2.zero, Vector2.zero, "敌 6×2 站位", 13, new Color(0.98f, 0.72f, 0.78f, 1f), TextAnchor.MiddleLeft, FontStyle.Bold);
-            var eRowBack  = MakePanel(bEnemyInner, "EnemyBackRow",  new Vector2(0.04f, 0.42f), new Vector2(0.96f, 0.78f), Vector2.zero, Vector2.zero, Color.clear);
-            var eRowFront = MakePanel(bEnemyInner, "EnemyFrontRow", new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.40f), Vector2.zero, Vector2.zero, Color.clear);
-            foreach (var er in new[] { eRowBack, eRowFront })
-            {
-                var hl = er.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-                hl.spacing = 4f;
-                hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = true; hl.childForceExpandHeight = true;
-            }
-            var enemySlotBtns = new UnityEngine.UI.Button[12];
-            var enemySlotLbls = new UnityEngine.UI.Text[12];
-            for (int i = 0; i < 12; i++)
-            {
-                Transform rowParent = i < 6 ? eRowBack : eRowFront;
-                var sb = MakeButton(rowParent, $"EnemySlot_{i}", "·", new Color(0.11f, 0.14f, 0.20f, 0.88f), Chu2uPalette.UiTextLight, 11, 1f, addHighlightOutline: true);
-                enemySlotBtns[i] = sb;
-                enemySlotLbls[i] = sb.GetComponentInChildren<UnityEngine.UI.Text>();
-            }
+            // (Removed redundant bottom-right 6x2 enemy UI grid — players aim & click directly on 3D monsters and crisp floor outline frames!)
 
-            // 5.7 Center-Screen Chamfered Victory / Defeat Overlay (x: 0.28..0.72, y: 0.34..0.62)
+            // 5.6 Center-Screen Chamfered Victory / Defeat Overlay (x: 0.28..0.72, y: 0.34..0.62)
             var outcomeRoot = MakePanel(battleOverlayGo.transform, "OutcomePanelRoot", new Vector2(0.28f, 0.34f), new Vector2(0.72f, 0.62f), Vector2.zero, Vector2.zero, limeColor, sprChamfer);
             var outcomeInner = MakePanel(outcomeRoot, "OutcomeInner", Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f), new Color(0.068f, 0.088f, 0.142f, 0.97f), sprChamfer);
             var outTitlePill = MakePanel(outcomeInner, "OutcomeTopPill", new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
@@ -1155,7 +1135,7 @@ namespace Chu2uDungeon.Editor
 
             battleOverlayGo.SetActive(false);
 
-            // World Camera (NativeHD zero-shimmer default with crisp Point-filtered pixel textures + alpha-cutout diorama! Keys 1-4 toggle Retro pixel presets, 5 returns to NativeHD)
+            // World Camera: Comfortable 36-deg Oblique NativeHD Exploration -> Wide Diagonal 3/4 Perspective Battle facing enemy approach!
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
             pixelCamGo.tag = "MainCamera";
             var cam = pixelCamGo.AddComponent<Camera>();
@@ -1169,9 +1149,9 @@ namespace Chu2uDungeon.Editor
                 heroGo.transform,
                 rawImg,
                 FixedOriginPixelCamera.ResolutionPreset.NativeHD,
-                5.4f,
-                new Vector3(0f, 12.8f, -10.6f),
-                new Vector3(50f, 0f, 0f)
+                4.95f,
+                new Vector3(0f, 8.8f, -12.1f),
+                new Vector3(36f, 0f, 0f)
             );
 
             // Player Controller + Battle Stage + Battle Flow + HUD Wiring
@@ -1226,7 +1206,7 @@ namespace Chu2uDungeon.Editor
                 LoadPortraitSprite("Portrait_CosmicCat_Yellow.png"),
                 LoadPortraitSprite("Portrait_CosmicCat_Purple.png"),
                 cmdDeckRoot.gameObject, actorPromptLbl, skillBtns, skillLbls, confirmBtn, guardBtn, fleeBtn, skillDescLbl,
-                bEnemyBox.gameObject, bEnemyHeader, enemySlotBtns, enemySlotLbls,
+                null, null, null, null,
                 outcomeRoot.gameObject, outcomeSummaryLbl, returnBtn
             );
             battleHud.ConfigureChannelPolish(
