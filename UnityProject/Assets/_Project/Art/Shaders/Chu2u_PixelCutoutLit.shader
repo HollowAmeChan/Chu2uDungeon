@@ -122,6 +122,7 @@ Shader "Chu2u/PixelCutoutLit"
             float4 _Chu2uPlayerPos;
             float4 _Chu2uCamPos;
             float4 _Chu2uDitherParams;
+            float _Chu2uBattleLighting;
 
             void ApplyBayerDither4x4(float2 screenPosPx, half fade)
             {
@@ -176,6 +177,7 @@ Shader "Chu2u/PixelCutoutLit"
                 half ndotl = dot(normalWS, mainLight.direction);
                 half litSignal = ndotl * lerp(0.55h, 1.0h, mainLight.shadowAttenuation);
                 half toonBand = smoothstep(_ShadowThreshold - _ShadowFeather, _ShadowThreshold + _ShadowFeather, litSignal);
+                toonBand = lerp(toonBand, max(toonBand, 0.84h), saturate((half)_Chu2uBattleLighting));
 
                 half3 ambientBounce = SampleSH(normalWS) * (_AmbientStrength * 0.35h);
                 half3 litTerm = mainLight.color.rgb * 0.98h + ambientBounce * 0.25h;

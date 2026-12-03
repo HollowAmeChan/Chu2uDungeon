@@ -73,11 +73,12 @@ namespace Chu2uDungeon.Editor
         {
             string path = $"{PortraitDir}/{fileName}";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || !importer.alphaIsTransparency))
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
             }
@@ -1036,16 +1037,59 @@ namespace Chu2uDungeon.Editor
             var floatingToastLbl = MakeLabel(floatingToastRt, "FloatingToastText", new Vector2(0f, 0.40f), new Vector2(1f, 0.96f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
                 "探索模式 · 按 [M] 展开手绘地图", 15, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
             MakeLabel(floatingToastRt, "FloatingKeyHint", new Vector2(0f, 0.04f), new Vector2(1f, 0.44f), new Vector2(20f, 0f), new Vector2(-14f, 0f),
-                "左键点击地板寻路 · 右键拖动 90° 转视角 · WASD 移动 · F 交互 · M 悬浮地图 · B 战斗测试", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
+                "左键点击地板寻路 · 右键长拖滚筒 90° 转视角 · WASD 移动 · F 交互 · P 队伍/背包 · M 悬浮地图 · B 战斗测试", 11, new Color(0.68f, 0.80f, 0.92f, 0.88f), TextAnchor.MiddleLeft);
 
             // =========================================================================
-            // 5. FULL-VIEWPORT NIPPON ICHI (GALLERIA x DISGAEA 7) x CHU2U BATTLE HUD
-            //    - Top-Left: Glowing Wave Medallion (Refrain Reinforce style!)
-            //    - Top-Center: Sleek Single-Band Battle Prompt & Fading Log Ribbon
-            //    - Top-Right: Compact Pact / Formation & Hidden Support Banner
-            //    - Left: Frameless Floating Pointed Command Blades (slide +14px right on select!)
-            //    - Bottom-Center: 4 Full-Bleed Hero Portrait Cards + Hanging Vanguard/Rearguard Tabs + Bobbing COMMAND Pointer!
-            //    - Bottom-Right: Compact Disgaea-Crisp 6x2 Enemy Tactical Matrix
+            // 4C. EXPLORATION TOP-LEFT COMPACT [队伍 / 背包] PILL (Opens Shared Party & Bag Modal!)
+            // =========================================================================
+            Sprite[] fullPortraits =
+            {
+                LoadPortraitSprite("Portrait_Chu2u.png"),
+                LoadPortraitSprite("Portrait_CosmicCat_Green.png"),
+                LoadPortraitSprite("Portrait_CosmicCat_Blue.png"),
+                LoadPortraitSprite("Portrait_CosmicCat_Yellow.png"),
+                LoadPortraitSprite("Portrait_CosmicCat_Purple.png"),
+                LoadPortraitSprite("Portrait_CosmicCat_Red.png")
+            };
+            Sprite[] midPortraits =
+            {
+                LoadPortraitSprite("Portrait_Mid_Chu2u.png"),
+                LoadPortraitSprite("Portrait_Mid_CosmicCat_Green.png"),
+                LoadPortraitSprite("Portrait_Mid_CosmicCat_Blue.png"),
+                LoadPortraitSprite("Portrait_Mid_CosmicCat_Yellow.png"),
+                LoadPortraitSprite("Portrait_Mid_CosmicCat_Purple.png"),
+                LoadPortraitSprite("Portrait_Mid_CosmicCat_Red.png")
+            };
+            Sprite[] smallPortraits =
+            {
+                LoadPortraitSprite("Portrait_Small_Chu2u.png"),
+                LoadPortraitSprite("Portrait_Small_CosmicCat_Green.png"),
+                LoadPortraitSprite("Portrait_Small_CosmicCat_Blue.png"),
+                LoadPortraitSprite("Portrait_Small_CosmicCat_Yellow.png"),
+                LoadPortraitSprite("Portrait_Small_CosmicCat_Purple.png"),
+                LoadPortraitSprite("Portrait_Small_CosmicCat_Red.png")
+            };
+
+            var expPartyDock = MakeBorderedWell(canvasGo.transform, "ExplorePartyQuickPill",
+                new Vector2(0.014f, 0.914f), new Vector2(0.188f, 0.984f),
+                Vector2.zero, Vector2.zero,
+                new Color(0.058f, 0.076f, 0.122f, 0.88f), borderCyan);
+            var expPartyBg = expPartyDock.GetComponent<UnityEngine.UI.Image>();
+            expPartyBg.raycastTarget = true;
+            var expPartyBtn = expPartyDock.gameObject.AddComponent<UnityEngine.UI.Button>();
+            expPartyBtn.targetGraphic = expPartyBg;
+
+            var expLeadIcon = MakeSpriteIcon(expPartyDock, "LeadSmallIcon", smallPortraits[0], new Vector2(0.03f, 0.10f), new Vector2(0.24f, 0.90f), Vector2.zero, Vector2.zero, Color.white);
+            var expLeadName = MakeLabel(expPartyDock, "LeadNameText", new Vector2(0.26f, 0.46f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero, "队伍 · 羽啾", 15, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var expBagCnt   = MakeLabel(expPartyDock, "BagCountText", new Vector2(0.26f, 0.06f), new Vector2(0.96f, 0.48f), Vector2.zero, Vector2.zero, "[P] 道具 ×7 · 切换主控", 11, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+
+            // =========================================================================
+            // 5. NEXT-GEN FULL-VIEWPORT CTB BATTLE HUD (ZERO PERMANENT LEFT SKILL WALL!)
+            //    - Top-Center: Horizontal CTB Speed Race Bar with 12 Small (48x48) circular icons!
+            //    - Top-Left: Transparent Log Icon + 10-line borderless 3s horizontal fading feed + History Drawer!
+            //    - Top-Right: Compact Wave & CTB Action Counter + Click-to-Expand Details + [队伍]!
+            //    - Bottom Full-Width (0.015..0.985): 4 Compact Party Cards (Middle 128x128 portraits)
+            //      transforming in-place into On-Demand Action Command Bar when clicked!
             // =========================================================================
             var battleOverlayGo = new GameObject("FullScreenBattleOverlay");
             battleOverlayGo.transform.SetParent(canvasGo.transform, false);
@@ -1055,83 +1099,149 @@ namespace Chu2uDungeon.Editor
             battleOverlayRt.offsetMin = Vector2.zero;
             battleOverlayRt.offsetMax = Vector2.zero;
 
-            // 5.1 Top-Left Glowing Circular Wave Medallion (nested inside bounded top-left slot so AspectRatioFitter stays 130x130!)
-            var waveSlotRt = MakePanel(battleOverlayGo.transform, "WaveMedallionSlot", new Vector2(0.012f, 0.858f), new Vector2(0.088f, 0.988f), Vector2.zero, Vector2.zero, Color.clear);
-            var waveMedalGo = new GameObject("WaveMedallion");
-            waveMedalGo.transform.SetParent(waveSlotRt, false);
-            var waveMedalRt = waveMedalGo.AddComponent<RectTransform>();
-            waveMedalRt.anchorMin = Vector2.zero;
-            waveMedalRt.anchorMax = Vector2.one;
-            waveMedalRt.offsetMin = Vector2.zero;
-            waveMedalRt.offsetMax = Vector2.zero;
-            var waveArf = waveMedalGo.AddComponent<UnityEngine.UI.AspectRatioFitter>();
-            waveArf.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
-            waveArf.aspectRatio = 1f;
-            var waveMedalImg = waveMedalGo.AddComponent<UnityEngine.UI.Image>();
-            waveMedalImg.sprite = sprWaveMedal;
-            waveMedalImg.color = limeColor;
-            waveMedalImg.raycastTarget = false;
+            // 5.1 Top-Left Minimalist Transparent Log Icon Button (x: 0.012..0.048, y: 0.920..0.984)
+            var logBtnGo = new GameObject("TopLeftTransparentLogBtn");
+            logBtnGo.transform.SetParent(battleOverlayGo.transform, false);
+            var logBtnRt = logBtnGo.AddComponent<RectTransform>();
+            logBtnRt.anchorMin = new Vector2(0.012f, 0.920f);
+            logBtnRt.anchorMax = new Vector2(0.050f, 0.984f);
+            logBtnRt.offsetMin = Vector2.zero; logBtnRt.offsetMax = Vector2.zero;
+            var logBtnHit = logBtnGo.AddComponent<UnityEngine.UI.Image>();
+            logBtnHit.color = new Color(0f, 0f, 0f, 0.01f); // Truly transparent clickable hit area!
+            logBtnHit.raycastTarget = true;
+            var logToggleBtn = logBtnGo.AddComponent<UnityEngine.UI.Button>();
+            logToggleBtn.targetGraphic = logBtnHit;
+            var logIcoImg = MakeSpriteIcon(logBtnRt, "LogIcon", icoMemo, new Vector2(0.14f, 0.14f), new Vector2(0.86f, 0.86f), Vector2.zero, Vector2.zero, new Color(0.95f, 0.98f, 1f, 0.95f));
+            var logIcoSh = logIcoImg.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+            logIcoSh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            logIcoSh.effectDistance = new Vector2(2f, -2f);
+            var logBadgePill = MakePanel(logBtnRt, "LogCountBadge", new Vector2(0.56f, 0.04f), new Vector2(0.98f, 0.42f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
+            var logBadgeLbl = MakeLabel(logBadgePill, "CountTxt", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, "0", 11, inkDark, TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            MakeLabel(waveMedalRt, "WaveTag", new Vector2(0.10f, 0.65f), new Vector2(0.90f, 0.86f), Vector2.zero, Vector2.zero, "WAVE", 13, limeColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            var waveMedalLbl = MakeLabel(waveMedalRt, "WaveNum", new Vector2(0.10f, 0.25f), new Vector2(0.90f, 0.67f), Vector2.zero, Vector2.zero, "1/2", 26, Chu2uPalette.UiTextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            MakeLabel(waveMedalRt, "WaveSub", new Vector2(0.14f, 0.10f), new Vector2(0.86f, 0.27f), Vector2.zero, Vector2.zero, "波次", 11, new Color(0.70f, 0.86f, 0.98f, 0.92f), TextAnchor.MiddleCenter);
-
-            // 5.2 Top-Center Sleek Single-Band Battle Prompt & Fading Log Ribbon (x: 0.095..0.668, y: 0.892..0.985)
-            var logZone = MakeBorderedWell(battleOverlayGo.transform, "TopFadingLogZone", new Vector2(0.095f, 0.892f), new Vector2(0.668f, 0.985f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.86f), borderCyan);
-            var logZoneImg = logZone.GetComponent<UnityEngine.UI.Image>();
-            logZoneImg.raycastTarget = true;
-            var logToggleBtn = logZone.gameObject.AddComponent<UnityEngine.UI.Button>();
-            logToggleBtn.targetGraphic = logZoneImg;
-            logToggleBtn.transition = UnityEngine.UI.Selectable.Transition.None;
-
-            var logBadgeBg = MakePanel(logZone, "HistoryBadgePill", new Vector2(0.875f, 0.60f), new Vector2(0.988f, 0.91f), Vector2.zero, Vector2.zero, new Color(0.14f, 0.20f, 0.30f, 0.96f), sprBadgePill);
-            var logToggleLbl = MakeLabel(logBadgeBg, "HistoryToggleBadge", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, "历史 ▼", 13, limeColor, TextAnchor.MiddleCenter);
-
-            var fadingQueueLabels = new UnityEngine.UI.Text[3];
-            var fadingQueueGroups = new CanvasGroup[3];
-            for (int q = 0; q < 3; q++)
+            // 5.1b Top-Left 10-Line Borderless Horizontal 3s Fading Log Feed (ZERO background box!)
+            var fadingLogHost = MakePanel(battleOverlayGo.transform, "Borderless10LineLogFeed", new Vector2(0.014f, 0.455f), new Vector2(0.440f, 0.912f), Vector2.zero, Vector2.zero, Color.clear);
+            var fadingQueueLabels = new UnityEngine.UI.Text[10];
+            var fadingQueueGroups = new CanvasGroup[10];
+            for (int q = 0; q < 10; q++)
             {
-                float yMax = 0.94f - q * 0.29f;
-                float yMin = yMax - 0.29f;
+                float rowH = 0.096f;
+                float yMax = 1.0f - q * rowH;
+                float yMin = yMax - rowH;
                 var rowGo = new GameObject($"FadingLogRow_{q}");
-                rowGo.transform.SetParent(logZone, false);
+                rowGo.transform.SetParent(fadingLogHost, false);
                 var rowRt = rowGo.AddComponent<RectTransform>();
-                rowRt.anchorMin = new Vector2(0.022f, yMin);
-                rowRt.anchorMax = new Vector2(0.865f, yMax);
-                rowRt.offsetMin = Vector2.zero;
-                rowRt.offsetMax = Vector2.zero;
+                rowRt.anchorMin = new Vector2(0f, yMin);
+                rowRt.anchorMax = new Vector2(1f, yMax);
+                rowRt.offsetMin = Vector2.zero; rowRt.offsetMax = Vector2.zero;
                 var cg = rowGo.AddComponent<CanvasGroup>();
                 cg.alpha = 0f;
                 cg.blocksRaycasts = false;
                 var txt = rowGo.AddComponent<UnityEngine.UI.Text>();
                 txt.font = uiFont;
-                txt.fontSize = q == 2 ? 15 : 14;
-                txt.color = q == 2 ? Chu2uPalette.UiTextLight : new Color(0.78f, 0.86f, 0.95f, 0.90f);
+                txt.fontSize = 14;
+                txt.fontStyle = FontStyle.Bold;
+                txt.color = new Color(0.96f, 0.98f, 1.00f, 1f);
                 txt.alignment = TextAnchor.MiddleLeft;
+                txt.horizontalOverflow = HorizontalWrapMode.Overflow;
                 txt.raycastTarget = false;
+                var sh = rowGo.AddComponent<UnityEngine.UI.Shadow>();
+                sh.effectColor = new Color(0.03f, 0.05f, 0.09f, 0.96f);
+                sh.effectDistance = new Vector2(1.8f, -1.8f);
+                var ol = rowGo.AddComponent<UnityEngine.UI.Outline>();
+                ol.effectColor = new Color(0.03f, 0.05f, 0.09f, 0.72f);
+                ol.effectDistance = new Vector2(1f, -1f);
                 fadingQueueLabels[q] = txt;
                 fadingQueueGroups[q] = cg;
             }
 
-            var historyDrawer = MakeBorderedWell(battleOverlayGo.transform, "CombatHistoryDrawer", new Vector2(0.095f, 0.455f), new Vector2(0.668f, 0.884f), Vector2.zero, Vector2.zero, new Color(0.052f, 0.068f, 0.114f, 0.96f), limeColor);
-            MakeLabel(historyDrawer, "HistoryTitle", new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.99f), Vector2.zero, Vector2.zero, "CH.77.7 战斗电波记录（点击上方日志条收起）", 14, limeColor, TextAnchor.MiddleLeft);
-            var historyDrawerTxt = MakeLabel(historyDrawer, "HistoryBody", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.89f), Vector2.zero, Vector2.zero, string.Empty, 14, Chu2uPalette.UiTextLight, TextAnchor.UpperLeft);
+            // 5.1c Full Combat History Drawer (toggled by top-left Log icon!)
+            var historyDrawer = MakeBorderedWell(battleOverlayGo.transform, "CombatHistoryDrawer", new Vector2(0.014f, 0.300f), new Vector2(0.455f, 0.910f), Vector2.zero, Vector2.zero, new Color(0.052f, 0.068f, 0.114f, 0.96f), limeColor);
+            historyDrawer.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            MakeLabel(historyDrawer, "HistoryTitle", new Vector2(0.03f, 0.91f), new Vector2(0.80f, 0.985f), Vector2.zero, Vector2.zero, "CH.77.7 完整战斗记录", 15, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var histCloseHost = MakePanel(historyDrawer, "HistCloseHost", new Vector2(0.83f, 0.915f), new Vector2(0.97f, 0.980f), Vector2.zero, Vector2.zero, Color.clear);
+            var histCloseHl = histCloseHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            histCloseHl.childControlWidth = true; histCloseHl.childControlHeight = true; histCloseHl.childForceExpandWidth = true; histCloseHl.childForceExpandHeight = true;
+            var historyCloseBtn = MakeButton(histCloseHost, "BtnHistoryClose", "收起", new Color(0.24f, 0.28f, 0.38f, 1f), Chu2uPalette.UiTextLight, 13, 1f);
+            var historyDrawerTxt = MakeLabel(historyDrawer, "HistoryBody", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.895f), Vector2.zero, Vector2.zero, string.Empty, 13, Chu2uPalette.UiTextLight, TextAnchor.UpperLeft);
             historyDrawer.gameObject.SetActive(false);
 
-            // 5.3 Top-Right Pact / Formation & Hidden Support Banner (Refrain Witch Squad Pact position! x: 0.680..0.988, y: 0.876..0.985)
-            var bHeader = MakePanel(battleOverlayGo.transform, "BattleFormationPill", new Vector2(0.680f, 0.876f), new Vector2(0.988f, 0.985f), Vector2.zero, Vector2.zero, limeColor, sprChamfer);
-            var bHeaderInner = MakePanel(bHeader, "InnerFill", Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f), new Color(0.065f, 0.084f, 0.132f, 0.92f), sprChamfer);
-            var bWaveBadge = MakePanel(bHeaderInner, "ChannelPill", new Vector2(0.025f, 0.65f), new Vector2(0.115f, 0.94f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
-            MakeSpriteIcon(bWaveBadge, "AlienIcon", sprAlienCat, new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f), Vector2.zero, Vector2.zero, Color.white);
-            var bTitleTxt = MakeLabel(bHeaderInner, "BattleTitleText", new Vector2(0.13f, 0.63f), new Vector2(0.84f, 0.96f), Vector2.zero, Vector2.zero, "异常粉丝团 · 两波连战", 17, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            MakeSpriteIcon(bHeaderInner, "HeaderEq", sprEqualizer, new Vector2(0.85f, 0.69f), new Vector2(0.97f, 0.90f), Vector2.zero, Vector2.zero, cyanSpColor);
-            var bFormTxt  = MakeLabel(bHeaderInner, "FormationBannerText", new Vector2(0.03f, 0.31f), new Vector2(0.97f, 0.62f), Vector2.zero, Vector2.zero, "阵型：星猫护卫阵", 13, new Color(0.74f, 0.95f, 0.82f, 1f), TextAnchor.MiddleLeft);
-            var hiddenSupportLbl = MakeLabel(bHeaderInner, "HiddenSupportSummary", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.32f), Vector2.zero, Vector2.zero, "隐藏支援 2/4", 12, new Color(0.82f, 0.78f, 0.98f, 0.95f), TextAnchor.MiddleLeft);
+            // 5.2 Top-Center Horizontal CTB Speed Race Bar (x: 0.220..0.778, y: 0.908..0.988)
+            var ctbBarRoot = MakeBorderedWell(battleOverlayGo.transform, "TopCtbSpeedRaceBar", new Vector2(0.220f, 0.908f), new Vector2(0.778f, 0.988f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.86f), borderCyan);
+            MakeLabel(ctbBarRoot, "CtbStartLbl", new Vector2(0.015f, 0.72f), new Vector2(0.24f, 0.96f), Vector2.zero, Vector2.zero, "CTB 速度赛道", 11, new Color(0.68f, 0.84f, 0.98f, 0.95f), TextAnchor.MiddleLeft, FontStyle.Bold);
+            var ctbActiveHintLbl = MakeLabel(ctbBarRoot, "CtbActiveHint", new Vector2(0.25f, 0.72f), new Vector2(0.86f, 0.96f), Vector2.zero, Vector2.zero, "CTB 行动中：羽啾", 12, limeColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            MakeLabel(ctbBarRoot, "CtbActGoalLbl", new Vector2(0.88f, 0.72f), new Vector2(0.985f, 0.96f), Vector2.zero, Vector2.zero, "ACT ▶", 11, limeColor, TextAnchor.MiddleRight, FontStyle.Bold);
 
-            // 5.4 Bottom-Center 4 FULL-BLEED HERO PORTRAIT CARDS (Labyrinth of Galleria x Disgaea 7!)
-            //     Now that the redundant bottom-right 6x2 UI panel is gone, center the 4 cards cleanly across x: 0.255..0.855!
-            var partyBar = MakePanel(battleOverlayGo.transform, "BottomPartyPortraitBar", new Vector2(0.255f, 0.038f), new Vector2(0.855f, 0.242f), Vector2.zero, Vector2.zero, Color.clear);
-            var partyHl = partyBar.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            // Track centerline + 50% tick + luminous ACT finish line
+            var ctbTrackZone = MakePanel(ctbBarRoot, "CtbTrackZone", new Vector2(0.015f, 0.06f), new Vector2(0.985f, 0.74f), Vector2.zero, Vector2.zero, Color.clear);
+            MakePanel(ctbTrackZone, "TrackRailLine", new Vector2(0.04f, 0.44f), new Vector2(0.955f, 0.56f), Vector2.zero, Vector2.zero, new Color(0.20f, 0.28f, 0.42f, 0.92f), sprBadgePill);
+            MakePanel(ctbTrackZone, "TrackHalfTick", new Vector2(0.498f, 0.16f), new Vector2(0.502f, 0.84f), Vector2.zero, Vector2.zero, new Color(0.45f, 0.58f, 0.78f, 0.55f));
+            MakePanel(ctbTrackZone, "TrackFinishLine", new Vector2(0.942f, 0.08f), new Vector2(0.950f, 0.92f), Vector2.zero, Vector2.zero, limeColor);
+
+            var ctbChipRects = new RectTransform[12];
+            var ctbChipRims  = new UnityEngine.UI.Image[12];
+            var ctbChipPorts = new UnityEngine.UI.Image[12];
+            var ctbChipTags  = new UnityEngine.UI.Text[12];
+            for (int c = 0; c < 12; c++)
+            {
+                var chipGo = new GameObject($"CtbChip_{c}");
+                chipGo.transform.SetParent(ctbTrackZone, false);
+                var crt = chipGo.AddComponent<RectTransform>();
+                crt.anchorMin = new Vector2(0.055f, 0.5f);
+                crt.anchorMax = new Vector2(0.055f, 0.5f);
+                crt.pivot = new Vector2(0.5f, 0.5f);
+                crt.sizeDelta = new Vector2(40f, 40f);
+                crt.anchoredPosition = Vector2.zero;
+
+                var rimImg = chipGo.AddComponent<UnityEngine.UI.Image>();
+                rimImg.sprite = sprWaveMedal;
+                rimImg.color = limeColor;
+                rimImg.raycastTarget = false;
+
+                var portImg = MakeSpriteIcon(crt, "SmallPortrait", smallPortraits[0], new Vector2(0.10f, 0.10f), new Vector2(0.90f, 0.90f), Vector2.zero, Vector2.zero, Color.white);
+                var tagLbl = MakeLabel(crt, "GaugeTag", new Vector2(-0.25f, -0.34f), new Vector2(1.25f, 0.04f), Vector2.zero, Vector2.zero, "100%", 9, Chu2uPalette.UiTextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var tagSh = tagLbl.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+                tagSh.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                tagSh.effectDistance = new Vector2(1f, -1f);
+
+                chipGo.SetActive(false);
+                ctbChipRects[c] = crt;
+                ctbChipRims[c]  = rimImg;
+                ctbChipPorts[c] = portImg;
+                ctbChipTags[c]  = tagLbl;
+            }
+
+            // 5.3 Top-Right Compact Wave & Action Pill + Click-to-Expand Details + [队伍] (x: 0.788..0.988, y: 0.920..0.986)
+            var topRightPill = MakeBorderedWell(battleOverlayGo.transform, "TopRightCompactWavePill", new Vector2(0.788f, 0.920f), new Vector2(0.988f, 0.986f), Vector2.zero, Vector2.zero, new Color(0.058f, 0.076f, 0.122f, 0.90f), limeColor);
+            topRightPill.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var compactWaveActionLbl = MakeLabel(topRightPill, "WaveActionTxt", new Vector2(0.03f, 0f), new Vector2(0.51f, 1f), Vector2.zero, Vector2.zero, "W1/2 · 行动 #1", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            var topRightBtnRow = MakePanel(topRightPill, "TopRightBtns", new Vector2(0.52f, 0.12f), new Vector2(0.975f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
+            var trHl = topRightBtnRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            trHl.spacing = 5f;
+            trHl.childControlWidth = true; trHl.childControlHeight = true; trHl.childForceExpandWidth = true; trHl.childForceExpandHeight = true;
+            var detailsToggleBtn = MakeButton(topRightBtnRow, "BtnDetailsToggle", "详情 ▼", new Color(0.15f, 0.21f, 0.31f, 0.98f), Chu2uPalette.UiTextLight, 12, 1.05f);
+            var detailsToggleLbl = detailsToggleBtn.GetComponentInChildren<UnityEngine.UI.Text>();
+            var battlePartyBtn   = MakeButton(topRightBtnRow, "BtnBattleParty",   "队伍",   new Color(0.22f, 0.34f, 0.25f, 0.98f), limeColor, 12, 0.90f);
+
+            // 5.3b Top-Right Click-to-Expand Battle Details Drawer (hidden by default!)
+            var detailsDrawer = MakeBorderedWell(battleOverlayGo.transform, "BattleDetailsDrawer", new Vector2(0.668f, 0.650f), new Vector2(0.988f, 0.912f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.95f), borderCyan);
+            detailsDrawer.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var bTitleTxt        = MakeLabel(detailsDrawer, "BattleTitleText",      new Vector2(0.04f, 0.78f), new Vector2(0.96f, 0.95f), Vector2.zero, Vector2.zero, "异常粉丝团 · 两波连战", 16, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var bFormTxt         = MakeLabel(detailsDrawer, "FormationBannerText",  new Vector2(0.04f, 0.57f), new Vector2(0.96f, 0.77f), Vector2.zero, Vector2.zero, "阵型：星猫护卫阵", 13, new Color(0.74f, 0.95f, 0.82f, 1f), TextAnchor.MiddleLeft);
+            var hiddenSupportLbl = MakeLabel(detailsDrawer, "HiddenSupportSummary", new Vector2(0.04f, 0.36f), new Vector2(0.96f, 0.56f), Vector2.zero, Vector2.zero, "隐藏支援 2/4", 12, new Color(0.82f, 0.78f, 0.98f, 0.95f), TextAnchor.MiddleLeft);
+            var enemyWaveSumLbl  = MakeLabel(detailsDrawer, "EnemyWaveSummary",     new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.35f), Vector2.zero, Vector2.zero, "敌方当前 (3)：...", 12, Chu2uPalette.UiTextLight, TextAnchor.UpperLeft);
+            detailsDrawer.gameObject.SetActive(false);
+
+            // 5.4 Bottom Full-Width 4-Card Party Status Bar (x: 0.015..0.985, y: 0.016..0.222)
+            //     Uses standardized Middle (128x128) portraits! Clicking active card or bar opens Action Selection in-place!
+            var bottomPartyBarRoot = MakePanel(battleOverlayGo.transform, "BottomFullWidthPartyBar", new Vector2(0.015f, 0.016f), new Vector2(0.985f, 0.222f), Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.005f));
+            var partyBarHitImg = bottomPartyBarRoot.GetComponent<UnityEngine.UI.Image>();
+            partyBarHitImg.raycastTarget = true;
+            var bottomPartyBarTriggerBtn = bottomPartyBarRoot.gameObject.AddComponent<UnityEngine.UI.Button>();
+            bottomPartyBarTriggerBtn.targetGraphic = partyBarHitImg;
+            bottomPartyBarTriggerBtn.transition = UnityEngine.UI.Selectable.Transition.None;
+
+            var partyHl = bottomPartyBarRoot.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             partyHl.spacing = 14f;
             partyHl.childControlWidth = true;
             partyHl.childControlHeight = true;
@@ -1141,6 +1251,7 @@ namespace Chu2uDungeon.Editor
             var allyCardRects       = new RectTransform[4];
             var allyCardLiftRects   = new RectTransform[4];
             var allyCmdPointers     = new RectTransform[4];
+            var allyCardButtons     = new UnityEngine.UI.Button[4];
             var allyCardBorders     = new UnityEngine.UI.Image[4];
             var allyStatusPillImgs  = new UnityEngine.UI.Image[4];
             var allyStatusPillLbls  = new UnityEngine.UI.Text[4];
@@ -1150,104 +1261,88 @@ namespace Chu2uDungeon.Editor
             var allyCardSpStats     = new UnityEngine.UI.Text[4];
             var allyHpFills         = new UnityEngine.UI.Image[4];
             var allySpFills         = new UnityEngine.UI.Image[4];
+            var allyCtbFills        = new UnityEngine.UI.Image[4];
 
             for (int i = 0; i < 4; i++)
             {
-                var cardSlotGo = new GameObject($"PartyPortraitCard_{i}");
-                cardSlotGo.transform.SetParent(partyBar, false);
+                var cardSlotGo = new GameObject($"PartyStatusCard_{i}");
+                cardSlotGo.transform.SetParent(bottomPartyBarRoot, false);
                 var cardSlotRt = cardSlotGo.AddComponent<RectTransform>();
                 var cle = cardSlotGo.AddComponent<UnityEngine.UI.LayoutElement>();
                 cle.minWidth = 0f; cle.preferredWidth = 0f; cle.flexibleWidth = 1f; cle.flexibleHeight = 1f;
 
-                // Inner animated lift body (+12px vertical pop when acting!)
+                // Animated lift body (+10px pop on active CTB actor)
                 var bodyGo = new GameObject("CardLiftBody");
                 bodyGo.transform.SetParent(cardSlotGo.transform, false);
                 var bodyRt = bodyGo.AddComponent<RectTransform>();
-                bodyRt.anchorMin = Vector2.zero;
-                bodyRt.anchorMax = Vector2.one;
-                bodyRt.offsetMin = Vector2.zero;
-                bodyRt.offsetMax = Vector2.zero;
+                bodyRt.anchorMin = Vector2.zero; bodyRt.anchorMax = Vector2.one;
+                bodyRt.offsetMin = Vector2.zero; bodyRt.offsetMax = Vector2.zero;
                 var bodyBg = bodyGo.AddComponent<UnityEngine.UI.Image>();
                 bodyBg.sprite = sprBadgePill;
                 bodyBg.type = UnityEngine.UI.Image.Type.Sliced;
-                bodyBg.color = new Color(0.078f, 0.098f, 0.140f, 0.98f);
-                bodyBg.raycastTarget = false;
+                bodyBg.color = new Color(0.075f, 0.095f, 0.145f, 0.94f);
+                bodyBg.raycastTarget = true;
+                var cardBtn = bodyGo.AddComponent<UnityEngine.UI.Button>();
+                cardBtn.targetGraphic = bodyBg;
+                cardBtn.transition = UnityEngine.UI.Selectable.Transition.None;
 
-                // FULL-BLEED CHARACTER PORTRAIT FRAMED HIGH IN TOP 76% SO BARS NEVER COVER CHOKER / SCALLOP FRILLS!
-                var portGo = new GameObject("PortraitImage");
-                portGo.transform.SetParent(bodyGo.transform, false);
-                var portRt = portGo.AddComponent<RectTransform>();
-                portRt.anchorMin = new Vector2(0.04f, 0.24f);
-                portRt.anchorMax = new Vector2(0.96f, 0.98f);
-                portRt.offsetMin = Vector2.zero;
-                portRt.offsetMax = Vector2.zero;
-                var portImg = portGo.AddComponent<UnityEngine.UI.Image>();
-                portImg.preserveAspect = true;
-                portImg.raycastTarget = false;
+                // Left square Middle (128x128) portrait frame (x: 0.03..0.38, y: 0.10..0.90)
+                var portWell = MakeBorderedWell(bodyGo.transform, "MiddlePortraitFrame", new Vector2(0.03f, 0.10f), new Vector2(0.37f, 0.90f), Vector2.zero, Vector2.zero, new Color(0.050f, 0.064f, 0.100f, 0.96f), borderSteel);
+                var portImg = MakeSpriteIcon(portWell, "PortraitImage", midPortraits[Mathf.Min(i, midPortraits.Length - 1)], new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: true);
 
-                // Smooth Galleria Bottom Dark Gradient Scrim (clean high-contrast backdrop for Name + HP/SP!)
-                var scrimImg = MakeSpriteIcon(bodyGo.transform, "BottomScrim", sprScrim, new Vector2(0.01f, 0.01f), new Vector2(0.99f, 0.50f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: false);
-                scrimImg.raycastTarget = false;
+                // Right Compact Info Stack (x: 0.40..0.96)
+                var nameLbl = MakeLabel(bodyGo.transform, "Name", new Vector2(0.40f, 0.72f), new Vector2(0.76f, 0.92f), Vector2.zero, Vector2.zero, "羽啾", 17, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var roleTabRt = MakePanel(bodyGo.transform, "RolePill", new Vector2(0.77f, 0.74f), new Vector2(0.96f, 0.91f), Vector2.zero, Vector2.zero, new Color(0.84f, 0.64f, 0.22f, 0.98f), sprBadgePill);
+                var roleTabImg = roleTabRt.GetComponent<UnityEngine.UI.Image>();
+                var roleTabLbl = MakeLabel(roleTabRt, "RoleText", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, i < 2 ? "前排" : "后排", 11, inkDark, TextAnchor.MiddleCenter, FontStyle.Bold);
 
-                // Top-Left compact CH-01..04 Radio Micro-Chip
-                var chPill = MakePanel(bodyGo.transform, "ChannelBadge", new Vector2(0.04f, 0.84f), new Vector2(0.36f, 0.96f), Vector2.zero, Vector2.zero, new Color(0.07f, 0.09f, 0.14f, 0.86f), sprBadgePill);
-                MakeLabel(chPill, "ChText", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, $"CH-0{i + 1}", 11, limeColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+                // HP Bar
+                MakeLabel(bodyGo.transform, "HpTag", new Vector2(0.40f, 0.56f), new Vector2(0.54f, 0.70f), Vector2.zero, Vector2.zero, "HP", 12, Chu2uPalette.RadarSafeGreen, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var hpValLbl  = MakeLabel(bodyGo.transform, "HpVal", new Vector2(0.55f, 0.56f), new Vector2(0.96f, 0.70f), Vector2.zero, Vector2.zero, "136/136", 13, Chu2uPalette.UiTextLight, TextAnchor.MiddleRight, FontStyle.Bold);
+                var hpFillImg = MakeSlantedBar(bodyGo.transform, "HpBar", new Vector2(0.40f, 0.44f), new Vector2(0.96f, 0.56f), Chu2uPalette.RadarSafeGreen, initialFill: 1f);
 
-                // Bottom Overlay: Crisp Name + Dual Full-Width Slanted HP & SP Bars!
-                var nameLbl = MakeLabel(bodyGo.transform, "Name", new Vector2(0.06f, 0.34f), new Vector2(0.94f, 0.49f), Vector2.zero, Vector2.zero, "羽啾", 16, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
-                var nameShadow = nameLbl.gameObject.AddComponent<UnityEngine.UI.Shadow>();
-                nameShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-                nameShadow.effectDistance = new Vector2(1.5f, -1.5f);
+                // SP Bar
+                MakeLabel(bodyGo.transform, "SpTag", new Vector2(0.40f, 0.30f), new Vector2(0.54f, 0.42f), Vector2.zero, Vector2.zero, "SP", 12, cyanSpColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var spValLbl  = MakeLabel(bodyGo.transform, "SpVal", new Vector2(0.55f, 0.30f), new Vector2(0.96f, 0.42f), Vector2.zero, Vector2.zero, "32/32", 12, new Color(0.82f, 0.94f, 1f, 1f), TextAnchor.MiddleRight);
+                var spFillImg = MakeSlantedBar(bodyGo.transform, "SpBar", new Vector2(0.40f, 0.19f), new Vector2(0.96f, 0.30f), cyanSpColor, initialFill: 1f);
 
-                // HP Row (y: 0.19 .. 0.34)
-                MakeLabel(bodyGo.transform, "HpTag", new Vector2(0.06f, 0.24f), new Vector2(0.24f, 0.35f), Vector2.zero, Vector2.zero, "HP", 11, Chu2uPalette.RadarSafeGreen, TextAnchor.MiddleLeft, FontStyle.Bold);
-                var hpValLbl = MakeLabel(bodyGo.transform, "HpVal", new Vector2(0.24f, 0.24f), new Vector2(0.94f, 0.35f), Vector2.zero, Vector2.zero, "136/136", 12, Chu2uPalette.UiTextLight, TextAnchor.MiddleRight, FontStyle.Bold);
-                var hpFillImg = MakeSlantedBar(bodyGo.transform, "HpBar", new Vector2(0.05f, 0.165f), new Vector2(0.95f, 0.245f), Chu2uPalette.RadarSafeGreen, initialFill: 1f);
+                // Mini CTB Gauge Bar at bottom of card
+                MakeLabel(bodyGo.transform, "CtbTag", new Vector2(0.40f, 0.05f), new Vector2(0.54f, 0.17f), Vector2.zero, Vector2.zero, "CTB", 10, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var ctbFillImg = MakeSlantedBar(bodyGo.transform, "CtbBar", new Vector2(0.55f, 0.06f), new Vector2(0.96f, 0.15f), limeColor, initialFill: 0.5f);
 
-                // SP Row (y: 0.04 .. 0.16)
-                MakeLabel(bodyGo.transform, "SpTag", new Vector2(0.06f, 0.095f), new Vector2(0.24f, 0.175f), Vector2.zero, Vector2.zero, "SP", 11, cyanSpColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-                var spValLbl = MakeLabel(bodyGo.transform, "SpVal", new Vector2(0.24f, 0.095f), new Vector2(0.94f, 0.175f), Vector2.zero, Vector2.zero, "32/32", 11, new Color(0.82f, 0.94f, 1f, 1f), TextAnchor.MiddleRight);
-                var spFillImg = MakeSlantedBar(bodyGo.transform, "SpBar", new Vector2(0.05f, 0.030f), new Vector2(0.95f, 0.100f), cyanSpColor, initialFill: 1f);
-
-                // Crisp Outer Glow Channel Border (Steel idle -> Luminous Lime active -> Pulsing Hot-Pink low HP!)
-                var borderGo = new GameObject("ChannelGlowBorder");
+                // Crisp Outer Glow Border
+                var borderGo = new GameObject("CardGlowBorder");
                 borderGo.transform.SetParent(bodyGo.transform, false);
                 var borderRt = borderGo.AddComponent<RectTransform>();
-                borderRt.anchorMin = Vector2.zero;
-                borderRt.anchorMax = Vector2.one;
-                borderRt.offsetMin = Vector2.zero;
-                borderRt.offsetMax = Vector2.zero;
+                borderRt.anchorMin = Vector2.zero; borderRt.anchorMax = Vector2.one;
+                borderRt.offsetMin = Vector2.zero; borderRt.offsetMax = Vector2.zero;
                 var borderImg = borderGo.AddComponent<UnityEngine.UI.Image>();
                 borderImg.sprite = sprCardBorder;
                 borderImg.type = UnityEngine.UI.Image.Type.Sliced;
                 borderImg.color = borderSteel;
                 borderImg.raycastTarget = false;
 
-                // Hanging Galleria Vanguard / Rearguard Role Tab beneath bottom edge!
-                var roleTabRt = MakePanel(bodyGo.transform, "RoleTab", new Vector2(0.14f, -0.115f), new Vector2(0.86f, 0.025f), Vector2.zero, Vector2.zero, new Color(0.84f, 0.64f, 0.22f, 0.98f), sprRoleTab);
-                var roleTabImg = roleTabRt.GetComponent<UnityEngine.UI.Image>();
-                var roleTabLbl = MakeLabel(roleTabRt, "RoleText", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, i < 2 ? "前排 VANGUARD" : "后排 REARGUARD", 11, inkDark, TextAnchor.MiddleCenter, FontStyle.Bold);
-
-                // Floating Bobbing "▼ COMMAND" Crest right above the active acting card!
+                // Floating Bobbing "▼ 点击展开指令" Badge directly above active hero card!
                 var ptrGo = new GameObject("CommandPointerCrest");
                 ptrGo.transform.SetParent(bodyGo.transform, false);
                 var ptrRt = ptrGo.AddComponent<RectTransform>();
-                ptrRt.anchorMin = new Vector2(0.16f, 1.0f);
-                ptrRt.anchorMax = new Vector2(0.84f, 1.0f);
+                ptrRt.anchorMin = new Vector2(0.18f, 1.0f);
+                ptrRt.anchorMax = new Vector2(0.82f, 1.0f);
                 ptrRt.pivot = new Vector2(0.5f, 0f);
                 ptrRt.sizeDelta = new Vector2(0f, 28f);
-                ptrRt.anchoredPosition = new Vector2(0f, 14f);
+                ptrRt.anchoredPosition = new Vector2(0f, 12f);
                 var ptrBg = ptrGo.AddComponent<UnityEngine.UI.Image>();
                 ptrBg.sprite = sprBadgePill;
                 ptrBg.type = UnityEngine.UI.Image.Type.Sliced;
                 ptrBg.color = limeColor;
                 ptrBg.raycastTarget = false;
-                MakeLabel(ptrRt, "PtrText", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, "▼ COMMAND", 12, inkDark, TextAnchor.MiddleCenter, FontStyle.Bold);
+                MakeLabel(ptrRt, "PtrText", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, "▼ 点击展开行动指令", 12, inkDark, TextAnchor.MiddleCenter, FontStyle.Bold);
                 ptrGo.SetActive(false);
 
                 allyCardRects[i]      = cardSlotRt;
                 allyCardLiftRects[i]  = bodyRt;
                 allyCmdPointers[i]    = ptrRt;
+                allyCardButtons[i]    = cardBtn;
                 allyCardBorders[i]    = borderImg;
                 allyStatusPillImgs[i] = roleTabImg;
                 allyStatusPillLbls[i] = roleTabLbl;
@@ -1257,72 +1352,54 @@ namespace Chu2uDungeon.Editor
                 allyCardSpStats[i]    = spValLbl;
                 allyHpFills[i]        = hpFillImg;
                 allySpFills[i]        = spFillImg;
+                allyCtbFills[i]       = ctbFillImg;
             }
 
-            // 5.5 Frameless Floating Pointed Command Blades on the Left (Refrain / Galleria COVEN COMMAND!)
-            //     NO clunky rectangular container box — the 3D diorama breathes cleanly right behind the blades!
-            var cmdDeckRoot = MakePanel(battleOverlayGo.transform, "BattleCommandDeck", new Vector2(0.012f, 0.025f), new Vector2(0.220f, 0.475f), Vector2.zero, Vector2.zero, Color.clear);
+            // 5.5 Bottom On-Demand Action Command Bar (Replaces Bottom 4 Cards In-Place when clicked! ZERO left wall!)
+            var bottomActionBarRoot = MakeBorderedWell(battleOverlayGo.transform, "BottomOnDemandActionBar", new Vector2(0.015f, 0.016f), new Vector2(0.985f, 0.222f), Vector2.zero, Vector2.zero, new Color(0.058f, 0.076f, 0.124f, 0.95f), limeColor);
+            bottomActionBarRoot.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
 
-            var actorPill = MakePanel(cmdDeckRoot, "ActorHeaderPill", new Vector2(0f, 0.885f), new Vector2(0.88f, 0.985f), Vector2.zero, Vector2.zero, new Color(0.065f, 0.086f, 0.138f, 0.92f), sprCmdBlade);
-            var actorPromptLbl = MakeLabel(actorPill, "ActorPromptLabel", new Vector2(0.06f, 0f), new Vector2(0.86f, 1f), Vector2.zero, Vector2.zero, "【羽啾】指令", 15, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var actActorIcon = MakeSpriteIcon(bottomActionBarRoot, "ActActorSmallIcon", smallPortraits[0], new Vector2(0.012f, 0.68f), new Vector2(0.044f, 0.95f), Vector2.zero, Vector2.zero, Color.white);
+            var actorPromptLbl = MakeLabel(bottomActionBarRoot, "ActorPromptLabel", new Vector2(0.050f, 0.68f), new Vector2(0.42f, 0.95f), Vector2.zero, Vector2.zero, "【羽啾】选择指令", 16, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var skillDescLbl   = MakeLabel(bottomActionBarRoot, "SkillDescLabel",   new Vector2(0.43f, 0.68f), new Vector2(0.86f, 0.95f), Vector2.zero, Vector2.zero, "点击技能进入 3D 目标锁定", 13, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
 
-            var skillCol = MakePanel(cmdDeckRoot, "SkillColumn", new Vector2(0f, 0.255f), new Vector2(0.95f, 0.865f), Vector2.zero, Vector2.zero, Color.clear);
-            var skillVl = skillCol.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            skillVl.spacing = 7f;
-            skillVl.childControlWidth = true;
-            skillVl.childControlHeight = true;
-            skillVl.childForceExpandWidth = true;
-            skillVl.childForceExpandHeight = true;
+            var actCancelHost = MakePanel(bottomActionBarRoot, "ActionCancelHost", new Vector2(0.875f, 0.70f), new Vector2(0.988f, 0.94f), Vector2.zero, Vector2.zero, Color.clear);
+            var actCancelHl = actCancelHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            actCancelHl.childControlWidth = true; actCancelHl.childControlHeight = true; actCancelHl.childForceExpandWidth = true; actCancelHl.childForceExpandHeight = true;
+            var actionCancelBtn = MakeButton(actCancelHost, "BtnActionCancel", "返回队伍 (Esc)", new Color(0.22f, 0.26f, 0.36f, 0.98f), Chu2uPalette.UiTextLight, 13, 1f);
+
+            // Sleek Horizontal Command Row: Up to 5 Skills + Guard + Bag Item + Flee!
+            var cmdRow = MakePanel(bottomActionBarRoot, "HorizontalCommandRow", new Vector2(0.012f, 0.10f), new Vector2(0.988f, 0.63f), Vector2.zero, Vector2.zero, Color.clear);
+            var cmdHl = cmdRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            cmdHl.spacing = 10f;
+            cmdHl.childControlWidth = true; cmdHl.childControlHeight = true; cmdHl.childForceExpandWidth = true; cmdHl.childForceExpandHeight = true;
 
             var skillBtns = new UnityEngine.UI.Button[5];
             var skillLbls = new UnityEngine.UI.Text[5];
             for (int i = 0; i < 5; i++)
             {
-                // Transparent hit slot in VerticalLayoutGroup + inner sliding pointed blade visual!
-                var sbGo = new GameObject($"SkillBtn_{i}");
-                sbGo.transform.SetParent(skillCol, false);
-                sbGo.AddComponent<RectTransform>();
-                var sLe = sbGo.AddComponent<UnityEngine.UI.LayoutElement>();
-                sLe.minWidth = 0f; sLe.preferredWidth = 0f; sLe.flexibleWidth = 1f; sLe.flexibleHeight = 1f;
-                var hitImg = sbGo.AddComponent<UnityEngine.UI.Image>();
-                hitImg.color = new Color(0f, 0f, 0f, 0.004f); // transparent hit area
-                hitImg.raycastTarget = true;
-
-                var bladeGo = new GameObject("BladeSlide");
-                bladeGo.transform.SetParent(sbGo.transform, false);
-                var bladeRt = bladeGo.AddComponent<RectTransform>();
-                bladeRt.anchorMin = Vector2.zero;
-                bladeRt.anchorMax = Vector2.one;
-                bladeRt.offsetMin = Vector2.zero;
-                bladeRt.offsetMax = Vector2.zero;
-                var bladeImg = bladeGo.AddComponent<UnityEngine.UI.Image>();
-                bladeImg.sprite = sprCmdBlade;
-                bladeImg.type = UnityEngine.UI.Image.Type.Sliced;
-                bladeImg.color = btnDark;
-                bladeImg.raycastTarget = false;
-
-                var sb = sbGo.AddComponent<UnityEngine.UI.Button>();
-                sb.targetGraphic = bladeImg;
-
-                var lbl = MakeLabel(bladeGo.transform, "Label", new Vector2(0.06f, 0f), new Vector2(0.87f, 1f), Vector2.zero, Vector2.zero, $"[{i + 1}] Skill", 14, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+                var sb = MakeButton(cmdRow, $"SkillBtn_{i}", $"[{i + 1}] Skill", btnDark, Chu2uPalette.UiTextLight, 14, 1.35f);
                 skillBtns[i] = sb;
-                skillLbls[i] = lbl;
+                skillLbls[i] = sb.GetComponentInChildren<UnityEngine.UI.Text>();
             }
+            var guardBtn   = MakeButton(cmdRow, "BtnGuard",   "防御蓄力\n+4SP · +25%条", new Color(0.17f, 0.30f, 0.45f, 0.98f), Chu2uPalette.UiTextLight, 13, 1.05f, false, icoShield);
+            var bagItemBtn = MakeButton(cmdRow, "BtnBagItem", "背包道具\n使用消耗品",     new Color(0.20f, 0.36f, 0.28f, 0.98f), limeColor,                13, 0.95f);
+            var fleeBtn    = MakeButton(cmdRow, "BtnFlee",    "撤退",                    new Color(0.42f, 0.18f, 0.24f, 0.98f), Chu2uPalette.UiTextLight, 14, 0.68f);
+            bottomActionBarRoot.gameObject.SetActive(false);
 
-            var actRow = MakePanel(cmdDeckRoot, "ActionFooterRow", new Vector2(0f, 0.115f), new Vector2(0.94f, 0.230f), Vector2.zero, Vector2.zero, Color.clear);
-            var actHl = actRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            actHl.spacing = 6f;
-            actHl.childControlWidth = true; actHl.childControlHeight = true; actHl.childForceExpandWidth = true; actHl.childForceExpandHeight = true;
-            var confirmBtn = MakeButton(actRow, "BtnConfirmAction", "释放", new Color(0.28f, 0.46f, 0.24f, 0.98f), Chu2uPalette.UiTextLight, 14, 1.35f, false, icoSword);
-            var guardBtn   = MakeButton(actRow, "BtnGuard",         "防御", new Color(0.18f, 0.30f, 0.44f, 0.96f), Chu2uPalette.UiTextLight, 14, 1.15f, false, icoShield);
-            var fleeBtn    = MakeButton(actRow, "BtnFlee",          "撤退", new Color(0.40f, 0.18f, 0.24f, 0.96f), Chu2uPalette.UiTextLight, 14, 0.85f);
+            // 5.6 Slim Floating Target-Pick Strip (Visible ONLY while selecting a 3D target!)
+            var targetStripRoot = MakeBorderedWell(battleOverlayGo.transform, "FloatingTargetPickRibbon", new Vector2(0.18f, 0.242f), new Vector2(0.82f, 0.304f), Vector2.zero, Vector2.zero, new Color(0.058f, 0.076f, 0.122f, 0.94f), limeColor);
+            targetStripRoot.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+            var targetPromptLbl = MakeLabel(targetStripRoot, "TargetPromptText", new Vector2(0.025f, 0f), new Vector2(0.73f, 1f), Vector2.zero, Vector2.zero, "点击 3D 目标释放技能", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var tgtBtnsHost = MakePanel(targetStripRoot, "TargetRibbonBtns", new Vector2(0.74f, 0.14f), new Vector2(0.985f, 0.86f), Vector2.zero, Vector2.zero, Color.clear);
+            var tgtBtnsHl = tgtBtnsHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            tgtBtnsHl.spacing = 6f;
+            tgtBtnsHl.childControlWidth = true; tgtBtnsHl.childControlHeight = true; tgtBtnsHl.childForceExpandWidth = true; tgtBtnsHl.childForceExpandHeight = true;
+            var confirmBtn      = MakeButton(tgtBtnsHost, "BtnConfirmAction", "确认释放", new Color(0.28f, 0.48f, 0.24f, 0.98f), Chu2uPalette.UiTextLight, 13, 1.15f, false, icoSword);
+            var targetCancelBtn = MakeButton(tgtBtnsHost, "BtnTargetCancel",  "返回选技", new Color(0.24f, 0.28f, 0.38f, 0.98f), Chu2uPalette.UiTextLight, 13, 0.95f);
+            targetStripRoot.gameObject.SetActive(false);
 
-            var descPill = MakeBorderedWell(cmdDeckRoot, "SkillDescPill", new Vector2(0f, -0.01f), new Vector2(1.04f, 0.105f), Vector2.zero, Vector2.zero, new Color(0.055f, 0.072f, 0.118f, 0.90f), borderSteel);
-            var skillDescLbl = MakeLabel(descPill, "SkillDescText", new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, string.Empty, 12, new Color(0.86f, 0.94f, 0.80f, 0.98f), TextAnchor.MiddleLeft);
-
-            // (Removed redundant bottom-right 6x2 enemy UI grid — players aim & click directly on 3D monsters and crisp floor outline frames!)
-
-            // 5.6 Center-Screen Chamfered Victory / Defeat Overlay (x: 0.28..0.72, y: 0.34..0.62)
+            // 5.7 Center-Screen Chamfered Victory / Defeat Overlay (x: 0.28..0.72, y: 0.34..0.62)
             var outcomeRoot = MakePanel(battleOverlayGo.transform, "OutcomePanelRoot", new Vector2(0.28f, 0.34f), new Vector2(0.72f, 0.62f), Vector2.zero, Vector2.zero, limeColor, sprChamfer);
             var outcomeInner = MakePanel(outcomeRoot, "OutcomeInner", Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f), new Color(0.068f, 0.088f, 0.142f, 0.97f), sprChamfer);
             var outTitlePill = MakePanel(outcomeInner, "OutcomeTopPill", new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero, limeColor, sprBadgePill);
@@ -1337,8 +1414,124 @@ namespace Chu2uDungeon.Editor
 
             battleOverlayGo.SetActive(false);
 
+            // =========================================================================
+            // 6. SHARED PARTY & BAG MODAL (Accessible in Exploration & Battle! Uses Full 256x256 Portraits!)
+            // =========================================================================
+            var partyModalDimmer = MakePanel(canvasGo.transform, "SharedPartyBagModal", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.06f, 0.68f));
+            partyModalDimmer.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+
+            var partyWin = MakeBorderedWell(partyModalDimmer, "PartyModalWindow", new Vector2(0.10f, 0.09f), new Vector2(0.90f, 0.91f), Vector2.zero, Vector2.zero, new Color(0.062f, 0.080f, 0.128f, 0.98f), limeColor);
+            var partyTopBar = MakePanel(partyWin, "PartyTopBar", new Vector2(0f, 0.90f), new Vector2(1f, 1f), new Vector2(3f, 0f), new Vector2(-3f, -3f), limeColor, sprTitlebar);
+            MakeSpriteIcon(partyTopBar, "PartyAlienIcon", sprAlienCat, new Vector2(0.012f, 0.14f), new Vector2(0.055f, 0.86f), Vector2.zero, Vector2.zero, Color.white);
+            MakeLabel(partyTopBar, "PartyTitle", new Vector2(0.062f, 0f), new Vector2(0.45f, 1f), Vector2.zero, Vector2.zero, "CHU2U OS // 队伍编成与行囊整备", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            var modalTabsRow = MakePanel(partyTopBar, "PartyModalTabs", new Vector2(0.56f, 0.12f), new Vector2(0.988f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
+            var mTabsHl = modalTabsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            mTabsHl.spacing = 8f;
+            mTabsHl.childControlWidth = true; mTabsHl.childControlHeight = true; mTabsHl.childForceExpandWidth = true; mTabsHl.childForceExpandHeight = true;
+            var tabRosterBtn = MakeButton(modalTabsRow, "TabRoster", "队伍与主控", new Color(0.14f, 0.19f, 0.27f, 1f), Chu2uPalette.UiTextLight, 14, 1.15f);
+            var tabBagBtn    = MakeButton(modalTabsRow, "TabBag",    "背包道具",   new Color(0.14f, 0.19f, 0.27f, 1f), Chu2uPalette.UiTextLight, 14, 1.05f);
+            var modalCloseBtn = MakeButton(modalTabsRow, "BtnModalClose", "关闭 (Esc)", new Color(0.36f, 0.17f, 0.22f, 1f), Chu2uPalette.UiTextLight, 14, 0.90f);
+
+            var modalContextLbl  = MakeLabel(partyWin, "ModalContextText",  new Vector2(0.02f, 0.835f), new Vector2(0.98f, 0.892f), Vector2.zero, Vector2.zero, "探索整备 · 切换带队角色", 14, new Color(0.76f, 0.88f, 0.98f, 1f), TextAnchor.MiddleLeft);
+            var modalFeedbackLbl = MakeLabel(partyWin, "ModalFeedbackText", new Vector2(0.02f, 0.015f), new Vector2(0.98f, 0.072f), Vector2.zero, Vector2.zero, string.Empty, 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            // 6A. Roster Tab (4 Full-Portrait 256x256 Cards + Support Footer)
+            var rosterTabRoot = MakePanel(partyWin, "RosterTabRoot", new Vector2(0.02f, 0.082f), new Vector2(0.98f, 0.830f), Vector2.zero, Vector2.zero, Color.clear);
+            var rosterCardsRow = MakePanel(rosterTabRoot, "RosterCardsRow", new Vector2(0f, 0.12f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, Color.clear);
+            var rHl = rosterCardsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            rHl.spacing = 14f;
+            rHl.childControlWidth = true; rHl.childControlHeight = true; rHl.childForceExpandWidth = true; rHl.childForceExpandHeight = true;
+
+            var rosterFullPorts = new UnityEngine.UI.Image[4];
+            var rosterNames     = new UnityEngine.UI.Text[4];
+            var rosterStats     = new UnityEngine.UI.Text[4];
+            var rosterHpFills   = new UnityEngine.UI.Image[4];
+            var rosterSpFills   = new UnityEngine.UI.Image[4];
+            var rosterLeadBtns  = new UnityEngine.UI.Button[4];
+            var rosterLeadLbls  = new UnityEngine.UI.Text[4];
+            var rosterBorders   = new UnityEngine.UI.Image[4];
+
+            for (int i = 0; i < 4; i++)
+            {
+                var rCardGo = new GameObject($"RosterFullCard_{i}");
+                rCardGo.transform.SetParent(rosterCardsRow, false);
+                rCardGo.AddComponent<RectTransform>();
+                var rLe = rCardGo.AddComponent<UnityEngine.UI.LayoutElement>();
+                rLe.minWidth = 0f; rLe.preferredWidth = 0f; rLe.flexibleWidth = 1f; rLe.flexibleHeight = 1f;
+                var rBg = rCardGo.AddComponent<UnityEngine.UI.Image>();
+                rBg.sprite = sprBadgePill;
+                rBg.type = UnityEngine.UI.Image.Type.Sliced;
+                rBg.color = new Color(0.078f, 0.100f, 0.155f, 0.96f);
+
+                // Large Full (256x256) portrait at top half!
+                var pFrame = MakeBorderedWell(rCardGo.transform, "FullPortraitWell", new Vector2(0.06f, 0.44f), new Vector2(0.94f, 0.96f), Vector2.zero, Vector2.zero, new Color(0.048f, 0.062f, 0.098f, 0.98f), borderSteel);
+                rosterFullPorts[i] = MakeSpriteIcon(pFrame, "FullPortrait", fullPortraits[i], new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: true);
+
+                rosterNames[i] = MakeLabel(rCardGo.transform, "RName", new Vector2(0.06f, 0.35f), new Vector2(0.94f, 0.43f), Vector2.zero, Vector2.zero, "羽啾 [前排]", 16, Chu2uPalette.UiTextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+                rosterHpFills[i] = MakeSlantedBar(rCardGo.transform, "RHpBar", new Vector2(0.08f, 0.295f), new Vector2(0.92f, 0.340f), Chu2uPalette.RadarSafeGreen, 1f);
+                rosterSpFills[i] = MakeSlantedBar(rCardGo.transform, "RSpBar", new Vector2(0.08f, 0.245f), new Vector2(0.92f, 0.285f), cyanSpColor, 1f);
+                rosterStats[i] = MakeLabel(rCardGo.transform, "RStats", new Vector2(0.06f, 0.125f), new Vector2(0.94f, 0.240f), Vector2.zero, Vector2.zero, "HP · SP · 攻/防/速", 12, new Color(0.84f, 0.90f, 0.98f, 1f), TextAnchor.MiddleCenter);
+
+                var leadBtnHost = MakePanel(rCardGo.transform, "LeadBtnHost", new Vector2(0.10f, 0.025f), new Vector2(0.90f, 0.115f), Vector2.zero, Vector2.zero, Color.clear);
+                var lbHl = leadBtnHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                lbHl.childControlWidth = true; lbHl.childControlHeight = true; lbHl.childForceExpandWidth = true; lbHl.childForceExpandHeight = true;
+                rosterLeadBtns[i] = MakeButton(leadBtnHost, $"BtnSetLead_{i}", "设为主控角色", new Color(0.20f, 0.28f, 0.38f, 0.98f), Chu2uPalette.UiTextLight, 13, 1f);
+                rosterLeadLbls[i] = rosterLeadBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
+
+                var rbGo = new GameObject("RosterBorder");
+                rbGo.transform.SetParent(rCardGo.transform, false);
+                var rbRt = rbGo.AddComponent<RectTransform>();
+                rbRt.anchorMin = Vector2.zero; rbRt.anchorMax = Vector2.one;
+                rbRt.offsetMin = Vector2.zero; rbRt.offsetMax = Vector2.zero;
+                rosterBorders[i] = rbGo.AddComponent<UnityEngine.UI.Image>();
+                rosterBorders[i].sprite = sprCardBorder;
+                rosterBorders[i].type = UnityEngine.UI.Image.Type.Sliced;
+                rosterBorders[i].color = borderSteel;
+                rosterBorders[i].raycastTarget = false;
+            }
+
+            var supportFooterWell = MakeBorderedWell(rosterTabRoot, "SupportFooterWell", new Vector2(0f, 0f), new Vector2(1f, 0.095f), Vector2.zero, Vector2.zero, new Color(0.050f, 0.066f, 0.105f, 0.95f), borderSteel);
+            var rosterSupportFooterLbl = MakeLabel(supportFooterWell, "SupportFooterTxt", new Vector2(0.02f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, "隐藏支援位 (2/4)：...", 13, new Color(0.84f, 0.80f, 0.98f, 1f), TextAnchor.MiddleLeft);
+
+            // 6B. Bag Tab (Ally Target Row + 3 Consumable Rows)
+            var bagTabRoot = MakePanel(partyWin, "BagTabRoot", new Vector2(0.02f, 0.082f), new Vector2(0.98f, 0.830f), Vector2.zero, Vector2.zero, Color.clear);
+            MakeLabel(bagTabRoot, "BagTargetTitle", new Vector2(0f, 0.91f), new Vector2(1f, 0.99f), Vector2.zero, Vector2.zero, "1. 选择道具作用目标队友（群体道具对全队生效）：", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var bagTgtRow = MakePanel(bagTabRoot, "BagTargetRow", new Vector2(0f, 0.74f), new Vector2(1f, 0.90f), Vector2.zero, Vector2.zero, Color.clear);
+            var btHl = bagTgtRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            btHl.spacing = 10f;
+            btHl.childControlWidth = true; btHl.childControlHeight = true; btHl.childForceExpandWidth = true; btHl.childForceExpandHeight = true;
+            var bagTgtBtns = new UnityEngine.UI.Button[4];
+            var bagTgtLbls = new UnityEngine.UI.Text[4];
+            for (int i = 0; i < 4; i++)
+            {
+                bagTgtBtns[i] = MakeButton(bagTgtRow, $"BagTgtBtn_{i}", $"队友 {i + 1}", btnDark, Chu2uPalette.UiTextLight, 13, 1f);
+                bagTgtLbls[i] = bagTgtBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
+            }
+
+            MakeLabel(bagTabRoot, "BagItemListTitle", new Vector2(0f, 0.64f), new Vector2(1f, 0.72f), Vector2.zero, Vector2.zero, "2. 点击「使用」消耗背包道具：", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var bagItemNames = new UnityEngine.UI.Text[3];
+            var bagItemDescs = new UnityEngine.UI.Text[3];
+            var bagItemUseBtns = new UnityEngine.UI.Button[3];
+            var bagItemUseLbls = new UnityEngine.UI.Text[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float y1 = 0.62f - i * 0.205f;
+                float y0 = y1 - 0.180f;
+                var rowWell = MakeBorderedWell(bagTabRoot, $"BagItemRow_{i}", new Vector2(0f, y0), new Vector2(1f, y1), Vector2.zero, Vector2.zero, new Color(0.072f, 0.094f, 0.145f, 0.96f), borderSteel);
+                bagItemNames[i] = MakeLabel(rowWell, "ItemName", new Vector2(0.025f, 0.50f), new Vector2(0.76f, 0.94f), Vector2.zero, Vector2.zero, "荧光薄荷糖 ×3", 16, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
+                bagItemDescs[i] = MakeLabel(rowWell, "ItemDesc", new Vector2(0.025f, 0.08f), new Vector2(0.76f, 0.50f), Vector2.zero, Vector2.zero, "回复目标队友 45 HP", 13, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
+                var useHost = MakePanel(rowWell, "UseBtnHost", new Vector2(0.79f, 0.18f), new Vector2(0.975f, 0.82f), Vector2.zero, Vector2.zero, Color.clear);
+                var uHl = useHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                uHl.childControlWidth = true; uHl.childControlHeight = true; uHl.childForceExpandWidth = true; uHl.childForceExpandHeight = true;
+                bagItemUseBtns[i] = MakeButton(useHost, $"BtnUseItem_{i}", "使用", new Color(0.28f, 0.46f, 0.24f, 0.98f), Chu2uPalette.UiTextLight, 15, 1f);
+                bagItemUseLbls[i] = bagItemUseBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
+            }
+            bagTabRoot.gameObject.SetActive(false);
+            partyModalDimmer.gameObject.SetActive(false);
+
             // World Camera: Option 1 Light Oblique Perspective Exploration (Pitch 34 deg, Yaw 14 deg, FOV 34 deg)
-            // + Outer HDR Atmospheric Skybox + Discrete 90° RMB Drag Orbit -> Seamless Battle Swoop!
+            // + Outer HDR Atmospheric Skybox + Discrete 90° RMB Drum-Spin Orbit -> Seamless Battle Swoop!
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
             pixelCamGo.tag = "MainCamera";
             var cam = pixelCamGo.AddComponent<Camera>();
@@ -1359,9 +1552,15 @@ namespace Chu2uDungeon.Editor
                 exploreFov: 34f
             );
 
-            // Player Controller + Battle Stage (Option D Signal Space Expansion!) + Battle Flow + HUD Wiring
+            // Player Controller + Lead Hero 3D Swap Prefabs + Battle Stage + Battle Flow + HUD Wiring
             var controller = presenterGo.AddComponent<DungeonPlayerController>();
             controller.Configure(presenter, heroGo.transform, pixelCam);
+            controller.ConfigureLeadHeroPrefabs(
+                AssetDatabase.LoadAssetAtPath<GameObject>(Chu2uPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatBluePrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab)
+            );
 
             var battleStage = presenterGo.AddComponent<BattleStagePresenter>();
             battleStage.ConfigureAssets(
@@ -1423,31 +1622,30 @@ namespace Chu2uDungeon.Editor
                 miniRadarTxt
             );
 
-            var battleHud = canvasGo.AddComponent<BattleHudController>();
-            battleHud.ConfigureAll(
-                battleFlow, viewRect, rightPanelGo, battleOverlayGo,
-                bTitleTxt, bFormTxt, hiddenSupportLbl,
-                logToggleBtn, logToggleLbl, fadingQueueLabels, fadingQueueGroups, historyDrawer.gameObject, historyDrawerTxt,
-                allyCardRects, allyPortraits, allyCardNames, allyCardHpStats, allyHpFills, allySpFills,
-                LoadPortraitSprite("Portrait_Chu2u.png"),
-                LoadPortraitSprite("Portrait_CosmicCat_Green.png"),
-                LoadPortraitSprite("Portrait_CosmicCat_Blue.png"),
-                LoadPortraitSprite("Portrait_CosmicCat_Yellow.png"),
-                LoadPortraitSprite("Portrait_CosmicCat_Purple.png"),
-                cmdDeckRoot.gameObject, actorPromptLbl, skillBtns, skillLbls, confirmBtn, guardBtn, fleeBtn, skillDescLbl,
-                null, null, null, null,
-                outcomeRoot.gameObject, outcomeSummaryLbl, returnBtn
+            var partyMenu = canvasGo.AddComponent<PartyMenuController>();
+            partyMenu.Configure(
+                controller, battleFlow,
+                expPartyDock.gameObject, expPartyBtn, expLeadIcon, expLeadName, expBagCnt,
+                partyModalDimmer.gameObject, tabRosterBtn, tabBagBtn, modalCloseBtn, modalContextLbl, modalFeedbackLbl,
+                rosterTabRoot.gameObject, bagTabRoot.gameObject,
+                rosterFullPorts, rosterNames, rosterStats, rosterHpFills, rosterSpFills, rosterLeadBtns, rosterLeadLbls, rosterBorders, rosterSupportFooterLbl,
+                bagTgtBtns, bagTgtLbls, bagItemNames, bagItemDescs, bagItemUseBtns, bagItemUseLbls,
+                fullPortraits, smallPortraits
             );
-            battleHud.ConfigureChannelPolish(
-                viewBezelGo,
-                allyCardLiftRects,
-                allyCardBorders,
-                allyStatusPillImgs,
-                allyStatusPillLbls,
-                allyCardSpStats,
-                allyCmdPointers,
-                waveMedalLbl,
-                hud
+
+            var battleHud = canvasGo.AddComponent<BattleHudController>();
+            battleHud.ConfigureModernBattleHud(
+                battleFlow, hud, partyMenu,
+                viewRect, viewBezelGo, rightPanelGo, battleOverlayGo,
+                ctbChipRects, ctbChipRims, ctbChipPorts, ctbChipTags, ctbActiveHintLbl,
+                logToggleBtn, logBadgeLbl, fadingQueueLabels, fadingQueueGroups, historyDrawer.gameObject, historyDrawerTxt, historyCloseBtn,
+                compactWaveActionLbl, detailsToggleBtn, detailsToggleLbl, battlePartyBtn, detailsDrawer.gameObject, bTitleTxt, bFormTxt, hiddenSupportLbl, enemyWaveSumLbl,
+                bottomPartyBarRoot.gameObject, bottomPartyBarTriggerBtn,
+                allyCardRects, allyCardLiftRects, allyCmdPointers, allyCardButtons, allyCardBorders, allyStatusPillImgs, allyStatusPillLbls, allyPortraits, allyCardNames, allyCardHpStats, allyCardSpStats, allyHpFills, allySpFills, allyCtbFills,
+                bottomActionBarRoot.gameObject, actActorIcon, actorPromptLbl, skillDescLbl, skillBtns, skillLbls, guardBtn, bagItemBtn, fleeBtn, actionCancelBtn,
+                targetStripRoot.gameObject, targetPromptLbl, confirmBtn, targetCancelBtn,
+                outcomeRoot.gameObject, outcomeSummaryLbl, returnBtn,
+                midPortraits, smallPortraits
             );
 
             // Pre-build initial EditMode visual preview so opening the scene immediately displays the 20x20 atrium with HDR sky & spherical Bayer fade

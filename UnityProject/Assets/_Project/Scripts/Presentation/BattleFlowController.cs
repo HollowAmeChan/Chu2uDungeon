@@ -9,11 +9,17 @@ using Chu2uDungeon.Rendering;
 
 namespace Chu2uDungeon.Presentation
 {
+    public enum BattleCommandPhase
+    {
+        PartyOverview = 0, // Default clean 4-card bottom view
+        ActionSelect = 1,  // On-demand bottom action deck (Skills / Guard / Bag / Flee / Cancel)
+        TargetPick = 2     // Skill chosen -> click 3D enemy/ally or confirm strip
+    }
+
     /// <summary>
-    /// Seamless Exploration <-> Turn-Based Battle orchestrator inside DungeonFloor01.
-    /// Listens to Encounter Radar & FOE Contact (plus convenient [B] / [Shift+B] test hotkeys),
-    /// swoops FixedOriginPixelCamera into low behind-party battle view, builds the temporary subdivided grid,
-    /// drives timed procedural animations & enemy AI turns, and returns smoothly to the exact dungeon tile on exit.
+    /// Seamless Exploration <-> True CTB Turn-Based Battle orchestrator inside DungeonFloor01.
+    /// Owns the persistent PartyInventoryModel (shared Roster, Lead Hero & Bag across Exploration and Battle),
+    /// swoops FixedOriginPixelCamera into wide diagonal 3/4 battle framing, and drives 3-phase on-demand commands.
     /// </summary>
     public class BattleFlowController : MonoBehaviour
     {
@@ -23,9 +29,11 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private FixedOriginPixelCamera pixelCamera;
         [SerializeField] private Transform explorationHeroTransform;
 
+        private PartyInventoryModel _partyInventory;
         private BattleEngine _engine;
         private bool _inBattle;
         private float _actionPauseTimer;
+        private BattleCommandPhase _commandPhase = BattleCommandPhase.PartyOverview;
         private BattleSkillData _selectedSkill;
         private BattleSlotCoord _selectedTargetSlot;
         private string _latestBattleLog = string.Empty;
@@ -33,13 +41,24 @@ namespace Chu2uDungeon.Presentation
         private bool _battleEventsWired;
         private readonly List<string> _combatLogHistory = new List<string>();
 
+        public PartyInventoryModel PartyInventory
+        {
+            get
+            {
+                if (_partyInventory == null) _partyInventory = new PartyInventoryModel();
+                return _partyInventory;
+            }
+        }
+
         public bool InBattle => _inBattle;
         public BattleEngine Engine => _engine;
+        public BattleCommandPhase CommandPhase => _commandPhase;
         public BattleSkillData SelectedSkill => _selectedSkill;
         public BattleSlotCoord SelectedTargetSlot => _selectedTargetSlot;
         public string LatestBattleLog => _latestBattleLog;
         public IReadOnlyList<string> CombatLogHistory => _combatLogHistory;
-        public bool CanAcceptPlayerInput => _inBattle && _actionPauseTimer <= 0f && _engine != null && _engine.IsWaitingForPlayerCommand;
+        public bool SuppressBattleInput { get; set; }
+        public bool CanAcceptPlayerInput => _inBattle && !SuppressBattleInput && _actionPauseTimer <= 0f && _engine != null && _engine.IsWaitingForPlayerCommand;
 
         public event Action<bool> OnBattleModeChanged;
         public event Action OnBattleStateUpdated;
@@ -57,6 +76,14 @@ namespace Chu2uDungeon.Presentation
             stagePresenter = stagePres;
             pixelCamera = cam;
             explorationHeroTransform = heroTr;
+        }
+
+        private void Awake()
+        {
+            if (_partyInventory == null)
+            {
+                _partyInventory = new PartyInventoryModel();
+            }
         }
 
         private void OnEnable()
@@ -90,7 +117,8 @@ namespace Chu2uDungeon.Presentation
             if (_inBattle || enemy == null) return;
             _activeWanderingEnemyId = enemy.Id;
             float approachYaw = ResolveApproachYaw(enemy.Coord);
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(), instantCamera: false, encounterYawDegrees: approachYaw);
+            PartyInventory.PrepareRosterForBattle();
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: approachYaw);
         }
 
         private void HandleFoeContact(DungeonFoeModel foe)
@@ -99,20 +127,23 @@ namespace Chu2uDungeon.Presentation
             {
                 _activeWanderingEnemyId = null;
                 float approachYaw = foe != null ? ResolveApproachYaw(foe.Coord) : ResolvePlayerFacingYaw();
-                BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(), instantCamera: false, encounterYawDegrees: approachYaw);
+                PartyInventory.PrepareRosterForBattle();
+                BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: approachYaw);
             }
         }
 
         public void StartRandomChainBattle()
         {
             _activeWanderingEnemyId = null;
-            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+            PartyInventory.PrepareRosterForBattle();
+            BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
 
         public void StartFoeBossBattle()
         {
             _activeWanderingEnemyId = null;
-            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+            PartyInventory.PrepareRosterForBattle();
+            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
         }
 
         private float ResolvePlayerFacingYaw()
@@ -141,15 +172,15 @@ namespace Chu2uDungeon.Presentation
 
             _engine = engine;
             _inBattle = true;
+            _commandPhase = BattleCommandPhase.PartyOverview;
             _combatLogHistory.Clear();
-            _actionPauseTimer = instantCamera ? 0f : 0.44f;
+            _actionPauseTimer = instantCamera ? 0f : 0.42f;
             float battleYaw = encounterYawDegrees ?? ResolvePlayerFacingYaw();
 
             if (playerController != null) playerController.SuppressForBattle = true;
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
 
             Vector3 anchor = explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero;
-            // Keep REAL surrounding Floor 1 dungeon terrain rotated in lockstep with the encounter approach direction!
             if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw);
 
             Vector3 cameraAnchor = stagePresenter != null
@@ -172,6 +203,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (!_inBattle) return;
 
+            bool defeated = _engine != null && _engine.Outcome == BattleOutcome.Defeat;
             bool wonWanderingBattle = _engine != null && _engine.Outcome == BattleOutcome.Victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
             string clearedId = _activeWanderingEnemyId;
             _activeWanderingEnemyId = null;
@@ -179,6 +211,17 @@ namespace Chu2uDungeon.Presentation
             _inBattle = false;
             _engine = null;
             _selectedSkill = null;
+            _commandPhase = BattleCommandPhase.PartyOverview;
+            SuppressBattleInput = false;
+
+            if (defeated)
+            {
+                PartyInventory.RecoverAfterDefeat();
+            }
+            else
+            {
+                PartyInventory.NotifyChanged();
+            }
 
             stagePresenter?.ClearStage();
             if (dungeonPresenter != null)
@@ -197,23 +240,56 @@ namespace Chu2uDungeon.Presentation
             OnBattleStateUpdated?.Invoke();
         }
 
-        public void SelectSkillIndex(int skillIdx)
+        public void OpenActionMenu()
+        {
+            if (!CanAcceptPlayerInput) return;
+            _commandPhase = BattleCommandPhase.ActionSelect;
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void CancelToPartyOverview()
+        {
+            if (!_inBattle) return;
+            _commandPhase = BattleCommandPhase.PartyOverview;
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void CancelTargetPickToActionMenu()
+        {
+            if (!_inBattle) return;
+            _commandPhase = BattleCommandPhase.ActionSelect;
+            Refresh3DSlotHighlights();
+            OnBattleStateUpdated?.Invoke();
+        }
+
+        public void SelectSkillIndex(int skillIdx, bool enterTargetPick = true)
         {
             if (!CanAcceptPlayerInput) return;
             var skills = _engine.CurrentActor.Skills;
             if (skillIdx < 0 || skillIdx >= skills.Count) return;
 
-            _selectedSkill = skills[skillIdx];
-            BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
-            if (_selectedSkill.Pattern == TargetPattern.Self)
+            var chosen = skills[skillIdx];
+            if (_engine.CurrentActor.Sp < chosen.SpCost) return;
+
+            _selectedSkill = chosen;
+
+            // Self-cast skills (e.g. Guard) execute cleanly right away without extra targeting step
+            if (_selectedSkill.EffectKind == SkillEffectKind.Guard || _selectedSkill.Pattern == TargetPattern.Self)
             {
                 _selectedTargetSlot = _engine.CurrentActor.Slot;
+                ConfirmCurrentPlayerAction();
+                return;
             }
-            else if (_engine.GetActiveUnitAt(targetSide, _selectedTargetSlot) == null)
+
+            BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+            if (_engine.GetActiveUnitAt(targetSide, _selectedTargetSlot) == null)
             {
                 _selectedTargetSlot = _engine.GetDefaultTargetSlot(targetSide);
             }
 
+            _commandPhase = enterTargetPick ? BattleCommandPhase.TargetPick : BattleCommandPhase.ActionSelect;
             Refresh3DSlotHighlights();
             OnBattleStateUpdated?.Invoke();
         }
@@ -241,6 +317,16 @@ namespace Chu2uDungeon.Presentation
             HandleResolvedAction(record);
         }
 
+        public bool ExecutePlayerItem(PartyItemKind itemKind, BattleUnitState targetAlly = null)
+        {
+            if (!_inBattle || _actionPauseTimer > 0f || _engine == null || !_engine.IsWaitingForPlayerCommand) return false;
+            var record = _engine.ExecutePlayerItem(PartyInventory, itemKind, targetAlly);
+            if (record == null) return false;
+            SuppressBattleInput = false;
+            HandleResolvedAction(record);
+            return true;
+        }
+
         public void FleeBattle()
         {
             if (!_inBattle || _engine == null) return;
@@ -255,17 +341,19 @@ namespace Chu2uDungeon.Presentation
         private void HandleResolvedAction(BattleActionRecord record)
         {
             if (record == null) return;
+            _commandPhase = BattleCommandPhase.PartyOverview;
             PushCombatLog(record.SummaryLog);
             stagePresenter?.PlayActionVisuals(record);
+            PartyInventory.NotifyChanged();
 
             if (record.TriggeredWaveAdvance)
             {
                 stagePresenter?.AnimateWavePromotion(_engine);
-                _actionPauseTimer = 0.72f;
+                _actionPauseTimer = 0.70f;
             }
             else
             {
-                _actionPauseTimer = 0.44f;
+                _actionPauseTimer = 0.42f;
             }
 
             if (_engine.Outcome == BattleOutcome.Victory)
@@ -286,8 +374,9 @@ namespace Chu2uDungeon.Presentation
         {
             if (string.IsNullOrEmpty(line)) return;
             _latestBattleLog = line;
-            _combatLogHistory.Add($"[R{(_engine != null ? _engine.RoundNumber : 1)}] {line}");
-            if (_combatLogHistory.Count > 40) _combatLogHistory.RemoveAt(0);
+            int actionIdx = _engine != null ? _engine.TotalActionsTaken : 0;
+            _combatLogHistory.Add($"[#{actionIdx}] {line}");
+            if (_combatLogHistory.Count > 50) _combatLogHistory.RemoveAt(0);
             OnCombatLogPushed?.Invoke(line);
         }
 
@@ -317,7 +406,8 @@ namespace Chu2uDungeon.Presentation
                 return;
             }
 
-            if (_engine.IsWaitingForPlayerCommand && _selectedSkill != null)
+            // Show golden target grid preview cleanly during TargetPick phase; keep arena uncluttered in PartyOverview!
+            if (_engine.IsWaitingForPlayerCommand && _commandPhase == BattleCommandPhase.TargetPick && _selectedSkill != null)
             {
                 BattleSide side = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
                 var slots = BattleGridTargeting.ResolveTargetSlots(side, _selectedSkill.Pattern, _selectedTargetSlot);
@@ -333,10 +423,10 @@ namespace Chu2uDungeon.Presentation
         {
             var kb = Keyboard.current;
 
-            // Exploration convenience test hotkeys (ignored while typing map memos!)
+            // Exploration convenience test hotkeys (ignored while typing map memos or Party menu open!)
             if (!_inBattle)
             {
-                if (kb != null && (playerController == null || !playerController.SuppressKeyboardInput))
+                if (kb != null && (playerController == null || !playerController.IsInputSuppressed))
                 {
                     if (kb.bKey.wasPressedThisFrame)
                     {
@@ -363,12 +453,14 @@ namespace Chu2uDungeon.Presentation
 
             if (_engine.Outcome != BattleOutcome.InProgress)
             {
-                if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame))
+                if (kb != null && !SuppressBattleInput && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame))
                 {
                     ExitBattleToDungeon();
                 }
                 return;
             }
+
+            if (SuppressBattleInput) return;
 
             // Enemy AI turn executes smoothly automatically after brief beat
             if (_engine.CurrentActor != null && _engine.CurrentActor.Side == BattleSide.Enemy)
@@ -378,35 +470,44 @@ namespace Chu2uDungeon.Presentation
                 return;
             }
 
-            // Direct 3D mouse hover & click-to-strike picking directly on monsters & floor outline grid!
-            if (CanAcceptPlayerInput && _selectedSkill != null && stagePresenter != null && pixelCamera != null)
+            // Direct 3D mouse hover & click-to-strike picking during TargetPick (and right-click cleanly steps back!)
+            if (CanAcceptPlayerInput && stagePresenter != null && pixelCamera != null)
             {
                 var mouse = Mouse.current;
                 bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
                 if (mouse != null && !overUi)
                 {
-                    Vector2 screenPos = mouse.position.ReadValue();
-                    BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
-                    if (pixelCamera.TryScreenPointToWorldRay(screenPos, out Ray worldRay) &&
-                        stagePresenter.TryPickBattleSlot(worldRay, targetSide, out BattleSlotCoord hoveredSlot))
+                    if (mouse.rightButton.wasPressedThisFrame)
                     {
-                        if (_selectedTargetSlot != hoveredSlot)
-                        {
-                            _selectedTargetSlot = hoveredSlot;
-                            Refresh3DSlotHighlights();
-                            OnBattleStateUpdated?.Invoke();
-                        }
+                        if (_commandPhase == BattleCommandPhase.TargetPick) { CancelTargetPickToActionMenu(); return; }
+                        if (_commandPhase == BattleCommandPhase.ActionSelect) { CancelToPartyOverview(); return; }
+                    }
 
-                        if (mouse.leftButton.wasPressedThisFrame)
+                    if (_commandPhase == BattleCommandPhase.TargetPick && _selectedSkill != null)
+                    {
+                        Vector2 screenPos = mouse.position.ReadValue();
+                        BattleSide targetSide = _selectedSkill.TargetsAllies ? BattleSide.Player : BattleSide.Enemy;
+                        if (pixelCamera.TryScreenPointToWorldRay(screenPos, out Ray worldRay) &&
+                            stagePresenter.TryPickBattleSlot(worldRay, targetSide, out BattleSlotCoord hoveredSlot))
                         {
-                            ConfirmCurrentPlayerAction();
-                            return;
+                            if (_selectedTargetSlot != hoveredSlot)
+                            {
+                                _selectedTargetSlot = hoveredSlot;
+                                Refresh3DSlotHighlights();
+                                OnBattleStateUpdated?.Invoke();
+                            }
+
+                            if (mouse.leftButton.wasPressedThisFrame)
+                            {
+                                ConfirmCurrentPlayerAction();
+                                return;
+                            }
                         }
                     }
                 }
             }
 
-            // Snappy keyboard shortcuts during player command turn
+            // Snappy keyboard shortcuts synced with the 3-phase on-demand bottom HUD!
             if (kb != null && CanAcceptPlayerInput)
             {
                 if (kb.digit1Key.wasPressedThisFrame) SelectSkillIndex(0);
@@ -415,17 +516,32 @@ namespace Chu2uDungeon.Presentation
                 if (kb.digit4Key.wasPressedThisFrame) SelectSkillIndex(3);
                 if (kb.digit5Key.wasPressedThisFrame) SelectSkillIndex(4);
                 if (kb.gKey.wasPressedThisFrame) ExecuteGuardForCurrentActor();
-                if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)  CycleTargetColumn(-1);
-                if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) CycleTargetColumn(+1);
-                if (kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+
+                if (_commandPhase == BattleCommandPhase.TargetPick)
                 {
-                    ToggleTargetRow();
+                    if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)  CycleTargetColumn(-1);
+                    if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) CycleTargetColumn(+1);
+                    if (kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+                    {
+                        ToggleTargetRow();
+                    }
+                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
+                    {
+                        ConfirmCurrentPlayerAction();
+                    }
+                    if (kb.escapeKey.wasPressedThisFrame) CancelTargetPickToActionMenu();
                 }
-                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame)
+                else if (_commandPhase == BattleCommandPhase.ActionSelect)
                 {
-                    ConfirmCurrentPlayerAction();
+                    if (kb.escapeKey.wasPressedThisFrame) CancelToPartyOverview();
                 }
-                if (kb.escapeKey.wasPressedThisFrame) FleeBattle();
+                else
+                {
+                    if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                    {
+                        OpenActionMenu();
+                    }
+                }
             }
         }
 

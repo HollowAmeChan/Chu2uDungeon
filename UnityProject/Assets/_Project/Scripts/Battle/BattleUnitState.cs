@@ -30,14 +30,18 @@ namespace Chu2uDungeon.Battle
         public float SupportMaxHpBonusPct { get; set; }
         public BattleSkillData SupportGrantedSkill { get; set; }
 
-        // Transient in-battle buffs & EXP gain tracking
+        // Transient in-battle buffs, CTB Action Gauge & EXP gain tracking
+        public float ActionGauge { get; set; }
         public float AttackBuffMultiplier { get; private set; } = 1f;
         public int AttackBuffTurns { get; private set; }
         public float DefenseBuffMultiplier { get; private set; } = 1f;
         public int DefenseBuffTurns { get; private set; }
+        public float SpeedBuffMultiplier { get; private set; } = 1f;
+        public int SpeedBuffTurns { get; private set; }
         public bool IsGuarding { get; set; }
         public int TotalExp { get; private set; }
         public int LastBattleExpGained { get; private set; }
+        private bool _supportHpBoostApplied;
 
         public List<BattleSkillData> Skills { get; } = new List<BattleSkillData>();
 
@@ -80,10 +84,41 @@ namespace Chu2uDungeon.Battle
 
         public void ApplySupportMaxHpBoost(float pct)
         {
-            if (pct <= 0f) return;
+            if (pct <= 0f || _supportHpBoostApplied) return;
+            _supportHpBoostApplied = true;
             int bonus = Math.Max(1, (int)Math.Round(MaxHp * pct));
             MaxHp += bonus;
             Hp += bonus;
+        }
+
+        public float GetEffectiveSpeed(float formationSpeedMult)
+        {
+            float sideMult = Side == BattleSide.Player ? formationSpeedMult : 1f;
+            return Math.Max(1f, BaseSpeed * SpeedBuffMultiplier * sideMult);
+        }
+
+        public void PrepareForNewBattle()
+        {
+            ActionGauge = 0f;
+            IsGuarding = false;
+            AttackBuffMultiplier = 1f;
+            AttackBuffTurns = 0;
+            DefenseBuffMultiplier = 1f;
+            DefenseBuffTurns = 0;
+            SpeedBuffMultiplier = 1f;
+            SpeedBuffTurns = 0;
+            LastBattleExpGained = 0;
+            if (IsActiveOnField && Hp <= 0)
+            {
+                Hp = Math.Max(1, MaxHp / 2);
+            }
+        }
+
+        public void RestoreFull()
+        {
+            Hp = MaxHp;
+            Sp = MaxSp;
+            PrepareForNewBattle();
         }
 
         public int TakeDamage(int rawDamage)
@@ -128,6 +163,12 @@ namespace Chu2uDungeon.Battle
             DefenseBuffTurns = Math.Max(DefenseBuffTurns, turns);
         }
 
+        public void ApplySpeedBuff(float bonusPct, int turns)
+        {
+            SpeedBuffMultiplier = Math.Max(SpeedBuffMultiplier, 1f + bonusPct);
+            SpeedBuffTurns = Math.Max(SpeedBuffTurns, turns);
+        }
+
         public void TickTurnStart()
         {
             IsGuarding = false;
@@ -140,6 +181,11 @@ namespace Chu2uDungeon.Battle
             {
                 DefenseBuffTurns--;
                 if (DefenseBuffTurns == 0) DefenseBuffMultiplier = 1f;
+            }
+            if (SpeedBuffTurns > 0)
+            {
+                SpeedBuffTurns--;
+                if (SpeedBuffTurns == 0) SpeedBuffMultiplier = 1f;
             }
         }
 

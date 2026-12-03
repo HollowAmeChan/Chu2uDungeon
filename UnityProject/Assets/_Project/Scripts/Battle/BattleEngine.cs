@@ -16,25 +16,38 @@ namespace Chu2uDungeon.Battle
         public string SummaryLog;
     }
 
+    public struct CtbGaugeSnapshot
+    {
+        public BattleUnitState Unit;
+        public float NormalizedGauge; // 0.0 -> 1.0 (ACT)
+        public float EffectiveSpeed;
+        public bool IsCurrentActor;
+    }
+
     /// <summary>
-    /// Pure C# turn-based battle engine supporting:
+    /// Pure C# True CTB (Conditional Turn-Based / Catch-Up & Overtake) battle engine supporting:
+    /// - Continuous ActionGauge (0..100) driven by EffectiveSpeed so fast units genuinely overtake slow units
+    /// - Guard quick-recovery (+25 CTB gauge boost) and speed/gauge modifiers
     /// - Player 4 Front + 4 Back + 4 hidden Support slots (stat passives + unlocked Support skills + EXP gain)
-    /// - Dynamic Formation Synergy bonuses
+    /// - Dynamic Formation Synergy bonuses + in-battle Bag consumable usage
     /// - Enemy 6x2 active rows + 6x2 ghosted next-wave queue with seamless zero-cut wave advancement
     /// - Grid-based target patterns (Single, EntireRow, ColumnPierce, CrossAdjacent, AllSide)
     /// </summary>
     public class BattleEngine
     {
+        public const float CtbThreshold = 100f;
+        public const float GuardCtbBoost = 25f;
+
         public string EncounterTitle { get; }
         public int CurrentWaveNumber { get; private set; } = 1;
         public int TotalWaves { get; }
-        public int RoundNumber { get; private set; } = 1;
+        public int TotalActionsTaken { get; private set; }
+        public int RoundNumber => 1 + (TotalActionsTaken / 4);
         public BattleOutcome Outcome { get; private set; } = BattleOutcome.InProgress;
         public int TotalExpEarned { get; private set; }
 
         private readonly List<BattleUnitState> _playerUnits = new List<BattleUnitState>();
         private readonly List<BattleUnitState> _enemyUnits = new List<BattleUnitState>();
-        private readonly Queue<BattleUnitState> _roundTurnQueue = new Queue<BattleUnitState>();
         private readonly Func<int, int, int> _rngRange;
 
         public IReadOnlyList<BattleUnitState> PlayerUnits => _playerUnits;
@@ -88,10 +101,11 @@ namespace Chu2uDungeon.Battle
             for (int i = 0; i < _playerUnits.Count; i++)
             {
                 var u = _playerUnits[i];
+                u.ActionGauge = 0f;
                 if (!u.IsActiveOnField) continue;
                 u.ApplySupportMaxHpBoost(ActiveFormation.SupportMaxHpBonusPct);
 
-                // Leader (or first active unit) receives unlocked Support Covenant skills!
+                // Leader (or Chu2u) receives unlocked Support Covenant skills!
                 if (u.Species == FanMascotSpecies.Chu2u)
                 {
                     for (int s = 0; s < grantedSupportSkills.Count; s++)
@@ -104,7 +118,12 @@ namespace Chu2uDungeon.Battle
                 }
             }
 
-            BeginNewRound();
+            for (int i = 0; i < _enemyUnits.Count; i++)
+            {
+                _enemyUnits[i].ActionGauge = 0f;
+            }
+
+            AdvanceCtbToNextActor();
         }
 
         public bool IsWaitingForPlayerCommand =>
@@ -158,6 +177,174 @@ namespace Chu2uDungeon.Battle
         {
             if (!IsWaitingForPlayerCommand || skill == null) return null;
             return ResolveAction(CurrentActor, skill, primaryTargetSlot);
+        }
+
+        /// <summary>
+        /// Uses a consumable item from the shared PartyInventoryModel as the current CTB player actor's turn.
+        /// </summary>
+        public BattleActionRecord ExecutePlayerItem(PartyInventoryModel inventory, PartyItemKind itemKind, BattleUnitState targetAlly = null)
+        {
+            if (!IsWaitingForPlayerCommand || inventory == null) return null;
+            var entry = inventory.GetItem(itemKind);
+            if (entry == null || entry.Quantity <= 0) return null;
+
+            var actor = CurrentActor;
+            ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
+
+            var livingAllies = GetActiveLivingUnits(BattleSide.Player);
+            if (targetAlly == null || !targetAlly.IsAlive || !targetAlly.IsActiveOnField)
+            {
+                targetAlly = actor;
+            }
+
+            var record = new BattleActionRecord
+            {
+                Actor = actor,
+                Skill = new BattleSkillData
+                {
+                    Id = $"item_{itemKind}",
+                    DisplayName = entry.DisplayName,
+                    Description = entry.Description,
+                    TargetsAllies = true,
+                    Pattern = entry.TargetsAllAllies ? TargetPattern.AllSide : TargetPattern.SingleUnit,
+                    EffectKind = itemKind == PartyItemKind.SmokeFlare ? SkillEffectKind.BuffDefense : SkillEffectKind.Heal
+                },
+                PrimarySlot = targetAlly.Slot
+            };
+
+            inventory.ConsumeItem(itemKind);
+
+            if (itemKind == PartyItemKind.MintCandy)
+            {
+                int healed = targetAlly.Heal(45);
+                record.IsHeal = true;
+                record.AffectedUnits.Add(targetAlly);
+                record.Amounts.Add(healed);
+                record.SummaryLog = $"{actor.DisplayName} 递出「{entry.DisplayName}」，为 {targetAlly.DisplayName} 回复 {healed} HP！";
+            }
+            else if (itemKind == PartyItemKind.StardustSoda)
+            {
+                int before = targetAlly.Sp;
+                targetAlly.RecoverSp(15);
+                int gain = targetAlly.Sp - before;
+                record.IsBuffOrGuard = true;
+                record.AffectedUnits.Add(targetAlly);
+                record.Amounts.Add(gain);
+                record.SummaryLog = $"{actor.DisplayName} 使用「{entry.DisplayName}」，为 {targetAlly.DisplayName} 恢复 {gain} SP！";
+            }
+            else
+            {
+                record.IsBuffOrGuard = true;
+                for (int i = 0; i < livingAllies.Count; i++)
+                {
+                    var ally = livingAllies[i];
+                    ally.ApplyDefenseBuff(0.25f, 2);
+                    if (ally != actor)
+                    {
+                        ally.ActionGauge = Math.Min(CtbThreshold - 1f, ally.ActionGauge + 15f);
+                    }
+                    record.AffectedUnits.Add(ally);
+                    record.Amounts.Add(2);
+                }
+                record.SummaryLog = $"{actor.DisplayName} 投掷「{entry.DisplayName}」，全队防御 +25% 且行动进度提前 +15%！";
+            }
+
+            CompleteActorCtbTurn(actor, postActionGaugeBonus: 12f);
+            OnActionResolved?.Invoke(record);
+            AdvanceCtbToNextActor();
+            return record;
+        }
+
+        /// <summary>
+        /// Live CTB gauge snapshot for rendering every living unit along the top 0% -> 100% [ACT] race bar.
+        /// </summary>
+        public List<CtbGaugeSnapshot> GetLiveCtbSnapshot()
+        {
+            ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
+            var list = new List<CtbGaugeSnapshot>();
+
+            void AddSide(List<BattleUnitState> units)
+            {
+                for (int i = 0; i < units.Count; i++)
+                {
+                    var u = units[i];
+                    if (!u.IsActiveOnField || !u.IsAlive) continue;
+                    list.Add(new CtbGaugeSnapshot
+                    {
+                        Unit = u,
+                        NormalizedGauge = Math.Clamp(u.ActionGauge / CtbThreshold, 0f, 1f),
+                        EffectiveSpeed = u.GetEffectiveSpeed(ActiveFormation.SpeedMult),
+                        IsCurrentActor = u == CurrentActor
+                    });
+                }
+            }
+
+            AddSide(_playerUnits);
+            AddSide(_enemyUnits);
+
+            list.Sort((a, b) =>
+            {
+                if (a.IsCurrentActor != b.IsCurrentActor) return a.IsCurrentActor ? -1 : 1;
+                int g = b.NormalizedGauge.CompareTo(a.NormalizedGauge);
+                if (g != 0) return g;
+                int s = b.EffectiveSpeed.CompareTo(a.EffectiveSpeed);
+                if (s != 0) return s;
+                return a.Unit.Side.CompareTo(b.Unit.Side);
+            });
+            return list;
+        }
+
+        /// <summary>
+        /// Non-mutating CTB turn order lookahead simulating the next maxCount actions (including genuine speed overtakes!).
+        /// </summary>
+        public List<BattleUnitState> PredictUpcomingOrder(int maxCount = 6)
+        {
+            var result = new List<BattleUnitState>();
+            if (Outcome != BattleOutcome.InProgress || maxCount <= 0) return result;
+
+            ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
+            var active = GetAllActiveLivingUnits();
+            if (active.Count == 0) return result;
+
+            var simGauges = new float[active.Count];
+            var simSpeeds = new float[active.Count];
+            for (int i = 0; i < active.Count; i++)
+            {
+                simGauges[i] = active[i].ActionGauge;
+                simSpeeds[i] = active[i].GetEffectiveSpeed(ActiveFormation.SpeedMult);
+            }
+
+            for (int step = 0; step < maxCount; step++)
+            {
+                int winnerIdx = -1;
+                float minDt = float.MaxValue;
+
+                for (int i = 0; i < active.Count; i++)
+                {
+                    float remaining = Math.Max(0f, CtbThreshold - simGauges[i]);
+                    float dt = remaining / simSpeeds[i];
+                    if (winnerIdx < 0 || dt < minDt - 0.0001f ||
+                        (Math.Abs(dt - minDt) <= 0.0001f && CompareTieBreak(active[i], active[winnerIdx], ActiveFormation.SpeedMult) < 0))
+                    {
+                        minDt = dt;
+                        winnerIdx = i;
+                    }
+                }
+
+                if (winnerIdx < 0) break;
+                if (minDt > 0f)
+                {
+                    for (int i = 0; i < active.Count; i++)
+                    {
+                        simGauges[i] += simSpeeds[i] * minDt;
+                    }
+                }
+
+                result.Add(active[winnerIdx]);
+                simGauges[winnerIdx] = Math.Max(0f, simGauges[winnerIdx] - CtbThreshold);
+            }
+
+            return result;
         }
 
         public BattleActionRecord ExecuteCurrentEnemyTurn()
@@ -222,14 +409,16 @@ namespace Chu2uDungeon.Battle
                 ? actor.Side
                 : (actor.Side == BattleSide.Player ? BattleSide.Enemy : BattleSide.Player);
 
+            float postActionBoost = 0f;
             if (skill.EffectKind == SkillEffectKind.Guard)
             {
                 actor.IsGuarding = true;
                 actor.RecoverSp(skill.FlatBonus);
+                postActionBoost = GuardCtbBoost;
                 record.IsBuffOrGuard = true;
                 record.AffectedUnits.Add(actor);
                 record.Amounts.Add(skill.FlatBonus);
-                record.SummaryLog = $"{actor.DisplayName} 进入防御蓄力，减伤并回复 {skill.FlatBonus} SP！";
+                record.SummaryLog = $"{actor.DisplayName} 进入防御蓄力，减伤、回复 {skill.FlatBonus} SP 且行动条 +{(int)GuardCtbBoost}%！";
             }
             else
             {
@@ -304,6 +493,9 @@ namespace Chu2uDungeon.Battle
                 }
             }
 
+            // Reset actor's CTB gauge (plus any Guard/quick-action boost) and count action!
+            CompleteActorCtbTurn(actor, postActionBoost);
+
             // Check win / seamless multi-wave advance / defeat
             if (GetActiveLivingUnits(BattleSide.Player).Count == 0)
             {
@@ -335,7 +527,7 @@ namespace Chu2uDungeon.Battle
             }
 
             OnActionResolved?.Invoke(record);
-            AdvanceTurnPointer();
+            AdvanceCtbToNextActor();
             return record;
         }
 
@@ -409,11 +601,11 @@ namespace Chu2uDungeon.Battle
                     ? BattleRowKind.Front
                     : BattleRowKind.Back;
                 u.Slot = new BattleSlotCoord(nextRow, u.Slot.Column);
+                // Newly promoted enemies enter the CTB track smoothly from 18..42% without wiping allies' gauges!
+                u.ActionGauge = 18f + (i * 9f) % 27f;
             }
 
-            // Refresh queue cleanly for the newly promoted wave without losing current round flow
-            _roundTurnQueue.Clear();
-            BeginNewRound(incrementRound: false);
+            AdvanceCtbToNextActor();
             return true;
         }
 
@@ -437,50 +629,45 @@ namespace Chu2uDungeon.Battle
             }
         }
 
-        private void BeginNewRound(bool incrementRound = false)
+        private void CompleteActorCtbTurn(BattleUnitState actor, float postActionGaugeBonus)
         {
-            if (incrementRound) RoundNumber++;
-            ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
-            _roundTurnQueue.Clear();
-
-            var participants = new List<BattleUnitState>();
-            var activePlayers = GetActiveLivingUnits(BattleSide.Player);
-            for (int i = 0; i < activePlayers.Count; i++)
-            {
-                var p = activePlayers[i];
-                p.TickTurnStart();
-                if (p.Slot.Row == BattleRowKind.Back && ActiveFormation.BackSpRegenPerTurn > 0)
-                {
-                    p.RecoverSp(ActiveFormation.BackSpRegenPerTurn);
-                }
-                participants.Add(p);
-            }
-
-            var activeEnemies = GetActiveLivingUnits(BattleSide.Enemy);
-            for (int i = 0; i < activeEnemies.Count; i++)
-            {
-                activeEnemies[i].TickTurnStart();
-                participants.Add(activeEnemies[i]);
-            }
-
-            participants.Sort((a, b) =>
-            {
-                float spdA = a.BaseSpeed * (a.Side == BattleSide.Player ? ActiveFormation.SpeedMult : 1f);
-                float spdB = b.BaseSpeed * (b.Side == BattleSide.Player ? ActiveFormation.SpeedMult : 1f);
-                int cmp = spdB.CompareTo(spdA);
-                if (cmp != 0) return cmp;
-                return a.Side.CompareTo(b.Side); // Tie-break favors Player
-            });
-
-            for (int i = 0; i < participants.Count; i++)
-            {
-                _roundTurnQueue.Enqueue(participants[i]);
-            }
-
-            AdvanceTurnPointer();
+            TotalActionsTaken++;
+            if (actor == null) return;
+            float overflow = Math.Max(0f, actor.ActionGauge - CtbThreshold);
+            actor.ActionGauge = Math.Clamp(overflow + postActionGaugeBonus, 0f, CtbThreshold - 1f);
         }
 
-        private void AdvanceTurnPointer()
+        private List<BattleUnitState> GetAllActiveLivingUnits()
+        {
+            var all = new List<BattleUnitState>();
+            for (int i = 0; i < _playerUnits.Count; i++)
+            {
+                if (_playerUnits[i].IsActiveOnField && _playerUnits[i].IsAlive) all.Add(_playerUnits[i]);
+            }
+            for (int i = 0; i < _enemyUnits.Count; i++)
+            {
+                if (_enemyUnits[i].IsActiveOnField && _enemyUnits[i].IsAlive) all.Add(_enemyUnits[i]);
+            }
+            return all;
+        }
+
+        private static int CompareTieBreak(BattleUnitState a, BattleUnitState b, float formationSpeedMult)
+        {
+            int spd = b.GetEffectiveSpeed(formationSpeedMult).CompareTo(a.GetEffectiveSpeed(formationSpeedMult));
+            if (spd != 0) return spd;
+            int side = a.Side.CompareTo(b.Side); // Player wins ties
+            if (side != 0) return side;
+            int row = a.Slot.Row.CompareTo(b.Slot.Row);
+            if (row != 0) return row;
+            return a.Slot.Column.CompareTo(b.Slot.Column);
+        }
+
+        /// <summary>
+        /// True Catch-Up & Overtake CTB stepper:
+        /// Advances continuous time dt = min((100 - gauge) / EffectiveSpeed) across all living active combatants
+        /// until the fastest-arriving unit hits 100%. Faster units genuinely overtake slower units!
+        /// </summary>
+        private void AdvanceCtbToNextActor()
         {
             if (Outcome != BattleOutcome.InProgress)
             {
@@ -488,18 +675,54 @@ namespace Chu2uDungeon.Battle
                 return;
             }
 
-            while (_roundTurnQueue.Count > 0)
+            ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
+            var participants = GetAllActiveLivingUnits();
+            if (participants.Count == 0)
             {
-                var next = _roundTurnQueue.Dequeue();
-                if (next.IsAlive && next.IsActiveOnField)
+                CurrentActor = null;
+                return;
+            }
+
+            BattleUnitState winner = null;
+            float minDt = float.MaxValue;
+            for (int i = 0; i < participants.Count; i++)
+            {
+                var u = participants[i];
+                float spd = u.GetEffectiveSpeed(ActiveFormation.SpeedMult);
+                float remaining = Math.Max(0f, CtbThreshold - u.ActionGauge);
+                float dt = remaining / spd;
+
+                if (winner == null || dt < minDt - 0.0001f ||
+                    (Math.Abs(dt - minDt) <= 0.0001f && CompareTieBreak(u, winner, ActiveFormation.SpeedMult) < 0))
                 {
-                    CurrentActor = next;
-                    return;
+                    minDt = dt;
+                    winner = u;
                 }
             }
 
-            // Round exhausted -> start next round!
-            BeginNewRound(incrementRound: true);
+            if (winner == null)
+            {
+                CurrentActor = null;
+                return;
+            }
+
+            if (minDt > 0f)
+            {
+                for (int i = 0; i < participants.Count; i++)
+                {
+                    var u = participants[i];
+                    u.ActionGauge = Math.Min(CtbThreshold, u.ActionGauge + u.GetEffectiveSpeed(ActiveFormation.SpeedMult) * minDt);
+                }
+            }
+
+            winner.ActionGauge = CtbThreshold;
+            winner.TickTurnStart();
+            if (winner.Side == BattleSide.Player && winner.Slot.Row == BattleRowKind.Back && ActiveFormation.BackSpRegenPerTurn > 0)
+            {
+                winner.RecoverSp(ActiveFormation.BackSpRegenPerTurn);
+            }
+
+            CurrentActor = winner;
         }
     }
 }

@@ -82,6 +82,7 @@ Shader "Chu2u/PixelToonLit"
             float4 _Chu2uPlayerPos;
             float4 _Chu2uCamPos;
             float4 _Chu2uDitherParams; // x=innerR, y=outerR, z=minFade, w=enabled
+            float _Chu2uBattleLighting; // 0=Exploration, 1=Uniform bright battle arena lighting
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -267,6 +268,8 @@ Shader "Chu2u/PixelToonLit"
                 half ndotl = dot(normalWS, mainLight.direction);
                 half litSignal = ndotl * mainLight.shadowAttenuation;
                 half toonBand = smoothstep(_ShadowThreshold - _ShadowFeather, _ShadowThreshold + _ShadowFeather, litSignal);
+                // Uniform bright battle stage lighting: lifts dark angled backdrop walls to match floor luminance cleanly!
+                toonBand = lerp(toonBand, max(toonBand, 0.82h), saturate((half)_Chu2uBattleLighting));
 
                 half3 ambientBounce = SampleSH(normalWS) * (_AmbientStrength * 0.35h);
                 half3 litTerm = mainLight.color.rgb * 0.96h + ambientBounce * 0.22h;

@@ -78,7 +78,7 @@ namespace Chu2uDungeon.Battle
         /// Standard Floor 1 2-Wave Random Chain Encounter:
         /// Wave 1 (active 6x2): 3 Giant Cosmic Cats; Wave 2 (ghosted behind): 4 Giant Cosmic Cats waiting to slide forward!
         /// </summary>
-        public static BattleEngine CreateFloor01RandomChainBattle()
+        public static BattleEngine CreateFloor01RandomChainBattle(IEnumerable<BattleUnitState> existingSquad = null)
         {
             var enemies = new List<BattleUnitState>();
 
@@ -98,13 +98,13 @@ namespace Chu2uDungeon.Battle
             enemies.Add(MakeEnemy("e_w2_3", "连战·电波紫宇宙猫", FanMascotSpecies.CosmicCatPurple,
                 new BattleSlotCoord(BattleRowKind.NextWaveBackPreview, 2), hp: 44, atk: 20, def: 6, spd: 16, scale: 1.48f, exp: 32, isRanged: true));
 
-            return new BattleEngine("异常粉丝团 · 两波连战", CreateDefaultPlayerSquad(), enemies);
+            return new BattleEngine("异常粉丝团 · 两波连战", existingSquad ?? CreateDefaultPlayerSquad(), enemies);
         }
 
         /// <summary>
         /// Giant 2.15x Red Cosmic Cat FOE Boss Encounter (2 waves: Minion vanguard + looming Red FOE Boss!).
         /// </summary>
-        public static BattleEngine CreateFloor01FoeBossBattle()
+        public static BattleEngine CreateFloor01FoeBossBattle(IEnumerable<BattleUnitState> existingSquad = null)
         {
             var enemies = new List<BattleUnitState>();
 
@@ -128,7 +128,7 @@ namespace Chu2uDungeon.Battle
             enemies.Add(MakeEnemy("e_foe_w2_2", "增援·暴走绿宇宙猫", FanMascotSpecies.CosmicCatGreen,
                 new BattleSlotCoord(BattleRowKind.NextWaveFrontPreview, 3), hp: 52, atk: 18, def: 8, spd: 13, scale: 1.52f, exp: 36, isRanged: false));
 
-            return new BattleEngine("强敌遭遇 · 暴走宇宙猫 FOE", CreateDefaultPlayerSquad(), enemies);
+            return new BattleEngine("强敌遭遇 · 暴走宇宙猫 FOE", existingSquad ?? CreateDefaultPlayerSquad(), enemies);
         }
 
         private static BattleUnitState MakeEnemy(

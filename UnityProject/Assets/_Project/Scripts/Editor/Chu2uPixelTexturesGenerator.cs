@@ -22,13 +22,13 @@ namespace Chu2uDungeon.Editor
             Directory.CreateDirectory(Path.GetFullPath(TexDir));
             Directory.CreateDirectory(Path.GetFullPath(CutoutMatDir));
 
-            // 1. Crisp 32x32 Point-Filtered Seamless Surface Textures (16 texels per meter on 2m tiles!)
-            var texFloorWarm  = SavePixelTex("Tex_FloorWarm_32.png",  BuildFloorWarm32(),  repeat: true);
-            var texFloorMint  = SavePixelTex("Tex_FloorMint_32.png",  BuildFloorMint32(),  repeat: true);
-            var texWallLight  = SavePixelTex("Tex_WallLight_32.png",  BuildWallLight32(),  repeat: true);
-            var texWallCap    = SavePixelTex("Tex_WallCapDark_32.png", BuildWallCapDark32(), repeat: true);
-            var texChasmWater = SavePixelTex("Tex_ChasmWater_32.png", BuildChasmWater32(), repeat: true);
-            var texChestWood  = SavePixelTex("Tex_ChestWood_32.png",  BuildChestWood32(),  repeat: true);
+            // 1. Crisp 64x64 Fine-Pixel Point-Filtered Seamless Surface Textures (32 texels/m on 2m tiles — Nippon Ichi / Square Enix crisp detail!)
+            var texFloorWarm  = SavePixelTex("Tex_FloorWarm_64.png",  BuildFloorWarm64(),  repeat: true);
+            var texFloorMint  = SavePixelTex("Tex_FloorMint_64.png",  BuildFloorMint64(),  repeat: true);
+            var texWallLight  = SavePixelTex("Tex_WallLight_64.png",  BuildWallLight64(),  repeat: true);
+            var texWallCap    = SavePixelTex("Tex_WallCapDark_64.png", BuildWallCapDark64(), repeat: true);
+            var texChasmWater = SavePixelTex("Tex_ChasmWater_64.png", BuildChasmWater64(), repeat: true);
+            var texChestWood  = SavePixelTex("Tex_ChestWood_64.png",  BuildChestWood64(),  repeat: true);
             var texMacroStone = SavePixelTex("Tex_WorldMacroStone_64.png", BuildWorldMacroStone64(), repeat: true, filterMode: FilterMode.Bilinear);
 
             // 2. Wire Multi-Scale Pixel-Art Surface Textures + Spherical Bayer Dither flags into Environment Materials!
@@ -260,196 +260,331 @@ namespace Chu2uDungeon.Editor
         }
 
         // =====================================================================
-        // 1. Seamless 32x32 Hand-Crafted Pixel-Art Surface Textures
+        // 1. Seamless 64x64 Fine-Pixel Hand-Crafted Surface Textures (32 px/m)
         // =====================================================================
-        private static Texture2D BuildFloorWarm32()
+        private static Texture2D BuildFloorWarm64()
         {
-            // Warm sandstone dungeon flagstones (4 staggered 16x16 / 16x8 blocks with crisp 1px bevels & mortar!)
-            var t = MakeBlank(32, 32);
-            Color32 mortar   = Hex("#A89E8A");
-            Color32 stoneA   = Hex("#DCD4C0");
-            Color32 stoneB   = Hex("#D3C9B2");
-            Color32 stoneC   = Hex("#E3DCC9");
-            Color32 hiLight  = Hex("#EFE9DA");
-            Color32 shade    = Hex("#C4BA9F");
-            Color32 speck    = Hex("#B7AD96");
-            Color32 mossDot  = Hex("#9CC98C");
+            // Fine-pixel 64x64 warm atrium sandstone flagstones: multi-sized staggered slabs, double bevel highlights,
+            // hairline cracks, stone grain speckles, and delicate mint moss sprigs tucked along mortar seams!
+            var t = MakeBlank(64, 64);
+            Color32 mortar   = Hex("#9F9582");
+            Color32 mortarDk = Hex("#8C8270");
+            Color32 stoneA   = Hex("#DED6C3");
+            Color32 stoneB   = Hex("#D5CBB5");
+            Color32 stoneC   = Hex("#E5DEC9");
+            Color32 stoneD   = Hex("#CFC4AC");
+            Color32 hiLight  = Hex("#F2ECE0");
+            Color32 hiSoft   = Hex("#E9E2D2");
+            Color32 shade    = Hex("#C3B89E");
+            Color32 speck    = Hex("#B5AA92");
+            Color32 mossA    = Hex("#7FC080");
+            Color32 mossB    = Hex("#B0E498");
 
-            FillRect(t, 0, 0, 32, 32, mortar);
+            FillRect(t, 0, 0, 64, 64, mortar);
 
             void DrawSlab(int x0, int y0, int w, int h, Color32 baseC)
             {
+                // 1px deep shadow mortar line + crisp slab fill
+                FillRect(t, x0, y0, w, 1, mortarDk);
+                FillRect(t, x0, y0, 1, h, mortarDk);
                 FillRect(t, x0 + 1, y0 + 1, w - 2, h - 2, baseC);
-                // Top & left crisp sunlit bevel
+                // Top & left crisp sunlit double bevel
                 FillRect(t, x0 + 1, y0 + h - 2, w - 3, 1, hiLight);
+                FillRect(t, x0 + 2, y0 + h - 3, w - 5, 1, hiSoft);
                 FillRect(t, x0 + 1, y0 + 2, 1, h - 3, hiLight);
                 // Bottom & right soft shade bevel
                 FillRect(t, x0 + 2, y0 + 1, w - 3, 1, shade);
                 FillRect(t, x0 + w - 2, y0 + 1, 1, h - 3, shade);
+                // Corner chamfer dots for organic hand-dressed stone feel
+                Put(t, x0 + 1, y0 + 1, mortar);
+                Put(t, x0 + w - 2, y0 + h - 2, shade);
             }
 
-            // Staggered flagstone layout
-            DrawSlab(0,  0,  16, 16, stoneA);
-            DrawSlab(16, 0,  16, 16, stoneB);
-            DrawSlab(0,  16, 10, 16, stoneC);
-            DrawSlab(10, 16, 14, 16, stoneA);
-            DrawSlab(24, 16, 8,  16, stoneB);
+            // Rich staggered 4-row ashlar masonry pattern across 64x64 (zero repetitive checkerboard!)
+            DrawSlab(0,  0,  22, 16, stoneA);
+            DrawSlab(22, 0,  18, 16, stoneB);
+            DrawSlab(40, 0,  24, 16, stoneC);
 
-            // Subtle hand-placed stone texture pixels & tiny corner moss
-            int[,] specks = { { 4, 5 }, { 11, 10 }, { 21, 6 }, { 27, 11 }, { 5, 22 }, { 15, 25 }, { 19, 20 }, { 28, 26 } };
-            for (int i = 0; i < specks.GetLength(0); i++) Put(t, specks[i, 0], specks[i, 1], speck);
-            Put(t, 1, 1, mossDot); Put(t, 2, 1, mossDot); Put(t, 16, 15, mossDot); Put(t, 24, 16, mossDot);
+            DrawSlab(0,  16, 14, 16, stoneC);
+            DrawSlab(14, 16, 26, 16, stoneA);
+            DrawSlab(40, 16, 14, 16, stoneD);
+            DrawSlab(54, 16, 10, 16, stoneB);
 
-            t.Apply();
-            return t;
-        }
+            DrawSlab(0,  32, 24, 16, stoneB);
+            DrawSlab(24, 32, 20, 16, stoneC);
+            DrawSlab(44, 32, 20, 16, stoneA);
 
-        private static Texture2D BuildFloorMint32()
-        {
-            // Pastel mint signal walkway tiles with delicate inlaid lime-white circuit corner pips!
-            var t = MakeBlank(32, 32);
-            Color32 seam     = Hex("#8EB597");
-            Color32 baseMint = Hex("#C2E0C4");
-            Color32 innerHi  = Hex("#D6EED7");
-            Color32 shade    = Hex("#AAD0AE");
-            Color32 groove   = Hex("#9AC2A0");
-            Color32 limePip  = Hex("#E6F29A");
+            DrawSlab(0,  48, 16, 16, stoneD);
+            DrawSlab(16, 48, 22, 16, stoneA);
+            DrawSlab(38, 48, 26, 16, stoneB);
 
-            FillRect(t, 0, 0, 32, 32, seam);
-            FillRect(t, 1, 1, 30, 30, baseMint);
-            FillRect(t, 1, 30, 30, 1, innerHi);
-            FillRect(t, 1, 1, 1, 30, innerHi);
-            FillRect(t, 2, 1, 29, 1, shade);
-            FillRect(t, 30, 1, 1, 29, shade);
-
-            // Inner framed signal runway inlay
-            FillRect(t, 5, 5, 22, 1, groove);
-            FillRect(t, 5, 26, 22, 1, groove);
-            FillRect(t, 5, 5, 1, 22, groove);
-            FillRect(t, 26, 5, 1, 22, groove);
-            FillRect(t, 6, 6, 20, 20, innerHi);
-
-            // Subtle cross micro-seams & glowing chartreuse corner pips
-            FillRect(t, 15, 7, 2, 18, baseMint);
-            FillRect(t, 7, 15, 18, 2, baseMint);
-            FillRect(t, 7, 7, 2, 2, limePip);
-            FillRect(t, 23, 7, 2, 2, limePip);
-            FillRect(t, 7, 23, 2, 2, limePip);
-            FillRect(t, 23, 23, 2, 2, limePip);
-
-            t.Apply();
-            return t;
-        }
-
-        private static Texture2D BuildWallLight32()
-        {
-            // Cozy bright atrium wall: crisp pixel-art laboratory stone blocks + clean slate wainscoting baseboard!
-            var t = MakeBlank(32, 32);
-            Color32 plaster  = Hex("#E6EAEE");
-            Color32 plasterB = Hex("#DCE2E8");
-            Color32 mortar   = Hex("#B5C0CC");
-            Color32 hi       = Hex("#F6F8FA");
-            Color32 wainscot = Hex("#606F84");
-            Color32 wainHi   = Hex("#798BA3");
-            Color32 wainDark = Hex("#455163");
-            Color32 skyLine  = Hex("#88C8F2");
-
-            FillRect(t, 0, 0, 32, 32, mortar);
-
-            // Lower wainscoting band (y=0..8)
-            FillRect(t, 0, 0, 32, 8, wainscot);
-            FillRect(t, 0, 7, 32, 1, wainHi);
-            FillRect(t, 0, 0, 32, 2, wainDark);
-            FillRect(t, 0, 8, 32, 1, skyLine); // crisp cyan accent line!
-
-            // Mid/upper clean pixel stone panels (y=10..31)
-            for (int row = 0; row < 3; row++)
+            // Fine mineral speckles & delicate hairline weathering scratches
+            int[,] specks =
             {
-                int y0 = 10 + row * 7;
-                int offset = (row % 2) * 8;
+                { 6, 5 }, { 14, 11 }, { 29, 7 }, { 34, 12 }, { 48, 6 }, { 56, 10 },
+                { 7, 23 }, { 21, 26 }, { 33, 21 }, { 47, 25 }, { 59, 22 },
+                { 10, 39 }, { 18, 42 }, { 30, 37 }, { 39, 43 }, { 52, 38 },
+                { 6, 54 }, { 24, 57 }, { 31, 52 }, { 46, 58 }, { 58, 53 }
+            };
+            for (int i = 0; i < specks.GetLength(0); i++)
+            {
+                int sx = specks[i, 0], sy = specks[i, 1];
+                Put(t, sx, sy, speck);
+                if ((i & 1) == 0) Put(t, sx + 1, sy, hiSoft);
+            }
+
+            // Hairline chiseled cracks on two stones
+            Put(t, 18, 24, mortar); Put(t, 19, 24, mortar); Put(t, 20, 23, shade);
+            Put(t, 49, 55, mortar); Put(t, 50, 56, mortar); Put(t, 51, 56, shade);
+
+            // Tiny pixel-art moss clusters tucked into stone mortar intersections
+            Put(t, 22, 16, mossA); Put(t, 23, 16, mossB); Put(t, 22, 17, mossA);
+            Put(t, 40, 32, mossA); Put(t, 41, 31, mossB); Put(t, 39, 32, mossA);
+            Put(t, 14, 48, mossA); Put(t, 15, 49, mossB);
+
+            t.Apply();
+            return t;
+        }
+
+        private static Texture2D BuildFloorMint64()
+        {
+            // Fine-pixel 64x64 mint signal walkway: etched geometric laboratory borders, fine circuit trace lines,
+            // beveled inner porcelain-mint tiles, and glowing lime-gold corner indicator nodes!
+            var t = MakeBlank(64, 64);
+            Color32 seam     = Hex("#84AD8E");
+            Color32 baseMint = Hex("#C4E2C6");
+            Color32 innerHi  = Hex("#D9F1DA");
+            Color32 bright   = Hex("#EAF8EB");
+            Color32 shade    = Hex("#A6CCA9");
+            Color32 groove   = Hex("#92BC99");
+            Color32 limePip  = Hex("#E8F498");
+            Color32 cyanPip  = Hex("#A6E4FA");
+
+            FillRect(t, 0, 0, 64, 64, seam);
+            FillRect(t, 1, 1, 62, 62, baseMint);
+            // Outer crisp bevel
+            FillRect(t, 1, 62, 62, 1, bright);
+            FillRect(t, 1, 1, 1, 62, bright);
+            FillRect(t, 2, 1, 61, 1, shade);
+            FillRect(t, 62, 1, 1, 61, shade);
+
+            // Fine recessed outer circuit groove frame
+            FillRect(t, 6, 6, 52, 1, groove);
+            FillRect(t, 6, 57, 52, 1, groove);
+            FillRect(t, 6, 6, 1, 52, groove);
+            FillRect(t, 57, 6, 1, 52, groove);
+
+            // Inner bright ceramic deck with 4 subtle sub-quadrants
+            FillRect(t, 8, 8, 48, 48, innerHi);
+            FillRect(t, 8, 55, 48, 1, bright);
+            FillRect(t, 8, 8, 1, 48, bright);
+            FillRect(t, 31, 10, 2, 44, baseMint);
+            FillRect(t, 10, 31, 44, 2, baseMint);
+            // Delicate recessed micro-groove inside center cross
+            FillRect(t, 32, 12, 1, 40, groove);
+            FillRect(t, 12, 32, 40, 1, groove);
+
+            // Center alien-diamond star motif
+            FillRect(t, 28, 28, 8, 8, baseMint);
+            FillRect(t, 29, 29, 6, 6, bright);
+            FillRect(t, 30, 30, 4, 4, limePip);
+            Put(t, 31, 31, bright); Put(t, 32, 32, bright);
+
+            // Glowing corner circuit pips + tiny cyan terminal ticks
+            int[,] corners = { { 10, 10 }, { 50, 10 }, { 10, 50 }, { 50, 50 } };
+            for (int i = 0; i < corners.GetLength(0); i++)
+            {
+                int cx = corners[i, 0], cy = corners[i, 1];
+                FillRect(t, cx, cy, 4, 4, groove);
+                FillRect(t, cx + 1, cy + 1, 2, 2, limePip);
+            }
+            FillRect(t, 30, 3, 4, 2, cyanPip);
+            FillRect(t, 30, 59, 4, 2, cyanPip);
+            FillRect(t, 3, 30, 2, 4, cyanPip);
+            FillRect(t, 59, 30, 2, 4, cyanPip);
+
+            t.Apply();
+            return t;
+        }
+
+        private static Texture2D BuildWallLight64()
+        {
+            // Fine-pixel 64x64 cozy bright atrium wall: crisp laboratory stone ashlar courses, beveled mortar,
+            // slate wainscoting panels with brass/cyan accent trim, and delicate panel rivets!
+            var t = MakeBlank(64, 64);
+            Color32 plasterA = Hex("#EAEFF4");
+            Color32 plasterB = Hex("#DFE5EC");
+            Color32 plasterC = Hex("#E4EAF0");
+            Color32 mortar   = Hex("#B2BECA");
+            Color32 mortarDk = Hex("#9CAAB8");
+            Color32 hi       = Hex("#FAFCFE");
+            Color32 shade    = Hex("#CBD4DF");
+            Color32 wainscot = Hex("#5D6D82");
+            Color32 wainMid  = Hex("#6A7B92");
+            Color32 wainHi   = Hex("#8497B0");
+            Color32 wainDark = Hex("#424E61");
+            Color32 skyLine  = Hex("#88CBF6");
+            Color32 limeLed  = Hex("#D8F088");
+
+            FillRect(t, 0, 0, 64, 64, mortar);
+
+            // Lower wainscoting paneling (y = 0..17)
+            FillRect(t, 0, 0, 64, 16, wainscot);
+            FillRect(t, 0, 0, 64, 3, wainDark);
+            FillRect(t, 0, 14, 64, 2, wainHi);
+            FillRect(t, 0, 16, 64, 2, skyLine);
+            FillRect(t, 0, 18, 64, 1, mortarDk);
+
+            // Inset beveled panels on wainscoting
+            for (int p = 0; p < 2; p++)
+            {
+                int px = p * 32 + 3;
+                FillRect(t, px, 4, 26, 9, wainDark);
+                FillRect(t, px + 1, 5, 24, 7, wainMid);
+                FillRect(t, px + 1, 11, 24, 1, wainHi);
+                Put(t, px + 3, 8, wainHi);
+                Put(t, px + 22, 8, wainHi);
+            }
+            // Tiny glowing signal indicator dot on right wainscot panel
+            FillRect(t, 56, 8, 2, 2, limeLed);
+
+            // Upper 4 fine stone courses (y = 19..63)
+            int[] rowH = { 11, 11, 11, 12 };
+            int curY = 19;
+            for (int row = 0; row < rowH.Length; row++)
+            {
+                int h = rowH[row];
+                int offset = (row % 2) * 16;
                 for (int col = -1; col <= 2; col++)
                 {
-                    int x0 = col * 16 + offset;
-                    Color32 bc = ((row + col) & 1) == 0 ? plaster : plasterB;
-                    for (int y = y0; y < y0 + 6 && y < 32; y++)
+                    int x0 = col * 32 + offset;
+                    Color32 bc = ((row + col) % 3) == 0 ? plasterA : (((row + col) & 1) == 0 ? plasterB : plasterC);
+                    for (int y = curY + 1; y < curY + h && y < 64; y++)
                     {
-                        for (int x = x0 + 1; x < x0 + 15; x++)
+                        for (int x = x0 + 1; x < x0 + 31; x++)
                         {
-                            int wx = ((x % 32) + 32) % 32;
-                            Put(t, wx, y, y == y0 + 5 ? hi : bc);
+                            int wx = ((x % 64) + 64) % 64;
+                            Color32 c = bc;
+                            if (y == curY + h - 1) c = hi;
+                            else if (y == curY + 1) c = shade;
+                            else if (x == x0 + 1) c = hi;
+                            else if (x == x0 + 30) c = shade;
+                            Put(t, wx, y, c);
                         }
                     }
                 }
+                curY += h;
             }
-            // Subtle architectural panel rivets
-            Put(t, 3, 4, wainHi); Put(t, 19, 4, wainHi);
+
+            // Subtle top crown molding shadow line
+            FillRect(t, 0, 62, 64, 1, shade);
+            FillRect(t, 0, 63, 64, 1, hi);
 
             t.Apply();
             return t;
         }
 
-        private static Texture2D BuildWallCapDark32()
+        private static Texture2D BuildWallCapDark64()
         {
-            var t = MakeBlank(32, 32);
-            Color32 dark = Hex("#242B3A");
-            Color32 mid  = Hex("#2F384A");
-            Color32 rim  = Hex("#46546E");
-            FillRect(t, 0, 0, 32, 32, dark);
-            FillRect(t, 1, 1, 30, 30, mid);
-            FillRect(t, 2, 2, 28, 28, dark);
-            FillRect(t, 0, 31, 32, 1, rim);
-            FillRect(t, 15, 0, 1, 32, mid);
+            var t = MakeBlank(64, 64);
+            Color32 dark = Hex("#222938");
+            Color32 mid  = Hex("#2E374A");
+            Color32 hi   = Hex("#3C4860");
+            Color32 rim  = Hex("#4E5D7A");
+
+            FillRect(t, 0, 0, 64, 64, dark);
+            FillRect(t, 2, 2, 60, 60, mid);
+            FillRect(t, 4, 4, 56, 56, dark);
+            FillRect(t, 0, 62, 64, 2, rim);
+            FillRect(t, 0, 0, 64, 1, hi);
+            FillRect(t, 31, 2, 2, 60, mid);
+            FillRect(t, 2, 31, 60, 2, mid);
+            Put(t, 8, 8, hi); Put(t, 55, 8, hi); Put(t, 8, 55, hi); Put(t, 55, 55, hi);
             t.Apply();
             return t;
         }
 
-        private static Texture2D BuildChasmWater32()
+        private static Texture2D BuildChasmWater64()
         {
-            // Vibrant turquoise-cyan pixel water with crisp white/aqua pixel sparkle ripples!
-            var t = MakeBlank(32, 32);
-            Color32 deep   = Hex("#46A7DC");
-            Color32 mid    = Hex("#5CBCEB");
-            Color32 bright = Hex("#8BD9FA");
-            Color32 foam   = Hex("#E4FAFF");
+            // Fine-pixel 64x64 luminous turquoise-cyan water with layered caustic arcs & crisp white sparkle glints!
+            var t = MakeBlank(64, 64);
+            Color32 deep   = Hex("#3C9ED6");
+            Color32 mid    = Hex("#56B8EA");
+            Color32 bright = Hex("#84D8FA");
+            Color32 crest  = Hex("#B8EEFF");
+            Color32 foam   = Hex("#ECFCFF");
 
-            FillRect(t, 0, 0, 32, 32, mid);
-            // Layered horizontal pixel ripples
-            FillRect(t, 2, 4, 9, 2, deep);
-            FillRect(t, 18, 9, 10, 2, deep);
-            FillRect(t, 6, 17, 11, 2, deep);
-            FillRect(t, 20, 25, 9, 2, deep);
+            FillRect(t, 0, 0, 64, 64, mid);
 
-            FillRect(t, 3, 7, 7, 1, bright);
-            FillRect(t, 17, 13, 8, 1, bright);
-            FillRect(t, 8, 21, 9, 1, bright);
-            FillRect(t, 21, 28, 7, 1, bright);
-
-            // Crisp pixel-art water sparkles
-            Put(t, 5, 7, foam); Put(t, 6, 7, foam);
-            Put(t, 21, 13, foam); Put(t, 22, 13, foam);
-            Put(t, 12, 21, foam); Put(t, 24, 28, foam);
-            Put(t, 14, 4, bright); Put(t, 28, 19, bright);
-
-            t.Apply();
-            return t;
-        }
-
-        private static Texture2D BuildChestWood32()
-        {
-            var t = MakeBlank(32, 32);
-            Color32 darkWood = Hex("#7A4D30");
-            Color32 midWood  = Hex("#9E6842");
-            Color32 hiWood   = Hex("#BA8358");
-            Color32 goldTrim = Hex("#E8BE52");
-
-            FillRect(t, 0, 0, 32, 32, midWood);
-            for (int y = 0; y < 32; y += 8)
+            // Seamless layered pixel wave troughs & bright caustic crests
+            int[,] troughs =
             {
-                FillRect(t, 0, y, 32, 1, darkWood);
-                FillRect(t, 0, y + 6, 32, 1, hiWood);
+                { 4, 6, 16 }, { 34, 10, 18 }, { 12, 20, 20 }, { 42, 26, 16 },
+                { 6, 36, 18 }, { 32, 42, 22 }, { 14, 52, 18 }, { 46, 58, 14 }
+            };
+            for (int i = 0; i < troughs.GetLength(0); i++)
+            {
+                int wx = troughs[i, 0], wy = troughs[i, 1], wl = troughs[i, 2];
+                for (int k = 0; k < wl; k++)
+                {
+                    int x = (wx + k) % 64;
+                    int yOff = (k < 3 || k >= wl - 3) ? 1 : 0;
+                    Put(t, x, (wy + yOff) % 64, deep);
+                    Put(t, x, (wy + yOff + 1) % 64, deep);
+                    // Bright highlight ripple right above trough
+                    Put(t, (x + 2) % 64, (wy + yOff + 3) % 64, bright);
+                    if (k > 3 && k < wl - 4)
+                    {
+                        Put(t, (x + 3) % 64, (wy + yOff + 4) % 64, crest);
+                    }
+                }
             }
-            FillRect(t, 0, 0, 3, 32, goldTrim);
-            FillRect(t, 29, 0, 3, 32, goldTrim);
+
+            // Crisp pixel-art water diamond sparkles
+            int[,] glints = { { 11, 10 }, { 43, 14 }, { 21, 24 }, { 50, 30 }, { 15, 40 }, { 41, 46 }, { 24, 56 }, { 54, 61 } };
+            for (int i = 0; i < glints.GetLength(0); i++)
+            {
+                int gx = glints[i, 0], gy = glints[i, 1];
+                Put(t, gx, gy, foam);
+                Put(t, (gx + 1) % 64, gy, foam);
+                Put(t, gx, (gy + 1) % 64, crest);
+                Put(t, (gx + 63) % 64, gy, crest);
+            }
+
+            t.Apply();
+            return t;
+        }
+
+        private static Texture2D BuildChestWood64()
+        {
+            var t = MakeBlank(64, 64);
+            Color32 darkWood = Hex("#72462B");
+            Color32 midWood  = Hex("#9A643F");
+            Color32 grain    = Hex("#885534");
+            Color32 hiWood   = Hex("#BA8256");
+            Color32 goldDark = Hex("#B68A2E");
+            Color32 goldTrim = Hex("#ECC45A");
+            Color32 goldHi   = Hex("#FFF0A6");
+
+            FillRect(t, 0, 0, 64, 64, midWood);
+            for (int y = 0; y < 64; y += 12)
+            {
+                FillRect(t, 0, y, 64, 2, darkWood);
+                FillRect(t, 0, y + 4, 64, 1, grain);
+                FillRect(t, 0, y + 9, 64, 2, hiWood);
+            }
+            // Left & right brass straps with rivets
+            FillRect(t, 0, 0, 6, 64, goldTrim);
+            FillRect(t, 0, 0, 1, 64, goldHi);
+            FillRect(t, 5, 0, 1, 64, goldDark);
+            FillRect(t, 58, 0, 6, 64, goldTrim);
+            FillRect(t, 58, 0, 1, 64, goldDark);
+            FillRect(t, 63, 0, 1, 64, goldHi);
+            for (int y = 6; y < 64; y += 14)
+            {
+                FillRect(t, 2, y, 2, 2, goldHi);
+                FillRect(t, 60, y, 2, 2, goldHi);
+            }
             t.Apply();
             return t;
         }

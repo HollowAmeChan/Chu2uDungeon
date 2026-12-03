@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using Chu2uDungeon.Battle;
 using Chu2uDungeon.Dungeon;
 using Chu2uDungeon.MapDrawing;
 using Chu2uDungeon.Rendering;
@@ -25,6 +26,14 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private DungeonScenePresenter presenter;
         [SerializeField] private Transform heroTransform;
         [SerializeField] private FixedOriginPixelCamera pixelCamera;
+
+        [Header("Optional Lead Hero 3D Swap Prefabs")]
+        [SerializeField] private GameObject leadChu2uPrefab;
+        [SerializeField] private GameObject leadCatGreenPrefab;
+        [SerializeField] private GameObject leadCatBluePrefab;
+        [SerializeField] private GameObject leadCatYellowPrefab;
+        private GameObject _activeLeadVisualInstance;
+        private FanMascotSpecies _activeLeadSpecies = FanMascotSpecies.Chu2u;
 
         [Header("Movement & Vision Tuning")]
         [SerializeField] private int fovRange = 5;
@@ -82,17 +91,69 @@ namespace Chu2uDungeon.Presentation
         public string LastToast => _lastToast;
 
         /// <summary>
-        /// Separate suppression flags so Map Memo InputField and Battle Mode never overwrite each other.
+        /// Separate suppression flags so Map Memo InputField, Party Menu Modal, and Battle Mode never overwrite each other.
         /// </summary>
         public bool SuppressKeyboardInput { get; set; }
+        public bool SuppressForPartyMenu { get; set; }
         public bool SuppressForBattle { get; set; }
-        public bool IsInputSuppressed => SuppressKeyboardInput || SuppressForBattle;
+        public bool IsInputSuppressed => SuppressKeyboardInput || SuppressForPartyMenu || SuppressForBattle;
 
         public void Configure(DungeonScenePresenter scenePresenter, Transform hero, FixedOriginPixelCamera cam)
         {
             presenter = scenePresenter;
             heroTransform = hero;
             pixelCamera = cam;
+        }
+
+        public void ConfigureLeadHeroPrefabs(GameObject chu2u, GameObject catGreen, GameObject catBlue, GameObject catYellow)
+        {
+            leadChu2uPrefab = chu2u;
+            leadCatGreenPrefab = catGreen;
+            leadCatBluePrefab = catBlue;
+            leadCatYellowPrefab = catYellow;
+        }
+
+        /// <summary>
+        /// Swaps the visible 3D hero model walking through the dungeon during Exploration without changing any stats or turn order.
+        /// </summary>
+        public void SetLeadHeroSpecies(FanMascotSpecies species)
+        {
+            if (heroTransform == null) return;
+            GameObject targetPrefab = species switch
+            {
+                FanMascotSpecies.CosmicCatGreen  => leadCatGreenPrefab,
+                FanMascotSpecies.CosmicCatBlue   => leadCatBluePrefab,
+                FanMascotSpecies.CosmicCatYellow => leadCatYellowPrefab,
+                _                                => leadChu2uPrefab
+            };
+            if (targetPrefab == null) return;
+
+            if (_activeLeadVisualInstance != null && _activeLeadSpecies == species) return;
+
+            // Hide original static child visuals baked into heroTransform when switching away, or destroy prior dynamic swap
+            for (int i = heroTransform.childCount - 1; i >= 0; i--)
+            {
+                var child = heroTransform.GetChild(i);
+                if (child == null) continue;
+                if (child.gameObject == _activeLeadVisualInstance)
+                {
+                    if (Application.isPlaying) Destroy(child.gameObject);
+                    else DestroyImmediate(child.gameObject);
+                    _activeLeadVisualInstance = null;
+                }
+                else
+                {
+                    child.gameObject.SetActive(false);
+                }
+            }
+
+            _activeLeadSpecies = species;
+            _activeLeadVisualInstance = Instantiate(targetPrefab, heroTransform);
+            _activeLeadVisualInstance.name = $"LeadVisual_{species}";
+            _activeLeadVisualInstance.transform.localPosition = Vector3.zero;
+            _activeLeadVisualInstance.transform.localRotation = Quaternion.identity;
+            float scale = species == FanMascotSpecies.Chu2u ? 1.0f : 0.92f;
+            _activeLeadVisualInstance.transform.localScale = Vector3.one * scale;
         }
 
         private void Start()
@@ -179,6 +240,10 @@ namespace Chu2uDungeon.Presentation
         {
             if (IsInputSuppressed || pixelCamera == null || presenter == null)
             {
+                if (_isRmbDragging && pixelCamera != null)
+                {
+                    pixelCamera.SetOrbitDragPreview(0f);
+                }
                 _isRmbDragging = false;
                 if (SuppressForBattle) CancelAutoPath();
                 return;
@@ -190,27 +255,33 @@ namespace Chu2uDungeon.Presentation
             bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             Vector2 mousePos = mouse.position.ReadValue();
 
-            // 1. Right-Click Horizontal Drag -> Discrete 90-degree Camera Orbit (zero free-angle drift!)
+            // 1. Right-Click Horizontal Drag -> Heavy Drum-Spin 90-degree Camera Orbit!
+            // Pulling RIGHT spins the dungeon COUNTER-CLOCKWISE (+90° camera yaw = turntable/drum drag feel);
+            // requires a deliberate drag distance (~145-195 px) with tactile +/-16° elastic resistance preview.
             if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
             {
                 _isRmbDragging = true;
                 _rmbDragAnchorX = mousePos.x;
+                pixelCamera.SetOrbitDragPreview(0f);
             }
             if (_isRmbDragging)
             {
                 if (!mouse.rightButton.isPressed)
                 {
                     _isRmbDragging = false;
+                    pixelCamera.SetOrbitDragPreview(0f);
                 }
                 else
                 {
                     float dx = mousePos.x - _rmbDragAnchorX;
-                    const float dragThresholdPx = 54f;
+                    // Scale linearly with framebuffer width so 1x & 2x HiDPI displays both require a deliberate ~22% viewport drag per 90° detent!
+                    float dragThresholdPx = Mathf.Max(220f, Screen.width * 0.22f);
                     if (Mathf.Abs(dx) >= dragThresholdPx)
                     {
-                        int delta = dx > 0f ? -1 : 1;
+                        int delta = dx > 0f ? 1 : -1;
                         pixelCamera.RotateQuarterTurn(delta);
                         _rmbDragAnchorX = mousePos.x;
+                        string spinLabel = delta > 0 ? "逆时针" : "顺时针";
                         string viewLabel = pixelCamera.QuarterTurnIndex switch
                         {
                             1 => "东向 (+90°)",
@@ -218,7 +289,12 @@ namespace Chu2uDungeon.Presentation
                             3 => "西向 (+270°)",
                             _ => "北向 (默认)"
                         };
-                        NotifyState($"视角已 90° 旋转至 {viewLabel}（WASD 自动随视角对齐）");
+                        NotifyState($"滚筒视角已{spinLabel} 90° 旋转至 {viewLabel}（WASD 自动随视角对齐）");
+                    }
+                    else
+                    {
+                        float normalizedPull = Mathf.Clamp(dx / dragThresholdPx, -1f, 1f);
+                        pixelCamera.SetOrbitDragPreview(normalizedPull * 16f);
                     }
                 }
             }

@@ -57,6 +57,7 @@ namespace Chu2uDungeon.Presentation
             public float CastHopTimer;
             public float DefeatTimer;
             public bool IsDefeatedAnim;
+            public GameObject ContactShadowDisc;
             public readonly List<Renderer> Renderers = new List<Renderer>();
         }
 
@@ -78,19 +79,20 @@ namespace Chu2uDungeon.Presentation
         private static readonly int GhostAmountId = Shader.PropertyToID("_GhostAmount");
         private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
         private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
+        private static readonly int GlobalBattleLightingId = Shader.PropertyToID("_Chu2uBattleLighting");
 
-        // Wide Nippon Ichi / Disgaea tactical grid layout over real dungeon terrain:
-        // - Generous midfield gap (3.05m) between frontlines
-        // - All 4 allies (front + back) clearly visible in wide diagonal framing
-        // - Next-wave ghost enemies pushed far back (+2.7m deep) as atmospheric background foreshadowing
+        // Refined Nippon Ichi / Disgaea tactical grid layout over expanded bright arena:
+        // - Player rows stepped 1 row closer toward midfield so allies feel punchy and prominent above the bottom party bar!
+        // - Crisp 2.10m clash zone between frontlines
+        // - Next-wave ghost enemies pushed far deeper (+6.45..+7.65m) as subtle looming reinforcements
         private const float PlayerColSpacing = 1.12f;
         private const float EnemyColSpacing  = 1.04f;
-        private const float PlayerBackZ      = -3.15f;
-        private const float PlayerFrontZ     = -1.90f;
-        private const float EnemyFrontZ      =  1.15f;
-        private const float EnemyBackZ       =  2.38f;
-        private const float GhostFrontZ      =  5.10f;
-        private const float GhostBackZ       =  6.30f;
+        private const float PlayerBackZ      = -2.25f;
+        private const float PlayerFrontZ     = -1.05f;
+        private const float EnemyFrontZ      =  1.05f;
+        private const float EnemyBackZ       =  2.25f;
+        private const float GhostFrontZ      =  6.45f;
+        private const float GhostBackZ       =  7.65f;
 
         public Vector3 ArenaCameraFocusOffset => Vector3.zero;
 
@@ -131,20 +133,21 @@ namespace Chu2uDungeon.Presentation
             if (engine == null) return worldAnchor;
 
             _mpb = new MaterialPropertyBlock();
+            Shader.SetGlobalFloat(GlobalBattleLightingId, 1f);
             _stageRoot = new GameObject("_SubdividedBattleArena");
             _stageRoot.transform.SetParent(transform, false);
             _stageRoot.transform.position = new Vector3(worldAnchor.x, 0.03f, worldAnchor.z);
             _stageRoot.transform.rotation = Quaternion.Euler(0f, arenaYawDegrees, 0f);
 
             // 1. Option D: In-Place "Signal Space Expansion" Arena Platform!
-            //    Unfolds a clean, generous 8.2m x 11.8m pixel-textured sandstone & mint battle deck right at the encounter site,
+            //    Unfolds a clean, bright, generous 8.4m x 12.6m fine-pixel sandstone & mint battle deck right at the encounter site,
             //    bridging any chasm/void and pushing framing backdrop walls safely outside so NO unit ever clips walls or floats over water!
             BuildSignalSpaceExpansionDeck(_stageRoot.transform);
 
             // Ultra-thin tactical midfield divider line floating crisply over the expanded pixel-art arena floor!
-            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.016f, -0.38f), new Vector3(6.8f, 0.010f, 0.048f), signalGreenMat);
-            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-3.44f, 0.024f, -0.38f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
-            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 3.44f, 0.024f, -0.38f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
+            AddBox(_stageRoot.transform, "CenterDividerLine", new Vector3(0f, 0.016f, 0.0f), new Vector3(6.8f, 0.010f, 0.048f), signalGreenMat);
+            AddBox(_stageRoot.transform, "DividerCapLeft",    new Vector3(-3.44f, 0.024f, 0.0f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
+            AddBox(_stageRoot.transform, "DividerCapRight",   new Vector3( 3.44f, 0.024f, 0.0f), new Vector3(0.16f, 0.038f, 0.16f), wallTrimBlueMat);
 
             // 2. Pure Crisp Outline Borders for Player Grid (4 Front + 4 Back — NO ceramic slab fill!)
             Material allyLineMat = wallTrimBlueMat != null ? wallTrimBlueMat : wallCapDarkMat;
@@ -256,8 +259,14 @@ namespace Chu2uDungeon.Presentation
             }
         }
 
+        private void OnDisable()
+        {
+            Shader.SetGlobalFloat(GlobalBattleLightingId, 0f);
+        }
+
         public void ClearStage()
         {
+            Shader.SetGlobalFloat(GlobalBattleLightingId, 0f);
             _actors.Clear();
             _tiles.Clear();
             _platformRoot = null;
@@ -272,9 +281,9 @@ namespace Chu2uDungeon.Presentation
         }
 
         /// <summary>
-        /// Option D: Unfolds a seamless 8.2m x 11.8m pixel-textured sandstone & mint "Signal Space Expansion"
+        /// Option D: Unfolds a seamless 8.4m x 12.6m fine-pixel sandstone & mint "Signal Space Expansion"
         /// tactical arena deck right at the encounter site, bridging any chasm/void and framing the far back
-        /// and right flanks with clean dungeon backdrop walls + alpha-cutout vines/ferns!
+        /// and right flanks with uniformly bright dungeon backdrop walls + alpha-cutout vines/ferns!
         /// </summary>
         private void BuildSignalSpaceExpansionDeck(Transform parent)
         {
@@ -288,9 +297,9 @@ namespace Chu2uDungeon.Presentation
                 _platformRoot.localScale = new Vector3(0.92f, 0.25f, 0.92f);
             }
 
-            const float arenaW = 8.2f;
-            const float arenaL = 11.8f;
-            const float centerZ = 1.60f; // covers z = -4.30 .. +7.50 (PlayerBack=-3.15 -> GhostBack=+6.30)
+            const float arenaW = 8.4f;
+            const float arenaL = 12.6f;
+            const float centerZ = 2.65f; // covers z = -3.65 .. +8.95 (PlayerBack=-2.25 -> GhostBack=+7.65)
 
             // 1. Solid pixel-textured sandstone foundation deck (top at y = 0.00m, cleanly covers any chasm water!)
             AddBox(_platformRoot, "ExpandedFloorDeck", new Vector3(0f, -0.09f, centerZ), new Vector3(arenaW, 0.18f, arenaL), floorWarmMat);
@@ -336,8 +345,8 @@ namespace Chu2uDungeon.Presentation
             AddBox(_platformRoot, "ArenaBackSignalLine", new Vector3(0f, 0.36f, backZ - 0.15f),        new Vector3(arenaW + 0.40f, 0.08f, 0.05f), signalGreenMat);
 
             float rightX = halfW + 0.36f;
-            float rightZCenter = 2.95f;
-            float rightLen = 9.75f;
+            float rightZCenter = 3.65f;
+            float rightLen = 11.4f;
             AddBox(_platformRoot, "ArenaRightWall",  new Vector3(rightX, wallH * 0.5f, rightZCenter),        new Vector3(wallT, wallH, rightLen), wallLightMat);
             AddBox(_platformRoot, "ArenaRightCap",   new Vector3(rightX, wallH + 0.05f, rightZCenter),       new Vector3(wallT + 0.06f, 0.10f, rightLen + 0.08f), wallCapDarkMat);
             AddBox(_platformRoot, "ArenaRightTrim",  new Vector3(rightX - 0.04f, wallH - 0.18f, rightZCenter), new Vector3(wallT + 0.02f, 0.14f, rightLen - 0.06f), wallTrimBlueMat);
@@ -528,6 +537,27 @@ namespace Chu2uDungeon.Presentation
                 GhostTarget = unit.IsQueuedNextWave ? 1f : 0f
             };
             visual.GetComponentsInChildren(true, av.Renderers);
+
+            // Subtle grounded contact shadow disc right beneath feet (hidden while spectral Wave 2 ghost, appears smoothly upon materializing!)
+            if (wallCapDarkMat != null)
+            {
+                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                disc.name = "ContactShadowDisc";
+                disc.transform.SetParent(root.transform, false);
+                disc.transform.localPosition = new Vector3(0f, -0.028f, 0f);
+                disc.transform.localScale = new Vector3(0.50f, 0.004f, 0.50f);
+                var col = disc.GetComponent<Collider>();
+                if (col != null) DestroyImmediate(col);
+                var r = disc.GetComponent<Renderer>();
+                if (r != null)
+                {
+                    r.sharedMaterial = wallCapDarkMat;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+                av.ContactShadowDisc = disc;
+            }
+
             ApplyGhostValue(av, av.GhostValue);
 
             _actors[unit.UnitId] = av;
@@ -617,6 +647,10 @@ namespace Chu2uDungeon.Presentation
         private void ApplyGhostValue(ActorVisual av, float ghost)
         {
             av.GhostValue = ghost;
+            if (av.ContactShadowDisc != null)
+            {
+                av.ContactShadowDisc.SetActive(ghost < 0.35f);
+            }
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
             _mpb.SetFloat(GhostAmountId, ghost);
             for (int i = 0; i < av.Renderers.Count; i++)

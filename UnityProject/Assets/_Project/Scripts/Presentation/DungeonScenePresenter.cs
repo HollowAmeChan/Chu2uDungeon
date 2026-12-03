@@ -573,8 +573,8 @@ namespace Chu2uDungeon.Presentation
 
                         // Transform offset into battle-local space (+Z = toward enemy wave!)
                         Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
-                        // Option D ("Signal Space Expansion"): clear all dungeon walls/props inside the wide expanded 8.4m x 11.8m arena + backdrop & camera cone!
-                        bool insideArenaFootprint = rel.x > -5.4f && rel.x < 5.4f && rel.z > -5.2f && rel.z < 8.8f;
+                        // Option D ("Signal Space Expansion"): clear all dungeon walls/props inside the wide expanded 8.4m x 12.6m arena + backdrop & camera cone!
+                        bool insideArenaFootprint = rel.x > -5.6f && rel.x < 5.6f && rel.z > -4.8f && rel.z < 10.6f;
                         bool blocksCameraLens = rel.x < 3.0f && rel.x > -9.2f && rel.z < -1.0f && rel.z > -12.6f;
                         bool hideCellWalls = insideArenaFootprint || blocksCameraLens;
 
