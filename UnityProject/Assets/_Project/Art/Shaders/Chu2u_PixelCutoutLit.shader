@@ -51,116 +51,9 @@ Shader "Chu2u/PixelCutoutLit"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                half4 _BaseColor;
-                half _Cutoff;
-                half _AlphaCutoff;
-                half4 _ShadowTint;
-                half _ShadowThreshold;
-                half _ShadowFeather;
-                half _AmbientStrength;
-                half4 _EmissionColor;
-                half _WindSway;
-                half _WindSpeed;
-                half _Visibility;
-                half _UnseenBrightness;
-                half _UnseenDesaturate;
-                half4 _UnseenTint;
-                half _DitherFade;
-                half _EnableSphereDither;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float3 normalOS   : NORMAL;
-                float2 uv         : TEXCOORD0;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float2 uv         : TEXCOORD0;
-                float3 positionWS : TEXCOORD1;
-                float3 normalWS   : TEXCOORD2;
-                half   fogFactor  : TEXCOORD3;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            Varyings vert(Attributes IN)
-            {
-                Varyings OUT;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
-
-                float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
-                // Gentle Minecraft-style breeze sway weighted by UV.y so anchored roots stay planted!
-                if (_WindSway > 0.0001h)
-                {
-                    float phase = _Time.y * _WindSpeed + posWS.x * 1.3 + posWS.z * 0.9;
-                    float sway = sin(phase) * _WindSway * saturate(IN.uv.y);
-                    posWS.x += sway;
-                    posWS.z += sway * 0.6;
-                }
-
-                OUT.positionWS = posWS;
-                OUT.positionCS = TransformWorldToHClip(posWS);
-                // Bias cutout normals slightly upward so crossed foliage cards look softly unified under sun!
-                float3 rawN = normalize(TransformObjectToWorldNormal(IN.normalOS));
-                OUT.normalWS = normalize(lerp(rawN, float3(0, 1, 0), 0.55));
-                OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
-                OUT.fogFactor = ComputeFogFactor(OUT.positionCS.z);
-                return OUT;
-            }
-
-            float4 _Chu2uPlayerPos;
-            float4 _Chu2uCamPos;
-            float4 _Chu2uDitherParams;
-            float _Chu2uBattleLighting;
-
-            void ApplyBayerDither4x4(float2 screenPosPx, half fade)
-            {
-                if (fade >= 0.999h) return;
-                if (fade <= 0.001h) clip(-1.0h);
-
-                float2 p = floor(screenPosPx * 0.5);
-                float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
-                float2 b0 = step(1.5, q);
-                float2 b1 = step(0.5, frac(q * 0.5 + 0.001) * 2.0);
-                float xor1 = abs(b1.x - b1.y);
-                float xor0 = abs(b0.x - b0.y);
-                half bayer = (xor1 * 8.0h + b1.y * 4.0h + xor0 * 2.0h + b0.y) / 16.0h;
-                clip(fade - (bayer + 0.03125h));
-            }
-
-            half ComputeSphericalBayerFade(float3 posWS)
-            {
-                if (_EnableSphereDither < 0.5h || _Chu2uDitherParams.w < 0.5) return 1.0h;
-                float3 a = _Chu2uCamPos.xyz;
-                float3 b = _Chu2uPlayerPos.xyz;
-                float3 ab = b - a;
-                float abLen = max(length(ab), 0.001);
-                float3 abDir = ab / abLen;
-                float tRay = dot(posWS - a, abDir) / abLen;
-                half frontMask = smoothstep(0.992, 0.935, tRay) * smoothstep(0.03, 0.16, tRay);
-                if (frontMask <= 0.001h) return 1.0h;
-                float3 sphereCenter = b - abDir * 1.75;
-                float sphereDist = length(posWS - sphereCenter);
-                float3 closestOnRay = a + ab * saturate(tRay);
-                float rayDist = length(posWS - closestOnRay);
-                float dist = min(sphereDist, rayDist * 1.18);
-                half radialFade = smoothstep(_Chu2uDitherParams.x, _Chu2uDitherParams.y, dist);
-                return lerp(1.0h, max((half)_Chu2uDitherParams.z, radialFade), frontMask);
-            }
-
+            #include "Chu2u_PixelCutoutLitGeometry.hlsl"
+            #include "Chu2u_ShadowGrid.hlsl"
+            float _Chu2uPixelRampSteps, _Chu2uShadowSteps;
             half4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
@@ -172,15 +65,26 @@ Shader "Chu2u/PixelCutoutLit"
                 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                     float4 shadowCoord = ComputeScreenPos(IN.positionCS);
                 #else
-                    float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
+                    float4 shadowCoord = SnapShadowCoord(IN.positionWS);
                 #endif
 
                 Light mainLight = GetMainLight(shadowCoord);
+                if (_Chu2uShadowSteps > 0.5)
+                {
+                    float intervals = max(1, _Chu2uShadowSteps - 1);
+                    mainLight.shadowAttenuation = round(mainLight.shadowAttenuation * intervals) / intervals;
+                }
                 half ndotl = dot(normalWS, mainLight.direction);
                 half litSignal = ndotl * lerp(0.55h, 1.0h, mainLight.shadowAttenuation);
                 half toonBand = smoothstep(_ShadowThreshold - _ShadowFeather, _ShadowThreshold + _ShadowFeather, litSignal);
                 toonBand = lerp(toonBand, max(toonBand, 0.84h), saturate((half)_Chu2uBattleLighting));
 
+                if (_Chu2uPixelRampSteps > 1.5)
+                {
+                    float intervals = _Chu2uPixelRampSteps - 1;
+                    toonBand = round(saturate(ndotl * .5 + .5) * mainLight.shadowAttenuation * intervals) / intervals;
+                    texCol.rgb *= lerp(half3(.89,.91,1.04),half3(1.04,1.01,.95),toonBand);
+                }
                 half3 ambientBounce = SampleSH(normalWS) * (_AmbientStrength * 0.35h);
                 half3 litTerm = mainLight.color.rgb * 0.98h + ambientBounce * 0.25h;
                 half3 shadowTerm = _ShadowTint.rgb * 0.80h + ambientBounce * 0.50h;
@@ -238,6 +142,7 @@ Shader "Chu2u/PixelCutoutLit"
                 half _EnableSphereDither;
             CBUFFER_END
 
+            #include "Chu2u_ShadowGrid.hlsl"
             float3 _LightDirection;
 
             struct Attributes
@@ -261,7 +166,7 @@ Shader "Chu2u/PixelCutoutLit"
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
                 float3 normWS = TransformObjectToWorldNormal(IN.normalOS);
                 posWS = ApplyShadowBias(posWS, normWS, _LightDirection);
-                OUT.positionCS = TransformWorldToHClip(posWS);
+                OUT.positionCS = SnapCasterClip(TransformWorldToHClip(posWS));
                 #if UNITY_REVERSED_Z
                     OUT.positionCS.z = min(OUT.positionCS.z, UNITY_NEAR_CLIP_VALUE);
                 #else
@@ -347,6 +252,33 @@ Shader "Chu2u/PixelCutoutLit"
                 half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a * _BaseColor.a;
                 clip(alpha - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
                 return 0;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            Cull Off
+            ZWrite On
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment Normals
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Chu2u_PixelCutoutLitGeometry.hlsl"
+            float _Chu2uPixelScreenOutlineActive;
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #include "Chu2u_DepthNormals.hlsl"
+            PixelNormalsOutput Normals(Varyings IN)
+            {
+                clip(_Chu2uPixelScreenOutlineActive - 0.5);
+                UNITY_SETUP_INSTANCE_ID(IN);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
+                half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
+                clip(texCol.a - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
+                return EncodePixelNormals(IN.normalWS);
             }
             ENDHLSL
         }

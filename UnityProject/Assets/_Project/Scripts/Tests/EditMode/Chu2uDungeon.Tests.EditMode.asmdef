@@ -2,6 +2,7 @@
     "name": "Chu2uDungeon.Tests.EditMode",
     "rootNamespace": "Chu2uDungeon.Tests.EditMode",
     "references": [
+        "Chu2uDungeon.PixelWorld",
         "Chu2uDungeon.Core",
         "Chu2uDungeon.Dungeon",
         "Chu2uDungeon.MapDrawing",

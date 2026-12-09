@@ -2,6 +2,7 @@
     "name": "Chu2uDungeon.Editor",
     "rootNamespace": "Chu2uDungeon.Editor",
     "references": [
+        "Chu2uDungeon.PixelWorld",
         "Chu2uDungeon.Core",
         "Chu2uDungeon.Dungeon",
         "Chu2uDungeon.MapDrawing",

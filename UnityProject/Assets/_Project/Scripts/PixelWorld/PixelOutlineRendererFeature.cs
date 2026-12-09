@@ -1,0 +1,119 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.RenderGraphModule.Util;
+using UnityEngine.Rendering.Universal;
+
+namespace Chu2uDungeon.PixelWorld
+{
+    public sealed class PixelOutlineRendererFeature : ScriptableRendererFeature
+    {
+        public Shader outlineCompositeShader;
+        Material material;
+        PixelOutlinePass pass;
+        public override void Create()
+        {
+            CoreUtils.Destroy(material);
+            material = outlineCompositeShader ? CoreUtils.CreateEngineMaterial(outlineCompositeShader) : null;
+            pass = new PixelOutlinePass(material);
+        }
+        protected override void Dispose(bool disposing) => CoreUtils.Destroy(material);
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
+        {
+            if (material && PixelCameraDirector.TryGetActiveDirector(renderingData.cameraData.camera, out var dir) && dir.ShouldRenderPixelOutline)
+                renderer.EnqueuePass(pass);
+        }
+
+        sealed class PixelOutlinePass : ScriptableRenderPass
+        {
+            readonly Material material;
+            readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+            public PixelOutlinePass(Material material)
+            {
+                this.material = material;
+                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+                requiresIntermediateTexture = true;
+                ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal);
+            }
+            sealed class PassData
+            {
+                public TextureHandle color, depth, normals, destination;
+                public Vector4 depthParameters, creaseParameters, ink, texel;
+                public float mode;
+                public Texture importedColor;
+                public Material material;
+                public MaterialPropertyBlock properties;
+            }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
+            {
+                var resources = frameData.Get<UniversalResourceData>();
+                var camera = frameData.Get<UniversalCameraData>();
+                if (!PixelCameraDirector.TryGetActiveDirector(camera.camera, out var dir) || !dir.ShouldRenderPixelOutline) return;
+                var src = resources.activeColorTexture;
+                var depth = resources.cameraDepthTexture;
+                var normals = resources.cameraNormalsTexture;
+                if (!src.IsValid() || !depth.IsValid() || !normals.IsValid()) return;
+                var desc = src.GetDescriptor(graph);
+                var dst = resources.backBufferColor;
+                bool alreadyAtTarget = resources.isActiveTargetBackBuffer;
+                // A swapchain image cannot be sampled. A persistent camera RenderTexture can.
+                if (alreadyAtTarget && !camera.camera.targetTexture) return;
+                bool direct = dir.LowResolution && dst.IsValid() && !src.Equals(dst);
+                if (!direct)
+                {
+                    desc.depthBufferBits = DepthBits.None;
+                    desc.name = "Pixel outline composite";
+                    dst = graph.CreateTexture(desc);
+                }
+                using (var builder = graph.AddRasterRenderPass<PassData>("Pixel world outline", out var data))
+                {
+                    data.destination = dst;
+                    // Imported backbuffers are RT identifiers and can lack an underlying RTHandle texture.
+                    data.importedColor = alreadyAtTarget ? camera.camera.targetTexture : null;
+                    data.color = src;
+                    data.depth = depth;
+                    data.normals = normals;
+                    data.material = material;
+                    data.properties = properties;
+                    var s = dir.settings;
+                    data.depthParameters = new Vector4(s.depthThreshold,s.angleZCutoff,s.angleZScale,s.outlineMaxDistance);
+                    data.creaseParameters = new Vector4(s.normalSmoothLow,s.normalSmoothHigh,s.creaseDepthLow,s.creaseDepthHigh);
+                    data.ink = new Vector4(s.lineDarken,s.creaseBrighten,s.lineAlpha,s.creaseAlpha);
+                    data.mode = (float)dir.outline;
+                    data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width,1f / camera.cameraTargetDescriptor.height,0,0);
+                    builder.UseTexture(src);
+                    builder.UseTexture(depth);
+                    builder.UseTexture(normals);
+                    builder.SetRenderAttachment(dst,0,AccessFlags.WriteAll);
+                    builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
+                    {
+                        var block = p.properties;
+                        block.Clear();
+                        block.SetTexture("_BlitTexture",p.importedColor ? p.importedColor : (Texture)p.color);
+                        block.SetTexture("_CameraDepthTexture",p.depth);
+                        block.SetTexture("_CameraNormalsTexture",p.normals);
+                        var targetOrigin = ctx.GetTextureUVOrigin(p.destination);
+                        block.SetVector("_UvFlips", new Vector4(
+                            ctx.GetTextureUVOrigin(p.color) == targetOrigin ? 0 : 1,
+                            ctx.GetTextureUVOrigin(p.depth) == targetOrigin ? 0 : 1,
+                            ctx.GetTextureUVOrigin(p.normals) == targetOrigin ? 0 : 1, 0));
+                        block.SetVector("_DepthParameters",p.depthParameters);
+                        block.SetVector("_CreaseParameters",p.creaseParameters);
+                        block.SetVector("_Ink",p.ink);
+                        block.SetVector("_PixelTexel",p.texel);
+                        block.SetFloat("_OutlineMode",p.mode);
+                        ctx.cmd.DrawProcedural(Matrix4x4.identity,p.material,0,MeshTopology.Triangles,3,1,block);
+                    });
+                }
+                if (direct) resources.SwitchActiveTexturesToBackbuffer();
+                else
+                {
+                    resources.cameraColor = dst;
+                    // URP skips FinalBlit once the active target is the backbuffer.
+                    if (alreadyAtTarget)
+                        graph.AddBlitPass(dst, resources.backBufferColor, Vector2.one, Vector2.zero, passName: "Resolve pixel outline");
+                }
+            }
+        }
+    }
+}
