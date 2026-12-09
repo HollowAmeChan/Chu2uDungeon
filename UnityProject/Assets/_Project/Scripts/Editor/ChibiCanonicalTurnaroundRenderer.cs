@@ -56,6 +56,7 @@ namespace Chu2uDungeon.Editor
             Shader.SetGlobalFloat("_Chu2uBattleLighting", 0.35f);
             Shader.SetGlobalFloat("_Chu2uEnablePixelDepthNormals", 0f);
 
+            Camera cam = null;
             RenderTexture rt = null;
             Texture2D panelTex = null;
             Texture2D stripTex = null;
@@ -96,7 +97,7 @@ namespace Chu2uDungeon.Editor
                 camGo.transform.SetParent(root.transform, false);
                 camGo.transform.localPosition = new Vector3(0f, 0.68f, 4.0f);
                 camGo.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
-                var cam = camGo.AddComponent<Camera>();
+                cam = camGo.AddComponent<Camera>();
                 cam.orthographic = true;
                 cam.orthographicSize = 0.78f;
                 cam.nearClipPlane = 0.5f;
@@ -138,6 +139,7 @@ namespace Chu2uDungeon.Editor
             }
             finally
             {
+                if (cam != null) cam.targetTexture = null;
                 if (stripTex != null) Object.DestroyImmediate(stripTex);
                 if (panelTex != null) Object.DestroyImmediate(panelTex);
                 if (rt != null) { rt.Release(); Object.DestroyImmediate(rt); }

@@ -104,7 +104,9 @@ namespace Chu2uDungeon.Editor
         public static void RebuildLab()
         {
             InstallFeatures();
+            Chu2uCoreAssetsBuilder.RebuildCosmicCatPrefabs();
             Chu2uCoreAssetsBuilder.RebuildKomatsuMidoriPrefab();
+            Chu2uCoreAssetsBuilder.RebuildSumirePrefab();
 
             var existing = SceneManager.GetSceneByPath(ScenePath);
             if (existing.isLoaded && existing.isDirty) throw new BuildFailedException("Save the open lab scene before rebuilding.");
@@ -203,7 +205,7 @@ namespace Chu2uDungeon.Editor
             rowKomatsu.SetParent(zoneChars.transform, false);
             rowKomatsu.localPosition = new Vector3(0f, 0f, 2.2f);
 
-            var rawKomatsu = BuildOrLoadRawTripoKomatsuModel();
+            var rawKomatsu = BuildOrLoadRawTripoCharacterModel("KomatsuMidori");
             if (rawKomatsu != null)
             {
                 var rawRoot = new GameObject("00_Komatsu_RawTripo_1.18m");
@@ -285,47 +287,115 @@ namespace Chu2uDungeon.Editor
                 SpawnChu2u("04_Chu2u_Turntable16D", 2.25f, 180f, turntable: true);
             }
 
-            // --- Row 2 (z = -3.0): Reserved Future Character Row (subtle clean cross-ticks on floor) ---
-            var rowFuture = new GameObject("Row02_Reserved_FutureCharacter").transform;
-            rowFuture.SetParent(zoneChars.transform, false);
-            rowFuture.localPosition = new Vector3(0f, 0f, -3.0f);
-            for (int i = 0; i < 6; i++)
+            // --- Row 2 (z = -3.0): Sumire (枝堇) ---
+            var rowSumire = new GameObject("Row02_Sumire").transform;
+            rowSumire.SetParent(zoneChars.transform, false);
+            rowSumire.localPosition = new Vector3(0f, 0f, -3.0f);
+
+            var rawSumire = BuildOrLoadRawTripoCharacterModel("Sumire");
+            if (rawSumire != null)
             {
-                float x = -3.75f + i * 1.50f;
-                AddFloorBox(rowFuture, $"ReservedTick_{i:00}_H", new Vector3(x, 0.002f, 0f), new Vector3(0.24f, 0.004f, 0.03f), dividerLineMat);
-                AddFloorBox(rowFuture, $"ReservedTick_{i:00}_V", new Vector3(x, 0.002f, 0f), new Vector3(0.03f, 0.004f, 0.24f), dividerLineMat);
+                var rawRoot = new GameObject("00_Sumire_RawTripo_1.18m");
+                rawRoot.transform.SetParent(rowSumire, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawSumire.model, rawRoot.transform);
+                vis.name = "Visuals";
+                // Raw Tripo OBJ (+X forward, ~1.00m) imports to Unity as -X forward; rotate +90 Y to face +Z and scale to 1.18m!
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.18f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.18f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawSumire.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var sumirePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Sumire.prefab");
+            if (sumirePrefab != null)
+            {
+                void SpawnSumire(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(sumirePrefab, rowSumire);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnSumire("01_Sumire_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnSumire("02_Sumire_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnSumire("03_Sumire_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnSumire("04_Sumire_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnSumire("05_Sumire_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
             }
 
             // =========================================================================
-            // ZONE 2: FANS & MONSTERS (34, 0, 0) — ALL Cosmic Cats moved here!
+            // ZONE 2: FANS & MONSTERS (34, 0, 0) — Tripo Solid-Jelly MatCap Cosmic Cats + Expressions + 12 FPS Radio-Wave!
             // =========================================================================
             var zoneFans = MakeZoneRoot("Zone2_FansAndMonsters", new Vector3(fansZoneX, 0f, 0f));
             AddFloorBox(zoneFans.transform, "FansFloor_Unified", new Vector3(0f, -0.14f, 0f), new Vector3(16f, 0.28f, 12f), studioFloorMat);
             AddFloorBox(zoneFans.transform, "FansMotionTrack_Checker", new Vector3(0f, 0.003f, 3.6f), new Vector3(12f, 0.006f, 2.0f), checkerMat);
 
-            // Reparent existing Cosmic Cats from stage into clean Fan/Monster rows!
-            void MoveCat(string childName, Vector3 localPos)
+            // Cleanly retire legacy pre-Tripo stage Cosmic Cats (now replaced by live Tripo Solid-Jelly MatCap prefabs!)
+            foreach (var legacyName in new[] { "Green GameplayRoot", "Blue GameplayRoot", "Purple GameplayRoot", "Yellow GameplayRoot", "Red GameplayRoot" })
             {
-                var child = stage.transform.Find(childName);
-                if (child == null) return;
-                child.SetParent(zoneFans.transform, false);
-                child.localPosition = localPos;
+                var legacy = stage.transform.Find(legacyName);
+                if (legacy != null) UnityEngine.Object.DestroyImmediate(legacy.gameObject);
             }
 
-            MoveCat("Green GameplayRoot",  new Vector3(-3.6f, 0.01f,  1.4f));
-            MoveCat("Blue GameplayRoot",   new Vector3(-1.4f, 0.01f,  1.4f));
-            MoveCat("Purple GameplayRoot", new Vector3( 0.8f, 0.01f,  1.4f));
-            MoveCat("Yellow GameplayRoot", new Vector3( 2.8f, 0.01f,  1.4f));
-            MoveCat("Red GameplayRoot",    new Vector3(-0.4f, 0.01f, -1.7f)); // Boss Cosmic Cat on Monster Row 1!
-
-            // Also include GhostWave Cosmic Cat fan variant!
-            var ghostCatPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Companions/PF_Mascot_CosmicCat_GhostWave.prefab");
-            if (ghostCatPrefab != null)
+            void SpawnShowcaseCat(
+                string slotName, string variant, Vector3 localPos, float yaw, float scaleMul,
+                CosmicCatPixelMotion.MotionType motionType, CosmicCatExpression expr, bool radioWave = false, float phase = 0f)
             {
-                var ghostInst = (GameObject)PrefabUtility.InstantiatePrefab(ghostCatPrefab, zoneFans.transform);
-                ghostInst.name = "GhostWave_CosmicCat_Fan";
-                ghostInst.transform.SetLocalPositionAndRotation(new Vector3(4.6f, 0.01f, 1.4f), Quaternion.Euler(0f, 180f, 0f));
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/PF_Mascot_CosmicCat_{variant}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                // Disable dungeon ProceduralBounceMotion in Lab so CosmicCatPixelMotion drives strict 12 FPS Lab showcase cleanly!
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var catMotion = inst.GetComponent<CosmicCatPixelMotion>();
+                if (catMotion != null)
+                {
+                    catMotion.motion = motionType;
+                    catMotion.defaultExpression = expr;
+                    catMotion.enableRadioWave = radioWave;
+                    catMotion.baseYaw = 0f;
+                    catMotion.phaseOffset = phase;
+                }
             }
+
+            // Row 0 (z = +1.4): 5 Solid-Jelly Colors + 3 Core Mouths (^ / — / w) + 12 FPS Radio-Wave Broadcast + GhostWave!
+            SpawnShowcaseCat("00_CosmicCat_Green_Idle_V",      "Green",     new Vector3(-4.0f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.InvertedV, false, 0.0f);
+            SpawnShowcaseCat("01_CosmicCat_Blue_Flat_Wave",    "Blue",      new Vector3(-2.3f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.RadioWaveBroadcast, CosmicCatExpression.FlatDash,  true,  0.2f);
+            SpawnShowcaseCat("02_CosmicCat_Purple_W_Turn16D",  "Purple",    new Vector3(-0.6f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.TurntableSpin,      CosmicCatExpression.CatSmileW, false, 0.4f);
+            SpawnShowcaseCat("03_CosmicCat_Yellow_W_Hop",      "Yellow",    new Vector3( 1.2f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.PatrolHop,          CosmicCatExpression.CatSmileW, false, 0.6f);
+            SpawnShowcaseCat("04_CosmicCat_Green_RadioWave",   "Green",     new Vector3( 3.0f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.RadioWaveBroadcast, CosmicCatExpression.RadioWaveO, true, 0.0f);
+            SpawnShowcaseCat("05_CosmicCat_GhostWave_Compare", "GhostWave", new Vector3( 4.6f, 0.01f, 1.4f), 180f, 1.0f, CosmicCatPixelMotion.MotionType.IdleSquashBreath,   CosmicCatExpression.InvertedV, false, 0.8f);
+
+            // Row 1 (z = -1.6): Giant Strawberry Red Boss Cosmic Cat (1.65x = ~1.06m!) + Static 3-Mouth Close Reference Trio!
+            SpawnShowcaseCat("06_CosmicCat_Red_Boss",          "Red",       new Vector3(-2.2f, 0.01f, -1.6f), 180f, 1.65f, CosmicCatPixelMotion.MotionType.GiantFoeLunge,     CosmicCatExpression.InvertedV, false, 0.0f);
+            SpawnShowcaseCat("07_CosmicCat_Ref_MouthV",        "Green",     new Vector3( 0.4f, 0.01f, -1.6f), 180f, 1.0f,  CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.InvertedV, false, 0.0f);
+            SpawnShowcaseCat("08_CosmicCat_Ref_MouthFlat",     "Green",     new Vector3( 1.8f, 0.01f, -1.6f), 180f, 1.0f,  CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.FlatDash,  false, 0.0f);
+            SpawnShowcaseCat("09_CosmicCat_Ref_MouthW",        "Green",     new Vector3( 3.2f, 0.01f, -1.6f), 180f, 1.0f,  CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.CatSmileW, false, 0.0f);
 
             // Remove legacy single Chu2u from old stage center (now cleanly hosted as Row 1 in Zone 1!)
             var oldChu2u = stage.transform.Find("PF_Unit_Chu2u");
@@ -403,11 +473,11 @@ namespace Chu2uDungeon.Editor
         }
 
         sealed class RawModelBundle { public GameObject model; public Material material; }
-        static RawModelBundle BuildOrLoadRawTripoKomatsuModel()
+        static RawModelBundle BuildOrLoadRawTripoCharacterModel(string charName)
         {
-            const string rawDir = Root + "Art/Models/Characters/KomatsuMidori/RawBaseline";
-            const string objPath = rawDir + "/Mesh_KomatsuMidori_RawTripo.obj";
-            const string texPath = rawDir + "/Tex_KomatsuMidori_RawTripo.jpg";
+            string rawDir = $"{Root}Art/Models/Characters/{charName}/RawBaseline";
+            string objPath = $"{rawDir}/Mesh_{charName}_RawTripo.obj";
+            string texPath = $"{rawDir}/Tex_{charName}_RawTripo.jpg";
             if (!File.Exists(Path.GetFullPath(objPath)) || !File.Exists(Path.GetFullPath(texPath))) return null;
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -429,7 +499,7 @@ namespace Chu2uDungeon.Editor
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(objPath);
             if (model == null || tex == null) return null;
 
-            const string matPath = Root + "Art/Palettes/M_KomatsuMidori_RawTripo.mat";
+            string matPath = $"{Root}Art/Palettes/M_{charName}_RawTripo.mat";
             var shader = Shader.Find("Chu2u/PixelToonLit");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }

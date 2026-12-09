@@ -351,7 +351,6 @@ namespace Chu2uDungeon.Editor
         private static void BuildCharacterPrefabs(MaterialSet mats)
         {
             GameObject heroModel = ImportCharacterModel("Mesh_Chu2u_Chibi");
-            GameObject catModel = ImportCharacterModel("Mesh_CosmicCat_Chibi");
             Material heroMaterial = CharacterMaterial("M_Chu2u_Chibi_V2", "Chu2u/PixelToonLit", "Tex_Chu2u_Chibi");
             heroMaterial.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.90f, 1f));
             heroMaterial.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
@@ -360,27 +359,325 @@ namespace Chu2uDungeon.Editor
             EditorUtility.SetDirty(heroMaterial);
             UpdateCharacterPrefab("Characters", "PF_Unit_Chu2u", heroModel, heroMaterial, mats.FootShadow, true, 0f);
 
-            string[] variants = { "Green", "Blue", "Purple", "Red", "Yellow", "GhostWave" };
-            for (int i = 0; i < variants.Length; i++)
+            BuildCosmicCatSolidJellyPrefabs(mats.FootShadow);
+            BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
+            BuildSumireArticulatedPrefab(mats.FootShadow);
+        }
+
+        public static void RebuildCosmicCatPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildCosmicCatSolidJellyPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct CosmicCatPalettePreset
+        {
+            public readonly string Variant;
+            public readonly bool Ghost;
+            public readonly Color Top, Mid, Bottom, EyeTop, EyeBot, MouthInk, WaveTint;
+            public readonly CosmicCatExpression DefaultMouth;
+
+            public CosmicCatPalettePreset(string variant, bool ghost, Color top, Color mid, Color bot,
+                Color eyeTop, Color eyeBot, Color mouthInk, Color waveTint, CosmicCatExpression defaultMouth)
             {
-                string variant = variants[i];
-                bool ghost = variant == "GhostWave";
-                var material = CharacterMaterial($"M_CosmicCat_V2_{variant}", ghost ? "Chu2u/CosmicJelly" : "Chu2u/CosmicCatPixelLab",
-                    $"Tex_CosmicCat_{(ghost ? "Blue" : variant)}");
-                if (ghost)
+                Variant = variant; Ghost = ghost; Top = top; Mid = mid; Bottom = bot;
+                EyeTop = eyeTop; EyeBot = eyeBot; MouthInk = mouthInk; WaveTint = waveTint; DefaultMouth = defaultMouth;
+            }
+        }
+
+        private static void BuildCosmicCatSolidJellyPrefabs(Material shadowMaterial)
+        {
+            const string dir = CharacterArtDir + "/CosmicCat";
+            string manifestFullPath = Path.GetFullPath(dir + "/rig_manifest.json");
+            if (!File.Exists(manifestFullPath))
+            {
+                // Fallback to legacy procedural CosmicCat if Tripo assets not present
+                GameObject fallbackModel = ImportCharacterModel("Mesh_CosmicCat_Chibi");
+                string[] fallbackVariants = { "Green", "Blue", "Purple", "Red", "Yellow", "GhostWave" };
+                for (int i = 0; i < fallbackVariants.Length; i++)
                 {
-                    material.SetFloat("_UseBaseMap", 1f);
-                    material.SetFloat("_Alpha", 0.72f);
-                    material.SetFloat("_RimPower", 2.4f);
-                    material.SetFloat("_RimStrength", 1.15f);
-                    material.SetFloat("_GhostAmount", 1f);
-                    material.SetColor("_RimColor", Color.white);
+                    string v = fallbackVariants[i];
+                    bool g = v == "GhostWave";
+                    var m = CharacterMaterial($"M_CosmicCat_V2_{v}", g ? "Chu2u/CosmicJelly" : "Chu2u/CosmicCatPixelLab", $"Tex_CosmicCat_{(g ? "Blue" : v)}");
+                    EditorUtility.SetDirty(m);
+                    UpdateCharacterPrefab("Companions", $"PF_Mascot_CosmicCat_{v}", fallbackModel, m, shadowMaterial, false, i * 0.9f);
                 }
-                EditorUtility.SetDirty(material);
-                UpdateCharacterPrefab("Companions", $"PF_Mascot_CosmicCat_{variant}", catModel, material, mats.FootShadow, false, i * 0.9f);
+                return;
             }
 
-            BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            // Import MatCap (Bilinear, Clamp) + Mouth Atlas (Point, Alpha) + SignalWave Strip (Point, Alpha)
+            Texture2D ImportSmoothTexture(string path)
+            {
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter imp))
+                    throw new System.InvalidOperationException("Missing texture importer: " + path);
+                imp.textureType = TextureImporterType.Default;
+                imp.filterMode = FilterMode.Bilinear;
+                imp.mipmapEnabled = false;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.sRGBTexture = true;
+                imp.npotScale = TextureImporterNPOTScale.None;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+
+            Texture2D matCapTex = ImportSmoothTexture($"{dir}/Tex_MatCap_SolidJelly.png");
+            Texture2D mouthTex  = ImportPixelTexture($"{dir}/Tex_Face_CosmicCat_Mouths.png", TextureWrapMode.Clamp, true);
+            Texture2D waveTex   = ImportPixelTexture($"{dir}/Tex_CosmicCat_SignalWave.png", TextureWrapMode.Clamp, true);
+
+            GameObject ImportCatPart(string partName)
+            {
+                string partPath = $"{dir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(partPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing CosmicCat part OBJ: {partPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(partPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load CosmicCat part OBJ: {partPath}");
+            }
+
+            GameObject bodyPart  = ImportCatPart("Body");
+            GameObject eyesPart  = ImportCatPart("Eyes");
+            GameObject mouthPart = ImportCatPart("MouthPlate");
+            GameObject wavePart  = ImportCatPart("SignalWave");
+
+            Shader solidJellyShader = Shader.Find("Chu2u/CosmicCatSolidJelly");
+            Shader ghostJellyShader = Shader.Find("Chu2u/CosmicJelly");
+            Shader facePlateShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader spriteStripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (solidJellyShader == null || facePlateShader == null || spriteStripShader == null)
+                throw new System.InvalidOperationException("Missing CosmicCat shaders (CosmicCatSolidJelly / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            var presets = new[]
+            {
+                // Tuned 1:1 to BREAK_URP 06_cosmic_cat_5_colors_lineup.png: luminous pastel jelly body + fresh slightly-deeper candy eye (NOT too dark)!
+                new CosmicCatPalettePreset("Green", false,
+                    new Color(0.50f, 0.84f, 0.48f), new Color(0.64f, 0.90f, 0.60f), new Color(0.93f, 0.98f, 0.89f),
+                    new Color(0.30f, 0.72f, 0.36f), new Color(0.30f, 0.72f, 0.36f), new Color(0.14f, 0.28f, 0.14f),
+                    new Color(0.70f, 1.00f, 0.74f), CosmicCatExpression.InvertedV),
+                new CosmicCatPalettePreset("Blue", false,
+                    new Color(0.48f, 0.73f, 0.98f), new Color(0.62f, 0.83f, 0.99f), new Color(0.90f, 0.96f, 1.00f),
+                    new Color(0.28f, 0.58f, 0.92f), new Color(0.28f, 0.58f, 0.92f), new Color(0.12f, 0.22f, 0.38f),
+                    new Color(0.68f, 0.92f, 1.00f), CosmicCatExpression.FlatDash),
+                new CosmicCatPalettePreset("Purple", false,
+                    new Color(0.70f, 0.48f, 0.98f), new Color(0.80f, 0.62f, 0.99f), new Color(0.95f, 0.90f, 1.00f),
+                    new Color(0.58f, 0.32f, 0.92f), new Color(0.58f, 0.32f, 0.92f), new Color(0.24f, 0.12f, 0.36f),
+                    new Color(0.88f, 0.74f, 1.00f), CosmicCatExpression.CatSmileW),
+                new CosmicCatPalettePreset("Red", false,
+                    new Color(0.94f, 0.42f, 0.50f), new Color(0.97f, 0.56f, 0.64f), new Color(1.00f, 0.90f, 0.90f),
+                    new Color(0.86f, 0.28f, 0.38f), new Color(0.86f, 0.28f, 0.38f), new Color(0.36f, 0.10f, 0.16f),
+                    new Color(1.00f, 0.70f, 0.76f), CosmicCatExpression.InvertedV),
+                new CosmicCatPalettePreset("Yellow", false,
+                    new Color(0.94f, 0.86f, 0.44f), new Color(0.97f, 0.91f, 0.60f), new Color(1.00f, 0.98f, 0.88f),
+                    new Color(0.84f, 0.68f, 0.22f), new Color(0.84f, 0.68f, 0.22f), new Color(0.34f, 0.26f, 0.08f),
+                    new Color(1.00f, 0.96f, 0.64f), CosmicCatExpression.CatSmileW),
+                new CosmicCatPalettePreset("GhostWave", true,
+                    new Color(0.46f, 0.78f, 0.98f), new Color(0.62f, 0.86f, 1.00f), new Color(0.92f, 0.98f, 1.00f),
+                    new Color(0.28f, 0.58f, 0.92f), new Color(0.28f, 0.58f, 0.92f), new Color(0.12f, 0.22f, 0.38f),
+                    new Color(0.72f, 0.95f, 1.00f), CosmicCatExpression.InvertedV),
+            };
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var p = presets[i];
+                Material bodyMat;
+                if (p.Ghost && ghostJellyShader != null)
+                {
+                    bodyMat = LoadOrCreateMat($"M_CosmicCat_V2_{p.Variant}", ghostJellyShader);
+                    bodyMat.SetColor("_BaseColor", new Color(0.56f, 0.90f, 1.00f, 1f));
+                    bodyMat.SetFloat("_UseBaseMap", 0f);
+                    bodyMat.SetFloat("_Alpha", 0.72f);
+                    bodyMat.SetFloat("_RimPower", 2.1f);
+                    bodyMat.SetFloat("_RimStrength", 1.35f);
+                    bodyMat.SetFloat("_GhostAmount", 1f);
+                    bodyMat.SetColor("_RimColor", new Color(0.86f, 0.98f, 1.00f, 1f));
+                }
+                else
+                {
+                    bodyMat = LoadOrCreateMat($"M_CosmicCat_V2_{p.Variant}", solidJellyShader);
+                    bodyMat.SetTexture("_MatCapTex", matCapTex);
+                    bodyMat.SetColor("_TopColor", p.Top);
+                    bodyMat.SetColor("_MidColor", p.Mid);
+                    bodyMat.SetColor("_BottomColor", p.Bottom);
+                    bodyMat.SetColor("_DiamondColor", Color.Lerp(p.Bottom, Color.white, 0.88f));
+                    bodyMat.SetColor("_RimColor", Color.white);
+                    bodyMat.SetColor("_ShadowTint", new Color(0.76f, 0.84f, 0.92f, 1f));
+                    bodyMat.SetFloat("_HeightMin", 0f);
+                    bodyMat.SetFloat("_HeightMax", 0.64f);
+                    bodyMat.SetFloat("_DiamondStrength", 0.86f);
+                    bodyMat.SetFloat("_DiamondBandTop", 0.54f);
+                    bodyMat.SetFloat("_DiamondScale", 5.6f);
+                    bodyMat.SetFloat("_DotStrength", 0.34f);
+                    bodyMat.SetFloat("_DotScale", 14.0f);
+                    bodyMat.SetFloat("_MatCapStrength", 0.78f);
+                    bodyMat.SetColor("_MatCapColor", new Color(0.95f, 0.99f, 0.97f, 1f));
+                    bodyMat.SetFloat("_RimPower", 2.9f);
+                    bodyMat.SetFloat("_RimStrength", 0.38f);
+                    bodyMat.SetFloat("_IsEye", 0f);
+                    bodyMat.SetFloat("_Visibility", 1f);
+                    bodyMat.SetFloat("_InternalOutlineMask", 0.50f); // Profile 0.50: Luminous White Jelly Outer Silhouette + Internal Normal Lines OFF!
+                    bodyMat.SetFloat("_StencilRef", 0f);
+                }
+                EditorUtility.SetDirty(bodyMat);
+
+                Material eyeMat = LoadOrCreateMat($"M_CosmicCat_V2_{p.Variant}_Eye", solidJellyShader);
+                eyeMat.SetTexture("_MatCapTex", matCapTex);
+                eyeMat.SetFloat("_HeightMin", 0f);
+                eyeMat.SetFloat("_HeightMax", 0.64f);
+                eyeMat.SetFloat("_IsEye", 1f);
+                eyeMat.SetColor("_EyeColor", p.EyeTop);
+                eyeMat.SetColor("_EyeRimColor", new Color(0.99f, 1.00f, 0.99f, 1f));
+                eyeMat.SetColor("_MatCapColor", new Color(0.96f, 1.00f, 0.98f, 1f));
+                eyeMat.SetFloat("_EyeMatCapStrength", 0.52f);
+                eyeMat.SetFloat("_Visibility", 1f);
+                eyeMat.SetFloat("_InternalOutlineMask", 0.50f); // Profile 0.50: Crisp White Silhouette + Zero Dark Eye-Rim Circle!
+                eyeMat.SetFloat("_StencilRef", 0f);
+                EditorUtility.SetDirty(eyeMat);
+
+                Material mouthMat = LoadOrCreateMat($"M_CosmicCat_V2_{p.Variant}_Mouth", facePlateShader);
+                mouthMat.SetTexture("_BaseMap", mouthTex);
+                mouthMat.SetColor("_BaseColor", p.MouthInk);
+                mouthMat.SetFloat("_Cols", 4f);
+                mouthMat.SetFloat("_Rows", 2f);
+                mouthMat.SetFloat("_ExprIndex", (float)p.DefaultMouth);
+                mouthMat.SetFloat("_EyeMaskMinY", 1f);
+                mouthMat.SetFloat("_OverHairAlpha", 0f);
+                mouthMat.SetFloat("_AlphaCutoff", 0.20f);
+                EditorUtility.SetDirty(mouthMat);
+
+                Material waveMat = LoadOrCreateMat($"M_CosmicCat_V2_{p.Variant}_Wave", spriteStripShader);
+                waveMat.SetTexture("_BaseMap", waveTex);
+                waveMat.SetColor("_BaseColor", p.WaveTint);
+                waveMat.SetFloat("_Cols", 6f);
+                waveMat.SetFloat("_FrameIndex", 0f);
+                waveMat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(waveMat);
+
+                // Also keep a translucent jelly fallback material for Lab [猫实心] comparison toggle
+                Material jellyFallbackMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_CosmicCat_V2_GhostWave.mat") ?? bodyMat;
+
+                string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_CosmicCat_{p.Variant}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_CosmicCat_{p.Variant}");
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { .92f, 1f, 1.08f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    Renderer MountCatPart(GameObject partAsset, string childName, Material mat, Vector3 localPos, bool castShadows)
+                    {
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, visuals);
+                        go.name = childName;
+                        go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                        go.transform.localScale = Vector3.one;
+                        Renderer first = null;
+                        foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                        {
+                            var mf = mr.GetComponent<MeshFilter>();
+                            int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                            var slots = new Material[cnt];
+                            for (int s = 0; s < cnt; s++) slots[s] = mat;
+                            mr.sharedMaterials = slots;
+                            mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                            mr.receiveShadows = castShadows;
+                            if (first == null) first = mr;
+                        }
+                        return first;
+                    }
+
+                    MountCatPart(bodyPart,  "Part_Body",       bodyMat,  Vector3.zero, !p.Ghost);
+                    MountCatPart(eyesPart,  "Part_Eyes",       eyeMat,   Vector3.zero, false);
+                    Renderer mouthR = MountCatPart(mouthPart, "Part_MouthPlate", mouthMat, Vector3.zero, false);
+                    Renderer waveR  = MountCatPart(wavePart,  "Part_SignalWave", waveMat,  new Vector3(0f, 0.56f, 0f), false);
+                    if (waveR != null) waveR.enabled = false;
+
+                    // Preserve ProceduralBounceMotion for dungeon exploration/battle, while exposing CosmicCatPixelMotion for Expressions & Radio-Wave!
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 3f, 0.08f, 0.06f, 4.5f, i * 0.9f);
+                    }
+                    var catMotion = root.GetComponent<CosmicCatPixelMotion>() ?? root.AddComponent<CosmicCatPixelMotion>();
+                    catMotion.motion = CosmicCatPixelMotion.MotionType.ExpressionOnly;
+                    catMotion.visualRoot = visuals;
+                    catMotion.mouthRenderer = mouthR;
+                    catMotion.signalWaveRenderer = waveR;
+                    catMotion.defaultExpression = p.DefaultMouth;
+                    catMotion.enableRadioWave = false;
+                    catMotion.solid = bodyMat;
+                    catMotion.live = bodyMat;
+                    catMotion.jelly = jellyFallbackMat;
+                    catMotion.comparison = p.Ghost;
+                    catMotion.phaseOffset = i * 0.35f;
+
+                    // Clean contact shadow quad
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.58f, 0.52f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save CosmicCat prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
         }
 
         public static void RebuildKomatsuMidoriPrefab()
@@ -392,21 +689,40 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void RebuildSumirePrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildSumireArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildKomatsuMidoriArticulatedPrefab(Material shadowMaterial)
         {
-            const string dir = CharacterArtDir + "/KomatsuMidori";
+            BuildArticulatedChibiPrefab("KomatsuMidori", shadowMaterial, hasTail: false, rigPhase: 0.4f);
+        }
+
+        private static void BuildSumireArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Sumire", shadowMaterial, hasTail: true, rigPhase: 0.7f);
+        }
+
+        private static void BuildArticulatedChibiPrefab(string charName, Material shadowMaterial, bool hasTail, float rigPhase)
+        {
+            string dir = $"{CharacterArtDir}/{charName}";
             string manifestFullPath = Path.GetFullPath(dir + "/rig_manifest.json");
             if (!File.Exists(manifestFullPath)) return;
 
-            Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_KomatsuMidori_Palette.png", TextureWrapMode.Clamp, false);
-            Texture2D faceTex = ImportPixelTexture($"{dir}/Tex_Face_KomatsuMidori_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_{charName}_Palette.png", TextureWrapMode.Clamp, false);
+            Texture2D faceTex = ImportPixelTexture($"{dir}/Tex_Face_{charName}_Sheet.png", TextureWrapMode.Clamp, true);
 
             Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
             Shader faceShader = Shader.Find("Chu2u/PixelFacePlate");
             if (toonShader == null || faceShader == null)
-                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit or Chu2u/PixelFacePlate shader for KomatsuMidori prefab.");
+                throw new System.InvalidOperationException($"Missing Chu2u/PixelToonLit or Chu2u/PixelFacePlate shader for {charName} prefab.");
 
-            Material MakeKomatsuToon(string matName, int stencilRef)
+            Material MakeChibiToon(string matName, int stencilRef)
             {
                 string matPath = $"{PaletteMatDir}/{matName}.mat";
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -426,10 +742,10 @@ namespace Chu2uDungeon.Editor
                 return mat;
             }
 
-            Material bodyMat = MakeKomatsuToon("M_KomatsuMidori_Palette", 0);
-            Material hairMat = MakeKomatsuToon("M_KomatsuMidori_Hair", 4); // Writes Stencil Ref 4 for Eyes-Through-Hair!
+            Material bodyMat = MakeChibiToon($"M_{charName}_Palette", 0);
+            Material hairMat = MakeChibiToon($"M_{charName}_Hair", 4); // Writes Stencil Ref 4 for Eyes-Through-Hair!
 
-            string faceMatPath = $"{PaletteMatDir}/M_KomatsuMidori_FacePlate.mat";
+            string faceMatPath = $"{PaletteMatDir}/M_{charName}_FacePlate.mat";
             var faceMat = AssetDatabase.LoadAssetAtPath<Material>(faceMatPath);
             if (faceMat == null) { faceMat = new Material(faceShader); AssetDatabase.CreateAsset(faceMat, faceMatPath); }
             else { faceMat.shader = faceShader; }
@@ -470,12 +786,13 @@ namespace Chu2uDungeon.Editor
             Vector3 pArmR  = ParsePivot("ArmR",  new Vector3( 0.141f, 0.495f, 0.009f));
             Vector3 pLegL  = ParsePivot("LegL",  new Vector3(-0.095f, 0.338f, 0.022f));
             Vector3 pLegR  = ParsePivot("LegR",  new Vector3( 0.073f, 0.343f, 0.022f));
+            Vector3 pTail  = ParsePivot("Tail",  new Vector3(-0.061f, 0.502f, 0.003f));
 
             GameObject ImportPart(string partName)
             {
                 string partPath = $"{dir}/Part_{partName}.obj";
                 if (!(AssetImporter.GetAtPath(partPath) is ModelImporter imp))
-                    throw new System.InvalidOperationException($"Missing Komatsu part OBJ: {partPath}");
+                    throw new System.InvalidOperationException($"Missing {charName} part OBJ: {partPath}");
                 imp.importAnimation = false;
                 imp.importBlendShapes = false;
                 imp.importCameras = false;
@@ -488,7 +805,7 @@ namespace Chu2uDungeon.Editor
                 imp.importNormals = ModelImporterNormals.Import;
                 imp.SaveAndReimport();
                 return AssetDatabase.LoadAssetAtPath<GameObject>(partPath)
-                    ?? throw new System.InvalidOperationException($"Failed to load Komatsu part OBJ: {partPath}");
+                    ?? throw new System.InvalidOperationException($"Failed to load {charName} part OBJ: {partPath}");
             }
 
             Renderer MountPart(Transform parent, string partName, Material mat, bool castShadows = true)
@@ -512,9 +829,9 @@ namespace Chu2uDungeon.Editor
                 return first;
             }
 
-            string prefabPath = $"{PrefabRootDir}/Characters/PF_Unit_KomatsuMidori.prefab";
+            string prefabPath = $"{PrefabRootDir}/Characters/PF_Unit_{charName}.prefab";
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
-            var root = new GameObject("PF_Unit_KomatsuMidori");
+            var root = new GameObject($"PF_Unit_{charName}");
             try
             {
                 var visuals = new GameObject("Visuals").transform;
@@ -533,7 +850,7 @@ namespace Chu2uDungeon.Editor
                     return go.transform;
                 }
 
-                // Articulated Hierarchy: TorsoPivot drives Head/Arms breathing; LegPivots stay grounded under Visuals!
+                // Articulated Hierarchy: TorsoPivot drives Head/Arms/Tail; LegPivots stay grounded under Visuals!
                 Transform torsoPivot = MakePivot("TorsoPivot", visuals, pTorso);
                 MountPart(torsoPivot, "Torso", bodyMat, true);
 
@@ -548,13 +865,20 @@ namespace Chu2uDungeon.Editor
                 Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
                 MountPart(armRPivot, "ArmR", bodyMat, true);
 
+                Transform tailPivot = null;
+                if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail.obj")))
+                {
+                    tailPivot = MakePivot("TailPivot", torsoPivot, pTail - pTorso);
+                    MountPart(tailPivot, "Tail", bodyMat, true);
+                }
+
                 Transform legLPivot = MakePivot("LegLPivot", visuals, pLegL);
                 MountPart(legLPivot, "LegL", bodyMat, true);
                 Transform legRPivot = MakePivot("LegRPivot", visuals, pLegR);
                 MountPart(legRPivot, "LegR", bodyMat, true);
 
                 var rig = root.AddComponent<ChibiArticulatedRig>();
-                rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: 0.4f);
+                rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: rigPhase, tail: tailPivot);
 
                 // Soft translucent grounding contact AO quad
                 var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);

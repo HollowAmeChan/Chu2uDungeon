@@ -1,0 +1,170 @@
+{
+  "character": "Sumire",
+  "height_meters": 1.18,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.319,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.6854,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.6854,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.6854,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.6854,
+      0.0
+    ],
+    "ArmL": [
+      0.10401,
+      0.59258,
+      0.02306
+    ],
+    "ArmR": [
+      -0.10277,
+      0.59143,
+      0.02479
+    ],
+    "LegL": [
+      0.08336,
+      0.35662,
+      0.02923
+    ],
+    "LegR": [
+      -0.08754,
+      0.35662,
+      0.03729
+    ],
+    "Tail": [
+      0.00725,
+      0.49143,
+      -0.00764
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.319,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.6854,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.6854,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.6854,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.6854,
+      0.0
+    ],
+    "ArmL": [
+      -0.10401,
+      0.59258,
+      0.02306
+    ],
+    "ArmR": [
+      0.10277,
+      0.59143,
+      0.02479
+    ],
+    "LegL": [
+      -0.08336,
+      0.35662,
+      0.02923
+    ],
+    "LegR": [
+      0.08754,
+      0.35662,
+      0.03729
+    ],
+    "Tail": [
+      -0.00725,
+      0.49143,
+      -0.00764
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 573,
+      "polys": 470,
+      "tris": 780
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 214,
+      "polys": 218,
+      "tris": 376
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 873,
+      "polys": 880,
+      "tris": 1523
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 485,
+      "polys": 507,
+      "tris": 857
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 116,
+      "polys": 120,
+      "tris": 224
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 116,
+      "polys": 119,
+      "tris": 224
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 515,
+      "polys": 467,
+      "tris": 871
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 342,
+      "polys": 333,
+      "tris": 616
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 122,
+      "polys": 138,
+      "tris": 218
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

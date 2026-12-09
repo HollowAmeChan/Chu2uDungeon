@@ -551,12 +551,28 @@ def write_face_expression_sheet(out_path):
     img.save(out_path, "PNG", optimize=True)
 
 
-def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, custom_uvs=None, flat_normals=True):
-    """Writes a clean OBJ with crisp faceted (or smooth for FacePlate) normals & palette-center UVs."""
+def compute_spherical_head_normals(v_arr):
+    """SOP v2.3 Anime Spherical Normal Transfer for Part_Head.obj: smooth ellipsoid normals eliminating faceted cheek shadows."""
+    core = v_arr[np.abs(v_arr[:, 0]) < 0.20]
+    if len(core) < 12:
+        core = v_arr
+    ymin, ymax = float(core[:, 1].min()), float(core[:, 1].max())
+    zmin, zmax = float(core[:, 2].min()), float(core[:, 2].max())
+    cy = ymin + 0.42 * (ymax - ymin)
+    cz = 0.5 * (zmin + zmax) - 0.10 * (zmax - zmin)
+    center = np.array([0.0, cy, cz], dtype=np.float32)
+    d = v_arr - center[None, :]
+    d[:, 1] *= 0.72
+    norms = np.linalg.norm(d, axis=1, keepdims=True)
+    return np.where(norms > 1e-8, d / np.maximum(norms, 1e-8), np.array([0.0, 0.0, 1.0], dtype=np.float32))
+
+
+def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, custom_uvs=None, flat_normals=True, spherical_normals=False):
+    """Writes a clean OBJ with spherical head normals (Part_Head), smooth normals (FacePlate), or crisp faceted normals."""
     v_arr = np.array(verts_local, dtype=np.float32)
 
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(f"# Chu2uDungeon Articulated Palette Part: {os.path.basename(out_path)}\n")
+        f.write(f"# Chu2uDungeon Articulated Palette Part (SOP v2.3): {os.path.basename(out_path)}\n")
         for x, y, z in v_arr:
             f.write(f"v {x:.6f} {y:.6f} {z:.6f}\n")
         if custom_uvs is not None:
@@ -567,7 +583,18 @@ def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, cu
                 u = (idx + 0.5) / 16.0
                 f.write(f"vt {u:.6f} 0.500000\n")
 
-        if flat_normals:
+        if spherical_normals:
+            vn_sph = compute_spherical_head_normals(v_arr)
+            for nx, ny, nz in vn_sph:
+                f.write(f"vn {nx:.6f} {ny:.6f} {nz:.6f}\n")
+            for fi, fa in enumerate(faces_local):
+                if custom_uvs is not None:
+                    tokens = [f"{vi+1}/{vi+1}/{vi+1}" for vi in fa]
+                else:
+                    ti = int(face_pal_indices[fi]) + 1
+                    tokens = [f"{vi+1}/{ti}/{vi+1}" for vi in fa]
+                f.write("f " + " ".join(tokens) + "\n")
+        elif flat_normals:
             # Crisp faceted low-poly normals per face — preserves iconic blocky charm without smooth-shading mud!
             face_normals = []
             for fa in faces_local:
@@ -704,7 +731,8 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_
                 new_fa.append(old_to_new[vi])
             local_faces.append(new_fa)
         obj_file = os.path.join(out_dir, f"Part_{part_name}.obj")
-        write_part_obj(obj_file, local_verts, local_faces, face_pal_indices=plist, flat_normals=True)
+        use_sph = (part_name == "Head")
+        write_part_obj(obj_file, local_verts, local_faces, face_pal_indices=plist, flat_normals=(not use_sph), spherical_normals=use_sph)
         manifest["parts"][part_name] = {
             "file": f"Part_{part_name}.obj",
             "verts": len(local_verts),

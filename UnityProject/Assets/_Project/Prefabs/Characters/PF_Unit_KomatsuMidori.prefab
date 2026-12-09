@@ -340,6 +340,7 @@ MonoBehaviour:
   armRPivot: {fileID: 5160073738907638946}
   legLPivot: {fileID: 2586324942650704908}
   legRPivot: {fileID: 2863475234957388526}
+  tailPivot: {fileID: 0}
   facePlateRenderer: {fileID: 5581902022078013830}
   defaultPose: 0
   baseExpression: 0

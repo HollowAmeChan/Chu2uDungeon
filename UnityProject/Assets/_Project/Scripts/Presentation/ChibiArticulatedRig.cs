@@ -39,6 +39,7 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Transform armRPivot;
         [SerializeField] private Transform legLPivot;
         [SerializeField] private Transform legRPivot;
+        [SerializeField] private Transform tailPivot;
 
         [Header("Independent Face Expression Plate")]
         [SerializeField] private Renderer facePlateRenderer;
@@ -114,7 +115,7 @@ namespace Chu2uDungeon.Presentation
 
         public void Configure(
             Transform torso, Transform head, Transform armL, Transform armR, Transform legL, Transform legR,
-            Renderer facePlate, float phase = 0f)
+            Renderer facePlate, float phase = 0f, Transform tail = null)
         {
             torsoPivot = torso;
             headPivot = head;
@@ -122,6 +123,7 @@ namespace Chu2uDungeon.Presentation
             armRPivot = armR;
             legLPivot = legL;
             legRPivot = legR;
+            tailPivot = tail;
             facePlateRenderer = facePlate;
             phaseOffset = phase;
             _initialized = false;
@@ -217,6 +219,7 @@ namespace Chu2uDungeon.Presentation
             Vector3 armREuler = Vector3.zero;
             Vector3 legLEuler = Vector3.zero;
             Vector3 legREuler = Vector3.zero;
+            Vector3 tailEuler = Vector3.zero;
 
             switch (pose)
             {
@@ -230,29 +233,35 @@ namespace Chu2uDungeon.Presentation
                             torsoBobY = 0f; torsoPitch = 6f;
                             armLEuler = new Vector3(-28f, 0f, 6f); armREuler = new Vector3( 28f, 0f, -6f);
                             legLEuler = new Vector3( 32f, 0f, 0f); legREuler = new Vector3(-32f, 0f, 0f);
+                            tailEuler = new Vector3(4f, 10f, 4f);
                             break;
                         case 1: // Recoil-L (+1 exact pixel)
                             torsoBobY = Texel; torsoPitch = 3f;
                             armLEuler = new Vector3(-14f, 0f, 6f); armREuler = new Vector3( 14f, 0f, -6f);
                             legLEuler = new Vector3( 16f, 0f, 0f); legREuler = new Vector3(-16f, 0f, 0f);
+                            tailEuler = new Vector3(2f, 5f, 2f);
                             break;
                         case 2: // Passing-L (+2 exact pixels)
                             torsoBobY = Texel * 2f; torsoPitch = 0f;
                             armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
+                            tailEuler = new Vector3(0f, 0f, 0f);
                             break;
                         case 3: // Contact-R
                             torsoBobY = 0f; torsoPitch = 6f;
                             armLEuler = new Vector3( 28f, 0f, 6f); armREuler = new Vector3(-28f, 0f, -6f);
                             legLEuler = new Vector3(-32f, 0f, 0f); legREuler = new Vector3( 32f, 0f, 0f);
+                            tailEuler = new Vector3(4f, -10f, -4f);
                             break;
                         case 4: // Recoil-R (+1 exact pixel)
                             torsoBobY = Texel; torsoPitch = 3f;
                             armLEuler = new Vector3( 14f, 0f, 6f); armREuler = new Vector3(-14f, 0f, -6f);
                             legLEuler = new Vector3(-16f, 0f, 0f); legREuler = new Vector3( 16f, 0f, 0f);
+                            tailEuler = new Vector3(2f, -5f, -2f);
                             break;
                         default: // Passing-R (+2 exact pixels)
                             torsoBobY = Texel * 2f; torsoPitch = 0f;
                             armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
+                            tailEuler = new Vector3(0f, 0f, 0f);
                             break;
                     }
                     break;
@@ -269,12 +278,14 @@ namespace Chu2uDungeon.Presentation
                         armREuler = new Vector3(-60f, 0f, -24f);
                         legLEuler = new Vector3(step == 1 ? -12f : 12f, 0f, 0f);
                         legREuler = new Vector3(step == 1 ?  12f : -12f, 0f, 0f);
+                        tailEuler = new Vector3(8f, step == 1 ? 14f : -14f, step == 1 ? 6f : -6f);
                     }
                     else
                     {
                         torsoBobY = 0f;
                         armLEuler = new Vector3(-36f, 0f, 16f);
                         armREuler = new Vector3(-36f, 0f, -16f);
+                        tailEuler = new Vector3(2f, 0f, 0f);
                     }
                     break;
                 }
@@ -288,6 +299,7 @@ namespace Chu2uDungeon.Presentation
                     armREuler = new Vector3(beat == 1 ? -24f : -32f, 0f, -12f);
                     legLEuler = new Vector3(12f, 0f, 0f);
                     legREuler = new Vector3(-12f, 0f, 0f);
+                    tailEuler = new Vector3(6f, beat == 1 ? 10f : -6f, beat == 1 ? 4f : -2f);
                     break;
                 }
                 case ChibiRigPose.Hurt:
@@ -296,14 +308,19 @@ namespace Chu2uDungeon.Presentation
                     headEuler = new Vector3(-6f, 0f, 6f);
                     armLEuler = new Vector3(-36f, 0f, 24f);
                     armREuler = new Vector3(-36f, 0f, -24f);
+                    tailEuler = new Vector3(-10f, -8f, 0f);
                     break;
                 }
                 default: // Idle: crisp 2-pose retro JRPG hold (4 ticks = 0.33s per pose, exact 0px / +1px, ZERO head wobble!)
                 {
                     int beat = (f / 4) % 2;
+                    int tailBeat = (f / 4) % 4;
                     torsoBobY = beat == 1 ? Texel : 0f;
                     armLEuler = new Vector3(beat == 1 ? 6f : 0f, 0f, beat == 1 ? 10f : 6f);
                     armREuler = new Vector3(beat == 1 ? -6f : 0f, 0f, beat == 1 ? -10f : -6f);
+                    tailEuler = tailBeat == 1
+                        ? new Vector3(3f, 8f, 3f)
+                        : (tailBeat == 3 ? new Vector3(-3f, -8f, -3f) : Vector3.zero);
                     break;
                 }
             }
@@ -318,6 +335,7 @@ namespace Chu2uDungeon.Presentation
             if (armRPivot != null) armRPivot.localRotation = Quaternion.Euler(armREuler);
             if (legLPivot != null) legLPivot.localRotation = Quaternion.Euler(legLEuler);
             if (legRPivot != null) legRPivot.localRotation = Quaternion.Euler(legREuler);
+            if (tailPivot != null) tailPivot.localRotation = Quaternion.Euler(tailEuler);
 
             // Crisp frame-locked eye blink (2 ticks closed every 42 ticks = 3.5s at 12 FPS!)
             ChibiExpression shown = baseExpression;
