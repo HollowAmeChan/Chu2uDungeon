@@ -99,18 +99,16 @@ namespace Chu2uDungeon.Presentation
         private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
         private static readonly int GlobalBattleLightingId = Shader.PropertyToID("_Chu2uBattleLighting");
 
-        // Refined Nippon Ichi / Disgaea tactical grid layout over expanded bright arena:
-        // - Player rows stepped 1 row closer toward midfield so allies feel punchy and prominent above the bottom party bar!
-        // - Crisp 2.10m clash zone between frontlines
-        // - Next-wave ghost enemies pushed far deeper (+6.45..+7.65m) as subtle looming reinforcements
-        private const float PlayerColSpacing = 1.12f;
-        private const float EnemyColSpacing  = 1.04f;
-        private const float PlayerBackZ      = -2.35f;
-        private const float PlayerFrontZ     = -1.25f;
-        private const float EnemyFrontZ      =  3.10f;
-        private const float EnemyBackZ       =  4.25f;
-        private const float GhostFrontZ      =  5.45f;
-        private const float GhostBackZ       =  6.60f;
+        // Compact 4x4 (8m x 8m) integer-grid tactical layout:
+        // - Keeps all 4 closer allies + 6x2 active enemies + Wave 2 ghosts crisp at 32 px/m while fitting cleanly inside 4x4 cells ([-3m .. +5m])!
+        private const float PlayerColSpacing = 0.96f;
+        private const float EnemyColSpacing  = 0.90f;
+        private const float PlayerBackZ      = -1.55f;
+        private const float PlayerFrontZ     = -0.65f;
+        private const float EnemyFrontZ      =  1.95f;
+        private const float EnemyBackZ       =  2.80f;
+        private const float GhostFrontZ      =  3.65f;
+        private const float GhostBackZ       =  4.35f;
 
         public Vector3 ArenaCameraFocusOffset => Vector3.zero;
 
@@ -149,7 +147,7 @@ namespace Chu2uDungeon.Presentation
             _stageRoot.transform.position = new Vector3(worldAnchor.x, worldAnchor.y, worldAnchor.z);
             _stageRoot.transform.rotation = Quaternion.Euler(0f, arenaYawDegrees, 0f);
 
-            BuildTerrainPatches(_stageRoot.transform, floorModel, worldAnchor, arenaYawDegrees);
+            // Floor filling and enclosing biome walls are now animated directly by DungeonScenePresenter via BattleArenaExpansionPlan!
 
             // 2. Pure Crisp Outline Borders for Player Grid (4 Front + 4 Back — NO ceramic slab fill!)
             Material allyLineMat = wallTrimBlueMat != null ? wallTrimBlueMat : wallCapDarkMat;
@@ -264,6 +262,23 @@ namespace Chu2uDungeon.Presentation
         private void OnDisable()
         {
             Shader.SetGlobalFloat(GlobalBattleLightingId, 0f);
+        }
+
+        public void CollectActiveCutawayTargets(List<Vector4> outTargets)
+        {
+            if (outTargets == null) return;
+            outTargets.Clear();
+            foreach (var kv in _actors)
+            {
+                var av = kv.Value;
+                if (av == null || av.Unit == null || !av.Unit.IsAlive || !av.Unit.IsActiveOnField) continue;
+                if (av.Root == null || !av.Root.activeInHierarchy) continue;
+                Vector3 pos = av.Root.transform.position;
+                float radiusScale = av.Unit.IsBossOrFoe ? 1.25f : (av.Unit.Side == BattleSide.Enemy ? 1.05f : 0.96f);
+                float focusHeight = av.Unit.IsBossOrFoe ? 0.85f : 0.65f;
+                outTargets.Add(new Vector4(pos.x, pos.y + focusHeight, pos.z, radiusScale));
+                if (outTargets.Count >= 16) break;
+            }
         }
 
         public void ClearStage()

@@ -42,6 +42,7 @@ namespace Chu2uDungeon.Presentation
         private string _activeWanderingEnemyId;
         private GridCoord? _engagedEnemyCoord;
         private readonly List<string> _pulledReinforcementIds = new List<string>();
+        private readonly List<Vector4> _battleCutawayBuffer = new List<Vector4>(16);
         private bool _battleEventsWired;
         private readonly List<string> _combatLogHistory = new List<string>();
 
@@ -182,7 +183,7 @@ namespace Chu2uDungeon.Presentation
             _pulledReinforcementIds.Clear();
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01RandomChainBattle(
-                PartyInventory.Roster, "夹击 / 精英两波连战测试"), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+                PartyInventory.Roster, "夹击 / 精英两波连战测试"), instantCamera: false, encounterYawDegrees: ResolveCameraAlignedEncounterYaw());
         }
 
         public void StartStandardSingleWaveBattle()
@@ -193,7 +194,7 @@ namespace Chu2uDungeon.Presentation
             _pulledReinforcementIds.Clear();
             PartyInventory.PrepareRosterForBattle();
             BeginBattle(BattleEncounterFactory.CreateFloor01StandardSingleWaveBattle(
-                PartyInventory.Roster, "异常宇宙猫小队"), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+                PartyInventory.Roster, "异常宇宙猫小队"), instantCamera: false, encounterYawDegrees: ResolveCameraAlignedEncounterYaw());
         }
 
         public void StartFoeBossBattle()
@@ -203,7 +204,13 @@ namespace Chu2uDungeon.Presentation
             _pulledReinforcementIds.Clear();
             _engagedEnemyCoord = playerController?.FoeModel?.Coord;
             PartyInventory.PrepareRosterForBattle();
-            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolvePlayerFacingYaw());
+            BeginBattle(BattleEncounterFactory.CreateFloor01FoeBossBattle(PartyInventory.Roster), instantCamera: false, encounterYawDegrees: ResolveCameraAlignedEncounterYaw());
+        }
+
+        private float ResolveCameraAlignedEncounterYaw()
+        {
+            if (pixelCamera != null) return pixelCamera.QuarterTurnIndex * 90f;
+            return ResolvePlayerFacingYaw();
         }
 
         private float ResolvePlayerFacingYaw()
@@ -234,22 +241,44 @@ namespace Chu2uDungeon.Presentation
             _inBattle = true;
             _commandPhase = BattleCommandPhase.PartyOverview;
             _combatLogHistory.Clear();
-            _actionPauseTimer = instantCamera ? 0f : 0.42f;
+            _actionPauseTimer = instantCamera ? 0f : 0.62f;
             _autoAttackTimer = 0f;
-            float battleYaw = encounterYawDegrees ?? ResolvePlayerFacingYaw();
+            float battleYaw = encounterYawDegrees ?? ResolveCameraAlignedEncounterYaw();
+            CardinalDirection battleCardinal = BattleArenaExpansionSolver.YawToNearestCardinal(battleYaw);
+            battleYaw = battleCardinal.ToYawDegrees();
 
             if (playerController != null) playerController.SuppressForBattle = true;
             if (explorationHeroTransform != null) explorationHeroTransform.gameObject.SetActive(false);
 
             DungeonFloorModel floor = playerController?.Model;
+            BattleArenaExpansionPlan expansionPlan = floor != null
+                ? BattleArenaExpansionSolver.Solve(floor, floor.PlayerCoord, battleCardinal)
+                : null;
             Vector3 anchor = floor != null && dungeonPresenter != null
                 ? dungeonPresenter.GridToWorld(floor.PlayerCoord)
                 : (explorationHeroTransform != null ? explorationHeroTransform.position : Vector3.zero);
-            if (dungeonPresenter != null) dungeonPresenter.SetBattleTerrainMode(true, anchor, battleYaw, stagePresenter?.ResolveArenaFloor(floor));
+            Vector3 stageAnchor = anchor;
+            if (expansionPlan != null)
+            {
+                Vector3 rightAxis = Quaternion.Euler(0f, battleYaw, 0f) * Vector3.right;
+                stageAnchor += rightAxis * (expansionPlan.LateralCenterOffsetCells * DungeonScenePresenter.CellSize);
+            }
+
+            if (dungeonPresenter != null)
+            {
+                dungeonPresenter.SetBattleTerrainMode(true, stageAnchor, battleYaw, stagePresenter?.ResolveArenaFloor(floor), expansionPlan, instantCamera);
+            }
 
             Vector3 cameraAnchor = stagePresenter != null
-                ? stagePresenter.BuildBattleStage(anchor, _engine, battleYaw, floor)
-                : anchor;
+                ? stagePresenter.BuildBattleStage(stageAnchor, _engine, battleYaw, floor)
+                : stageAnchor;
+
+            if (stagePresenter != null && dungeonPresenter != null)
+            {
+                stagePresenter.CollectActiveCutawayTargets(_battleCutawayBuffer);
+                dungeonPresenter.SetBattleCutawayTargets(_battleCutawayBuffer);
+                dungeonPresenter.PushGlobalSphereDitherUniforms();
+            }
 
             if (pixelCamera != null)
             {
@@ -512,6 +541,12 @@ namespace Chu2uDungeon.Presentation
             }
 
             if (_engine == null) return;
+
+            if (stagePresenter != null && dungeonPresenter != null)
+            {
+                stagePresenter.CollectActiveCutawayTargets(_battleCutawayBuffer);
+                dungeonPresenter.SetBattleCutawayTargets(_battleCutawayBuffer);
+            }
 
             _autoAttackTimer = Mathf.Max(0f, _autoAttackTimer - Time.deltaTime);
             if (_actionPauseTimer > 0f)

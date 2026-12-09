@@ -2,6 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using Chu2uDungeon.Rendering;
 using Chu2uDungeon.Presentation;
+using Chu2uDungeon.Dungeon;
 using Chu2uDungeon.PixelWorld;
 
 namespace Chu2uDungeon.Tests.EditMode
@@ -212,6 +213,119 @@ namespace Chu2uDungeon.Tests.EditMode
                 Assert.AreEqual(scale,child.localScale);
             }
             finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
+        public void TotalOffsetRmbDrag_UsesLowSensitivityAndSnapsToNearestQuarterOnRelease()
+        {
+            // On 1280px screen, 24% width = 307.2px per 90 degrees -> small 60px twitch turns < 20 deg and springs back to 0!
+            float smallDrag = FixedOriginPixelCamera.ComputeTotalDragOrbitDegrees(0f, 60f, 1280f);
+            Assert.Less(Mathf.Abs(smallDrag), 20f);
+
+            float quarterDrag = FixedOriginPixelCamera.ComputeTotalDragOrbitDegrees(0f, 307.2f, 1280f);
+            Assert.That(quarterDrag, Is.EqualTo(90f).Within(0.05f));
+
+            var go = new GameObject("rmbDrag", typeof(Camera));
+            try
+            {
+                var cam = go.AddComponent<FixedOriginPixelCamera>();
+                cam.SnapCameraNow(true);
+                cam.BeginOrbitDrag();
+                cam.UpdateOrbitDragTarget(18f);
+                cam.SnapCameraNow(true);
+                Assert.AreEqual(0, cam.EndOrbitDragAndSnapToNearestQuarter());
+
+                cam.BeginOrbitDrag();
+                cam.UpdateOrbitDragTarget(62f);
+                cam.SnapCameraNow(true);
+                Assert.AreEqual(1, cam.EndOrbitDragAndSnapToNearestQuarter());
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void BattleArenaExpansion_NarrowHallway_FillsOnlyVoidAndEnclosesAllNonCorridorPerimeterEdges()
+        {
+            const int w = 12, h = 12;
+            var cells = new DungeonCellData[w * h];
+            // Build a 1-tile-wide vertical hallway along x=5, y=1..10
+            for (int y = 1; y <= 10; y++)
+            {
+                cells[y * w + 5].Floor = DungeonFloorKind.WarmStone;
+            }
+            var floor = new DungeonFloorModel(w, h, cells, new GridCoord(5, 5), CardinalDirection.North);
+
+            var plan = BattleArenaExpansionSolver.Solve(floor, new GridCoord(5, 5), CardinalDirection.North);
+            Assert.AreEqual(16, plan.ArenaCells.Count); // 4x4 compact footprint
+            // 4 existing hallway tiles reused -> exactly 12 void cells need rising fill floors!
+            Assert.AreEqual(12, plan.FillFloorCells.Count);
+
+            // Both open hallway ends ((5,7) North -> (5,8) and (5,4) South -> (5,3)) stay open;
+            // every other perimeter edge (16 perimeter edges - 2 open corridor portals = 14) MUST be enclosed!
+            Assert.AreEqual(14, plan.AllEnclosedPerimeterEdges.Count);
+            // Original hallway East/West walls inside A must be hidden so the arena widens seamlessly!
+            Assert.IsTrue(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(5, 5), CardinalDirection.East)));
+            Assert.IsTrue(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(5, 5), CardinalDirection.West)));
+        }
+
+        [Test]
+        public void BattleArenaExpansion_MapEdgeAndOOB_EnclosesEveryBoundaryWithZeroGaps()
+        {
+            const int w = 6, h = 6;
+            var cells = new DungeonCellData[w * h];
+            cells[0].Floor = DungeonFloorKind.WarmStone;
+            cells[1].Floor = DungeonFloorKind.WarmStone;
+            var floor = new DungeonFloorModel(w, h, cells, new GridCoord(0, 0), CardinalDirection.South);
+
+            // Facing South right at map bottom-left corner pushes arena cells out-of-bounds cleanly!
+            var plan = BattleArenaExpansionSolver.Solve(floor, new GridCoord(0, 0), CardinalDirection.South);
+            Assert.AreEqual(16, plan.ArenaCells.Count);
+            Assert.AreEqual(14, plan.FillFloorCells.Count);
+            // Perimeter of 4x4 rectangle = 2*(4+4) = 16 edges; zero open neighbors outside A -> ALL 16 edges enclosed!
+            Assert.AreEqual(16, plan.AllEnclosedPerimeterEdges.Count);
+            Assert.Greater(plan.PushedPerimeterWalls.Count, 0);
+        }
+
+        [Test]
+        public void BattleArenaExpansion_OpenRoom_ReusesWalkableFloorWithZeroUnnecessaryFills()
+        {
+            const int w = 12, h = 12;
+            var cells = new DungeonCellData[w * h];
+            for (int y = 1; y <= 10; y++)
+                for (int x = 1; x <= 10; x++)
+                    cells[y * w + x].Floor = DungeonFloorKind.WarmStone;
+            var floor = new DungeonFloorModel(w, h, cells, new GridCoord(5, 4), CardinalDirection.North);
+
+            var plan = BattleArenaExpansionSolver.Solve(floor, new GridCoord(5, 4), CardinalDirection.North);
+            Assert.AreEqual(16, plan.ArenaCells.Count);
+            Assert.AreEqual(0, plan.FillFloorCells.Count);
+            Assert.AreEqual(0, plan.PushedPerimeterWalls.Count);
+            Assert.AreEqual(0, plan.AllEnclosedPerimeterEdges.Count);
+        }
+
+        [Test]
+        public void BattleArenaExpansion_Bedroom4Deep_FitsWithoutBreakingNorthBedroomWall()
+        {
+            const int w = 10, h = 10;
+            var cells = new DungeonCellData[w * h];
+            // 0F Bedroom (x=2..6, y=1..4) with north wall + doorway at (4,4) North, corridor above (y=5)
+            for (int y = 1; y <= 5; y++)
+                for (int x = 2; x <= 6; x++)
+                    cells[y * w + x].Floor = DungeonFloorKind.WarmStone;
+            for (int x = 2; x <= 6; x++)
+            {
+                cells[4 * w + x].NorthEdge = x == 4 ? DungeonEdgeKind.Door : DungeonEdgeKind.SolidWall;
+                cells[5 * w + x].SouthEdge = x == 4 ? DungeonEdgeKind.Door : DungeonEdgeKind.SolidWall;
+            }
+            var floor = new DungeonFloorModel(w, h, cells, new GridCoord(4, 2), CardinalDirection.North);
+
+            var plan = BattleArenaExpansionSolver.Solve(floor, new GridCoord(4, 2), CardinalDirection.North);
+            Assert.AreEqual(16, plan.ArenaCells.Count);
+            Assert.AreEqual(0, plan.FillFloorCells.Count);
+            Assert.AreEqual(0, plan.PushedPerimeterWalls.Count);
+            Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(2, 4), CardinalDirection.North)));
+            Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(3, 4), CardinalDirection.North)));
+            Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(5, 4), CardinalDirection.North)));
         }
     }
 }

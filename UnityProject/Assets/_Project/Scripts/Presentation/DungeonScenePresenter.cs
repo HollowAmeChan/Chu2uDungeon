@@ -140,12 +140,24 @@ namespace Chu2uDungeon.Presentation
             public GridCoord OwnerCell;
             public CardinalDirection Dir;
             public GridCoord NeighborCell;
+            public GameObject WallRoot;
             public Vector3 WorldCenter;
             public readonly List<Renderer> Renderers = new List<Renderer>();
             public readonly List<Material[]> OriginalMaterials = new List<Material[]>();
             public readonly List<GameObject> WallDecalObjects = new List<GameObject>();
             public float CurrentFade = 1f;
             public float TargetFade = 1f;
+        }
+
+        private class AnimatedExpansionPart
+        {
+            public Transform Transform;
+            public Vector3 HiddenPos;
+            public Vector3 TargetPos;
+            public float Delay;
+            public float Duration;
+            public float HiddenVisibility;
+            public readonly List<Renderer> Renderers = new List<Renderer>();
         }
 
         private class WanderingVisual
@@ -176,16 +188,25 @@ namespace Chu2uDungeon.Presentation
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
         private Material _battleFloorOverride;
+        private BattleArenaExpansionPlan _activeBattlePlan;
+        private GameObject _battleExpansionRoot;
+        private readonly List<AnimatedExpansionPart> _expansionParts = new List<AnimatedExpansionPart>();
+        private bool _expansionCollapsing;
+        private float _expansionElapsed;
         private float _exploreCameraYawDegrees = 14f;
         private Transform _trackedHeroTransform;
         private Transform _trackedCameraTransform;
         private GameObject _pathTargetMarker;
         private MaterialPropertyBlock _mpb;
+        private readonly Vector4[] _cutawayTargetArray = new Vector4[16];
+        private int _battleCutawayCount;
         private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
         private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
         private static readonly int GlobalPlayerPosId = Shader.PropertyToID("_Chu2uPlayerPos");
         private static readonly int GlobalCamForwardId = Shader.PropertyToID("_Chu2uCamForward");
         private static readonly int GlobalDitherParamsId = Shader.PropertyToID("_Chu2uDitherParams");
+        private static readonly int GlobalCutawayTargetsId = Shader.PropertyToID("_Chu2uCutawayTargets");
+        private static readonly int GlobalCutawayCountId = Shader.PropertyToID("_Chu2uCutawayCount");
 
         public DungeonFloorModel Model => _model;
         public int FloorCount => floorAssets != null && floorAssets.Length > 0 ? floorAssets.Length : floorAsset != null ? 1 : 0;
@@ -317,6 +338,9 @@ namespace Chu2uDungeon.Presentation
 
         public void ShowFloor(int index, DungeonFloorModel model)
         {
+            ClearBattleExpansionGeometryImmediate();
+            _activeBattlePlan = null;
+            _battleCutawayCount = 0;
             _activeFloorIndex = index;
             _model = model;
             _mpb ??= new MaterialPropertyBlock();
@@ -803,6 +827,7 @@ namespace Chu2uDungeon.Presentation
                     wallInstance.transform.localPosition = new Vector3(edgePos.x, -0.0025f, edgePos.z);
                     wallInstance.transform.localScale = new Vector3(0.998f, 0.998f, 0.994f);
                 }
+                ditherGroup.WallRoot = wallInstance;
                 cv.WallObjects.Add(wallInstance);
 
                 if (edge == DungeonEdgeKind.OneWayShortcut)
@@ -942,33 +967,38 @@ namespace Chu2uDungeon.Presentation
 
                     if (_battleTerrainMode)
                     {
-                        // Real-terrain battle backdrop: illuminate surrounding dungeon walls, chasm water & distant rooms
-                        // rotated into the battle arena's encounter approach direction so side walls & background frame cleanly!
-                        Vector3 cellWorld = GridToWorld(new GridCoord(x, y));
+                        var coord = new GridCoord(x, y);
+                        Vector3 cellWorld = GridToWorld(coord);
                         Vector3 relWorld = cellWorld - _battleAnchorWorld;
                         bool inBackdropRadius = relWorld.sqrMagnitude <= 19f * 19f;
                         cv.Root.SetActive(inBackdropRadius);
                         if (!inBackdropRadius) continue;
 
-                        // Clear obstructing walls inside the tactical unit projection AND along the camera sightline cone;
-                        // preserve ALL walkable floor tiles seamlessly untouched!
-                        Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
-                        bool inBattleProjection = rel.x >= -4.1f && rel.x <= 4.1f && rel.z >= -3.3f && rel.z <= 7.5f;
-                        bool blocksCameraLens = rel.x < 3.4f && rel.x > -10.5f && rel.z < -0.8f && rel.z > -13.5f;
-                        bool hideCellWalls = inBattleProjection || blocksCameraLens;
+                        bool inArena = _activeBattlePlan != null
+                            ? _activeBattlePlan.ArenaCells.Contains(coord)
+                            : IsInLegacyBattleBounds(relWorld);
 
-                        for (int w = 0; w < cv.WallObjects.Count; w++)
+                        // Walls are selectively hidden per-edge via _activeBattlePlan.HiddenOriginalWalls in UpdateWallDitherTargetsAndApply;
+                        // intact perimeter walls & surrounding room walls remain 100% solid (protected by multi-target foreground cutaway!).
+                        if (_activeBattlePlan == null)
                         {
-                            if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(!hideCellWalls);
+                            for (int w = 0; w < cv.WallObjects.Count; w++)
+                                if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(!inArena);
                         }
+                        else
+                        {
+                            for (int w = 0; w < cv.WallObjects.Count; w++)
+                                if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(true);
+                        }
+
                         for (int d = 0; d < cv.InteriorDressingObjects.Count; d++)
                         {
                             if (cv.InteriorDressingObjects[d] != null)
-                                cv.InteriorDressingObjects[d].SetActive(!inBattleProjection);
+                                cv.InteriorDressingObjects[d].SetActive(!inArena);
                         }
                         if (cv.PropRoot != null)
                         {
-                            cv.PropRoot.SetActive(!inBattleProjection);
+                            cv.PropRoot.SetActive(!inArena);
                         }
 
                         cv.VisibilityValue = 1f;
@@ -982,9 +1012,7 @@ namespace Chu2uDungeon.Presentation
                             {
                                 r.sharedMaterials = cv.OriginalFloorMaterials[i];
                             }
-                            if (inBattleProjection && _model.GetCell(x, y).IsWalkable && _battleFloorOverride != null)
-                                r.sharedMaterial = _battleFloorOverride;
-                            if (inBattleProjection && !_model.GetCell(x, y).IsWalkable)
+                            if (inArena && !_model.GetCell(x, y).IsWalkable)
                             {
                                 r.enabled = false;
                                 continue;
@@ -1086,6 +1114,15 @@ namespace Chu2uDungeon.Presentation
             _exploreCameraYawDegrees = yawDegrees;
         }
 
+        public void SetBattleCutawayTargets(IReadOnlyList<Vector4> targets)
+        {
+            _battleCutawayCount = 0;
+            if (targets == null) return;
+            int n = Mathf.Min(targets.Count, _cutawayTargetArray.Length);
+            for (int i = 0; i < n; i++) _cutawayTargetArray[i] = targets[i];
+            _battleCutawayCount = n;
+        }
+
         public void PushGlobalSphereDitherUniforms()
         {
             if (_model == null) return;
@@ -1098,7 +1135,29 @@ namespace Chu2uDungeon.Presentation
                 : Quaternion.Euler(34f, _exploreCameraYawDegrees, 0f) * Vector3.forward;
             Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.65f, heroPos.z, 1f));
             Shader.SetGlobalVector(GlobalCamForwardId, forward);
-            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(0.95f, 1.65f, 0.0f, _battleTerrainMode ? 0f : 1f));
+
+            if (_battleTerrainMode)
+            {
+                if (_battleCutawayCount <= 0)
+                {
+                    _cutawayTargetArray[0] = new Vector4(_battleAnchorWorld.x, _battleAnchorWorld.y + 0.65f, _battleAnchorWorld.z, 1.0f);
+                    Shader.SetGlobalVectorArray(GlobalCutawayTargetsId, _cutawayTargetArray);
+                    Shader.SetGlobalFloat(GlobalCutawayCountId, 1f);
+                }
+                else
+                {
+                    Shader.SetGlobalVectorArray(GlobalCutawayTargetsId, _cutawayTargetArray);
+                    Shader.SetGlobalFloat(GlobalCutawayCountId, _battleCutawayCount);
+                }
+                Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(0.88f, 1.52f, 0.0f, 1f));
+            }
+            else
+            {
+                _cutawayTargetArray[0] = new Vector4(heroPos.x, heroPos.y + 0.65f, heroPos.z, 1.0f);
+                Shader.SetGlobalVectorArray(GlobalCutawayTargetsId, _cutawayTargetArray);
+                Shader.SetGlobalFloat(GlobalCutawayCountId, 1f);
+                Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(0.95f, 1.65f, 0.0f, 1f));
+            }
         }
 
         private void UpdateWallDitherTargetsAndApply(bool instant)
@@ -1114,6 +1173,16 @@ namespace Chu2uDungeon.Presentation
                 var g = _wallDitherGroups[i];
                 var cv = _cellVisuals[_model.IndexOf(g.OwnerCell)];
                 if (cv == null || cv.Root == null) continue;
+
+                bool hiddenByBattlePlan = _battleTerrainMode
+                    && _activeBattlePlan != null
+                    && _activeBattlePlan.HiddenOriginalWalls.Contains(new DungeonWallKey(g.OwnerCell, g.Dir));
+                if (g.WallRoot != null)
+                {
+                    g.WallRoot.SetActive(!hiddenByBattlePlan);
+                }
+                if (hiddenByBattlePlan) continue;
+
                 TileVisibilityState wallVisibility = _battleTerrainMode ? TileVisibilityState.VisibleInFacingFov : GetWallVisibility(g);
                 bool unexplored = !_battleTerrainMode && wallVisibility == TileVisibilityState.Unexplored;
                 float visibility = (unexplored || wallVisibility == TileVisibilityState.VisibleInFacingFov) ? 1f : 0f;
@@ -1328,16 +1397,236 @@ namespace Chu2uDungeon.Presentation
             }
         }
 
+        private bool IsInLegacyBattleBounds(Vector3 relWorld)
+        {
+            Vector3 rel = Quaternion.Euler(0f, -_battleYawDegrees, 0f) * relWorld;
+            return rel.x >= -3.1f && rel.x <= 3.1f && rel.z >= -2.5f && rel.z <= 5.6f;
+        }
+
+        private GameObject ResolveBiomeFloorPrefab(GridCoord targetCoord, GridCoord fallbackAnchor)
+        {
+            GridCoord sample = (_model != null && _model.InBounds(targetCoord) && _model.GetCell(targetCoord).IsWalkable)
+                ? targetCoord
+                : fallbackAnchor;
+            if (IsViridis)
+            {
+                DungeonFloorKind kind = _model != null && _model.InBounds(sample) ? _model.GetCell(sample).Floor : DungeonFloorKind.GardenPath;
+                if (kind == DungeonFloorKind.LabEpoxy || kind == DungeonFloorKind.LabAccent)
+                    return labEpoxyPrefab != null ? labEpoxyPrefab : floorWarmPrefab;
+                return gardenPathPrefab != null ? gardenPathPrefab : gardenSoilPrefab != null ? gardenSoilPrefab : floorWarmPrefab;
+            }
+            bool inBedroom = sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
+            if (inBedroom && bedroomFloorPrefab != null) return bedroomFloorPrefab;
+            return officeTerrazzoPrefab != null ? officeTerrazzoPrefab : floorWarmPrefab;
+        }
+
+        private GameObject ResolveBiomeWallPrefab(GridCoord targetCoord, GridCoord fallbackAnchor)
+        {
+            GridCoord sample = (_model != null && _model.InBounds(targetCoord) && _model.GetCell(targetCoord).IsWalkable)
+                ? targetCoord
+                : fallbackAnchor;
+            if (IsViridis)
+            {
+                DungeonFloorKind kind = _model != null && _model.InBounds(sample) ? _model.GetCell(sample).Floor : DungeonFloorKind.GardenPath;
+                bool lab = kind == DungeonFloorKind.LabEpoxy || kind == DungeonFloorKind.LabAccent;
+                return (lab ? labWallPrefab : conservatoryWallPrefab) ?? wallStandardPrefab;
+            }
+            bool inBedroom = sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
+            if (inBedroom && bedroomWallPrefab != null) return bedroomWallPrefab;
+            return officeWallPrefab != null ? officeWallPrefab : wallStandardPrefab;
+        }
+
+        private void ClearBattleExpansionGeometryImmediate()
+        {
+            _expansionParts.Clear();
+            _expansionCollapsing = false;
+            _expansionElapsed = 0f;
+            if (_battleExpansionRoot != null)
+            {
+                if (Application.isPlaying) Destroy(_battleExpansionRoot);
+                else DestroyImmediate(_battleExpansionRoot);
+                _battleExpansionRoot = null;
+            }
+        }
+
+        private void BuildAnimatedBattleExpansion(BattleArenaExpansionPlan plan, bool instant)
+        {
+            ClearBattleExpansionGeometryImmediate();
+            if (plan == null) return;
+
+            _battleExpansionRoot = new GameObject("_BattleSpatialExpansion");
+            _battleExpansionRoot.transform.SetParent(transform, false);
+
+            // 1. Rising Grey-to-Lit Biome Floor Tiles (only for necessary non-walkable cells in A!)
+            for (int i = 0; i < plan.FillFloorCells.Count; i++)
+            {
+                BattleFillFloorSpec spec = plan.FillFloorCells[i];
+                GameObject floorPrefab = ResolveBiomeFloorPrefab(spec.Coord, plan.AnchorCell);
+                Vector3 targetPos = GridToWorld(spec.Coord);
+                Vector3 hiddenPos = targetPos + new Vector3(0f, -1.65f, 0f);
+                GameObject tile = floorPrefab != null
+                    ? Instantiate(floorPrefab, _battleExpansionRoot.transform)
+                    : AddBox(_battleExpansionRoot.transform, $"FillFloor_{spec.Coord.X}_{spec.Coord.Y}", Vector3.zero, new Vector3(CellSize, 0.26f, CellSize), _battleFloorOverride != null ? _battleFloorOverride : floorWarmMat);
+                tile.name = $"RisingFloor_{spec.Coord.X}_{spec.Coord.Y}";
+                tile.transform.localPosition = instant ? targetPos : hiddenPos;
+                tile.transform.localRotation = Quaternion.identity;
+
+                var part = new AnimatedExpansionPart
+                {
+                    Transform = tile.transform,
+                    HiddenPos = hiddenPos,
+                    TargetPos = targetPos,
+                    Delay = Mathf.Clamp(spec.RingDistance * 0.042f, 0f, 0.22f),
+                    Duration = 0.42f,
+                    HiddenVisibility = 0.12f
+                };
+                CollectRenderers(tile, part.Renderers, null);
+                _expansionParts.Add(part);
+            }
+
+            // 2. Outward-Pushed Biome Perimeter Walls (enclosing every non-corridor boundary edge!)
+            float half = CellSize * 0.5f;
+            const float thickness = 0.24f;
+            for (int i = 0; i < plan.PushedPerimeterWalls.Count; i++)
+            {
+                BattlePerimeterWallSpec spec = plan.PushedPerimeterWalls[i];
+                GameObject wallPrefab = ResolveBiomeWallPrefab(spec.OwnerCell, plan.AnchorCell);
+                Vector3 cellWorld = GridToWorld(spec.OwnerCell);
+                Vector3 edgeOffset;
+                Vector3 outwardNormal;
+                float edgeYaw;
+                switch (spec.Direction)
+                {
+                    case CardinalDirection.North:
+                        edgeOffset = new Vector3(0f, 0f, half - thickness * 0.35f);
+                        outwardNormal = Vector3.forward;
+                        edgeYaw = 0f;
+                        break;
+                    case CardinalDirection.East:
+                        edgeOffset = new Vector3(half - thickness * 0.35f, -0.0025f, 0f);
+                        outwardNormal = Vector3.right;
+                        edgeYaw = 90f;
+                        break;
+                    case CardinalDirection.South:
+                        edgeOffset = new Vector3(0f, 0f, -half + thickness * 0.35f);
+                        outwardNormal = Vector3.back;
+                        edgeYaw = 180f;
+                        break;
+                    default:
+                        edgeOffset = new Vector3(-half + thickness * 0.35f, -0.0025f, 0f);
+                        outwardNormal = Vector3.left;
+                        edgeYaw = 270f;
+                        break;
+                }
+
+                Vector3 targetPos = cellWorld + edgeOffset;
+                Vector3 hiddenPos = targetPos - outwardNormal * 1.35f + new Vector3(0f, -0.28f, 0f);
+                GameObject wall = wallPrefab != null
+                    ? Instantiate(wallPrefab, _battleExpansionRoot.transform)
+                    : AddBox(_battleExpansionRoot.transform, $"PushedWall_{spec.OwnerCell.X}_{spec.OwnerCell.Y}_{spec.Direction}", Vector3.zero, new Vector3(CellSize, 2.0f, thickness), wallLightMat);
+                wall.name = $"PushedWall_{spec.OwnerCell.X}_{spec.OwnerCell.Y}_{spec.Direction}";
+                wall.transform.localPosition = instant ? targetPos : hiddenPos;
+                wall.transform.localRotation = Quaternion.Euler(0f, edgeYaw, 0f);
+                if (spec.Direction == CardinalDirection.East || spec.Direction == CardinalDirection.West)
+                {
+                    wall.transform.localScale = new Vector3(0.998f, 0.998f, 0.994f);
+                }
+
+                var part = new AnimatedExpansionPart
+                {
+                    Transform = wall.transform,
+                    HiddenPos = hiddenPos,
+                    TargetPos = targetPos,
+                    Delay = Mathf.Clamp(spec.RingDistance * 0.032f, 0f, 0.18f),
+                    Duration = 0.44f,
+                    HiddenVisibility = 0.25f
+                };
+                CollectRenderers(wall, part.Renderers, null);
+                _expansionParts.Add(part);
+            }
+
+            _expansionCollapsing = false;
+            _expansionElapsed = instant ? 10f : 0f;
+            ApplyBattleExpansionAnimation(instant ? 10f : 0f, collapsing: false);
+        }
+
+        private void ApplyBattleExpansionAnimation(float elapsed, bool collapsing)
+        {
+            if (_expansionParts.Count == 0) return;
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+
+            bool allCollapsed = true;
+            for (int i = 0; i < _expansionParts.Count; i++)
+            {
+                var p = _expansionParts[i];
+                if (p.Transform == null) continue;
+                float u;
+                if (!collapsing)
+                {
+                    u = Mathf.Clamp01((elapsed - p.Delay) / Mathf.Max(0.05f, p.Duration));
+                }
+                else
+                {
+                    float collapseDuration = 0.30f;
+                    u = 1f - Mathf.Clamp01(elapsed / collapseDuration);
+                    if (u > 0.001f) allCollapsed = false;
+                }
+                // EaseOutCubic for crisp tactile settle
+                float inv = 1f - u;
+                float ease = 1f - inv * inv * inv;
+                p.Transform.localPosition = Vector3.Lerp(p.HiddenPos, p.TargetPos, ease);
+
+                float vis = Mathf.Lerp(p.HiddenVisibility, 1f, ease);
+                _mpb.SetFloat(VisibilityPropId, vis);
+                _mpb.SetFloat(DitherFadePropId, 1f);
+                for (int r = 0; r < p.Renderers.Count; r++)
+                {
+                    if (p.Renderers[r] != null) p.Renderers[r].SetPropertyBlock(_mpb);
+                }
+            }
+
+            if (collapsing && allCollapsed)
+            {
+                ClearBattleExpansionGeometryImmediate();
+            }
+        }
+
         /// <summary>
-        /// Keeps real Floor 1 dungeon terrain (flanking walls, chasm water, distant corridors & props) visible during battle
-        /// while carving a clean sightline clearing around the battle anchor & diagonal camera!
+        /// In-place spatial anomaly battle expansion:
+        /// - Preserves real dungeon surroundings & corridors outside A;
+        /// - Raises grey-to-lit biome floors ONLY for necessary non-walkable cells in A;
+        /// - Pushes interior walls outward & folds matching biome perimeter walls around every non-corridor boundary edge!
         /// </summary>
-        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld, float battleYawDegrees = 0f, Material arenaFloor = null)
+        public void SetBattleTerrainMode(bool active, Vector3 battleAnchorWorld, float battleYawDegrees = 0f, Material arenaFloor = null,
+            BattleArenaExpansionPlan plan = null, bool instant = false)
         {
             _battleTerrainMode = active;
             _battleAnchorWorld = battleAnchorWorld;
             _battleYawDegrees = battleYawDegrees;
             _battleFloorOverride = active ? arenaFloor : null;
+            _activeBattlePlan = active ? plan : null;
+            if (!active)
+            {
+                _battleCutawayCount = 0;
+                if (_battleExpansionRoot != null && Application.isPlaying && !instant)
+                {
+                    _expansionCollapsing = true;
+                    _expansionElapsed = 0f;
+                }
+                else
+                {
+                    ClearBattleExpansionGeometryImmediate();
+                }
+            }
+            else if (plan != null)
+            {
+                BuildAnimatedBattleExpansion(plan, instant || !Application.isPlaying);
+            }
+            else
+            {
+                ClearBattleExpansionGeometryImmediate();
+            }
+
             if (_generatedRoot != null) _generatedRoot.gameObject.SetActive(true);
             RefreshVisibility();
             UpdateWallDitherTargetsAndApply(instant: true);
@@ -1354,6 +1643,12 @@ namespace Chu2uDungeon.Presentation
         private void Update()
         {
             if (!Application.isPlaying) return;
+
+            if (_battleExpansionRoot != null && _expansionParts.Count > 0)
+            {
+                _expansionElapsed += Time.deltaTime;
+                ApplyBattleExpansionAnimation(_expansionElapsed, _expansionCollapsing);
+            }
 
             PushGlobalSphereDitherUniforms();
 

@@ -79,9 +79,10 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        // Right-Click Drag 90-degree camera orbit + Left-Click BFS auto-pathfinding
+        // Right-Click Drag 90-degree camera orbit (total offset from press anchor) + Left-Click BFS auto-pathfinding
         private bool _isRmbDragging;
         private float _rmbDragAnchorX;
+        private float _rmbPressStartOrbitDeg;
         private readonly Queue<CardinalDirection> _autoPathQueue = new Queue<CardinalDirection>();
         private GridCoord? _autoPathGoal;
 
@@ -314,7 +315,7 @@ namespace Chu2uDungeon.Presentation
             {
                 if (_isRmbDragging && pixelCamera != null)
                 {
-                    pixelCamera.SetOrbitDragPreview(0f);
+                    pixelCamera.EndOrbitDragAndSnapToNearestQuarter();
                 }
                 _isRmbDragging = false;
                 if (SuppressForBattle) CancelAutoPath();
@@ -332,32 +333,27 @@ namespace Chu2uDungeon.Presentation
                 if (scrollY != 0f) pixelCamera.AdjustExploreZoom(scrollY);
             }
 
-            // Accumulate horizontal travel across frames, retaining the remainder after each detent.
+            // Total-offset low-sensitivity RMB hold-drag: record press anchor once, follow steadily, snap to nearest 90° on release.
             if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
             {
                 _isRmbDragging = true;
                 _rmbDragAnchorX = mousePos.x;
-                pixelCamera.SetOrbitDragPreview(0f);
+                _rmbPressStartOrbitDeg = pixelCamera.CurrentOrbitOffsetDeg;
+                pixelCamera.BeginOrbitDrag();
             }
             if (_isRmbDragging)
             {
                 if (!mouse.rightButton.isPressed)
                 {
                     _isRmbDragging = false;
-                    pixelCamera.SetOrbitDragPreview(0f);
+                    int snapped = pixelCamera.EndOrbitDragAndSnapToNearestQuarter();
+                    NotifyState($"视角已归位至第 {snapped + 1} 档（每档 90°）");
                 }
                 else
                 {
-                    float dx = mousePos.x - _rmbDragAnchorX;
-                    const float dragThresholdPx = 76f;
-                    int steps = (int)(dx / dragThresholdPx);
-                    if (steps != 0)
-                    {
-                        pixelCamera.RotateQuarterTurn(steps);
-                        _rmbDragAnchorX += steps * dragThresholdPx;
-                        NotifyState($"视角已旋转至第 {pixelCamera.QuarterTurnIndex + 1} 档（每档 90°）");
-                    }
-                    pixelCamera.SetOrbitDragPreview((mousePos.x - _rmbDragAnchorX) / dragThresholdPx * 16f);
+                    float totalDx = mousePos.x - _rmbDragAnchorX;
+                    float targetOrbitDeg = FixedOriginPixelCamera.ComputeTotalDragOrbitDegrees(_rmbPressStartOrbitDeg, totalDx, Screen.width);
+                    pixelCamera.UpdateOrbitDragTarget(targetOrbitDeg);
                 }
             }
 

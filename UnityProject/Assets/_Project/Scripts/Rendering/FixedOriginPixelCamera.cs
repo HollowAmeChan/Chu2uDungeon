@@ -53,16 +53,18 @@ namespace Chu2uDungeon.Rendering
         private float _orbitVelocityDeg;
         private float _targetOrbitDragPreviewDeg;
         private float _currentOrbitDragPreviewDeg;
+        private bool _isContinuousOrbitDragging;
+        private float _continuousOrbitTargetDeg;
 
         // Blend between the exploration and formation-relative orthographic poses.
         private bool _inBattleMode;
         private float _battleBlend; // 0 = exploration, 1 = battle
-        private float _battleBlendSpeed = 2.6f;
+        private float _battleBlendSpeed = 1.35f;
         private Vector3 _battleAnchorWorld;
         private float _battleYawDegrees;
-        // Pulled cleanly so ALL 4 closer allies + 6x2 active enemies sit well above bottom party bar while Wave 2 ghosts loom deep behind!
-        private Vector3 _battleCameraLocalOffset = new Vector3(-6.2f, 7.2f, -10.2f);
-        private Vector3 _battleLookAtLocalOffset = new Vector3(0.1f, 0.45f, 1.8f);
+        // Framed cleanly around our compact 4x4 battle grid so allies + enemies + Wave 2 ghosts sit comfortably above UI V2!
+        private Vector3 _battleCameraLocalOffset = new Vector3(-5.6f, 6.8f, -9.2f);
+        private Vector3 _battleLookAtLocalOffset = new Vector3(0.0f, 0.45f, 1.15f);
 
         public bool InBattleMode => _inBattleMode;
         public float ExploreZoomScale => exploreZoom;
@@ -131,17 +133,62 @@ namespace Chu2uDungeon.Rendering
         }
 
         public float ExploreYawDegrees => fixedEulerAngles.y + _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
+        public float CurrentOrbitOffsetDeg => _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
         public int QuarterTurnIndex => _quarterTurnIndex;
         public int ScreenQuarterTurns => Mathf.FloorToInt(Mathf.Repeat(ExploreYawDegrees + 45f, 360f) / 90f);
 
         public void RotateQuarterTurn(int steps)
         {
             if (steps == 0) return;
+            _isContinuousOrbitDragging = false;
             _quarterTurnIndex = ((_quarterTurnIndex + steps) % 4 + 4) % 4;
             // Absorb current preview angle into _currentOrbitOffsetDeg so snapping feels seamless with zero recoil!
             _currentOrbitOffsetDeg += _currentOrbitDragPreviewDeg;
             _currentOrbitDragPreviewDeg = 0f;
             _targetOrbitDragPreviewDeg = 0f;
+        }
+
+        /// <summary>
+        /// Starts a total-offset low-sensitivity RMB hold-drag from the current orbit yaw.
+        /// </summary>
+        public void BeginOrbitDrag()
+        {
+            _currentOrbitOffsetDeg += _currentOrbitDragPreviewDeg;
+            _currentOrbitDragPreviewDeg = 0f;
+            _targetOrbitDragPreviewDeg = 0f;
+            _continuousOrbitTargetDeg = _currentOrbitOffsetDeg;
+            _isContinuousOrbitDragging = true;
+        }
+
+        /// <summary>
+        /// Updates the target orbit angle from total horizontal mouse offset while RMB is held.
+        /// </summary>
+        public void UpdateOrbitDragTarget(float absoluteOrbitOffsetDeg)
+        {
+            _isContinuousOrbitDragging = true;
+            _continuousOrbitTargetDeg = absoluteOrbitOffsetDeg;
+        }
+
+        /// <summary>
+        /// Releases RMB drag and smoothly settles into the nearest 90-degree quarter-turn stop.
+        /// </summary>
+        public int EndOrbitDragAndSnapToNearestQuarter()
+        {
+            if (_isContinuousOrbitDragging)
+            {
+                int snappedRaw = Mathf.RoundToInt(_currentOrbitOffsetDeg / 90f);
+                _quarterTurnIndex = ((snappedRaw % 4) + 4) % 4;
+                _isContinuousOrbitDragging = false;
+            }
+            _currentOrbitDragPreviewDeg = 0f;
+            _targetOrbitDragPreviewDeg = 0f;
+            return _quarterTurnIndex;
+        }
+
+        public static float ComputeTotalDragOrbitDegrees(float startOrbitDeg, float totalDeltaPx, float screenWidth)
+        {
+            float pxPer90Deg = Mathf.Max(280f, screenWidth * 0.24f);
+            return startOrbitDeg + (totalDeltaPx / pxPer90Deg) * 90f;
         }
 
         /// <summary>
@@ -155,6 +202,7 @@ namespace Chu2uDungeon.Rendering
 
         public void ResetQuarterTurn(bool instant = false)
         {
+            _isContinuousOrbitDragging = false;
             _quarterTurnIndex = 0;
             _targetOrbitDragPreviewDeg = 0f;
             if (instant)
@@ -315,18 +363,23 @@ namespace Chu2uDungeon.Rendering
             if (!_pixelRT || _rtWidth != viewport.Buffer.x || _rtHeight != viewport.Buffer.y)
                 RebuildRenderTexture();
 
-            // Smooth discrete 90-degree camera orbit + elastic drum-pull preview (snaps cleanly to 90° detents!)
+            // Smooth total-offset RMB drag (rate-limited at 220 deg/s) or gentle 90-degree quarter-turn snap
             float targetOrbitDeg = _quarterTurnIndex * 90f;
             if (instant || !Application.isPlaying)
             {
-                _currentOrbitOffsetDeg = targetOrbitDeg;
+                _currentOrbitOffsetDeg = _isContinuousOrbitDragging ? _continuousOrbitTargetDeg : targetOrbitDeg;
                 _orbitVelocityDeg = 0f;
+                _currentOrbitDragPreviewDeg = 0f;
+            }
+            else if (_isContinuousOrbitDragging)
+            {
+                _currentOrbitOffsetDeg = Mathf.SmoothDamp(_currentOrbitOffsetDeg, _continuousOrbitTargetDeg, ref _orbitVelocityDeg, 0.10f, 220f, Time.unscaledDeltaTime);
                 _currentOrbitDragPreviewDeg = 0f;
             }
             else
             {
-                _currentOrbitOffsetDeg = Mathf.SmoothDampAngle(_currentOrbitOffsetDeg, targetOrbitDeg, ref _orbitVelocityDeg, 0.14f, 680f, Time.deltaTime);
-                float previewLerp = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                _currentOrbitOffsetDeg = Mathf.SmoothDampAngle(_currentOrbitOffsetDeg, targetOrbitDeg, ref _orbitVelocityDeg, 0.18f, 320f, Time.deltaTime);
+                float previewLerp = 1f - Mathf.Exp(-14f * Time.deltaTime);
                 _currentOrbitDragPreviewDeg = Mathf.Lerp(_currentOrbitDragPreviewDeg, _targetOrbitDragPreviewDeg, previewLerp);
             }
 
