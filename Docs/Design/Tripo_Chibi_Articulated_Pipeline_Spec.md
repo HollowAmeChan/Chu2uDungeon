@@ -44,3 +44,23 @@ python Tools/process_tripo_chibi.py --obj <tripo.obj> --tex <tripo_albedo.jpg> -
 # 2. 运行 Unity 批处理构建器自动导入分件、绑定 Stencil 头发与 FacePlate、生成 Prefab 并审计 0 报错
 #    Chu2uDungeon.Editor.DungeonFloor01Builder.BatchRebuildAndBuildWebGL
 ```
+
+
+---
+
+## 6. 黄金基准定档参数（小松绿归档验收标准 · 后续角色迁移模板）
+
+- **全局像素密度定档**：`53 px/m`（`1060×596`, `PixelGrid.WorldPixelsPerMeter = 53f`），每个角色立绘级像素画布高度约 `63~68 px`。
+- **描边算法定档**：**4 邻域内描边（零发胖）**，线性墨度 `lineDarken = 0.20`（≈ sRGB `0.48`），尖角/1px 细肢体 `0.48×` 二次深化并混入 `18%` 深暖墨锚点 `(0.018, 0.012, 0.024)`；材质关闭外扩（`_OutlineWidth = 0`），`_ShadowTint = (0.64, 0.68, 0.82)`。
+- **头身比例与法线定档**（`Tools/process_tripo_chibi.py`）：
+  - 基础身高 `--height 1.18`，躯干/细肢/靴子保持原比例不变；
+  - 头部抗斜下压缩与圆润纵深补偿：`--head-scale-x 1.00 --head-scale-y 1.20 --head-scale-z 1.20 --head-lift 0.022`（头骨 `Z/Y ≈ 1.006`，四向体量均匀不扁头）；
+  - 身体与头发采用 **Faceted 硬面法线**，`FacePlate` 采用平滑曲面并外偏 `+0.015m`。
+- **8 表情 `FacePlate` 图集定档**：
+  - `256×128`（`4×2`, 单格 `64×64`）超采样矢量转像素图集（`Tools/generate_komatsu_face_sheet.py`，或由 `Tools/extract_face_atlas.py` 从任意平涂肤底 `4×2` 表情排图自动扣底生成）；
+  - 眼睛大块亮色表现，嘴巴自然下位纤细勾线，`_EyeMaskMinY = 0.42`、`_OverHairAlpha = 0.58`。
+- **严格整像素离散动画定档**（`ChibiArticulatedRig`）：
+  - 所有上下起伏严格为 `1/53 m` 整数像素倍，Idle/Walk/Battle 锁死头部 `0°` 零微抖；转台每 `0.5s`（6 拍）离散步进 `22.5°`。
+- **黄金归档图**：
+  - 多视图归档（高清正交 + `53 px/m` 实拍）：`Docs/Design/CharacterArchive/KomatsuMidori_Golden_MultiView_Archive.png`
+  - 全 8 套表情实机展示（`53 px/m` + 高清）：`Docs/Design/CharacterArchive/KomatsuMidori_8Expressions_Live_Showcase.png`
