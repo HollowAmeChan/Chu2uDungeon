@@ -31,6 +31,12 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                 return float2(uv.x, lerp(uv.y, 1-uv.y, flip));
             }
             float3 NormalAt(float2 uv) { return SampleSceneNormals(Oriented(uv, _UvFlips.z)); }
+            float ActorMaskAt(float2 uv, float d, float farClip)
+            {
+                if (d >= farClip) return 0.0;
+                float2 nuv = UnityStereoTransformScreenSpaceTex(Oriented(uv, _UvFlips.z));
+                return step(0.5, SAMPLE_TEXTURE2D_X(_CameraNormalsTexture, sampler_PointClamp, nuv).a);
+            }
             float Eye(float2 uv)
             {
                 float raw = SampleSceneDepth(Oriented(uv, _UvFlips.y));
@@ -76,31 +82,37 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                     }
                     else
                     {
-                        // Layer 2 — Unified Internal Lines (strictly inside silhouette, zero bloat, zero flat-floor artifacts!):
-                        //   A. 2nd-order depth jump: vanishes identically on sloped flat floors/walls, catches 2.5cm+ part overlaps (bangs, beret, bag, sleeves)!
-                        //   B. Concave-biased view-space normal crease: inks concave valleys (beret/hair, collar/neck, cuffs, floor/wall), skips rounded low-poly hair facets!
+                        // Layer 2 — Strictly Character-Only Internal Lines (actorC > 0.5 excludes 100% of floor/wall/scene pixels -> ZERO outer halo!):
+                        //   A. 2nd-order depth jump strictly between actor pixels (catches 2.5cm+ part overlaps: bangs, beret, bag, sleeves)!
+                        //   B. Depth-continuous concave normal valley strictly between actor pixels (beret/hair, collar/neck, cuffs), ZERO floor bleed!
                         float internalStrength = _PixelTexel.w;
+                        float actorC = ActorMaskAt(uv, dc, farClip);
+                        float actorL = ActorMaskAt(saturate(uv - dx), dL, farClip);
+                        float actorR = ActorMaskAt(saturate(uv + dx), dR, farClip);
+                        float actorU = ActorMaskAt(saturate(uv + dy), dU, farClip);
+                        float actorD = ActorMaskAt(saturate(uv - dy), dD, farClip);
                         float internalMask = 0.0;
                         float3 nL = NormalAt(saturate(uv - dx)), nR = NormalAt(saturate(uv + dx));
                         float3 nU = NormalAt(saturate(uv + dy)), nD = NormalAt(saturate(uv - dy));
 
-                        if (internalStrength > 0.01)
+                        if (actorC > 0.5 && internalStrength > 0.01)
                         {
-                            // A. One-sided 2nd-derivative depth discontinuity (zero on any sloped flat plane!)
-                            float jumpR = (dR - dc) - max(0.0, dc - dL);
-                            float jumpL = (dL - dc) - max(0.0, dc - dR);
-                            float jumpU = (dU - dc) - max(0.0, dc - dD);
-                            float jumpD = (dD - dc) - max(0.0, dc - dU);
+                            // A. One-sided 2nd-derivative depth discontinuity strictly across character-to-character overlaps
+                            float jumpR = actorR * ((dR - dc) - max(0.0, dc - dL));
+                            float jumpL = actorL * ((dL - dc) - max(0.0, dc - dR));
+                            float jumpU = actorU * ((dU - dc) - max(0.0, dc - dD));
+                            float jumpD = actorD * ((dD - dc) - max(0.0, dc - dU));
                             float lapJump = max(max(jumpR, jumpL), max(jumpU, jumpD));
                             float overlapEdge = smoothstep(0.026, 0.056, lapJump);
 
-                            // B. Concave normal valley in view space (+X right, +Y up):
-                            //    Concave valley has vn.x - vnR.x > 0 or vn.y - vnU.y > 0; convex low-poly dome has < 0!
+                            // B. Depth-continuous concave normal valley strictly inside the character!
+                            float sameR = actorR * (1.0 - smoothstep(0.03, 0.07, abs(dc - dR)));
+                            float sameU = actorU * (1.0 - smoothstep(0.03, 0.07, abs(dc - dU)));
                             float3 vn  = normalize(TransformWorldToViewDir(n,  false));
                             float3 vnR = normalize(TransformWorldToViewDir(nR, false));
                             float3 vnU = normalize(TransformWorldToViewDir(nU, false));
-                            float concX = smoothstep(0.06, 0.24, vn.x - vnR.x) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnR));
-                            float concY = smoothstep(0.06, 0.24, vn.y - vnU.y) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnU));
+                            float concX = sameR * smoothstep(0.06, 0.24, vn.x - vnR.x) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnR));
+                            float concY = sameU * smoothstep(0.06, 0.24, vn.y - vnU.y) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnU));
                             float concaveEdge = max(concX, concY);
 
                             internalMask = max(overlapEdge, concaveEdge);
@@ -116,13 +128,17 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                         }
                         else if (_OutlineMode > 1.5)
                         {
-                            // Layer 3 — Subtle convex edge highlight crease on architectural/prop corners
-                            float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
-                            float l = 1 - dot(n, nL), r = 1 - dot(n, nR);
-                            float u = 1 - dot(n, nU), d = 1 - dot(n, nD);
-                            float crease = Band(_CreaseParameters.x, _CreaseParameters.y, max(abs(l - r), abs(u - d)));
-                            crease *= 1 - Band(_CreaseParameters.z, _CreaseParameters.w, sumDepth);
-                            color.rgb = lerp(color.rgb, saturate(color.rgb * (1 + _Ink.y * _CreaseTint.rgb)), crease * _Ink.w);
+                            // Layer 3 — Subtle convex edge highlight crease (also excludes scene pixels touching an actor so boot-floor border stays 100% spotless!)
+                            float sceneNextToActor = (1.0 - actorC) * max(max(actorL, actorR), max(actorU, actorD));
+                            if (sceneNextToActor < 0.5)
+                            {
+                                float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
+                                float l = 1 - dot(n, nL), r = 1 - dot(n, nR);
+                                float u = 1 - dot(n, nU), d = 1 - dot(n, nD);
+                                float crease = Band(_CreaseParameters.x, _CreaseParameters.y, max(abs(l - r), abs(u - d)));
+                                crease *= 1 - Band(_CreaseParameters.z, _CreaseParameters.w, sumDepth);
+                                color.rgb = lerp(color.rgb, saturate(color.rgb * (1 + _Ink.y * _CreaseTint.rgb)), crease * _Ink.w);
+                            }
                         }
                     }
                     return color;

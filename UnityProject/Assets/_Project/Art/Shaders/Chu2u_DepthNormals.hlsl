@@ -9,14 +9,14 @@ struct PixelNormalsOutput
 #endif
 };
 
-PixelNormalsOutput EncodePixelNormals(float3 normalWS)
+PixelNormalsOutput EncodePixelNormals(float3 normalWS, half actorMask = 0.0h)
 {
     PixelNormalsOutput output;
     float3 n = normalize(normalWS);
 #if defined(_GBUFFER_NORMALS_OCT)
-    output.normal = half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n) * .5 + .5)), 0);
+    output.normal = half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n) * .5 + .5)), actorMask);
 #else
-    output.normal = half4(n, 0);
+    output.normal = half4(n, actorMask);
 #endif
 #if defined(_WRITE_RENDERING_LAYERS)
     output.layers = EncodeMeshRenderingLayer();

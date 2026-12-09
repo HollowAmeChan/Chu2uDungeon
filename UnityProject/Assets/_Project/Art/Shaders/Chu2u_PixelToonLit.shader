@@ -45,6 +45,8 @@ Shader "Chu2u/PixelToonLit"
 
         [Header(Eyes Through Hair Stencil Mask)]
         [IntRange] _StencilRef ("Stencil Ref (0=Default 4=FrontHair)", Range(0, 255)) = 0
+        [Header(Character Internal Outline Mask)]
+        _InternalOutlineMask ("Internal Outline Mask (0=Scene 1=Character)", Range(0, 1)) = 0.0
     }
 
     SubShader
@@ -366,7 +368,7 @@ Shader "Chu2u/PixelToonLit"
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half finalFade = _DitherFade * MaterialSphereFade(IN.positionWS);
                 ApplyBayerDither4x4(IN.positionCS.xy, finalFade);
-                return EncodePixelNormals(IN.normalWS);
+                return EncodePixelNormals(IN.normalWS, _InternalOutlineMask);
             }
             ENDHLSL
         }

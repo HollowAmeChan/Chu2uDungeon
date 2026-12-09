@@ -37,6 +37,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _UnseenTint;
     half _DitherFade;
     half _EnableSphereDither;
+    half _InternalOutlineMask;
 CBUFFER_END
 
 half MaterialSphereFade(float3 posWS)

@@ -356,6 +356,7 @@ namespace Chu2uDungeon.Editor
             heroMaterial.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.90f, 1f));
             heroMaterial.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
             heroMaterial.SetFloat("_OutlineWidth", 0.008f);
+            if (heroMaterial.HasProperty("_InternalOutlineMask")) heroMaterial.SetFloat("_InternalOutlineMask", 1f);
             EditorUtility.SetDirty(heroMaterial);
             UpdateCharacterPrefab("Characters", "PF_Unit_Chu2u", heroModel, heroMaterial, mats.FootShadow, true, 0f);
 
@@ -420,6 +421,7 @@ namespace Chu2uDungeon.Editor
                 mat.SetFloat("_DitherFade", 1f);
                 mat.SetFloat("_EnableSphereDither", 0f);
                 if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", stencilRef);
+                if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
                 EditorUtility.SetDirty(mat);
                 return mat;
             }

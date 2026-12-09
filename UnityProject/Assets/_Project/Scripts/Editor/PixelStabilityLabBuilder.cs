@@ -396,6 +396,7 @@ namespace Chu2uDungeon.Editor
             mat.SetFloat("_DitherFade", 1f);
             mat.SetFloat("_EnableSphereDither", 0f);
             if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0f);
             EditorUtility.SetDirty(mat);
             AssetDatabase.SaveAssets();
             return mat;
@@ -441,6 +442,7 @@ namespace Chu2uDungeon.Editor
             mat.SetFloat("_DitherFade", 1f);
             mat.SetFloat("_EnableSphereDither", 0f);
             if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
             EditorUtility.SetDirty(mat);
             AssetDatabase.SaveAssets();
             return new RawModelBundle { model = model, material = mat };
