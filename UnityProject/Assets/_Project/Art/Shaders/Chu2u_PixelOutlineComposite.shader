@@ -68,9 +68,12 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
 
                     if (hits > 0.5)
                     {
-                        // 1-side edge gets harmonic self-tinted ink; 2+ sides (sharp hair tip or 1px stick limb) gets richer ink!
-                        float ink = hits > 1.5 ? (_Ink.x * 0.72) : _Ink.x;
-                        color.rgb = lerp(color.rgb, color.rgb * ink, _Ink.z);
+                        // Linear-space calibrated deep pixel ink (0.20 linear == 0.48 sRGB, matching first-preview punch!).
+                        // 1-side straight edge uses _Ink.x; 2+ sides (sharp hair spikes / 1px stick limbs) deepens cleanly!
+                        float ink = hits > 1.5 ? (_Ink.x * 0.48) : _Ink.x;
+                        half3 deepAnchor = half3(0.018, 0.012, 0.024);
+                        half3 edgeCol = lerp(color.rgb * ink, deepAnchor, 0.18);
+                        color.rgb = lerp(color.rgb, edgeCol, _Ink.z);
                     }
                     else if (_OutlineMode > 1.5)
                     {

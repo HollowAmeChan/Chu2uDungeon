@@ -372,8 +372,8 @@ namespace Chu2uDungeon.Editor
                 director.settings.depthThreshold = 0.14f;
                 director.settings.angleZCutoff = 0.62f;
                 director.settings.angleZScale = 1.6f;
-                director.settings.lineDarken = 0.46f;
-                director.settings.creaseBrighten = 0.22f;
+                director.settings.lineDarken = 0.20f;
+                director.settings.creaseBrighten = 0.16f;
                 var mgr = director.GetComponent<PixelTransformManager>();
                 if (mgr != null) mgr.includeSceneNodes = true;
             }

@@ -415,8 +415,8 @@ def build_conformal_faceplate(V, faces, head_cid, vert_to_comp, head_pivot):
             nearest = np.argpartition(dist_xy, k - 1)[:k]
             w = 1.0 / (dist_xy[nearest] + 0.015)
             z_surface = float(np.sum(front_pts[nearest, 2] * w) / np.sum(w))
-            # Push +0.008m outward from skin surface: snug on face, zero Z-fight, cleanly behind bangs!
-            z = max(z_surface, h_zfront - 0.022) + 0.008
+            # Push +0.015m outward from skin surface so chin/lower cheek NEVER clips mouth, still cleanly behind bangs!
+            z = max(z_surface, h_zfront - 0.018) + 0.015
             grid_v.append([x - head_pivot[0], y - head_pivot[1], z - head_pivot[2]])
             grid_uv.append([uf, vf])
 
@@ -470,11 +470,11 @@ def write_face_expression_sheet(out_path):
             for x in range(x0, x1 + 1):
                 put(cx, cy, x, y, col)
 
-    def draw_u_smile(cx, cy, y=22):
-        # Snug cute u-smile right between the lower inner eye corners!
-        put(cx, cy, 14, y, mouth)
-        put(cx, cy, 17, y, mouth)
-        rect(cx, cy, 15, y + 1, 16, y + 1, mouth)
+    def draw_u_smile(cx, cy, y=21):
+        # Crisp 2px-thick cute u-smile right between lower inner eye corners (readable at 40 px/m AND HD!)
+        rect(cx, cy, 13, y, 14, y + 1, mouth)
+        rect(cx, cy, 17, y, 18, y + 1, mouth)
+        rect(cx, cy, 14, y + 1, 17, y + 2, mouth)
 
     def draw_big_square_eye(cx, cy, ex0, top_y=7, height=17, sparkle=False, lid_extra=0):
         # Iconic 10x17 huge square chibi eye matching the reference & original Tripo 1:1!
@@ -495,15 +495,15 @@ def write_face_expression_sheet(out_path):
             rect(cx, cy, ix0 + 1, y_start + 1, ix0 + 2, y_start + 2, white)
             put(cx, cy, ix1 - 1, y_end - 1, white)
 
-    # 0: Idle (0,0) - Iconic huge half-lidded square crimson eyes + high cute u smile
+    # 0: Idle (0,0) - Iconic huge half-lidded square crimson eyes + crisp high cute u smile
     draw_big_square_eye(0, 0, 2, top_y=7, height=17)
     draw_big_square_eye(0, 0, 20, top_y=7, height=17)
-    draw_u_smile(0, 0, 22)
+    draw_u_smile(0, 0, 21)
 
     # 1: Blink (1,0) - Bold wide horizontal closed eyes (clearly readable at 40 px/m!)
     rect(1, 0, 2, 16, 11, 19, lash)
     rect(1, 0, 20, 16, 29, 19, lash)
-    draw_u_smile(1, 0, 22)
+    draw_u_smile(1, 0, 21)
 
     # 2: Happy / Victory (2,0) - Bold wide cheerful ^ ^ arcs + rosy blush + open happy smile
     for bx in (2, 20):
@@ -608,7 +608,7 @@ def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, cu
                 f.write("f " + " ".join(tokens) + "\n")
 
 
-def process_character(raw_obj, raw_tex, out_dir, target_height=1.18):
+def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_xz=1.07, head_scale_y=1.17, head_lift_y=0.032):
     os.makedirs(out_dir, exist_ok=True)
     V_raw, UV, faces, face_uvs = load_obj(raw_obj)
     tex = np.array(Image.open(raw_tex).convert("RGB"))
@@ -617,6 +617,29 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.18):
     part_of_comp, face_pal, island_info, head_cid = classify_islands_and_palettes(
         V, UV, faces, face_uvs, comps, vert_to_comp, tex
     )
+
+    # Oblique-camera proportion calibration (compensates 34-deg downward foreshortening while keeping torso & legs untouched!):
+    # 1. Stretch tiny neck cylinder slightly upward so lifting HeadPivot never opens a collar gap.
+    # 2. Enlarge (head_scale_xz) & elongate (head_scale_y) & lift (head_lift_y) all Head/Hair/HeadAcc vertices around neck base!
+    head_parts = {"Head", "Hair", "HeadAcc"}
+    head_base_verts = [i for i in range(len(V)) if vert_to_comp[i] == head_cid]
+    neck_base_y = float(V[head_base_verts, 1].min())
+    head_center_x = float(V[head_base_verts, 0].mean())
+    head_center_z = float(V[head_base_verts, 2].mean())
+
+    for cid, info in island_info.items():
+        part = part_of_comp[cid]
+        if part in head_parts:
+            for vi in info["verts"]:
+                V[vi, 0] = head_center_x + (V[vi, 0] - head_center_x) * head_scale_xz
+                V[vi, 1] = neck_base_y + head_lift_y + (V[vi, 1] - neck_base_y) * head_scale_y
+                V[vi, 2] = head_center_z + (V[vi, 2] - head_center_z) * head_scale_xz
+        elif part == "Torso" and info["ymin"] >= 0.49 and info["nverts"] < 60:
+            # Extend neck cylinder top cleanly into the lifted head base (zero gap from any angle!)
+            n_ymin = float(V[info["verts"], 1].min())
+            for vi in info["verts"]:
+                if V[vi, 1] > n_ymin + 0.015:
+                    V[vi, 1] += head_lift_y + 0.015
 
     # Group faces by part
     part_faces = defaultdict(list)
@@ -722,5 +745,8 @@ if __name__ == "__main__":
     parser.add_argument("--tex", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--height", type=float, default=1.18)
+    parser.add_argument("--head-scale-xz", type=float, default=1.07)
+    parser.add_argument("--head-scale-y", type=float, default=1.17)
+    parser.add_argument("--head-lift", type=float, default=0.032)
     args = parser.parse_args()
-    process_character(args.obj, args.tex, args.out, args.height)
+    process_character(args.obj, args.tex, args.out, args.height, args.head_scale_xz, args.head_scale_y, args.head_lift)

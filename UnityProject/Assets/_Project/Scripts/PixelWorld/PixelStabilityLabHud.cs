@@ -153,7 +153,7 @@ namespace Chu2uDungeon.PixelWorld
             Group("描边算法与光影（对比无变胖内描边）");
             Choices(new[] { "内描边4邻 (无变胖)", "外扩8邻 (旧版对照)" }, i => { outerOutline = i == 1; ApplyOutlineTuning(); }, () => outerOutline ? 1 : 0);
             Choices(new[] { "轮廓关", "仅深度", "深度+折角" }, i => director.outline = (PixelOutlineMode)i, () => (int)director.outline);
-            Choices(new[] { "墨0.46", "深0.32", "极深0.20" }, i => { inkPreset = i; ApplyOutlineTuning(); }, () => inkPreset);
+            Choices(new[] { "深墨(推荐)", "柔墨", "极深黑墨" }, i => { inkPreset = i; ApplyOutlineTuning(); }, () => inkPreset);
             var toonRow = Row();
             Button(toonRow, "Toon关", () => { preset = -1; director.shadowSteps = director.rampSteps = 0; Apply(); }, () => director.rampSteps == 0);
             Button(toonRow, "3阶", () => { preset = -1; director.shadowSteps = director.rampSteps = 3; Apply(); }, () => director.rampSteps == 3);
@@ -250,7 +250,7 @@ namespace Chu2uDungeon.PixelWorld
         {
             if (director == null) return;
             director.settings.outerDilateOutline = outerOutline;
-            director.settings.lineDarken = inkPreset == 0 ? 0.46f : (inkPreset == 1 ? 0.32f : 0.20f);
+            director.settings.lineDarken = inkPreset == 0 ? 0.20f : (inkPreset == 1 ? 0.34f : 0.10f);
             director.settings.depthThreshold = outerOutline ? 0.18f : 0.14f;
             director.settings.angleZCutoff = outerOutline ? 0.30f : 0.62f;
             director.settings.angleZScale = outerOutline ? 4.0f : 1.6f;

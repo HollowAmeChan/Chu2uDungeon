@@ -23,8 +23,8 @@ namespace Chu2uDungeon.PixelWorld
         public float normalSmoothLow = .08f, normalSmoothHigh = .32f;
         public float creaseDepthLow = .01f, creaseDepthHigh = .08f;
         public Color creaseTint = Color.white;
-        public float lineDarken = .46f, creaseBrighten = .22f;
-        public float lineAlpha = 1f, creaseAlpha = .75f, outlineMaxDistance = 60f;
+        public float lineDarken = .20f, creaseBrighten = .16f;
+        public float lineAlpha = 1f, creaseAlpha = .70f, outlineMaxDistance = 60f;
     }
 
     public interface IPixelCameraSource
