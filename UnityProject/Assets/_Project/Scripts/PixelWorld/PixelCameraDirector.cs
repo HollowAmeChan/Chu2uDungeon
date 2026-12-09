@@ -112,6 +112,14 @@ namespace Chu2uDungeon.PixelWorld
         {
             orbitOffset += sign * (orbit == PixelOrbitMode.Discrete16Way ? 22.5f : 45f);
         }
+        public void SetZoom(float z)
+        {
+            targetZoom = Mathf.Clamp(z, PixelGrid.MinZoom, PixelGrid.MaxZoom);
+        }
+        public void ResetOrbit()
+        {
+            orbitOffset = 0f;
+        }
         void ReadInput()
         {
             var k = Keyboard.current;

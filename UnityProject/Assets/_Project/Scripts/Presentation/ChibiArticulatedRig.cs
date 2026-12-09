@@ -30,7 +30,7 @@ namespace Chu2uDungeon.Presentation
     /// - Layer 2 (Articulated Joints + FacePlate): Torso, Head, Stick Arms, Stick Legs, and Expression Atlas
     ///   all step in strict lockstep on the unified 12 FPS ActorAnimationClock with crisp quantized angles!
     /// </summary>
-    public sealed class ChibiArticulatedRig : MonoBehaviour
+    public sealed class ChibiArticulatedRig : MonoBehaviour, IPixelChibiRig
     {
         [Header("Articulated Joint Pivots")]
         [SerializeField] private Transform torsoPivot;
@@ -62,10 +62,56 @@ namespace Chu2uDungeon.Presentation
         private float _walkGraceTimer;
         private ChibiRigPose _activePose;
         private ChibiExpression _currentExpression;
+        private ChibiRigPose _showcaseDefaultPose;
+        private ChibiExpression _showcaseDefaultExpression;
+        private bool _hasShowcaseDefaults;
 
         public ChibiExpression BaseExpression => baseExpression;
         public ChibiExpression CurrentExpression => _currentExpression;
         public ChibiRigPose ActivePose => _activePose;
+
+        public void SetClockFps(int fps)
+        {
+            _clock.fps = fps;
+            _clock.timeMode = fps >= 60 ? PixelTimeMode.Continuous : PixelTimeMode.SampleHold;
+            _lastSampledFrame = int.MinValue;
+        }
+
+        public void SetPoseOverride(int poseIndex)
+        {
+            EnsureShowcaseDefaults();
+            SetPose(poseIndex < 0 ? _showcaseDefaultPose : (ChibiRigPose)Mathf.Clamp(poseIndex, 0, 4));
+        }
+
+        public void SetExpressionOverride(int exprIndex)
+        {
+            EnsureShowcaseDefaults();
+            SetExpression(exprIndex < 0 ? _showcaseDefaultExpression : (ChibiExpression)Mathf.Clamp(exprIndex, 0, 7));
+        }
+
+        public int CycleExpressionIndex() => (int)CycleExpression();
+
+        public void SetShowcaseDefaults(ChibiRigPose pose, ChibiExpression expr, bool detectWalk = false)
+        {
+            _showcaseDefaultPose = pose;
+            _showcaseDefaultExpression = expr;
+            _hasShowcaseDefaults = true;
+            autoDetectWalk = detectWalk;
+            defaultPose = pose;
+            baseExpression = expr;
+            _activePose = pose;
+            _currentExpression = expr;
+            _lastSampledFrame = int.MinValue;
+            ApplyExpression(expr);
+        }
+
+        private void EnsureShowcaseDefaults()
+        {
+            if (_hasShowcaseDefaults) return;
+            _showcaseDefaultPose = defaultPose;
+            _showcaseDefaultExpression = baseExpression;
+            _hasShowcaseDefaults = true;
+        }
 
         public void Configure(
             Transform torso, Transform head, Transform armL, Transform armR, Transform legL, Transform legR,
