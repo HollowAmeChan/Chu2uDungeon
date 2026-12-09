@@ -1,11 +1,13 @@
-# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v2.0）
+# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v2.1 · 终版比例锁定）
 
 > **生效状态**：正式生产规范（已由黄金样板角色「小松绿 KomatsuMidori」全链路实机定档验收）  
 > **适用范围**：所有主角/同期队友的 **新建生产（SOP-A）** 与 **后期微调/迭代（SOP-B）**  
-> **核心黄金归档**：
-> - 风格参考四视图（本地参考）：`Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg`
-> - 引擎实机多视图归档：[KomatsuMidori_Golden_MultiView_Archive.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_Golden_MultiView_Archive.png)
-> - 引擎实机 8 表情归档：[KomatsuMidori_8Expressions_Live_Showcase.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_8Expressions_Live_Showcase.png)
+> **唯一权威黄金归档与比例标尺**：
+> - **Stage 0 唯一风格与比例输入图（由小松绿终版校准 3D Prefab 正交直出，`1720×720` 无字无框）**：[KomatsuMidori_FinalCanonical_4View.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_FinalCanonical_4View.png)（本地参考镜像：`Docs/References/02_Viridis_小松绿/StyleRef_Komatsu_FinalCanonical_4View.png`）
+> - **终版比例蓝图与 7 线标尺图**：[Chibi_Canonical_Proportion_Blueprint.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/Chibi_Canonical_Proportion_Blueprint.png)
+> - **自动比例审计工具**：[audit_character_proportions.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/audit_character_proportions.py) & [ChibiCanonicalTurnaroundRenderer.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/Editor/ChibiCanonicalTurnaroundRenderer.cs)
+> - **引擎实机多视图 / 8 表情归档**：[KomatsuMidori_Golden_MultiView_Archive.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_Golden_MultiView_Archive.png) / [KomatsuMidori_8Expressions_Live_Showcase.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_8Expressions_Live_Showcase.png)
+> - ⚠️ **历史废弃警告**：旧版 `Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg` 是小松绿**头部校准前**的原始设定图，**禁止再作为任何新角色的 Stage 0 比例参考**（否则会造成头偏小/窄长、腿偏长且与终版小松绿错位）！
 
 ---
 
@@ -19,7 +21,7 @@
 | **外轮廓描边** | **4 邻域内描边（零外扩变胖）**，`lineDarken = 0.20`（≈ sRGB `0.48`），尖角/1px 细肢 `0.48×` 二次深化 + `18%` 深暖墨锚点 `(0.018, 0.012, 0.024)`；材质 `_OutlineWidth = 0` | `Chu2u_PixelOutlineComposite.shader`、`PixelWorldTypes.cs` |
 | **角色专属内线** | **默认锁定 `柔和内线 (internalLineStrength = 0.65f)`**（深度二阶跃迁 + 深度连续凹折法向），经 `_CameraNormalsTexture.a`（`_InternalOutlineMask = 1`）严格限定在角色像素内部，场景/地板/墙体默认为 `0`（0 外环渗色） | `Chu2u_DepthNormals.hlsl`、`Chu2u_PixelToonLit.shader`、`Chu2u_PixelOutlineComposite.shader` |
 | **光影与阴影** | 4 阶离散 Toon + 阴影吸附；角色 `_ShadowTint = (0.64, 0.68, 0.82)` | `Chu2u_PixelToonLit.shader`、`Chu2uCoreAssetsBuilder.cs` |
-| **体态与头身比** | 标准身高 **`1.18 m`**（可按角色设定微调 `±0.03 m`）；头部斜下视角防压扁校准 **`--head-scale-x 1.00 --head-scale-y 1.20 --head-scale-z 1.20 --head-lift 0.022`**（头骨纵深 `Z/Y ≈ 1.0`，四向圆润不扁头）；身体与头发采用 **Faceted 硬面法线** | `Tools/process_tripo_chibi.py` |
+| **体态与头身比（终版包围盒锁定）** | **以发顶 `Hair Top = 1.18 m`（不含高帽/呆毛）为统一高度锚点**（含帽最高 `≤ 1.31 m`）；下巴 `Chin Y = 0.675 m`（`[0.63..0.71]`）；头骨 `W×H×D ≈ 0.43×0.44×0.44 m`（`D/W ≈ 1.02` 四向饱满不扁头）；头发外廓宽 **`0.68 m`**（横宽型 **`W/H ≈ 1.22`**，头宽/身宽 **`≈ 1.84×`**）；腿+靴高 **`0.36 m`**、单靴宽 **`0.165 m`**。身体与头发采用 **Faceted 硬面法线** | `KomatsuMidori_FinalCanonical_4View.png`、`Chibi_Canonical_Proportion_Blueprint.png`、`Tools/audit_character_proportions.py` |
 | **造型与色板** | 块面低模 Q 版 + **极细火柴棍手臂与小腿** + 圆鼓手掌/厚实鞋靴；**16 色纯色调色板贴图**（`16×16` PNG，`FilterMode.Point`，每面 UV 严格落色块像素中心，杜绝 AI 杂乱 UV 接缝与旋转闪烁） | `Tools/process_tripo_chibi.py` |
 | **表情贴片风格** | 独立曲面 `Part_FacePlate.obj`（平滑法线，外偏 `+0.015 m`）+ **`256×128`（`4×2`，单格 `64×64`）**图集：**无高光哑光渐变大眼**（`sparkle_level = 0`）+ **加粗眉毛与上睫毛**（防 `53 px/m` 吞线）+ **极简少像素嘴巴**（自然下位不抬高） | `Tools/generate_komatsu_face_sheet.py`、`Tools/extract_face_atlas.py`、`Chu2u_PixelFacePlate.shader` |
 | **头发前置隔离** | 仅头发材质 `M_<Char>_Hair` 设 `_StencilRef = 4`，其余所有身体/头饰/地板/墙体均为 `0`；`FacePlate` Pass 2 设 `Stencil { Ref 4, Comp Equal }` + `Cull Back`，`_EyeMaskMinY = 0.42`、`_OverHairAlpha = 0.72`（正视透眉眼，背面/墙后 0 透穿） | `Chu2u_PixelFacePlate.shader`、`Chu2u_PixelToonLit.shader` |
@@ -31,21 +33,24 @@
 
 > **核心原则：先定小人四视图并过审，再花 Tripo 额度建模；绝不拿未转换风格的 2D 写实/二次元立绘直接喂给 Tripo。**
 
-### Stage 0：原立绘 → 同风格低模小人四视图立绘转换（⛔ 强制人工审核门禁）
+### Stage 0：原立绘 → 终版比例对齐的低模小人四视图立绘转换（⛔ 强制人工审核 + 比例标尺门禁）
 
-1. **收集输入参考**：
+1. **收集输入参考（必须使用终版四视图！）**：
    - 目标角色官方原立绘与 Q 版参考（如 `Docs/References/03_Sumire_枝堇/Official/*`、`FanArt_And_Chibi/*`）；
-   - 黄金风格锚点：`Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg` 与 [KomatsuMidori_Golden_MultiView_Archive.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_Golden_MultiView_Archive.png)。
-2. **风格转译要点（必须严格对齐小松绿）**：
-   - **构图布局**：深灰纯色背景，横向并排 4 视图（**正视图 / 3/4 微斜前视图 / 背面正视图 / 正侧面视图**），脚底对齐同一水平基线，正交无透视畸变。
-   - **头身比例**：约 `2.0~2.2` 头身，大脑袋（占总高约 `45%`）+ 紧凑上身 + 短裙/短裤 + **极细火柴棍手臂与双腿** + 圆滚手套手与厚底鞋靴（确保后续 Tripo Smart Mesh P2 自动生成独立水密拓扑岛，零额外拆分成本）。
-   - **面部规范**：大块无高光哑光渐变方形/微圆眼睛 + 粗直深色上睫毛 + 极简小 `u` 嘴（居中自然下位）。
+   - **唯一风格与比例锚点**：[KomatsuMidori_FinalCanonical_4View.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_FinalCanonical_4View.png)（由小松绿**最终校准版 3D Prefab** 直出，已自带斜下视角大头厚头补偿，与游戏内最终效果 1:1 一致！）与 [Chibi_Canonical_Proportion_Blueprint.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/Chibi_Canonical_Proportion_Blueprint.png)。
+   - ⚠️ **严禁**再使用旧版未校准的 `StyleRef_LowPolyChibi_4View.jpg`。
+2. **风格与终版比例转译要点（必须严格对齐 7 条标尺线）**：
+   - **构图布局**：深灰纯色背景（`#3A353A`），横向并排 4 视图（**正视图 / 3/4 微斜前视图 / 背面正视图 / 正侧面视图**，画幅比例约 `2.39:1`），脚底对齐同一水平基线，正交无透视畸变。
+   - **头身比例铁律（照抄终版小松绿标尺，严禁画成窄长鸡蛋头或大长腿！）**：
+     - **发顶（不含高帽）= `100%`（`1.18m`）**、**下巴 = `57%`（`0.675m`）**、**髋部/裙摆底 = `30.5%`（`0.36m`）**；
+     - **大宽圆萌头**：头部含头发必须是**横宽圆润的块面轮廓（`发宽/发高 ≈ 1.15~1.25`，`发宽/身宽 ≈ 1.75~1.90`）**，侧视图头骨前后厚度饱满（`头厚/头宽 ≈ 1.0`），切忌收窄拉长；
+     - **短粗萌腿 + 厚靴**：腿+靴仅占总高约 `30%`，采用**极细火柴棍手臂与小腿** + 圆滚手掌 + 宽厚鞋靴（确保 Tripo Smart Mesh P2 自动生成独立水密拓扑岛）。
+   - **面部规范**：大块无高光哑光渐变方形/微圆眼睛（位于头高 `59%~78%` 偏大面积）+ 粗直深色上睫毛 + 极简小 `u` 嘴（居中自然下位）。
    - **细节几何化简化**：将原立绘中的透明蕾丝、薄纱、细碎刺绣、复杂褶皱**转译为厚实可读的纯色低模几何块面**（例如：蕾丝披肩→边缘锯齿/扇形纯白块面；刺绣裙摆→2~3 块高对比纯色花纹块；发饰与尾巴→体积明确、在 34° 斜俯视角和背视角下高辨识度）。
    - **不对称特征锁定**：明确区分左右侧饰品（如右侧头花、左腿饰带、单侧挎包等），保证正/背/侧四视图左右位置完全自洽。
-3. **⛔ 人工审核门禁（MANDATORY GATE）**：
-   - 生成四视图候选图后**立即暂停并提交用户审核**；
-   - 重点请用户确认：**角色辨识度、服装/饰品简化方案、主副配色、细棍手脚与头身比、背面与侧面设计**；
-   - **只有获得用户明确批准后，才允许进入 Stage 1 调用 Tripo MCP。**
+3. **⛔ 双重审核门禁（MANDATORY GATE — 未通过严禁调 Tripo！）**：
+   - **定量标尺自检**：生成四视图候选图后，先将 `Chibi_Canonical_Proportion_Blueprint.png` 的关键水平线（发顶 `100%`、眼顶 `78%`、下巴 `57%`、髋线 `30.5%`、脚底 `0%`）与小松绿发宽/身宽竖线叠加对照——若明显头偏窄/头偏小/腿偏长，直接重绘 Stage 0，不要硬喂 Tripo！
+   - **人工审核提交**：把四视图候选图与比例对照图一并提交用户审核，确认**角色辨识度、终版大头比例一致度、服装简化、配色与背面/侧面设计**；**仅在用户明确批准后**，才允许进入 Stage 1 调用 Tripo MCP。
 
 ---
 
@@ -77,14 +82,13 @@
 1. **编写/复用拆分脚本**：
    - 参考 [process_tripo_chibi.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/process_tripo_chibi.py)，为新角色建立专属配置或参数化脚本（定义 16 色纯色调色板与各拓扑岛语义归类）。
    - 若角色包含标志性背部动态部件（如**枝堇的弯曲紫叶藤蔓尾巴**），可按需并入 `Torso` 或单独拆出 `Part_Tail.obj`（轴心放尾根，挂在 `TorsoPivot` 下随 `12 FPS` 离散摆动）。
-2. **强制执行黄金校准参数**：
-   ```powershell
-   python Tools/process_tripo_chibi.py `
-     --obj UnityProject/Assets/_Project/Art/Models/Characters/<CharName>/RawBaseline/Mesh_<CharName>_RawTripo.obj `
-     --tex UnityProject/Assets/_Project/Art/Models/Characters/<CharName>/RawBaseline/Tex_<CharName>_RawTripo.jpg `
-     --out UnityProject/Assets/_Project/Art/Models/Characters/<CharName> `
-     --height 1.18 --head-scale-x 1.00 --head-scale-y 1.20 --head-scale-z 1.20 --head-lift 0.022
-   ```
+2. **终版比例归一化与审计（⚠️ 禁止盲目叠加 `1.20×` 头部拉伸！）**：
+   - **高度基准**：以 **发顶（`Hair Ymax`，不含高帽/天线）对齐 `1.18 m`** 为主锚点进行统一缩放（若原模已按终版四视图生成，**默认 `--head-scale-x 1.00 --head-scale-y 1.00 --head-scale-z 1.00 --head-lift 0.00`**；仅旧版小松绿因采用校准前原图才用了 `1.20×` 补救，新角色切勿机械照抄导致鸡蛋头！）。
+   - **自动比例审计（必跑！）**：分件导出后立刻运行 [audit_character_proportions.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/audit_character_proportions.py) 对照小松绿终版 12 项包围盒指标：
+     ```powershell
+     python Tools/audit_character_proportions.py <CharName>
+     ```
+     仅对超出绿色容差带的指标施加**残差微调**（例如若某轴偏差 `±5~10%` 才微调对应轴缩放），直至 **12/12 项尽量全 PASS**！
 3. **产物检查清单**（输出于 `UnityProject/Assets/_Project/Art/Models/Characters/<CharName>/`）：
    - `Part_Torso.obj`、`Part_Head.obj`（纯净肤色、0 烘焙五官）、`Part_Hair.obj`（与头骨严格分离）、`Part_HeadAcc.obj`、`Part_ArmL.obj`、`Part_ArmR.obj`、`Part_LegL.obj`、`Part_LegR.obj`（全部硬面法线 `flat_normals=True`，原点即解剖关节轴心）；
    - `Part_FacePlate.obj`（贴合脸部前曲面，平滑法线 `flat_normals=False`，外偏 `+0.015 m`，UV `[0..1]×[0..1]` 矩形映射）；
@@ -140,6 +144,7 @@
 
 进入 `PixelStabilityLab.unity` Play Mode（默认 `53 px/m` + `4 邻域内描边` + `柔和内线 0.65`）逐项打卡：
 
+- [ ] **比例审计与标尺叠图（新增强制门禁）**：运行 `python Tools/audit_character_proportions.py <CharName>` 检查 12 项黄金比例，并用 [ChibiCanonicalTurnaroundRenderer.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/Editor/ChibiCanonicalTurnaroundRenderer.cs) 渲染无框正交四视图与小松绿同框 1:1 叠标尺验证（发顶 `1.18m`、下巴 `0.675m`、头宽/身宽 `≈1.84×`、头厚饱满、腿长一致）；
 - [ ] **比例与体态**：高清正交 + `53 px/m` 下四视图（正 / 3/4 / 正侧 / 背）头厚饱满、与同屏小松绿体量协调、细棍四肢无外扩变胖；
 - [ ] **描边与背景纯洁度**：角色周边地板 **0 浅灰外环 / 0 亮边**；角色内部折线（帽檐/刘海/衣领/袖口/饰品）清晰柔和；
 - [ ] **Stencil 透发与背面零透穿**：正面/3/4 视角粗眉大眼自然透出刘海；`04_Back` 背面与墙体遮挡下 **0 眼睛透穿**；
@@ -172,19 +177,23 @@
 ```text
 Docs/
   Design/
-    Tripo_Chibi_Articulated_Pipeline_Spec.md          # 本文档（唯一权威角色生产与修改 SOP）
+    Tripo_Chibi_Articulated_Pipeline_Spec.md          # 本文档（唯一权威角色生产与修改 SOP v2.1）
     CharacterArchive/
-      KomatsuMidori_Golden_MultiView_Archive.png      # 小松绿黄金多视图归档（已定档）
+      KomatsuMidori_FinalCanonical_4View.png          # Stage 0 唯一权威终版四视图参考（1720x720 无字直出）
+      Chibi_Canonical_Proportion_Blueprint.png        # 终版 7 线比例蓝图（发顶/眼/下巴/肩/髋/脚底）
+      KomatsuMidori_Golden_MultiView_Archive.png      # 小松绿黄金多视图实机归档（已定档）
       KomatsuMidori_8Expressions_Live_Showcase.png    # 小松绿 8 表情实机归档（已定档）
   References/                                         # 本地参考（.gitignore 排除，严禁入库）
     01_Chu2u_羽啾/                                     # 羽啾官方立绘 + BREAK_URP 3D 渲染参考
-    02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg  # 小松绿同风格低模 Q 版四视图基准参考
+    02_Viridis_小松绿/StyleRef_Komatsu_FinalCanonical_4View.png  # 终版四视图镜像（旧版 StyleRef_LowPolyChibi_4View.jpg 已废弃）
     03_Sumire_枝堇/                                    # 枝堇官方 3 差分立绘 + Q 版 + 小粉螈参考
 Tools/
+  audit_character_proportions.py                      # 12 项黄金包围盒比例自动审计工具（必跑门禁）
   process_tripo_chibi.py                              # Tripo OBJ -> 9 分件 + 16 色板 UV + FacePlate + rig_manifest
   generate_komatsu_face_sheet.py                      # 矢量超采样 -> 256x128 无高光 8 表情图集生成器模板
   extract_face_atlas.py                               # 平涂肤底 4x2 表情排图 -> 256x128 透明图集扣底工具
 UnityProject/Assets/_Project/
+  Scripts/Editor/ChibiCanonicalTurnaroundRenderer.cs  # 统一正交四视图棚拍导出器（与蓝图 1:1 像素对齐）
   Art/Models/Characters/<CharName>/                   # RawBaseline/ + Part_*.obj + Tex_* + rig_manifest.json
   Art/Palettes/                                       # M_<CharName>_Palette / _Hair / _FacePlate / _RawTripo
   Prefabs/Characters/PF_Unit_<CharName>.prefab        # 运行时可复用角色 Prefab
