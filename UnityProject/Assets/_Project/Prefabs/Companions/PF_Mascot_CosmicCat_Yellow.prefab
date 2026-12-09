@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2157679783323333069
+--- !u!1 &4608890822733872367
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,64 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2917567434696826288}
-  - component: {fileID: 2938660268638118460}
-  - component: {fileID: 1244460127430057441}
+  - component: {fileID: 4229366740748437388}
+  - component: {fileID: 410193320001}
+  m_Layer: 0
+  m_Name: Visuals
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4229366740748437388
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4608890822733872367}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7627322445371634230}
+  m_Father: {fileID: 800237096096489215}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &410193320001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4608890822733872367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a912b17172394db6977b29d94172f6ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.PixelPolicyNode
+  visualRoot: {fileID: 0}
+  positionMode: 1
+  rotationMode: 2
+  scaleMode: 2
+  rotationStep: 22.5
+  fixedScale: {x: 1, y: 1, z: 1}
+  scaleLevels:
+  - 0.93
+  - 1
+  - 1.07
+--- !u!1 &8003392912148787370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5340628186644785589}
+  - component: {fileID: 6308978281133654186}
+  - component: {fileID: 6472345141972189715}
   m_Layer: 0
   m_Name: ContactShadow
   m_TagString: Untagged
@@ -18,13 +73,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2917567434696826288
+--- !u!4 &5340628186644785589
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2157679783323333069}
+  m_GameObject: {fileID: 8003392912148787370}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0.012, z: 0}
@@ -33,21 +88,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 800237096096489215}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2938660268638118460
+--- !u!33 &6308978281133654186
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2157679783323333069}
+  m_GameObject: {fileID: 8003392912148787370}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &1244460127430057441
+--- !u!23 &6472345141972189715
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2157679783323333069}
+  m_GameObject: {fileID: 8003392912148787370}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -90,61 +145,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &4608890822733872367
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4229366740748437388}
-  - component: {fileID: 410193320001}
-  m_Layer: 0
-  m_Name: Visuals
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4229366740748437388
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4608890822733872367}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7443067815118574782}
-  m_Father: {fileID: 800237096096489215}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &410193320001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4608890822733872367}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a912b17172394db6977b29d94172f6ee, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.PixelPolicyNode
-  visualRoot: {fileID: 0}
-  positionMode: 1
-  rotationMode: 2
-  scaleMode: 2
-  rotationStep: 22.5
-  fixedScale: {x: 1, y: 1, z: 1}
-  scaleLevels:
-  - 0.93
-  - 1
-  - 1.07
 --- !u!1 &8139827182355864136
 GameObject:
   m_ObjectHideFlags: 0
@@ -176,7 +176,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4229366740748437388}
-  - {fileID: 2917567434696826288}
+  - {fileID: 5340628186644785589}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7715521280759643913
@@ -198,7 +198,7 @@ MonoBehaviour:
   swayAngleDegrees: 4.5
   phaseOffset: 3.6
   pixelAnimation: 1
---- !u!1001 &6972046951708914517
+--- !u!1001 &7949706731657893341
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -259,8 +259,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20aa3ef8504e42b29f13219eb5425e6a, type: 3}
---- !u!4 &7443067815118574782 stripped
+--- !u!4 &7627322445371634230 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 20aa3ef8504e42b29f13219eb5425e6a, type: 3}
-  m_PrefabInstance: {fileID: 6972046951708914517}
+  m_PrefabInstance: {fileID: 7949706731657893341}
   m_PrefabAsset: {fileID: 0}

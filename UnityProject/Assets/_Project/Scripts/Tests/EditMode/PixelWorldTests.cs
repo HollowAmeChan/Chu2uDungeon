@@ -350,5 +350,41 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual(2, clockA.FrameIndex);
             Assert.AreEqual(clockA.FrameIndex, clockB.FrameIndex);
         }
+
+        [Test]
+        public void ChibiArticulatedRig_StepsJointsAndExpressionsInUnified12FpsLockstep()
+        {
+            var root = new GameObject("KomatsuTest");
+            try
+            {
+                var torso = new GameObject("Torso").transform; torso.SetParent(root.transform, false);
+                var head  = new GameObject("Head").transform;  head.SetParent(torso, false);
+                var armL  = new GameObject("ArmL").transform;  armL.SetParent(torso, false);
+                var armR  = new GameObject("ArmR").transform;  armR.SetParent(torso, false);
+                var legL  = new GameObject("LegL").transform;  legL.SetParent(root.transform, false);
+                var legR  = new GameObject("LegR").transform;  legR.SetParent(root.transform, false);
+
+                var rig = root.AddComponent<ChibiArticulatedRig>();
+                rig.Configure(torso, head, armL, armR, legL, legR, null, 0f);
+                rig.SetPose(ChibiRigPose.Walk);
+
+                // Sample within the same 1/12s beat (0.20s and 0.24s both in frame 2): joints MUST stay frozen!
+                rig.SampleAtTime(0.20f);
+                Quaternion heldArmL = armL.localRotation;
+                Quaternion heldLegL = legL.localRotation;
+                rig.SampleAtTime(0.24f);
+                Assert.AreEqual(heldArmL, armL.localRotation);
+                Assert.AreEqual(heldLegL, legL.localRotation);
+
+                // Crossing into frame 3 (0.26s) steps the articulated walk limbs!
+                rig.SampleAtTime(0.26f);
+                Assert.AreNotEqual(heldLegL, legL.localRotation);
+
+                // Cycling expressions advances cleanly across all 8 slots!
+                Assert.AreEqual(ChibiExpression.Blink, rig.CycleExpression());
+                Assert.AreEqual(ChibiExpression.Happy, rig.CycleExpression());
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
     }
 }

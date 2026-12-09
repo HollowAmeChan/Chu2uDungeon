@@ -42,6 +42,9 @@ Shader "Chu2u/PixelToonWallLit"
         [Header(Bayer 4x4 Spherical Foreground Wall Fade)]
         _DitherFade ("Manual Dither Opacity (0=Hidden 1=Solid)", Range(0.0, 1.0)) = 1.0
         _EnableSphereDither ("Spherical Camera-to-Player Bayer Fade (Always Enabled)", Range(0, 1)) = 1.0
+
+        [Header(Eyes Through Hair Stencil Mask)]
+        [IntRange] _StencilRef ("Stencil Ref (0=Default 4=FrontHair)", Range(0, 255)) = 0
     }
 
     SubShader
@@ -61,6 +64,13 @@ Shader "Chu2u/PixelToonWallLit"
             Cull Back
             ZWrite On
             ZTest LEqual
+
+            Stencil
+            {
+                Ref [_StencilRef]
+                Comp Always
+                Pass Replace
+            }
 
             HLSLPROGRAM
             #pragma target 3.0

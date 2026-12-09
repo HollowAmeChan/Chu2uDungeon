@@ -76,8 +76,19 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject[] viridisDecals;
         [SerializeField] private Material viridisUnexploredFloor;
         [SerializeField] private Material viridisUnexploredWall;
+        [SerializeField] private GameObject komatsuNpcPrefab;
+        private GameObject _komatsuNpcInstance;
+        private static readonly GridCoord KomatsuShowcaseCoord = new GridCoord(6, 4);
 
         public void ConfigureFloors(params DungeonFloorAsset[] assets) => floorAssets = assets;
+        public void ConfigureKomatsuNpcPrefab(GameObject prefab) => komatsuNpcPrefab = prefab;
+
+        public ChibiExpression? CycleKomatsuNpcExpression()
+        {
+            if (_komatsuNpcInstance == null) return null;
+            var rig = _komatsuNpcInstance.GetComponent<ChibiArticulatedRig>();
+            return rig != null ? rig.CycleExpression() : (ChibiExpression?)null;
+        }
 
         public void ConfigureViridisDressing(GameObject soil, GameObject path, GameObject greenhouseWall,
             GameObject epoxy, GameObject accent, GameObject laboratoryWall, GameObject[] props, GameObject[] decals,
@@ -372,6 +383,7 @@ namespace Chu2uDungeon.Presentation
             _liveFoeRoot = null;
             _hasLiveFoe = false;
             _foeIsStepping = false;
+            _komatsuNpcInstance = null;
             _wanderingVisuals.Clear();
 
             int total = _model.Width * _model.Height;
@@ -495,6 +507,16 @@ namespace Chu2uDungeon.Presentation
 
                     _cellVisuals[_model.IndexOf(coord)] = cv;
                 }
+            }
+
+            if (IsViridis && komatsuNpcPrefab != null && _generatedRoot != null)
+            {
+                _komatsuNpcInstance = Instantiate(komatsuNpcPrefab, _generatedRoot);
+                _komatsuNpcInstance.name = "NPC_KomatsuMidori_2A_Showcase";
+                _komatsuNpcInstance.transform.position = GridToWorld(KomatsuShowcaseCoord);
+                _komatsuNpcInstance.transform.rotation = Quaternion.Euler(0f, 202.5f, 0f);
+                var rig = _komatsuNpcInstance.GetComponent<ChibiArticulatedRig>();
+                if (rig != null) rig.SetPose(ChibiRigPose.Idle);
             }
         }
 
@@ -1105,6 +1127,11 @@ namespace Chu2uDungeon.Presentation
             UpdateWallDitherTargetsAndApply(instant: !Application.isPlaying);
             RefreshFoeVisibility();
             RefreshWanderingVisibility();
+            if (_komatsuNpcInstance != null && _model != null)
+            {
+                bool showNpc = !_battleTerrainMode && _model.GetVisibility(KomatsuShowcaseCoord) == TileVisibilityState.VisibleInFacingFov;
+                _komatsuNpcInstance.SetActive(showNpc);
+            }
         }
 
         private void ApplyVisibility(Renderer[] renderers, float value)

@@ -34,6 +34,7 @@ namespace Chu2uDungeon.Editor
         private const string VolumePath     = Chu2uCoreAssetsBuilder.VolumePath;
         private const string MatDir         = "Assets/_Project/Art/Palettes";
         private const string Chu2uPrefab     = "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab";
+        private const string KomatsuPrefab   = "Assets/_Project/Prefabs/Characters/PF_Unit_KomatsuMidori.prefab";
         private const string CatGreenPrefab  = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Green.prefab";
         private const string CatBluePrefab   = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Blue.prefab";
         private const string CatPurplePrefab = "Assets/_Project/Prefabs/Companions/PF_Mascot_CosmicCat_Purple.prefab";
@@ -430,6 +431,7 @@ namespace Chu2uDungeon.Editor
                 LoadPrefabs(viridisProps, "PF_Prop_FlowerBasket", "PF_Prop_GardenBush", "PF_Prop_GardenBench", "PF_Prop_LabBench", "PF_Prop_BioTank"),
                 LoadPrefabs(viridisProps, "PF_Decal_F2A_MossCreep", "PF_Decal_F2A_VineHang", "PF_Decal_F2B_LabWhiteboard", "PF_Decal_F2B_LabSpill"),
                 LoadMat("M_Env_F2_UnexploredFloor"), LoadMat("M_Env_F2_UnexploredWall"));
+            presenter.ConfigureKomatsuNpcPrefab(AssetDatabase.LoadAssetAtPath<GameObject>(KomatsuPrefab));
 
             presenter.ConfigureCutoutMaterials(
                 LoadCutoutMat("M_Cutout_VineHang"),
@@ -1853,7 +1855,8 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>(Chu2uPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatBluePrefab),
-                AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab)
+                AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab),
+                AssetDatabase.LoadAssetAtPath<GameObject>(KomatsuPrefab)
             );
 
             var battleStage = presenterGo.AddComponent<BattleStagePresenter>();
@@ -1972,7 +1975,8 @@ namespace Chu2uDungeon.Editor
                 "Assets/_Project/Art/Shaders/Chu2u_CosmicJelly.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_CosmicCatPixelLab.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_PixelOutlineComposite.shader",
-                "Assets/_Project/Art/Shaders/Chu2u_PixelViewportDisplay.shader"
+                "Assets/_Project/Art/Shaders/Chu2u_PixelViewportDisplay.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelFacePlate.shader"
             };
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             PixelStabilityLabBuilder.CheckShaders();
@@ -2014,7 +2018,7 @@ namespace Chu2uDungeon.Editor
 
             // Validate generated prefab dependencies as well as prefabs hidden or unused in the initial view.
             var prefabPaths = new HashSet<string>(AssetDatabase.GetDependencies(ScenePath, true));
-            prefabPaths.UnionWith(new[] { Chu2uPrefab, CatGreenPrefab, CatBluePrefab, CatPurplePrefab, CatRedPrefab, CatYellowPrefab, GhostCatPrefab });
+            prefabPaths.UnionWith(new[] { Chu2uPrefab, KomatsuPrefab, CatGreenPrefab, CatBluePrefab, CatPurplePrefab, CatRedPrefab, CatYellowPrefab, GhostCatPrefab });
             foreach (string directory in new[] { Chu2uScenePropsBuilder.F0F1PropDir, Chu2uScenePropsBuilder.ViridisPropDir,
                          Chu2uDungeonModulesBuilder.ViridisModuleDir })
             {

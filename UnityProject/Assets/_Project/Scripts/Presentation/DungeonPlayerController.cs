@@ -35,8 +35,10 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject leadCatGreenPrefab;
         [SerializeField] private GameObject leadCatBluePrefab;
         [SerializeField] private GameObject leadCatYellowPrefab;
+        [SerializeField] private GameObject leadKomatsuPrefab;
         private GameObject _activeLeadVisualInstance;
         private FanMascotSpecies _activeLeadSpecies = FanMascotSpecies.Chu2u;
+        private bool _usingKomatsuLeadShowcase;
 
         [Header("Movement & Vision Tuning")]
         [SerializeField] private int fovRange = 5;
@@ -126,12 +128,69 @@ namespace Chu2uDungeon.Presentation
             pixelCamera = cam;
         }
 
-        public void ConfigureLeadHeroPrefabs(GameObject chu2u, GameObject catGreen, GameObject catBlue, GameObject catYellow)
+        public void ConfigureLeadHeroPrefabs(GameObject chu2u, GameObject catGreen, GameObject catBlue, GameObject catYellow, GameObject komatsu = null)
         {
             leadChu2uPrefab = chu2u;
             leadCatGreenPrefab = catGreen;
             leadCatBluePrefab = catBlue;
             leadCatYellowPrefab = catYellow;
+            if (komatsu != null) leadKomatsuPrefab = komatsu;
+        }
+
+        public void ToggleKomatsuLeadShowcase()
+        {
+            if (heroTransform == null || leadKomatsuPrefab == null) return;
+            if (_usingKomatsuLeadShowcase)
+            {
+                _usingKomatsuLeadShowcase = false;
+                _activeLeadSpecies = FanMascotSpecies.CosmicCatYellow; // Force refresh back to Chu2u
+                SetLeadHeroSpecies(FanMascotSpecies.Chu2u);
+                NotifyState("已切回带队角色：羽啾（按 [F8] 切换小松绿试模）");
+                return;
+            }
+
+            _usingKomatsuLeadShowcase = true;
+            for (int i = heroTransform.childCount - 1; i >= 0; i--)
+            {
+                var child = heroTransform.GetChild(i);
+                if (child == null) continue;
+                if (child.gameObject == _activeLeadVisualInstance)
+                {
+                    if (Application.isPlaying) Destroy(child.gameObject);
+                    else DestroyImmediate(child.gameObject);
+                    _activeLeadVisualInstance = null;
+                }
+                else
+                {
+                    child.gameObject.SetActive(false);
+                }
+            }
+
+            _activeLeadVisualInstance = Instantiate(leadKomatsuPrefab, heroTransform);
+            _activeLeadVisualInstance.name = "LeadVisual_KomatsuMidori";
+            _activeLeadVisualInstance.transform.localPosition = Vector3.zero;
+            _activeLeadVisualInstance.transform.localRotation = Quaternion.identity;
+            _activeLeadVisualInstance.transform.localScale = Vector3.one;
+            NotifyState("已切换带队角色：小松绿（程序化分件+调色板UV+前置表情贴片 · 按 [F7] 切表情 / [F8] 切回羽啾）");
+        }
+
+        public void CycleActiveChibiExpression()
+        {
+            ChibiExpression? next = null;
+            if (_activeLeadVisualInstance != null)
+            {
+                var rig = _activeLeadVisualInstance.GetComponent<ChibiArticulatedRig>();
+                if (rig != null) next = rig.CycleExpression();
+            }
+            if (presenter != null)
+            {
+                var npcExpr = presenter.CycleKomatsuNpcExpression();
+                if (!next.HasValue) next = npcExpr;
+            }
+            if (next.HasValue)
+            {
+                NotifyState($"小松绿面部贴片表情切换 → [{(int)next.Value}] {next.Value}（Eyes-Over-Hair 生效中）");
+            }
         }
 
         /// <summary>
@@ -149,7 +208,8 @@ namespace Chu2uDungeon.Presentation
             };
             if (targetPrefab == null) return;
 
-            if (_activeLeadVisualInstance != null && _activeLeadSpecies == species) return;
+            if (_activeLeadVisualInstance != null && _activeLeadSpecies == species && !_usingKomatsuLeadShowcase) return;
+            _usingKomatsuLeadShowcase = false;
 
             // Hide original static child visuals baked into heroTransform when switching away, or destroy prior dynamic swap
             for (int i = heroTransform.childCount - 1; i >= 0; i--)
@@ -300,6 +360,8 @@ namespace Chu2uDungeon.Presentation
             if (_model == null) return;
 
             if (Keyboard.current?.f9Key.wasPressedThisFrame == true) pixelCamera?.CycleResolution();
+            if (Keyboard.current?.f8Key.wasPressedThisFrame == true && !IsInputSuppressed) ToggleKomatsuLeadShowcase();
+            if (Keyboard.current?.f7Key.wasPressedThisFrame == true && !IsInputSuppressed) CycleActiveChibiExpression();
             UpdateHeroMotion();
             HandleMouseOrbitAndClickPath();
             HandleInput();

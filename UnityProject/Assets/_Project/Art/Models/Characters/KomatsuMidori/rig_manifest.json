@@ -1,0 +1,154 @@
+{
+  "character": "KomatsuMidori",
+  "height_meters": 1.14,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.33294,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.63098,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.63098,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.63098,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.63098,
+      0.0
+    ],
+    "ArmL": [
+      0.14728,
+      0.4929,
+      0.00919
+    ],
+    "ArmR": [
+      -0.1406,
+      0.49513,
+      0.00919
+    ],
+    "LegL": [
+      0.09489,
+      0.33751,
+      0.02221
+    ],
+    "LegR": [
+      -0.07292,
+      0.34308,
+      0.0223
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.33294,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.63098,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.63098,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.63098,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.63098,
+      0.0
+    ],
+    "ArmL": [
+      -0.14728,
+      0.4929,
+      0.00919
+    ],
+    "ArmR": [
+      0.1406,
+      0.49513,
+      0.00919
+    ],
+    "LegL": [
+      -0.09489,
+      0.33751,
+      0.02221
+    ],
+    "LegR": [
+      0.07292,
+      0.34308,
+      0.0223
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 956,
+      "polys": 1008,
+      "tris": 1767
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 448,
+      "polys": 477,
+      "tris": 808
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 623,
+      "polys": 670,
+      "tris": 1179
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 110,
+      "polys": 115,
+      "tris": 200
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 112,
+      "polys": 114,
+      "tris": 204
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 289,
+      "polys": 282,
+      "tris": 495
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 288,
+      "polys": 281,
+      "tris": 492
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

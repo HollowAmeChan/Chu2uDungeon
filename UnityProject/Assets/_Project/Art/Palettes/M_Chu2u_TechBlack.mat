@@ -46,6 +46,7 @@ Material:
     - _RimPower: 4
     - _ShadowFeather: 0.025
     - _ShadowThreshold: 0.08
+    - _StencilRef: 0
     - _UnseenBrightness: 0.36
     - _UnseenDesaturate: 0.58
     - _UseWorldPixelUV: 0

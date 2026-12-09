@@ -378,6 +378,192 @@ namespace Chu2uDungeon.Editor
                 EditorUtility.SetDirty(material);
                 UpdateCharacterPrefab("Companions", $"PF_Mascot_CosmicCat_{variant}", catModel, material, mats.FootShadow, false, i * 0.9f);
             }
+
+            BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
+        }
+
+        private static void BuildKomatsuMidoriArticulatedPrefab(Material shadowMaterial)
+        {
+            const string dir = CharacterArtDir + "/KomatsuMidori";
+            string manifestFullPath = Path.GetFullPath(dir + "/rig_manifest.json");
+            if (!File.Exists(manifestFullPath)) return;
+
+            Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_KomatsuMidori_Palette.png", TextureWrapMode.Clamp, false);
+            Texture2D faceTex = ImportPixelTexture($"{dir}/Tex_Face_KomatsuMidori_Sheet.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader = Shader.Find("Chu2u/PixelFacePlate");
+            if (toonShader == null || faceShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit or Chu2u/PixelFacePlate shader for KomatsuMidori prefab.");
+
+            Material MakeKomatsuToon(string matName, int stencilRef)
+            {
+                string matPath = $"{PaletteMatDir}/{matName}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (mat == null) { mat = new Material(toonShader); AssetDatabase.CreateAsset(mat, matPath); }
+                else { mat.shader = toonShader; }
+                mat.SetTexture("_BaseMap", paletteTex);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.90f, 1f));
+                mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+                mat.SetFloat("_OutlineWidth", 0f); // Uses clean 1px RenderGraph Depth+Crease PixelOutline!
+                mat.SetFloat("_Visibility", 1f);
+                mat.SetFloat("_DitherFade", 1f);
+                mat.SetFloat("_EnableSphereDither", 0f);
+                if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", stencilRef);
+                EditorUtility.SetDirty(mat);
+                return mat;
+            }
+
+            Material bodyMat = MakeKomatsuToon("M_KomatsuMidori_Palette", 0);
+            Material hairMat = MakeKomatsuToon("M_KomatsuMidori_Hair", 4); // Writes Stencil Ref 4 for Eyes-Through-Hair!
+
+            string faceMatPath = $"{PaletteMatDir}/M_KomatsuMidori_FacePlate.mat";
+            var faceMat = AssetDatabase.LoadAssetAtPath<Material>(faceMatPath);
+            if (faceMat == null) { faceMat = new Material(faceShader); AssetDatabase.CreateAsset(faceMat, faceMatPath); }
+            else { faceMat.shader = faceShader; }
+            faceMat.SetTexture("_BaseMap", faceTex);
+            faceMat.SetColor("_BaseColor", Color.white);
+            faceMat.SetFloat("_Cols", 4f);
+            faceMat.SetFloat("_Rows", 2f);
+            faceMat.SetFloat("_ExprIndex", 0f);
+            faceMat.SetFloat("_EyeMaskMinY", 0.36f);
+            faceMat.SetFloat("_OverHairAlpha", 0.94f);
+            faceMat.SetFloat("_AlphaCutoff", 0.15f);
+            EditorUtility.SetDirty(faceMat);
+
+            // Parse exact Unity LH pivots from rig_manifest.json (fallback to verified measurements if regex misses)
+            string json = File.ReadAllText(manifestFullPath);
+            Vector3 ParsePivot(string key, Vector3 fallback)
+            {
+                int blockIdx = json.IndexOf("\"pivots_unity_lh\"", System.StringComparison.Ordinal);
+                if (blockIdx < 0) return fallback;
+                int keyIdx = json.IndexOf($"\"{key}\"", blockIdx, System.StringComparison.Ordinal);
+                if (keyIdx < 0) return fallback;
+                int open = json.IndexOf('[', keyIdx);
+                int close = open >= 0 ? json.IndexOf(']', open) : -1;
+                if (open < 0 || close < 0) return fallback;
+                string[] nums = json.Substring(open + 1, close - open - 1).Split(',');
+                if (nums.Length < 3) return fallback;
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                if (float.TryParse(nums[0].Trim(), System.Globalization.NumberStyles.Float, inv, out float x) &&
+                    float.TryParse(nums[1].Trim(), System.Globalization.NumberStyles.Float, inv, out float y) &&
+                    float.TryParse(nums[2].Trim(), System.Globalization.NumberStyles.Float, inv, out float z))
+                    return new Vector3(x, y, z);
+                return fallback;
+            }
+
+            Vector3 pTorso = ParsePivot("Torso", new Vector3(0f, 0.333f, 0f));
+            Vector3 pHead  = ParsePivot("Head",  new Vector3(0f, 0.631f, 0f));
+            Vector3 pArmL  = ParsePivot("ArmL",  new Vector3(-0.147f, 0.493f, 0.009f));
+            Vector3 pArmR  = ParsePivot("ArmR",  new Vector3( 0.141f, 0.495f, 0.009f));
+            Vector3 pLegL  = ParsePivot("LegL",  new Vector3(-0.095f, 0.338f, 0.022f));
+            Vector3 pLegR  = ParsePivot("LegR",  new Vector3( 0.073f, 0.343f, 0.022f));
+
+            GameObject ImportPart(string partName)
+            {
+                string partPath = $"{dir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(partPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Komatsu part OBJ: {partPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(partPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Komatsu part OBJ: {partPath}");
+            }
+
+            Renderer MountPart(Transform parent, string partName, Material mat, bool castShadows = true)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(ImportPart(partName), parent);
+                inst.name = $"Part_{partName}";
+                inst.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                inst.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (first == null) first = mr;
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int subCount = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[subCount];
+                    for (int i = 0; i < subCount; i++) slots[i] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                }
+                return first;
+            }
+
+            string prefabPath = $"{PrefabRootDir}/Characters/PF_Unit_KomatsuMidori.prefab";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+            var root = new GameObject("PF_Unit_KomatsuMidori");
+            try
+            {
+                var visuals = new GameObject("Visuals").transform;
+                visuals.SetParent(root.transform, false);
+                var policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one;
+
+                Transform MakePivot(string pivotName, Transform parent, Vector3 localPos)
+                {
+                    var go = new GameObject(pivotName);
+                    go.transform.SetParent(parent, false);
+                    go.transform.localPosition = localPos;
+                    return go.transform;
+                }
+
+                // Articulated Hierarchy: TorsoPivot drives Head/Arms breathing; LegPivots stay grounded under Visuals!
+                Transform torsoPivot = MakePivot("TorsoPivot", visuals, pTorso);
+                MountPart(torsoPivot, "Torso", bodyMat, true);
+
+                Transform headPivot = MakePivot("HeadPivot", torsoPivot, pHead - pTorso);
+                MountPart(headPivot, "Head", bodyMat, true);
+                MountPart(headPivot, "Hair", hairMat, true);
+                MountPart(headPivot, "HeadAcc", bodyMat, true);
+                Renderer faceRenderer = MountPart(headPivot, "FacePlate", faceMat, castShadows: false);
+
+                Transform armLPivot = MakePivot("ArmLPivot", torsoPivot, pArmL - pTorso);
+                MountPart(armLPivot, "ArmL", bodyMat, true);
+                Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
+                MountPart(armRPivot, "ArmR", bodyMat, true);
+
+                Transform legLPivot = MakePivot("LegLPivot", visuals, pLegL);
+                MountPart(legLPivot, "LegL", bodyMat, true);
+                Transform legRPivot = MakePivot("LegRPivot", visuals, pLegR);
+                MountPart(legRPivot, "LegR", bodyMat, true);
+
+                var rig = root.AddComponent<ChibiArticulatedRig>();
+                rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: 0.4f);
+
+                // Soft translucent grounding contact AO quad
+                var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                shadow.name = "ContactShadow";
+                shadow.transform.SetParent(root.transform, false);
+                shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shadow.transform.localScale = new Vector3(0.62f, 0.54f, 1f);
+                Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                var sr = shadow.GetComponent<Renderer>();
+                sr.sharedMaterial = shadowMaterial;
+                sr.shadowCastingMode = ShadowCastingMode.Off;
+                sr.receiveShadows = false;
+
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                    throw new System.InvalidOperationException($"Failed to save articulated prefab: {prefabPath}");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         private static GameObject ImportCharacterModel(string name)
