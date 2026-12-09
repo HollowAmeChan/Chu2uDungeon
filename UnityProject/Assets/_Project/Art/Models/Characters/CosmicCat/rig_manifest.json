@@ -1,0 +1,29 @@
+{
+  "creature": "CosmicCat",
+  "height_meters": 0.64,
+  "width_meters": 0.7469,
+  "depth_meters": 0.7542,
+  "signal_wave_anchor_y": 0.5504,
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 1908,
+      "tris": 3812
+    },
+    "Eyes": {
+      "file": "Part_Eyes.obj",
+      "verts": 248,
+      "tris": 410
+    },
+    "MouthPlate": {
+      "file": "Part_MouthPlate.obj",
+      "verts": 35,
+      "tris": 48
+    },
+    "SignalWave": {
+      "file": "Part_SignalWave.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

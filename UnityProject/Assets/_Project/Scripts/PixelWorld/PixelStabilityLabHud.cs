@@ -37,6 +37,7 @@ namespace Chu2uDungeon.PixelWorld
         RectTransform panel, canvasRect;
         Text telemetry;
         int preset, fps, zoneIndex, densityIndex = 3, poseOverride = -1, exprOverride = -1, inkPreset, internalMode = 1;
+        int catMouthOverride = -1, catWaveOverride = -1;
         bool objects, solid, outerOutline;
         PixelRotationMode rotation;
         PixelScaleMode scale;
@@ -149,6 +150,8 @@ namespace Chu2uDungeon.PixelWorld
                 int idx = n;
                 Button(n < 4 ? expA : expB, expLabels[n], () => { exprOverride = idx; ApplyCharacterOverrides(); }, () => exprOverride == idx);
             }
+            Choices(new[] { "猫各自", "^ 倒V", "— 一字", "w 猫嘴", "o 电波" }, i => { catMouthOverride = i - 1; ApplyCatOverrides(); }, () => catMouthOverride + 1);
+            Choices(new[] { "电波各自", "全员发电波", "关闭电波" }, i => { catWaveOverride = i == 0 ? -1 : (i == 1 ? 1 : 0); ApplyCatOverrides(); }, () => catWaveOverride < 0 ? 0 : (catWaveOverride == 1 ? 1 : 2));
 
             Group("统一屏幕描边（外轮廓 + 内折线）");
             Choices(new[] { "内描边4邻 (无变胖)", "外扩8邻 (旧版对照)" }, i => { outerOutline = i == 1; ApplyOutlineTuning(); }, () => outerOutline ? 1 : 0);
@@ -243,6 +246,17 @@ namespace Chu2uDungeon.PixelWorld
             {
                 chibiRigs[i].SetPoseOverride(poseOverride);
                 chibiRigs[i].SetExpressionOverride(exprOverride);
+            }
+            foreach (var update in refresh) update();
+        }
+
+        void ApplyCatOverrides()
+        {
+            for (int i = 0; i < allCats.Count; i++)
+            {
+                if (!allCats[i]) continue;
+                allCats[i].SetExpressionOverride(catMouthOverride);
+                allCats[i].SetRadioWaveOverride(catWaveOverride);
             }
             foreach (var update in refresh) update();
         }
