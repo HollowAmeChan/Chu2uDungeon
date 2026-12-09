@@ -6,16 +6,18 @@ using UnityEngine.InputSystem;
 using Chu2uDungeon.Battle;
 using Chu2uDungeon.Dungeon;
 using Chu2uDungeon.MapDrawing;
+using Chu2uDungeon.PixelWorld;
 using Chu2uDungeon.Rendering;
 
 namespace Chu2uDungeon.Presentation
 {
     /// <summary>
-    /// Finalized fixed North-Up overhead DRPG controller driving exploration, underfoot-only auto-mapping,
+    /// Finalized overhead DRPG controller driving exploration, underfoot-only auto-mapping,
     /// classic 3-stage encounter radar, and live patrolling FOE turns:
     /// - [W/A/S/D] or Arrows: immediately turn toward screen direction and step 1 tile (1 turn; blocked still turns & opens vision at 0 turn cost)
-    /// - [Shift + WASD]: lock current facing and strafe / backstep 1 tile (1 turn, never collides with Ctrl+S / Ctrl+W!)
-    /// - [Q / E]: orbit the camera in 45-degree steps (0 turns, dedicated look-around keys)
+    /// - [Shift + WASD]: lock current facing and strafe / backstep 1 tile (1 turn)
+    /// - [Q / E]: turn hero head left/right in place (0 turns, sweeps directional FOV)
+    /// - [Shift + Q / E]: rotate camera orbit in 90-degree steps (0 turns)
     /// - [Space] or [R]: Wait 1 turn in place (advances patrolling FOEs without triggering random encounters)
     /// - [F] or [Enter]: interact with prop or one-way shortcut in front / underfoot (auto-refreshes interacted map tile!)
     /// - [Tab]: switch to the next configured floor
@@ -38,7 +40,7 @@ namespace Chu2uDungeon.Presentation
 
         [Header("Movement & Vision Tuning")]
         [SerializeField] private int fovRange = 5;
-        [SerializeField] private float fovHalfConeDegrees = 56f;
+        [SerializeField] private float fovHalfConeDegrees = 108f;
         [SerializeField] private float stepDuration = 0.13f;
         [SerializeField] private float stepHopHeight = 0.16f;
         [SerializeField] private float turnSpeedDegPerSec = 900f;
@@ -69,6 +71,11 @@ namespace Chu2uDungeon.Presentation
         private Vector3 _bumpDir;
         private float _waitPulseTimer;
         private float _targetYaw;
+        private float _displayedHeroYaw;
+        private float _stepHopVisualY;
+        private float _waitPulseVisualY;
+        private Vector3 _waitPulseVisualScale = Vector3.one;
+        private readonly ActorAnimationClock _heroAnimClock = new ActorAnimationClock();
 
         // Key-hold & 1-slot input buffer state
         private bool _hasHeldDir;
@@ -79,10 +86,7 @@ namespace Chu2uDungeon.Presentation
         private CardinalDirection _bufferedDir;
         private bool _bufferedStrafeLock;
 
-        // Right-Click Drag 90-degree camera orbit (total offset from press anchor) + Left-Click BFS auto-pathfinding
-        private bool _isRmbDragging;
-        private float _rmbDragAnchorX;
-        private float _rmbPressStartOrbitDeg;
+        // Left-Click BFS auto-pathfinding (RMB camera drag is intentionally disabled; use Shift+Q/E to rotate camera)
         private readonly Queue<CardinalDirection> _autoPathQueue = new Queue<CardinalDirection>();
         private GridCoord? _autoPathGoal;
 
@@ -243,13 +247,14 @@ namespace Chu2uDungeon.Presentation
             }
 
             CancelAutoPath();
-            if (_isRmbDragging && pixelCamera != null) pixelCamera.SetOrbitDragPreview(0f);
-            _isRmbDragging = false;
             _isStepping = false;
             _hasHeldDir = false;
             _hasBufferedDir = false;
             _bumpTimer = 0f;
             _waitPulseTimer = 0f;
+            _stepHopVisualY = 0f;
+            _waitPulseVisualY = 0f;
+            _waitPulseVisualScale = Vector3.one;
 
             ActiveFloorIndex = index;
             _model = state.Model;
@@ -266,7 +271,8 @@ namespace Chu2uDungeon.Presentation
             if (heroTransform != null)
             {
                 _targetYaw = _model.PlayerFacing.ToYawDegrees();
-                heroTransform.SetPositionAndRotation(presenter.GridToWorld(_model.PlayerCoord), Quaternion.Euler(0f, _targetYaw, 0f));
+                _displayedHeroYaw = _targetYaw;
+                heroTransform.SetPositionAndRotation(presenter.GridToWorld(_model.PlayerCoord), Quaternion.Euler(0f, _displayedHeroYaw, 0f));
                 heroTransform.localScale = Vector3.one;
             }
             if (pixelCamera != null)
@@ -313,11 +319,6 @@ namespace Chu2uDungeon.Presentation
         {
             if (IsInputSuppressed || pixelCamera == null || presenter == null)
             {
-                if (_isRmbDragging && pixelCamera != null)
-                {
-                    pixelCamera.EndOrbitDragAndSnapToNearestQuarter();
-                }
-                _isRmbDragging = false;
                 if (SuppressForBattle) CancelAutoPath();
                 return;
             }
@@ -333,32 +334,8 @@ namespace Chu2uDungeon.Presentation
                 if (scrollY != 0f) pixelCamera.AdjustExploreZoom(scrollY);
             }
 
-            // Total-offset low-sensitivity RMB hold-drag: record press anchor once, follow steadily, snap to nearest 90° on release.
-            if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
-            {
-                _isRmbDragging = true;
-                _rmbDragAnchorX = mousePos.x;
-                _rmbPressStartOrbitDeg = pixelCamera.CurrentOrbitOffsetDeg;
-                pixelCamera.BeginOrbitDrag();
-            }
-            if (_isRmbDragging)
-            {
-                if (!mouse.rightButton.isPressed)
-                {
-                    _isRmbDragging = false;
-                    int snapped = pixelCamera.EndOrbitDragAndSnapToNearestQuarter();
-                    NotifyState($"视角已归位至第 {snapped + 1} 档（每档 90°）");
-                }
-                else
-                {
-                    float totalDx = mousePos.x - _rmbDragAnchorX;
-                    float targetOrbitDeg = FixedOriginPixelCamera.ComputeTotalDragOrbitDegrees(_rmbPressStartOrbitDeg, totalDx, Screen.width);
-                    pixelCamera.UpdateOrbitDragTarget(targetOrbitDeg);
-                }
-            }
-
-            // 2. Left-Click on Explored 3D Floor Tile -> BFS Auto-Pathfinding!
-            if (mouse.leftButton.wasPressedThisFrame && !pointerOverUi && !_isRmbDragging)
+            // Left-Click on Explored 3D Floor Tile -> BFS Auto-Pathfinding (RMB exploration camera drag intentionally disabled!)
+            if (mouse.leftButton.wasPressedThisFrame && !pointerOverUi)
             {
                 if (pixelCamera.TryScreenPointToWorldRay(mousePos, out Ray worldRay))
                 {
@@ -454,9 +431,39 @@ namespace Chu2uDungeon.Presentation
 
             if (kb != null)
             {
-                // Dedicated in-place look-around (0 turns)
-                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateQuarterTurn(-1); return; }
-                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateQuarterTurn(1); return; }
+                // Q/E: Turn hero head left/right in place (0 turns); Shift+Q/E: Rotate camera 90°!
+                if (kb.qKey.wasPressedThisFrame)
+                {
+                    CancelAutoPath();
+                    _hasHeldDir = false;
+                    if (strafeLockHeld)
+                    {
+                        pixelCamera?.RotateQuarterTurn(-1);
+                        int slot = pixelCamera != null ? pixelCamera.QuarterTurnIndex + 1 : 1;
+                        NotifyState($"视角向左旋转 90°（第 {slot} 档）");
+                    }
+                    else
+                    {
+                        TurnLeft();
+                    }
+                    return;
+                }
+                if (kb.eKey.wasPressedThisFrame)
+                {
+                    CancelAutoPath();
+                    _hasHeldDir = false;
+                    if (strafeLockHeld)
+                    {
+                        pixelCamera?.RotateQuarterTurn(1);
+                        int slot = pixelCamera != null ? pixelCamera.QuarterTurnIndex + 1 : 1;
+                        NotifyState($"视角向右旋转 90°（第 {slot} 档）");
+                    }
+                    else
+                    {
+                        TurnRight();
+                    }
+                    return;
+                }
 
                 // Wait 1 turn in place (for dodging / timing patrolling FOEs)
                 if (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
@@ -867,43 +874,62 @@ namespace Chu2uDungeon.Presentation
         {
             if (heroTransform == null) return;
 
-            float currentYaw = heroTransform.eulerAngles.y;
-            float nextYaw = Mathf.MoveTowardsAngle(currentYaw, _targetYaw, turnSpeedDegPerSec * Time.deltaTime);
-            heroTransform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
+            // Layer 1 (Programmatic Root Translation ONLY): smooth horizontal XZ grid glide & wall-bump displacement.
+            Vector3 basePos = presenter != null && _model != null
+                ? presenter.GridToWorld(_model.PlayerCoord)
+                : heroTransform.position;
+            Vector3 horizontalPos = basePos;
 
+            float stepNorm = 0f;
             if (_isStepping)
             {
                 _stepTimer += Time.deltaTime;
-                float t = Mathf.Clamp01(_stepTimer / Mathf.Max(0.01f, stepDuration));
-                float smoothT = t * t * (3f - 2f * t);
-                Vector3 pos = Vector3.Lerp(_stepStartPos, _stepEndPos, smoothT);
-                pos.y += Mathf.Sin(t * Mathf.PI) * stepHopHeight;
-                heroTransform.position = pos;
-                if (t >= 1f)
+                stepNorm = Mathf.Clamp01(_stepTimer / Mathf.Max(0.01f, stepDuration));
+                float smoothT = stepNorm * stepNorm * (3f - 2f * stepNorm);
+                horizontalPos = Vector3.Lerp(_stepStartPos, _stepEndPos, smoothT);
+                if (stepNorm >= 1f)
                 {
-                    heroTransform.position = _stepEndPos;
+                    horizontalPos = _stepEndPos;
                     _isStepping = false;
+                    _stepHopVisualY = 0f;
                 }
             }
             else if (_bumpTimer > 0f)
             {
                 _bumpTimer = Mathf.Max(0f, _bumpTimer - Time.deltaTime);
                 float bumpWave = Mathf.Sin((_bumpTimer / 0.14f) * Mathf.PI) * 0.14f;
-                heroTransform.position = presenter.GridToWorld(_model.PlayerCoord) + _bumpDir * bumpWave;
+                horizontalPos = basePos + _bumpDir * bumpWave;
             }
             else if (_waitPulseTimer > 0f)
             {
                 _waitPulseTimer = Mathf.Max(0f, _waitPulseTimer - Time.deltaTime);
-                float pulse = Mathf.Sin((_waitPulseTimer / 0.16f) * Mathf.PI);
-                Vector3 basePos = presenter.GridToWorld(_model.PlayerCoord);
-                heroTransform.position = basePos + new Vector3(0f, pulse * 0.08f, 0f);
-                heroTransform.localScale = new Vector3(1f + pulse * 0.06f, 1f - pulse * 0.06f, 1f + pulse * 0.06f);
-                if (_waitPulseTimer <= 0f)
-                {
-                    heroTransform.position = basePos;
-                    heroTransform.localScale = Vector3.one;
-                }
             }
+
+            // Layer 2 (Unified 12 FPS Art/Pose Layer): facing rotation, hop arc & wait squash step STRICTLY on the shared 12 FPS beat!
+            float animDt = _heroAnimClock.Advance(Time.time);
+            if (animDt > 0f)
+            {
+                _displayedHeroYaw = Mathf.MoveTowardsAngle(_displayedHeroYaw, _targetYaw, turnSpeedDegPerSec * animDt);
+                float snappedYaw = PixelGrid.Angle(_displayedHeroYaw, 22.5f);
+                heroTransform.rotation = Quaternion.Euler(0f, snappedYaw, 0f);
+
+                _stepHopVisualY = _isStepping ? Mathf.Sin(stepNorm * Mathf.PI) * stepHopHeight : 0f;
+
+                if (_waitPulseTimer > 0f)
+                {
+                    float pulse = Mathf.Sin((_waitPulseTimer / 0.16f) * Mathf.PI);
+                    _waitPulseVisualY = pulse * 0.08f;
+                    _waitPulseVisualScale = new Vector3(1f + pulse * 0.06f, 1f - pulse * 0.06f, 1f + pulse * 0.06f);
+                }
+                else
+                {
+                    _waitPulseVisualY = 0f;
+                    _waitPulseVisualScale = Vector3.one;
+                }
+                heroTransform.localScale = _waitPulseVisualScale;
+            }
+
+            heroTransform.position = new Vector3(horizontalPos.x, basePos.y + _stepHopVisualY + _waitPulseVisualY, horizontalPos.z);
         }
 
         private void NotifyState(string toast)

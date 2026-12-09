@@ -18,6 +18,7 @@ namespace Chu2uDungeon.Dungeon
 
         private readonly DungeonCellData[] _cells;
         private readonly TileVisibilityState[] _visibility;
+        private readonly float[] _visibilityWeight;
         private readonly bool[] _explored;
         private readonly bool[] _propInteracted;
         private readonly HashSet<(GridCoord, CardinalDirection)> _unlockedShortcuts = new HashSet<(GridCoord, CardinalDirection)>();
@@ -36,6 +37,7 @@ namespace Chu2uDungeon.Dungeon
             }
 
             _visibility = new TileVisibilityState[total];
+            _visibilityWeight = new float[total];
             _explored = new bool[total];
             _propInteracted = new bool[total];
 
@@ -65,14 +67,24 @@ namespace Chu2uDungeon.Dungeon
 
         public TileVisibilityState GetVisibility(int x, int y) => InBounds(x, y) ? _visibility[IndexOf(x, y)] : TileVisibilityState.Unexplored;
         public TileVisibilityState GetVisibility(GridCoord c) => GetVisibility(c.X, c.Y);
+        public float GetVisibilityWeight(int x, int y) => InBounds(x, y) ? _visibilityWeight[IndexOf(x, y)] : 0f;
+        public float GetVisibilityWeight(GridCoord c) => GetVisibilityWeight(c.X, c.Y);
         public bool IsExplored(int x, int y) => InBounds(x, y) && _explored[IndexOf(x, y)];
         public bool IsPropInteracted(GridCoord c) => InBounds(c) && _propInteracted[IndexOf(c)];
 
-        public void SetVisibilityInternal(int x, int y, TileVisibilityState state)
+        public void SetVisibilityInternal(int x, int y, TileVisibilityState state, float weight = -1f)
         {
             if (!InBounds(x, y)) return;
             int idx = IndexOf(x, y);
             _visibility[idx] = state;
+            if (weight >= 0f)
+            {
+                _visibilityWeight[idx] = weight < 0f ? 0f : (weight > 1f ? 1f : weight);
+            }
+            else
+            {
+                _visibilityWeight[idx] = state == TileVisibilityState.VisibleInFacingFov ? 1f : 0f;
+            }
             if (state == TileVisibilityState.VisibleInFacingFov)
             {
                 _explored[idx] = true;

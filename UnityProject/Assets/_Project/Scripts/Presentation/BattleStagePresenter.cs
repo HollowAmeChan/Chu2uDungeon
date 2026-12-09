@@ -65,6 +65,10 @@ namespace Chu2uDungeon.Presentation
             public Vector3 BaseLocalPos;
             public Vector3 AnimStartLocalPos;
             public Vector3 BaseScale;
+            public Vector3 CurrentVisualScale;
+            public float CurrentVisualYOffset;
+            public float CurrentVisualXShake;
+            public float CurrentDefeatYaw;
             public readonly Dictionary<Renderer, Material[]> LiveMaterials = new();
             public float GhostValue;
             public float GhostStart;
@@ -550,30 +554,13 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
-            // Subtle grounded contact shadow disc right beneath feet (hidden while spectral Wave 2 ghost, appears smoothly upon materializing!)
+            // Subtle translucent radial contact AO right beneath feet (hidden while spectral Wave 2 ghost, never uses opaque black cylinder!)
             Transform prefabShadow = visual.transform.Find("ContactShadow") ?? visual.transform.Find("FootDropShadow");
             if (prefabShadow != null)
             {
                 av.ContactShadowDisc = prefabShadow.gameObject;
             }
-            else if (wallCapDarkMat != null)
-            {
-                var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                disc.name = "ContactShadowDisc";
-                disc.transform.SetParent(root.transform, false);
-                disc.transform.localPosition = new Vector3(0f, -0.028f, 0f);
-                disc.transform.localScale = new Vector3(0.50f, 0.004f, 0.50f);
-                var col = disc.GetComponent<Collider>();
-                if (col != null) DestroyImmediate(col);
-                var r = disc.GetComponent<Renderer>();
-                if (r != null)
-                {
-                    r.sharedMaterial = wallCapDarkMat;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                }
-                av.ContactShadowDisc = disc;
-            }
+            av.CurrentVisualScale = av.BaseScale;
 
             ApplyGhostValue(av, av.GhostValue);
 
@@ -721,25 +708,25 @@ namespace Chu2uDungeon.Presentation
         private void Update()
         {
             if (_stageRoot == null || !Application.isPlaying) return;
-            float dt = actorClock.Advance(Time.time);
-            if (dt <= 0f) return;
+            float smoothDt = Time.deltaTime;
+            float animDt = actorClock.Advance(Time.time);
+            bool artTick = animDt > 0f;
 
             foreach (var kv in _actors)
             {
                 var av = kv.Value;
                 if (av.Root == null) continue;
 
-                // 1. Wave promotion glide & ghost materialization (1.0 -> 0.0)
+                // Layer 1 (Programmatic Root Translation ONLY): smooth XZ wave-slide & attack-lunge translation!
                 Vector3 pos = av.BaseLocalPos;
+                float waveNorm = 0f;
                 if (av.MoveDuration > 0f && av.MoveTimer < av.MoveDuration)
                 {
-                    av.MoveTimer = Mathf.Min(av.MoveDuration, av.MoveTimer + dt);
-                    float t = av.MoveTimer / av.MoveDuration;
-                    float ease = 1f - Mathf.Pow(1f - t, 3f);
+                    av.MoveTimer = Mathf.Min(av.MoveDuration, av.MoveTimer + smoothDt);
+                    waveNorm = av.MoveTimer / av.MoveDuration;
+                    float ease = 1f - Mathf.Pow(1f - waveNorm, 3f);
                     pos = Vector3.Lerp(av.AnimStartLocalPos, av.BaseLocalPos, ease);
-                    pos.y += Mathf.Sin(t * Mathf.PI) * 0.24f;
                     ApplyGhostValue(av, Mathf.Lerp(av.GhostStart, av.GhostTarget, ease));
-                    av.Root.transform.localScale = Vector3.Lerp(av.Root.transform.localScale, av.BaseScale, ease);
                     if (av.MoveTimer >= av.MoveDuration)
                     {
                         av.MoveDuration = 0f;
@@ -747,60 +734,73 @@ namespace Chu2uDungeon.Presentation
                     }
                 }
 
-                Vector3 scale = av.BaseScale;
-
-                // 2. Attack lunge squash & stretch
+                float lungeThrust = 0f;
                 if (av.LungeTimer > 0f)
                 {
-                    av.LungeTimer = Mathf.Max(0f, av.LungeTimer - dt);
+                    av.LungeTimer = Mathf.Max(0f, av.LungeTimer - smoothDt);
                     float n = 1f - (av.LungeTimer / 0.34f);
-                    float thrust = Mathf.Sin(n * Mathf.PI);
-                    pos += av.LungeOffset * thrust;
-                    pos.y += thrust * 0.14f;
-                    scale = Vector3.Scale(av.BaseScale, new Vector3(1f - thrust * 0.14f, 1f + thrust * 0.18f, 1f + thrust * 0.14f));
+                    lungeThrust = Mathf.Sin(n * Mathf.PI);
+                    pos += av.LungeOffset * lungeThrust;
                 }
 
-                // 3. Skill / Buff cast hop
-                if (av.CastHopTimer > 0f)
+                // Layer 2 (Unified 12 FPS Art/Pose Layer): hop arcs, squash/stretch, hit shake & defeat spin strictly on the 12 FPS beat!
+                if (artTick)
                 {
-                    av.CastHopTimer = Mathf.Max(0f, av.CastHopTimer - dt);
-                    float n = 1f - (av.CastHopTimer / 0.36f);
-                    float arc = Mathf.Sin(Mathf.Clamp01(n) * Mathf.PI);
-                    pos.y += arc * 0.34f;
-                    scale = Vector3.Scale(av.BaseScale, new Vector3(1f + arc * 0.10f, 1f + arc * 0.10f, 1f + arc * 0.10f));
-                }
+                    Vector3 scale = av.BaseScale;
+                    float hopY = waveNorm > 0f ? Mathf.Sin(waveNorm * Mathf.PI) * 0.24f : 0f;
+                    float shakeX = 0f;
 
-                // 4. Hit recoil shake & flat squash
-                if (av.HitShakeTimer > 0f)
-                {
-                    av.HitShakeTimer = Mathf.Max(0f, av.HitShakeTimer - dt);
-                    float intensity = av.HitShakeTimer / 0.34f;
-                    pos.x += Mathf.Sin(actorClock.SampledTime * 68f) * 0.14f * intensity;
-                    scale = Vector3.Scale(av.BaseScale, new Vector3(1f + 0.22f * intensity, 1f - 0.24f * intensity, 1f + 0.22f * intensity));
-                }
-
-                // 5. Defeat shrink-pop
-                if (av.IsDefeatedAnim)
-                {
-                    if (av.DefeatTimer > 0f)
+                    if (lungeThrust > 0f)
                     {
-                        av.DefeatTimer = Mathf.Max(0f, av.DefeatTimer - dt);
-                        float rem = av.DefeatTimer / 0.38f;
-                        scale = av.BaseScale * rem;
-                        av.Root.transform.Rotate(0f, 540f * dt, 0f);
-                        if (av.DefeatTimer <= 0f)
+                        hopY += lungeThrust * 0.14f;
+                        scale = Vector3.Scale(av.BaseScale, new Vector3(1f - lungeThrust * 0.14f, 1f + lungeThrust * 0.18f, 1f + lungeThrust * 0.14f));
+                    }
+
+                    if (av.CastHopTimer > 0f)
+                    {
+                        av.CastHopTimer = Mathf.Max(0f, av.CastHopTimer - animDt);
+                        float n = 1f - (av.CastHopTimer / 0.36f);
+                        float arc = Mathf.Sin(Mathf.Clamp01(n) * Mathf.PI);
+                        hopY += arc * 0.34f;
+                        scale = Vector3.Scale(av.BaseScale, new Vector3(1f + arc * 0.10f, 1f + arc * 0.10f, 1f + arc * 0.10f));
+                    }
+
+                    if (av.HitShakeTimer > 0f)
+                    {
+                        av.HitShakeTimer = Mathf.Max(0f, av.HitShakeTimer - animDt);
+                        float intensity = av.HitShakeTimer / 0.34f;
+                        shakeX = Mathf.Sin(actorClock.SampledTime * 68f) * 0.14f * intensity;
+                        scale = Vector3.Scale(av.BaseScale, new Vector3(1f + 0.22f * intensity, 1f - 0.24f * intensity, 1f + 0.22f * intensity));
+                    }
+
+                    if (av.IsDefeatedAnim)
+                    {
+                        if (av.DefeatTimer > 0f)
+                        {
+                            av.DefeatTimer = Mathf.Max(0f, av.DefeatTimer - animDt);
+                            float rem = av.DefeatTimer / 0.38f;
+                            scale = av.BaseScale * rem;
+                            av.CurrentDefeatYaw += 540f * animDt;
+                            float baseYaw = av.Unit.Side == BattleSide.Player ? 0f : 180f;
+                            av.Root.transform.localRotation = Quaternion.Euler(0f, PixelGrid.Angle(baseYaw + av.CurrentDefeatYaw, 22.5f), 0f);
+                            if (av.DefeatTimer <= 0f)
+                            {
+                                av.Root.SetActive(false);
+                            }
+                        }
+                        else
                         {
                             av.Root.SetActive(false);
                         }
                     }
-                    else
-                    {
-                        av.Root.SetActive(false);
-                    }
+
+                    av.CurrentVisualScale = scale;
+                    av.CurrentVisualYOffset = hopY;
+                    av.CurrentVisualXShake = shakeX;
+                    av.Root.transform.localScale = av.CurrentVisualScale;
                 }
 
-                av.Root.transform.localPosition = pos;
-                av.Root.transform.localScale = scale;
+                av.Root.transform.localPosition = new Vector3(pos.x + av.CurrentVisualXShake, pos.y + av.CurrentVisualYOffset, pos.z);
             }
         }
 

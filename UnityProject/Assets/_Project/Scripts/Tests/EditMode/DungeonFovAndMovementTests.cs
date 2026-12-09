@@ -134,12 +134,13 @@ namespace Chu2uDungeon.Tests.EditMode
         }
 
         [Test]
-        public void FacingCone_SeesForwardAndAdjacentMinimumSense_ExcludesFarBehindAndFarSide()
+        public void FacingCone_SeesWideLateralFlanksWithSoftEdgeWeights_ExcludesFarBehind()
         {
             var model = BuildOpenRoom(7, 7, new GridCoord(3, 3), CardinalDirection.North);
             DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
 
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 3), "Origin always visible");
+            Assert.AreEqual(1f, model.GetVisibilityWeight(3, 3), 0.001f);
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 4), "Straight ahead visible");
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 6), "3 tiles ahead visible");
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 4), "Front-left diagonal visible");
@@ -150,10 +151,16 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(2, 3), "Immediate left neighbor must be visible via minimum 4-way sense");
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(4, 3), "Immediate right neighbor must be visible via minimum 4-way sense");
 
-            // Far behind and far perpendicular sides must remain unexplored outside the cone
+            // Wide lateral peripheral vision: 2 tiles left/right MUST be visible (with soft interpolated weight < 1.0) so strafing avoids blind monster collisions!
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(1, 3), "2 tiles left must be visible in wide lateral peripheral vision");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(5, 3), "2 tiles right must be visible in wide lateral peripheral vision");
+            Assert.Greater(model.GetVisibilityWeight(1, 3), 0.30f);
+            Assert.Less(model.GetVisibilityWeight(1, 3), 0.90f, "Peripheral flank tile should softly interpolate toward unseen memory");
+            Assert.Greater(model.GetVisibilityWeight(3, 4), model.GetVisibilityWeight(1, 3), "Core forward vision must stay brighter than lateral peripheral edge");
+
+            // Far behind must remain unexplored outside the wide forward-biased FOV
             Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(3, 1), "2 tiles behind must NOT be visible");
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(1, 3), "2 tiles left must NOT be visible until Q turn");
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(5, 3), "2 tiles right must NOT be visible until E turn");
+            Assert.AreEqual(0f, model.GetVisibilityWeight(3, 1), 0.001f);
         }
 
         [Test]
@@ -182,12 +189,14 @@ namespace Chu2uDungeon.Tests.EditMode
             DungeonFovCalculator.RecomputeVisibility(model);
             Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 5));
 
-            model.RotateRight(); // Now facing East — does NOT consume a turn!
+            model.RotateRight(); // East -> South (180 deg turn away from North) — does NOT consume a turn!
+            model.RotateRight();
             Assert.AreEqual(0, model.TurnCount, "Q/E rotation must not consume turns");
             DungeonFovCalculator.RecomputeVisibility(model);
 
-            Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 5), "North tile becomes stripped grey");
-            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(5, 3), "East tile becomes visible");
+            Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 5), "Far behind North tile becomes stripped grey");
+            Assert.AreEqual(0f, model.GetVisibilityWeight(3, 5), 0.001f);
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(3, 1), "South tile becomes visible");
         }
 
         [Test]
@@ -270,16 +279,19 @@ namespace Chu2uDungeon.Tests.EditMode
         {
             var model = BuildOpenRoom(7, 7, new GridCoord(3, 3), CardinalDirection.North);
             DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
-            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(5, 3), "East starts unexplored");
+            Assert.AreEqual(TileVisibilityState.Unexplored, model.GetVisibility(6, 3), "Far East (3 tiles sideways) starts unexplored");
+            float peripheralEastWeight = model.GetVisibilityWeight(5, 3);
+            Assert.Less(peripheralEastWeight, 0.90f, "2 tiles sideways starts softly feathered");
 
-            // Scheme A first-tap D: faces East (0 turns) and immediately opens East vision while greying North
+            // Turning East consumes 0 turns, opens far East, brightens East core, and dims far North
             model.SetFacing(CardinalDirection.East);
             DungeonFovCalculator.RecomputeVisibility(model, viewDistance: 4);
 
             Assert.AreEqual(0, model.TurnCount, "First-tap turn must consume 0 turns");
             Assert.AreEqual(CardinalDirection.East, model.PlayerFacing);
-            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(5, 3), "East must open immediately on first tap");
-            Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 5), "Previously seen North becomes stripped grey");
+            Assert.AreEqual(TileVisibilityState.VisibleInFacingFov, model.GetVisibility(6, 3), "Far East must open immediately on turn");
+            Assert.Greater(model.GetVisibilityWeight(5, 3), peripheralEastWeight, "East tile must brighten into core vision");
+            Assert.AreEqual(TileVisibilityState.ExploredOutOfSight, model.GetVisibility(3, 6), "Far North becomes stripped grey");
         }
 
         [Test]

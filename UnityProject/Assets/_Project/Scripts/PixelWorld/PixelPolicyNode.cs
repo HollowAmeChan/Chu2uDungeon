@@ -26,7 +26,8 @@ namespace Chu2uDungeon.PixelWorld
             {
                 var e = t.eulerAngles;
                 float step = rotationMode == PixelRotationMode.Quantized8Dir ? 45 : rotationMode == PixelRotationMode.Quantized16Dir ? 22.5f : Mathf.Max(.01f,rotationStep);
-                t.rotation = Quaternion.Euler(e.x,PixelGrid.Angle(e.y,step),e.z);
+                float roll = PixelGrid.Angle(Mathf.DeltaAngle(0f, e.z), 3f);
+                t.rotation = Quaternion.Euler(PixelGrid.Angle(Mathf.DeltaAngle(0f, e.x), 3f), PixelGrid.Angle(e.y, step), roll);
             }
             if (scaleMode == PixelScaleMode.Fixed) t.localScale = fixedScale;
             if (scaleMode == PixelScaleMode.DiscreteLevels)

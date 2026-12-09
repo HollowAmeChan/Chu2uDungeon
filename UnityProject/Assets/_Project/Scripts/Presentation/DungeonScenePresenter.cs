@@ -169,6 +169,8 @@ namespace Chu2uDungeon.Presentation
             public float StepTimer;
             public bool IsStepping;
             public float TargetYaw;
+            public float DisplayedYaw;
+            public float StepHopY;
         }
 
         private DungeonFloorModel _model;
@@ -182,6 +184,8 @@ namespace Chu2uDungeon.Presentation
         private float _foeStepTimer;
         private bool _foeIsStepping;
         private float _foeTargetYaw;
+        private float _foeDisplayedYaw;
+        private float _foeStepHopY;
         private bool _hasLiveFoe;
         private readonly Dictionary<string, WanderingVisual> _wanderingVisuals = new Dictionary<string, WanderingVisual>();
         private bool _battleTerrainMode;
@@ -1040,12 +1044,15 @@ namespace Chu2uDungeon.Presentation
                         if (cv.WallObjects[w] != null) cv.WallObjects[w].SetActive(true);
                     }
 
+                    // Soft-edge visibility weight (1.0 = core FOV, 0.32..0.99 = wide lateral peripheral feather, 0.0 = explored memory)
+                    float visVal = unexplored ? 1f : _model.GetVisibilityWeight(x, y);
+
                     for (int i = 0; i < cv.InteriorDressingObjects.Count; i++)
                     {
                         GameObject dressing = cv.InteriorDressingObjects[i];
                         if (dressing == null) continue;
                         dressing.SetActive(!unexplored);
-                        if (!unexplored) ApplyVisibility(dressing.GetComponentsInChildren<Renderer>(true), inFacingFov ? 1f : 0f);
+                        if (!unexplored) ApplyVisibility(dressing.GetComponentsInChildren<Renderer>(true), visVal);
                     }
 
                     // Strictly hide ALL dynamic props (chests, beacons, switches, FOEs) when explored-but-outside-FOV!
@@ -1059,8 +1066,7 @@ namespace Chu2uDungeon.Presentation
                         cv.PropRoot.SetActive(showProp);
                     }
 
-                    // Shader-driven _Visibility (1.0 = lit in FOV, 0.0 = dimmed explored memory styled per-material!)
-                    float visVal = unexplored ? 1f : inFacingFov ? 1f : 0f;
+                    // Shader-driven _Visibility (smoothly blends peripheral vision edge into explored memory!)
                     cv.VisibilityValue = visVal;
                     _mpb.SetFloat(VisibilityPropId, visVal);
                     _mpb.SetFloat(DitherFadePropId, 1f);
@@ -1185,7 +1191,7 @@ namespace Chu2uDungeon.Presentation
 
                 TileVisibilityState wallVisibility = _battleTerrainMode ? TileVisibilityState.VisibleInFacingFov : GetWallVisibility(g);
                 bool unexplored = !_battleTerrainMode && wallVisibility == TileVisibilityState.Unexplored;
-                float visibility = (unexplored || wallVisibility == TileVisibilityState.VisibleInFacingFov) ? 1f : 0f;
+                float visibility = (unexplored || _battleTerrainMode) ? 1f : GetWallVisibilityWeight(g);
                 for (int d = 0; d < g.WallDecalObjects.Count; d++)
                 {
                     GameObject decal = g.WallDecalObjects[d];
@@ -1225,6 +1231,15 @@ namespace Chu2uDungeon.Presentation
             if (_model.PlayerCoord == wall.NeighborCell && _model.PlayerFacing == wall.Dir.Opposite())
                 return TileVisibilityState.VisibleInFacingFov;
             return state;
+        }
+
+        private float GetWallVisibilityWeight(WallDitherGroup wall)
+        {
+            if (_model.PlayerCoord == wall.OwnerCell && _model.PlayerFacing == wall.Dir) return 1f;
+            if (_model.PlayerCoord == wall.NeighborCell && _model.PlayerFacing == wall.Dir.Opposite()) return 1f;
+            float ownerW = _model.GetVisibilityWeight(wall.OwnerCell);
+            float neighborW = _model.InBounds(wall.NeighborCell) ? _model.GetVisibilityWeight(wall.NeighborCell) : 0f;
+            return Mathf.Max(ownerW, neighborW);
         }
 
         /// <summary>
@@ -1278,7 +1293,9 @@ namespace Chu2uDungeon.Presentation
             if (instant || !Application.isPlaying)
             {
                 _liveFoeRoot.transform.position = targetWorld;
-                _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, _foeTargetYaw, 0f);
+                _foeDisplayedYaw = _foeTargetYaw;
+                _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, PixelGrid.Angle(_foeDisplayedYaw, 22.5f), 0f);
+                _foeStepHopY = 0f;
                 _foeIsStepping = false;
             }
             else
@@ -1352,7 +1369,9 @@ namespace Chu2uDungeon.Presentation
                     if (instant || !Application.isPlaying)
                     {
                         wv.Root.transform.position = targetWorld;
-                        wv.Root.transform.rotation = Quaternion.Euler(0f, wv.TargetYaw, 0f);
+                        wv.DisplayedYaw = wv.TargetYaw;
+                        wv.Root.transform.rotation = Quaternion.Euler(0f, PixelGrid.Angle(wv.DisplayedYaw, 22.5f), 0f);
+                        wv.StepHopY = 0f;
                         wv.IsStepping = false;
                     }
                     else
@@ -1658,52 +1677,76 @@ namespace Chu2uDungeon.Presentation
                 _pathTargetMarker.transform.localScale = new Vector3(pulse, 1f, pulse);
             }
 
+            float smoothDt = Time.deltaTime;
             float actorDelta = actorClock.Advance(Time.time);
-            if (actorDelta <= 0f) return;
+            bool artTick = actorDelta > 0f;
+
+            // Layer 1 (Programmatic Root Translation ONLY): smooth XZ step glide;
+            // Layer 2 (Unified 12 FPS Art/Pose Layer): 16-dir facing rotation & step hop Y strictly on the 12 FPS beat!
             if (_hasLiveFoe && _liveFoeRoot != null)
             {
-                float curYaw = _liveFoeRoot.transform.eulerAngles.y;
-                float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * actorDelta);
-                _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
-
+                float foeStepNorm = 0f;
+                Vector3 foeHoriz = _liveFoeRoot.transform.position;
                 if (_foeIsStepping)
                 {
-                    _foeStepTimer += actorDelta;
-                    float t = Mathf.Clamp01(_foeStepTimer / 0.14f);
-                    float smoothT = t * t * (3f - 2f * t);
-                    Vector3 pos = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
-                    pos.y += Mathf.Sin(t * Mathf.PI) * 0.22f;
-                    _liveFoeRoot.transform.position = pos;
-                    if (t >= 1f)
+                    _foeStepTimer += smoothDt;
+                    foeStepNorm = Mathf.Clamp01(_foeStepTimer / 0.14f);
+                    float smoothT = foeStepNorm * foeStepNorm * (3f - 2f * foeStepNorm);
+                    foeHoriz = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
+                    if (foeStepNorm >= 1f)
                     {
-                        _liveFoeRoot.transform.position = _foeEndPos;
+                        foeHoriz = _foeEndPos;
                         _foeIsStepping = false;
+                        _foeStepHopY = 0f;
                     }
                 }
+                else
+                {
+                    foeHoriz = GridToWorld(_liveFoeCoord);
+                }
+
+                if (artTick)
+                {
+                    _foeDisplayedYaw = Mathf.MoveTowardsAngle(_foeDisplayedYaw, _foeTargetYaw, 720f * actorDelta);
+                    _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, PixelGrid.Angle(_foeDisplayedYaw, 22.5f), 0f);
+                    _foeStepHopY = _foeIsStepping ? Mathf.Sin(foeStepNorm * Mathf.PI) * 0.22f : 0f;
+                }
+
+                _liveFoeRoot.transform.position = new Vector3(foeHoriz.x, foeHoriz.y + _foeStepHopY, foeHoriz.z);
             }
 
             foreach (var kv in _wanderingVisuals)
             {
                 var wv = kv.Value;
                 if (wv.Root == null) continue;
-                float curYaw = wv.Root.transform.eulerAngles.y;
-                float nextYaw = Mathf.MoveTowardsAngle(curYaw, wv.TargetYaw, 720f * actorDelta);
-                wv.Root.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
-
+                float stepNorm = 0f;
+                Vector3 horiz = wv.Root.transform.position;
                 if (wv.IsStepping)
                 {
-                    wv.StepTimer += actorDelta;
-                    float t = Mathf.Clamp01(wv.StepTimer / 0.14f);
-                    float smoothT = t * t * (3f - 2f * t);
-                    Vector3 pos = Vector3.Lerp(wv.StartPos, wv.EndPos, smoothT);
-                    pos.y += Mathf.Sin(t * Mathf.PI) * 0.18f;
-                    wv.Root.transform.position = pos;
-                    if (t >= 1f)
+                    wv.StepTimer += smoothDt;
+                    stepNorm = Mathf.Clamp01(wv.StepTimer / 0.14f);
+                    float smoothT = stepNorm * stepNorm * (3f - 2f * stepNorm);
+                    horiz = Vector3.Lerp(wv.StartPos, wv.EndPos, smoothT);
+                    if (stepNorm >= 1f)
                     {
-                        wv.Root.transform.position = wv.EndPos;
+                        horiz = wv.EndPos;
                         wv.IsStepping = false;
+                        wv.StepHopY = 0f;
                     }
                 }
+                else
+                {
+                    horiz = GridToWorld(wv.Coord);
+                }
+
+                if (artTick)
+                {
+                    wv.DisplayedYaw = Mathf.MoveTowardsAngle(wv.DisplayedYaw, wv.TargetYaw, 720f * actorDelta);
+                    wv.Root.transform.rotation = Quaternion.Euler(0f, PixelGrid.Angle(wv.DisplayedYaw, 22.5f), 0f);
+                    wv.StepHopY = wv.IsStepping ? Mathf.Sin(stepNorm * Mathf.PI) * 0.18f : 0f;
+                }
+
+                wv.Root.transform.position = new Vector3(horiz.x, horiz.y + wv.StepHopY, horiz.z);
             }
         }
 

@@ -14,7 +14,7 @@ namespace Chu2uDungeon.Rendering
         float targetZoom = 1f;
         float exploreZoom = 1f;
         PixelViewport viewport;
-        private PixelResolutionPreset resolution = PixelResolutionPreset.R640x360;
+        private PixelResolutionPreset resolution = PixelResolutionPreset.R800x450;
         [SerializeField] Shader displayShader;
         Material viewportMaterial;
         Vector2 deltaPixels;
@@ -92,10 +92,10 @@ namespace Chu2uDungeon.Rendering
         {
             resolution = resolution switch
             {
-                PixelResolutionPreset.R640x360 => PixelResolutionPreset.R854x480,
-                PixelResolutionPreset.R854x480 => PixelResolutionPreset.R480x270,
-                PixelResolutionPreset.R480x270 => PixelResolutionPreset.NativeHD,
-                _ => PixelResolutionPreset.R640x360
+                PixelResolutionPreset.R800x450 => PixelResolutionPreset.R854x480,
+                PixelResolutionPreset.R854x480 => PixelResolutionPreset.R640x360,
+                PixelResolutionPreset.R640x360 => PixelResolutionPreset.NativeHD,
+                _ => PixelResolutionPreset.R800x450
             };
         }
 
@@ -270,10 +270,12 @@ namespace Chu2uDungeon.Rendering
             int visibleHeight = resolution switch
             {
                 PixelResolutionPreset.R854x480 => 480,
+                PixelResolutionPreset.R800x450 => 450,
+                PixelResolutionPreset.R640x360 => 360,
                 PixelResolutionPreset.R480x270 => 270,
                 PixelResolutionPreset.NativeHD => Mathf.Max(1, Mathf.RoundToInt(rect.height *
                     (displayTarget && displayTarget.canvas ? displayTarget.canvas.scaleFactor : 1f))),
-                _ => 360
+                _ => 450
             };
             // Keep the whole formation above the portraits on smaller presets and narrow viewports.
             float battleZoom = Mathf.Min(PixelGrid.BattleZoom, visibleHeight * WorldUnitsPerPixel

@@ -3,26 +3,32 @@ using System;
 namespace Chu2uDungeon.Dungeon
 {
     /// <summary>
-    /// Computes directional facing-cone FOV with thin-wall edge shadowcasting.
+    /// Computes wide-lateral directional FOV with thin-wall edge shadowcasting and smooth peripheral edge falloff.
     /// Guarantees:
-    /// 1) Player's current tile is always visible.
-    /// 2) Only tiles within the forward facing cone (e.g. +/- 56 deg) and viewDistance can become visible.
+    /// 1) Player's current tile is always visible (weight = 1.0).
+    /// 2) Forward core cone (<= ~63 deg) is full bright (weight ~1.0); wide lateral peripheral band (up to +/-108 deg)
+    ///    remains VisibleInFacingFov (so monsters & props on the flanks are spotted before strafing into them!)
+    ///    while smoothly interpolating visibility weight [0.32 .. 1.0] toward explored-out-of-sight lighting.
     /// 3) Thin wall edges between adjacent tiles strictly block line of sight (including corner-pinch blocking).
-    /// 4) Previously explored tiles outside current facing FOV downgrade to ExploredOutOfSight (grey geometry only).
+    /// 4) Previously explored tiles outside FOV downgrade to ExploredOutOfSight (weight = 0.0).
     /// </summary>
     public static class DungeonFovCalculator
     {
+        public const float DefaultWideHalfConeDegrees = 108f;
         private static readonly float[] SampleOffsetsX = { 0f, -0.26f, 0.26f, -0.26f, 0.26f };
         private static readonly float[] SampleOffsetsY = { 0f, -0.26f, -0.26f, 0.26f, 0.26f };
 
-        public static void RecomputeVisibility(DungeonFloorModel model, int viewDistance = 5, float halfConeDegrees = 56f)
+        public static void RecomputeVisibility(DungeonFloorModel model, int viewDistance = 5, float halfConeDegrees = DefaultWideHalfConeDegrees)
         {
             if (model == null) return;
 
             GridCoord origin = model.PlayerCoord;
             model.PlayerFacing.ToDelta(out int fdx, out int fdy);
-            float cosThreshold = (float)Math.Cos(halfConeDegrees * (Math.PI / 180.0));
-            float maxDistSq = (viewDistance + 0.35f) * (viewDistance + 0.35f);
+            float outerHalfCone = Math.Max(30f, Math.Min(170f, halfConeDegrees));
+            float coreHalfCone = outerHalfCone * 0.58f;
+            float forwardReach = viewDistance + 0.35f;
+            float lateralReach = Math.Min(forwardReach, Math.Max(2.35f, viewDistance * 0.68f));
+            float rearFlankReach = Math.Min(lateralReach, Math.Max(1.65f, viewDistance * 0.45f));
 
             for (int y = 0; y < model.Height; y++)
             {
@@ -31,12 +37,13 @@ namespace Chu2uDungeon.Dungeon
                     var coord = new GridCoord(x, y);
                     if (coord == origin)
                     {
-                        model.SetVisibilityInternal(x, y, TileVisibilityState.VisibleInFacingFov);
+                        model.SetVisibilityInternal(x, y, TileVisibilityState.VisibleInFacingFov, 1f);
                         continue;
                     }
 
                     DungeonCellData cell = model.GetCell(x, y);
                     bool visible = false;
+                    float weight = 0f;
 
                     if (cell.IsSightTransparent)
                     {
@@ -52,20 +59,29 @@ namespace Chu2uDungeon.Dungeon
                                 : (dx < 0 ? CardinalDirection.West
                                 : (dy > 0 ? CardinalDirection.North : CardinalDirection.South));
                             visible = !model.IsEdgeOpaque(origin, adjDir);
+                            if (visible)
+                            {
+                                int dotAdj = dx * fdx + dy * fdy;
+                                weight = dotAdj > 0 ? 1f : (dotAdj == 0 ? 0.88f : 0.52f);
+                            }
                         }
                         else if (viewDistance > 0)
                         {
                             float rx = dx;
                             float ry = dy;
-                            float distSq = rx * rx + ry * ry;
+                            float dist = (float)Math.Sqrt(rx * rx + ry * ry);
+                            float cosAngle = (rx * fdx + ry * fdy) / dist;
+                            if (cosAngle > 1f) cosAngle = 1f;
+                            else if (cosAngle < -1f) cosAngle = -1f;
+                            float angleDeg = (float)(Math.Acos(cosAngle) * (180.0 / Math.PI));
 
-                            if (distSq <= maxDistSq)
+                            if (angleDeg <= outerHalfCone + 0.05f)
                             {
-                                float dist = (float)Math.Sqrt(distSq);
-                                float dot = (rx * fdx + ry * fdy) / dist;
-                                if (dot >= cosThreshold - 1e-4f)
+                                float effectiveReach = ComputeEffectiveReach(angleDeg, outerHalfCone, forwardReach, lateralReach, rearFlankReach);
+                                if (dist <= effectiveReach && HasUnblockedLineOfSight(model, origin, coord))
                                 {
-                                    visible = HasUnblockedLineOfSight(model, origin, coord);
+                                    visible = true;
+                                    weight = ComputeSoftVisibilityWeight(angleDeg, coreHalfCone, outerHalfCone, dist, effectiveReach);
                                 }
                             }
                         }
@@ -73,17 +89,63 @@ namespace Chu2uDungeon.Dungeon
 
                     if (visible)
                     {
-                        model.SetVisibilityInternal(x, y, TileVisibilityState.VisibleInFacingFov);
+                        model.SetVisibilityInternal(x, y, TileVisibilityState.VisibleInFacingFov, weight);
                     }
                     else
                     {
                         model.SetVisibilityInternal(x, y,
                             model.IsExplored(x, y)
                                 ? TileVisibilityState.ExploredOutOfSight
-                                : TileVisibilityState.Unexplored);
+                                : TileVisibilityState.Unexplored,
+                            0f);
                     }
                 }
             }
+        }
+
+        private static float ComputeEffectiveReach(float angleDeg, float outerHalfCone, float forwardReach, float lateralReach, float rearFlankReach)
+        {
+            if (angleDeg <= 45f) return forwardReach;
+            if (angleDeg <= 90f)
+            {
+                float t = SmoothStep((angleDeg - 45f) / 45f);
+                return forwardReach + (lateralReach - forwardReach) * t;
+            }
+            float span = Math.Max(1f, outerHalfCone - 90f);
+            float tRear = SmoothStep((angleDeg - 90f) / span);
+            return lateralReach + (rearFlankReach - lateralReach) * tRear;
+        }
+
+        private static float ComputeSoftVisibilityWeight(float angleDeg, float coreHalfCone, float outerHalfCone, float dist, float effectiveReach)
+        {
+            float angWeight = 1f;
+            if (angleDeg > coreHalfCone)
+            {
+                float span = Math.Max(1f, outerHalfCone - coreHalfCone);
+                float t = SmoothStep((angleDeg - coreHalfCone) / span);
+                angWeight = 1f + (0.36f - 1f) * t;
+            }
+
+            float distWeight = 1f;
+            float featherStart = Math.Max(1.0f, effectiveReach - 1.65f);
+            if (dist > featherStart)
+            {
+                float span = Math.Max(0.25f, effectiveReach - featherStart);
+                float t = SmoothStep((dist - featherStart) / span);
+                distWeight = 1f + (0.42f - 1f) * t;
+            }
+
+            float combined = angWeight * distWeight;
+            if (combined < 0.32f) return 0.32f;
+            if (combined > 1f) return 1f;
+            return combined;
+        }
+
+        private static float SmoothStep(float x)
+        {
+            if (x <= 0f) return 0f;
+            if (x >= 1f) return 1f;
+            return x * x * (3f - 2f * x);
         }
 
         private static bool HasUnblockedLineOfSight(DungeonFloorModel model, GridCoord origin, GridCoord target)

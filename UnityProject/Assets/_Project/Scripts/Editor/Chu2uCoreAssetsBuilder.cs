@@ -246,7 +246,7 @@ namespace Chu2uDungeon.Editor
                 ChestWood           = MakeToon("M_Prop_ChestWood", Chu2uPalette.EnvChestWood, null, 0f, null, 0f, 2f, 0f, 0.022f),
                 DoorBlue            = MakeWall("M_Prop_DoorBlue", Chu2uPalette.EnvShortcutBlue),
                 FogGrey             = MakeToon("M_Env_ExploredFogGrey", Chu2uPalette.ExploredFogGrey, null, 1f),
-                FootShadow          = MakeToon("M_Chu2u_FootShadow", Chu2uPalette.UiPanelDark),
+                FootShadow          = MakeSoftContactShadow("M_Chu2u_FootShadow"),
                 HairWhite           = MakeToon("M_Chu2u_HairWhite", Chu2uPalette.Chu2uHair, null, 0f, null, 0f, 2f, 0f, 0.032f),
                 TechBlack           = MakeToon("M_Chu2u_TechBlack", Chu2uPalette.Chu2uTechBlack, null, 0f, null, 0f, 2f, 0f, 0.022f),
                 LimeAccent          = MakeToon("M_Chu2u_LimeAccent", Chu2uPalette.Chu2uLime, null, 0f, Chu2uPalette.Chu2uLime * 0.25f, 0f, 2f, 0f, 0.024f),
@@ -268,6 +268,31 @@ namespace Chu2uDungeon.Editor
                 if (material != null && wallShader != null) material.shader = wallShader;
                 if (material != null) material.SetFloat("_EnableSphereDither", 1f);
                 return material;
+            }
+
+            Material MakeSoftContactShadow(string name)
+            {
+                Shader decalShader = Shader.Find("Chu2u/PixelDecalTransparent") ?? toonShader;
+                string path = $"{PaletteMatDir}/{name}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null)
+                {
+                    mat = new Material(decalShader);
+                    AssetDatabase.CreateAsset(mat, path);
+                }
+                else
+                {
+                    mat.shader = decalShader;
+                }
+                Texture2D shadowTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Textures/Biomes/F0_F1/Decal_Prop_ContactShadow.png");
+                mat.SetTexture("_BaseMap", shadowTex);
+                // Subtle cool-tinted translucent grounding halo (~22% alpha, ZWrite Off -> zero depth-outline black ring, blends seamlessly with real cast shadow!)
+                mat.SetColor("_BaseColor", new Color(0.18f, 0.22f, 0.34f, 0.22f));
+                if (mat.HasProperty("_Visibility")) mat.SetFloat("_Visibility", 1f);
+                if (mat.HasProperty("_DitherFade")) mat.SetFloat("_DitherFade", 1f);
+                if (mat.HasProperty("_EnableSphereDither")) mat.SetFloat("_EnableSphereDither", 0f);
+                EditorUtility.SetDirty(mat);
+                return mat;
             }
         }
 
@@ -465,17 +490,27 @@ namespace Chu2uDungeon.Editor
                     else motion.Configure(visuals, 3f, 0.08f, 0.06f, 4.5f, phase);
                 }
 
-                if (root.transform.Find("ContactShadow") == null && root.transform.Find("FootDropShadow") == null
-                    && visuals.Find("ContactShadow") == null && visuals.Find("FootDropShadow") == null)
+                // Always refresh ContactShadow into a subtle translucent flat quad (eliminates old opaque black cylinder & depth-outline ring!)
+                foreach (Transform parentT in new[] { root.transform, visuals })
                 {
-                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    shadow.name = "ContactShadow";
-                    shadow.transform.SetParent(root.transform, false);
-                    shadow.transform.localPosition = new Vector3(0f, 0.008f, 0f);
-                    shadow.transform.localScale = hero ? new Vector3(0.68f, 0.008f, 0.58f) : new Vector3(0.58f, 0.006f, 0.52f);
-                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
-                    shadow.GetComponent<Renderer>().sharedMaterial = shadowMaterial;
+                    for (int i = parentT.childCount - 1; i >= 0; i--)
+                    {
+                        var child = parentT.GetChild(i);
+                        if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                            Object.DestroyImmediate(child.gameObject);
+                    }
                 }
+                var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                shadow.name = "ContactShadow";
+                shadow.transform.SetParent(root.transform, false);
+                shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shadow.transform.localScale = hero ? new Vector3(0.62f, 0.54f, 1f) : new Vector3(0.54f, 0.48f, 1f);
+                Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                var shadowRend = shadow.GetComponent<Renderer>();
+                shadowRend.sharedMaterial = shadowMaterial;
+                shadowRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                shadowRend.receiveShadows = false;
 
                 if (PrefabUtility.SaveAsPrefabAsset(root, path) == null)
                     throw new System.InvalidOperationException($"Failed to save character prefab: {path}");

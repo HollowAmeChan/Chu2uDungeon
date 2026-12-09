@@ -36,10 +36,10 @@ namespace Chu2uDungeon.Tests.EditMode
         [TestCase(.75f)] [TestCase(1f)] [TestCase(1.5f)] [TestCase(1.65f)]
         public void WorldLockedZoomKeepsGuardsAndPickingAligned(float zoom)
         {
-            var viewport = new PixelViewport(360, 16f / 9f, zoom);
-            Assert.AreEqual(new Vector2Int(858, 484), viewport.Buffer);
-            Assert.AreEqual(1f / 32f, 2f * viewport.HalfHeight / viewport.Buffer.y);
-            Assert.AreEqual(360f / zoom, viewport.Visible.y);
+            var viewport = new PixelViewport(450, 16f / 9f, zoom);
+            Assert.AreEqual(new Vector2Int(1071, 604), viewport.Buffer);
+            Assert.AreEqual(1f / 40f, 2f * viewport.HalfHeight / viewport.Buffer.y);
+            Assert.AreEqual(450f / zoom, viewport.Visible.y);
             Assert.That(viewport.Origin.x, Is.GreaterThanOrEqualTo(2f));
             Assert.That(viewport.Origin.y, Is.GreaterThanOrEqualTo(2f));
             Assert.That(viewport.Origin.x + viewport.Visible.x, Is.LessThanOrEqualTo(viewport.Buffer.x - 2f));
@@ -51,7 +51,7 @@ namespace Chu2uDungeon.Tests.EditMode
                 var normalized = viewport.BufferUV(uv, delta);
                 var source = Vector2.Scale(normalized, viewport.Buffer);
                 var expected = (Vector2)viewport.Buffer * .5f + delta
-                    + Vector2.Scale(uv - Vector2.one * .5f, new Vector2(640f, 360f) / zoom);
+                    + Vector2.Scale(uv - Vector2.one * .5f, new Vector2(800f, 450f) / zoom);
                 Assert.Less((source - expected).magnitude, .0002f);
             }
         }
@@ -71,10 +71,10 @@ namespace Chu2uDungeon.Tests.EditMode
                 {
                     view.SetExploreZoom(zoom);
                     view.SnapCameraNow(true);
-                    Assert.AreEqual(Mathf.RoundToInt(360 / zoom), view.VisibleSize.y);
+                    Assert.AreEqual(Mathf.RoundToInt(450 / zoom), view.VisibleSize.y);
                     Assert.AreSame(texture, camera.targetTexture);
                     Assert.AreEqual(position, camera.transform.position);
-                    Assert.AreEqual(1f / 32f, view.WorldUnitsPerPixel);
+                    Assert.AreEqual(1f / 40f, view.WorldUnitsPerPixel);
                     Assert.AreEqual(view.WorldUnitsPerPixel, 2f * camera.orthographicSize / texture.height);
                 }
                 view.SetBattleView(true, Vector3.zero, instant: true);
@@ -326,6 +326,29 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(2, 4), CardinalDirection.North)));
             Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(3, 4), CardinalDirection.North)));
             Assert.IsFalse(plan.HiddenOriginalWalls.Contains(new DungeonWallKey(new GridCoord(5, 4), CardinalDirection.North)));
+        }
+
+        [Test]
+        public void Unified12FpsAnimationClock_SynchronizesFrameBeatsAcrossIndependentActors()
+        {
+            var clockA = new ActorAnimationClock();
+            var clockB = new ActorAnimationClock();
+
+            // Two independent clocks advancing on the same Time.time MUST step on identical 12 FPS boundaries!
+            Assert.Greater(clockA.Advance(0.09f), 0f);
+            Assert.Greater(clockB.Advance(0.09f), 0f);
+            Assert.AreEqual(clockA.FrameIndex, clockB.FrameIndex);
+            Assert.AreEqual(clockA.SampledTime, clockB.SampledTime, 0.0001f);
+
+            // Within the same 1/12s window (0.09s -> 0.14s both in frame 1), neither clock fires an art step!
+            Assert.AreEqual(0f, clockA.Advance(0.14f), 0.0001f);
+            Assert.AreEqual(0f, clockB.Advance(0.14f), 0.0001f);
+
+            // Crossing 2/12s (0.1667s -> 0.17s) fires both clocks in strict lockstep!
+            Assert.Greater(clockA.Advance(0.17f), 0f);
+            Assert.Greater(clockB.Advance(0.17f), 0f);
+            Assert.AreEqual(2, clockA.FrameIndex);
+            Assert.AreEqual(clockA.FrameIndex, clockB.FrameIndex);
         }
     }
 }

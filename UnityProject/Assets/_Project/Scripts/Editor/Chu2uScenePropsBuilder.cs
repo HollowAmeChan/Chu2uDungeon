@@ -53,7 +53,7 @@ namespace Chu2uDungeon.Editor
             new Color(0.40f, 0.65f, 0.52f, 1f), new Color(1f, 0.73f, 0.40f, 0.42f),
             new Color(0.72f, 0.69f, 0.54f, 0.92f), new Color(0.31f, 0.35f, 0.39f, 0.43f),
             new Color(0.91f, 0.86f, 0.72f, 1f), Color.white,
-            new Color(0.85f, 0.66f, 0.49f, 1f), new Color(0.81f, 0.88f, 0.77f, 1f), new Color(0.04f, 0.05f, 0.08f, 0.20f)
+            new Color(0.85f, 0.66f, 0.49f, 1f), new Color(0.81f, 0.88f, 0.77f, 1f), new Color(0.14f, 0.18f, 0.28f, 0.16f)
         };
 
         private static readonly string[] DecalPrefabNames =

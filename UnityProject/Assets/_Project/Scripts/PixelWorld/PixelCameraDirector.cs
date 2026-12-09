@@ -145,6 +145,7 @@ namespace Chu2uDungeon.PixelWorld
             {
                 PixelResolutionPreset.R480x270 => 270,
                 PixelResolutionPreset.R640x360 => 360,
+                PixelResolutionPreset.R800x450 => 450,
                 PixelResolutionPreset.R854x480 => 480,
                 _ => Mathf.Max(1, Screen.height)
             };

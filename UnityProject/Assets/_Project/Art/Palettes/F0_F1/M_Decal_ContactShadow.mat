@@ -35,6 +35,6 @@ Material:
     - _EnableSphereDither: 0
     - _Visibility: 1
     m_Colors:
-    - _BaseColor: {r: 0.04, g: 0.05, b: 0.08, a: 0.2}
+    - _BaseColor: {r: 0.14, g: 0.18, b: 0.28, a: 0.16}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

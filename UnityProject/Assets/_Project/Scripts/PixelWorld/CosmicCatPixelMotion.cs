@@ -34,9 +34,11 @@ namespace Chu2uDungeon.PixelWorld
             switch (motion)
             {
                 case MotionType.PatrolHop:
+                    // Layer 1 (Programmatic root translation only): smooth world-space locomotion; root rotation NEVER rotates continuously!
                     transform.localPosition = origin + new Vector3(Mathf.Sin(u)*.85f,0,Mathf.Cos(u)*.34f);
-                    transform.localRotation = Quaternion.LookRotation(new Vector3(Mathf.Cos(u)*.85f,0,-Mathf.Sin(u)*.34f));
-                    yaw = Mathf.Atan2(Mathf.Cos(t)*.85f,-Mathf.Sin(t)*.34f)*Mathf.Rad2Deg-transform.localEulerAngles.y;
+                    transform.localRotation = Quaternion.identity;
+                    // Layer 2 (Unified 12 FPS art/pose layer): quantized 16-dir facing + hop + squash in lockstep!
+                    yaw = PixelGrid.Angle(Mathf.Atan2(Mathf.Cos(t)*.85f,-Mathf.Sin(t)*.34f)*Mathf.Rad2Deg, 22.5f);
                     height = Mathf.Abs(Mathf.Sin(t*4))*.26f;
                     stretch = .90f + height*.85f;
                     break;
@@ -46,7 +48,7 @@ namespace Chu2uDungeon.PixelWorld
                     if (fxRoot) fxRoot.localPosition = new Vector3(.42f*Mathf.Cos(u*3),1.2f+.12f*Mathf.Sin(u*4),.42f*Mathf.Sin(u*3));
                     break;
                 case MotionType.TurntableSpin:
-                    yaw = t*32;
+                    yaw = PixelGrid.Angle(t*32, 22.5f);
                     break;
                 case MotionType.GiantFoeLunge:
                     float phase = Mathf.Repeat(t,3)/3;
