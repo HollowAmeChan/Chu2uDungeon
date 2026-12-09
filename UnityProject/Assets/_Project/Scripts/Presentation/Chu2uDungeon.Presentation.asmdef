@@ -2,6 +2,7 @@
     "name": "Chu2uDungeon.Presentation",
     "rootNamespace": "Chu2uDungeon.Presentation",
     "references": [
+        "Chu2uDungeon.PixelWorld",
         "Chu2uDungeon.Core",
         "Chu2uDungeon.Dungeon",
         "Chu2uDungeon.MapDrawing",

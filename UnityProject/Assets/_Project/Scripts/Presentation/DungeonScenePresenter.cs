@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Chu2uDungeon.PixelWorld;
 using Chu2uDungeon.Core;
 using Chu2uDungeon.Dungeon;
 
@@ -12,8 +13,11 @@ namespace Chu2uDungeon.Presentation
     /// - ExploredOutOfSight: stripped neutral grey floor & walls ONLY (all props/chests/FOEs hidden!)
     /// - VisibleInFacingFov: full bright color + all dynamic objects visible
     /// </summary>
+    [DefaultExecutionOrder(110)]
     public class DungeonScenePresenter : MonoBehaviour
     {
+        readonly ActorAnimationClock actorClock = new ActorAnimationClock();
+
         public const float CellSize = 2.0f;
 
         [Header("Data & Visual Materials")]
@@ -1377,15 +1381,17 @@ namespace Chu2uDungeon.Presentation
                 _pathTargetMarker.transform.localScale = new Vector3(pulse, 1f, pulse);
             }
 
+            float actorDelta = actorClock.Advance(Time.time);
+            if (actorDelta <= 0f) return;
             if (_hasLiveFoe && _liveFoeRoot != null)
             {
                 float curYaw = _liveFoeRoot.transform.eulerAngles.y;
-                float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * Time.deltaTime);
+                float nextYaw = Mathf.MoveTowardsAngle(curYaw, _foeTargetYaw, 720f * actorDelta);
                 _liveFoeRoot.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
 
                 if (_foeIsStepping)
                 {
-                    _foeStepTimer += Time.deltaTime;
+                    _foeStepTimer += actorDelta;
                     float t = Mathf.Clamp01(_foeStepTimer / 0.14f);
                     float smoothT = t * t * (3f - 2f * t);
                     Vector3 pos = Vector3.Lerp(_foeStartPos, _foeEndPos, smoothT);
@@ -1404,12 +1410,12 @@ namespace Chu2uDungeon.Presentation
                 var wv = kv.Value;
                 if (wv.Root == null) continue;
                 float curYaw = wv.Root.transform.eulerAngles.y;
-                float nextYaw = Mathf.MoveTowardsAngle(curYaw, wv.TargetYaw, 720f * Time.deltaTime);
+                float nextYaw = Mathf.MoveTowardsAngle(curYaw, wv.TargetYaw, 720f * actorDelta);
                 wv.Root.transform.rotation = Quaternion.Euler(0f, nextYaw, 0f);
 
                 if (wv.IsStepping)
                 {
-                    wv.StepTimer += Time.deltaTime;
+                    wv.StepTimer += actorDelta;
                     float t = Mathf.Clamp01(wv.StepTimer / 0.14f);
                     float smoothT = t * t * (3f - 2f * t);
                     Vector3 pos = Vector3.Lerp(wv.StartPos, wv.EndPos, smoothT);

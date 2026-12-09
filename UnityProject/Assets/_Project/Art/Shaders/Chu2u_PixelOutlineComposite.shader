@@ -16,6 +16,7 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             TEXTURE2D(_BlitTexture);
             float4 _UvFlips, _PixelTexel, _DepthParameters, _CreaseParameters, _Ink;
+            float4 _CreaseTint;
             float _OutlineMode;
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings Vert(uint id : SV_VertexID)
@@ -67,7 +68,7 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                     float u=1-dot(n,NormalAt(uv+dy)), d=1-dot(n,NormalAt(uv-dy));
                     float crease=Band(_CreaseParameters.x,_CreaseParameters.y,max(abs(l-r),abs(u-d)));
                     crease *= 1-Band(_CreaseParameters.z,_CreaseParameters.w,sumDepth);
-                    color.rgb=lerp(color.rgb,saturate(color.rgb*(1+_Ink.y)),crease*_Ink.w);
+                    color.rgb=lerp(color.rgb,saturate(color.rgb*(1+_Ink.y*_CreaseTint.rgb)),crease*_Ink.w);
                 }
                 return color;
             }

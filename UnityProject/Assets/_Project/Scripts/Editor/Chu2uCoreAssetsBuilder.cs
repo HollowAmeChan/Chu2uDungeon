@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using Chu2uDungeon.PixelWorld;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -338,14 +339,17 @@ namespace Chu2uDungeon.Editor
             {
                 string variant = variants[i];
                 bool ghost = variant == "GhostWave";
-                var material = CharacterMaterial($"M_CosmicCat_V2_{variant}", "Chu2u/CosmicJelly",
+                var material = CharacterMaterial($"M_CosmicCat_V2_{variant}", ghost ? "Chu2u/CosmicJelly" : "Chu2u/CosmicCatPixelLab",
                     $"Tex_CosmicCat_{(ghost ? "Blue" : variant)}");
-                material.SetFloat("_UseBaseMap", 1f);
-                material.SetFloat("_Alpha", ghost ? 0.72f : 0.95f);
-                material.SetFloat("_RimPower", ghost ? 2.4f : 3f);
-                material.SetFloat("_RimStrength", ghost ? 1.15f : 0.85f);
-                material.SetFloat("_GhostAmount", ghost ? 1f : 0f);
-                material.SetColor("_RimColor", Color.white);
+                if (ghost)
+                {
+                    material.SetFloat("_UseBaseMap", 1f);
+                    material.SetFloat("_Alpha", 0.72f);
+                    material.SetFloat("_RimPower", 2.4f);
+                    material.SetFloat("_RimStrength", 1.15f);
+                    material.SetFloat("_GhostAmount", 1f);
+                    material.SetColor("_RimColor", Color.white);
+                }
                 EditorUtility.SetDirty(material);
                 UpdateCharacterPrefab("Companions", $"PF_Mascot_CosmicCat_{variant}", catModel, material, mats.FootShadow, false, i * 0.9f);
             }
@@ -386,7 +390,7 @@ namespace Chu2uDungeon.Editor
             }
             material.shader = shader;
             material.SetTexture("_BaseMap", texture);
-            material.SetColor("_BaseColor", Color.white);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
             return material;
         }
 
@@ -428,6 +432,13 @@ namespace Chu2uDungeon.Editor
                     visuals = new GameObject("Visuals").transform;
                     visuals.SetParent(root.transform, false);
                 }
+                if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                    policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                policy.scaleLevels = new[] { .93f, 1f, 1.07f };
+
                 // Preserve the existing root, bounce bindings and shadow. Replace only the model under Visuals.
                 for (int i = visuals.childCount - 1; i >= 0; i--)
                 {

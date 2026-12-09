@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using Chu2uDungeon.PixelWorld;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -107,6 +108,7 @@ namespace Chu2uDungeon.Editor
             var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(FloorAssetPath);
             if (asset == null) asset = CreateOrUpdateFloor01Asset();
             var viridis = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02AssetPath) ?? CreateOrUpdateFloor02Asset();
+            PixelStabilityLabBuilder.InstallFeatures();
             Chu2uCoreAssetsBuilder.BuildCoreAssets();
             Chu2uDungeonModulesBuilder.BuildAll();
             BuildFloor01Scene(asset, viridis);
@@ -115,6 +117,7 @@ namespace Chu2uDungeon.Editor
 
         public static void RebuildFloorsAndScene()
         {
+            PixelStabilityLabBuilder.InstallFeatures();
             Chu2uCoreAssetsBuilder.BuildCoreAssets();
             Chu2uDungeonModulesBuilder.BuildAll();
             var office = CreateOrUpdateFloor01Asset();
@@ -351,7 +354,7 @@ namespace Chu2uDungeon.Editor
             sun.color = Chu2uPalette.SunWarmLight;
             sun.intensity = 1.18f;
             sunGo.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
-            sun.shadows = LightShadows.None;
+            sun.shadows = LightShadows.Hard;
             sun.shadowBias = 0.02f;
             sun.shadowNormalBias = 0.25f;
 
@@ -1823,8 +1826,7 @@ namespace Chu2uDungeon.Editor
             bagTabRoot.gameObject.SetActive(false);
             partyModalDimmer.gameObject.SetActive(false);
 
-            // World Camera: Option 1 Light Oblique Perspective Exploration (Pitch 34 deg, Yaw 14 deg, FOV 34 deg)
-            // + Outer HDR Atmospheric Skybox + Discrete 90° RMB Drum-Spin Orbit -> Seamless Battle Swoop!
+            // Orthographic world camera. The overlay canvas composites its overscanned texture below the HD HUD.
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
             pixelCamGo.tag = "MainCamera";
             var cam = pixelCamGo.AddComponent<Camera>();
@@ -1834,12 +1836,14 @@ namespace Chu2uDungeon.Editor
             cam.farClipPlane = 120f;
             cam.depth = -1;
             var pixelCam = pixelCamGo.AddComponent<FixedOriginPixelCamera>();
+            pixelCamGo.AddComponent<PixelTransformManager>().includeSceneNodes = true;
+            sunGo.AddComponent<DirectionalShadowSnapper>().worldCamera = cam;
             pixelCam.Configure(
                 heroGo.transform,
                 rawImg,
                 new Vector3(-2.77f, 8.27f, -11.10f),
                 new Vector3(34f, 14f, 0f),
-                exploreFov: 34f
+                viewportShader: AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/Chu2u_PixelViewportDisplay.shader")
             );
 
             // Player Controller + Lead Hero 3D Swap Prefabs + Battle Stage + Battle Flow + HUD Wiring
@@ -1869,6 +1873,7 @@ namespace Chu2uDungeon.Editor
                 LoadMat("M_Env_ExploredFogGrey"),
                 LoadMat("M_Env_F1_OfficeTerrazzo")
             );
+            battleStage.ConfigureGhostMaterial(LoadMat("M_CosmicCat_V2_GhostWave"));
             battleStage.ConfigureViridisTerrain(LoadMat("M_Env_F2A_SteppingStones"), LoadMat("M_Env_F2B_LabEpoxy"));
             var battleFlow = presenterGo.AddComponent<BattleFlowController>();
             battleFlow.Configure(controller, presenter, battleStage, pixelCam, heroGo.transform);
@@ -1964,9 +1969,13 @@ namespace Chu2uDungeon.Editor
                 "Assets/_Project/Art/Shaders/Chu2u_PixelCutoutLit.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_PixelDecalTransparent.shader",
                 "Assets/_Project/Art/Shaders/Chu2u_HdrAtmosphereSkybox.shader",
-                "Assets/_Project/Art/Shaders/Chu2u_CosmicJelly.shader"
+                "Assets/_Project/Art/Shaders/Chu2u_CosmicJelly.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_CosmicCatPixelLab.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelOutlineComposite.shader",
+                "Assets/_Project/Art/Shaders/Chu2u_PixelViewportDisplay.shader"
             };
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            PixelStabilityLabBuilder.CheckShaders();
             var shaderErrors = new List<string>();
             foreach (string path in shaderPaths)
             {

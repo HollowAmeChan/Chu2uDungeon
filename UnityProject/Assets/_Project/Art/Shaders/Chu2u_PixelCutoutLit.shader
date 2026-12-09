@@ -268,12 +268,12 @@ Shader "Chu2u/PixelCutoutLit"
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Chu2u_PixelCutoutLitGeometry.hlsl"
-            float _Chu2uPixelScreenOutlineActive;
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "Chu2u_DepthNormals.hlsl"
+            float _Chu2uEnablePixelDepthNormals;
             PixelNormalsOutput Normals(Varyings IN)
             {
-                clip(_Chu2uPixelScreenOutlineActive - 0.5);
+                clip(_Chu2uEnablePixelDepthNormals - 0.5);
                 UNITY_SETUP_INSTANCE_ID(IN);
                 ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;

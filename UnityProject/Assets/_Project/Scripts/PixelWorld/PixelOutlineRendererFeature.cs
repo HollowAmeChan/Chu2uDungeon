@@ -20,7 +20,7 @@ namespace Chu2uDungeon.PixelWorld
         protected override void Dispose(bool disposing) => CoreUtils.Destroy(material);
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (material && PixelCameraDirector.TryGetActiveDirector(renderingData.cameraData.camera, out var dir) && dir.ShouldRenderPixelOutline)
+            if (material && PixelCameraRegistry.TryGet(renderingData.cameraData.camera, out var dir) && dir.ShouldRenderPixelOutline)
                 renderer.EnqueuePass(pass);
         }
 
@@ -39,6 +39,7 @@ namespace Chu2uDungeon.PixelWorld
             {
                 public TextureHandle color, depth, normals, destination;
                 public Vector4 depthParameters, creaseParameters, ink, texel;
+                public Color creaseTint;
                 public float mode;
                 public Texture importedColor;
                 public Material material;
@@ -48,7 +49,7 @@ namespace Chu2uDungeon.PixelWorld
             {
                 var resources = frameData.Get<UniversalResourceData>();
                 var camera = frameData.Get<UniversalCameraData>();
-                if (!PixelCameraDirector.TryGetActiveDirector(camera.camera, out var dir) || !dir.ShouldRenderPixelOutline) return;
+                if (!PixelCameraRegistry.TryGet(camera.camera, out var dir) || !dir.ShouldRenderPixelOutline) return;
                 var src = resources.activeColorTexture;
                 var depth = resources.cameraDepthTexture;
                 var normals = resources.cameraNormalsTexture;
@@ -75,11 +76,12 @@ namespace Chu2uDungeon.PixelWorld
                     data.normals = normals;
                     data.material = material;
                     data.properties = properties;
-                    var s = dir.settings;
+                    var s = dir.Settings;
                     data.depthParameters = new Vector4(s.depthThreshold,s.angleZCutoff,s.angleZScale,s.outlineMaxDistance);
                     data.creaseParameters = new Vector4(s.normalSmoothLow,s.normalSmoothHigh,s.creaseDepthLow,s.creaseDepthHigh);
                     data.ink = new Vector4(s.lineDarken,s.creaseBrighten,s.lineAlpha,s.creaseAlpha);
-                    data.mode = (float)dir.outline;
+                    data.creaseTint = s.creaseTint;
+                    data.mode = (float)dir.Outline;
                     data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width,1f / camera.cameraTargetDescriptor.height,0,0);
                     builder.UseTexture(src);
                     builder.UseTexture(depth);
@@ -101,6 +103,7 @@ namespace Chu2uDungeon.PixelWorld
                         block.SetVector("_CreaseParameters",p.creaseParameters);
                         block.SetVector("_Ink",p.ink);
                         block.SetVector("_PixelTexel",p.texel);
+                        block.SetColor("_CreaseTint", p.creaseTint);
                         block.SetFloat("_OutlineMode",p.mode);
                         ctx.cmd.DrawProcedural(Matrix4x4.identity,p.material,0,MeshTopology.Triangles,3,1,block);
                     });

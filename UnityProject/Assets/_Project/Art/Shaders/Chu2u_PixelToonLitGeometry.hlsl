@@ -41,13 +41,15 @@ CBUFFER_START(UnityPerMaterial)
     half _EnableSphereDither;
 CBUFFER_END
 
+float _Chu2uPixelScreenOutlineActive;
+
 void ApplyBayerDither4x4(float2 screenPosPx, half fade)
 {
     if (fade >= 0.999h) return;
     if (fade <= 0.001h) clip(-1.0h);
 
-    // Crisp 2x2 screen-pixel Bayer 4x4 ordered dither (100% pure SM3.0 / WebGL2 safe!)
-    float2 p = floor(screenPosPx * 0.5);
+    // Screen-aligned Bayer 4x4 ordered dither (100% pure SM3.0 / WebGL2 safe!)
+    float2 p = floor(screenPosPx * (_Chu2uPixelScreenOutlineActive > 0.5 ? 1.0 : 0.5));
     float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
     float2 b0 = step(1.5, q);
     float2 b1 = step(0.5, frac(q * 0.5 + 0.001) * 2.0);

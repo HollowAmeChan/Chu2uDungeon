@@ -240,12 +240,13 @@ Shader "Chu2u/PixelToonLit"
                 half _EnableSphereDither;
             CBUFFER_END
 
+            float _Chu2uPixelScreenOutlineActive;
             void ApplyBayerDither4x4(float2 screenPosPx, half fade)
             {
                 if (fade >= 0.999h) return;
                 if (fade <= 0.001h) clip(-1.0h);
 
-                float2 p = floor(screenPosPx * 0.5);
+                float2 p = floor(screenPosPx * (_Chu2uPixelScreenOutlineActive > 0.5 ? 1.0 : 0.5));
                 float2 q = floor(frac(p * 0.25 + 0.001) * 4.0);
                 float2 b0 = step(1.5, q);
                 float2 b1 = step(0.5, frac(q * 0.5 + 0.001) * 2.0);
@@ -289,7 +290,6 @@ Shader "Chu2u/PixelToonLit"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            float _Chu2uPixelScreenOutlineActive;
             Varyings OutlineVert(Attributes IN)
             {
                 Varyings OUT;
@@ -435,12 +435,12 @@ Shader "Chu2u/PixelToonLit"
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Chu2u_PixelToonLitGeometry.hlsl"
-            float _Chu2uPixelScreenOutlineActive;
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "Chu2u_DepthNormals.hlsl"
+            float _Chu2uEnablePixelDepthNormals;
             PixelNormalsOutput Normals(Varyings IN)
             {
-                clip(_Chu2uPixelScreenOutlineActive - 0.5);
+                clip(_Chu2uEnablePixelDepthNormals - 0.5);
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half finalFade = _DitherFade * ComputeSphericalBayerFade(IN.positionWS);
                 ApplyBayerDither4x4(IN.positionCS.xy, finalFade);

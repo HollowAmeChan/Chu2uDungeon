@@ -99,6 +99,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 524066059751999702}
+  - component: {fileID: 410193320001}
   m_Layer: 0
   m_Name: Visuals
   m_TagString: Untagged
@@ -119,9 +120,31 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 534722085449340644}
+  - {fileID: 4599159383073742693}
   m_Father: {fileID: 4311560702715629304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &410193320001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5870226936168868179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a912b17172394db6977b29d94172f6ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.PixelPolicyNode
+  visualRoot: {fileID: 0}
+  positionMode: 1
+  rotationMode: 2
+  scaleMode: 2
+  rotationStep: 22.5
+  fixedScale: {x: 1, y: 1, z: 1}
+  scaleLevels:
+  - 0.93
+  - 1
+  - 1.07
 --- !u!1 &9059512652520157952
 GameObject:
   m_ObjectHideFlags: 0
@@ -174,7 +197,8 @@ MonoBehaviour:
   hoverAmplitude: 0.06
   swayAngleDegrees: 4.5
   phaseOffset: 4.5
---- !u!1001 &63349024572240143
+  pixelAnimation: 1
+--- !u!1001 &4060494697942923406
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -235,8 +259,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 20aa3ef8504e42b29f13219eb5425e6a, type: 3}
---- !u!4 &534722085449340644 stripped
+--- !u!4 &4599159383073742693 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 20aa3ef8504e42b29f13219eb5425e6a, type: 3}
-  m_PrefabInstance: {fileID: 63349024572240143}
+  m_PrefabInstance: {fileID: 4060494697942923406}
   m_PrefabAsset: {fileID: 0}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Chu2uDungeon.PixelWorld;
 using Chu2uDungeon.Battle;
 using Chu2uDungeon.Core;
 using Chu2uDungeon.Dungeon;
@@ -15,6 +16,8 @@ namespace Chu2uDungeon.Presentation
     /// </summary>
     public class BattleStagePresenter : MonoBehaviour
     {
+        readonly ActorAnimationClock actorClock = new ActorAnimationClock();
+
         [Header("Character & Mascot Prefabs")]
         [SerializeField] private GameObject chu2uPrefab;
         [SerializeField] private GameObject cosmicCatGreenPrefab;
@@ -52,6 +55,9 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Material ghostSlotMat;
         [SerializeField] private Material enemySlotMat;
 
+        [SerializeField] Material ghostBodyMaterial;
+        public void ConfigureGhostMaterial(Material material) => ghostBodyMaterial = material;
+
         private class ActorVisual
         {
             public BattleUnitState Unit;
@@ -59,6 +65,7 @@ namespace Chu2uDungeon.Presentation
             public Vector3 BaseLocalPos;
             public Vector3 AnimStartLocalPos;
             public Vector3 BaseScale;
+            public readonly Dictionary<Renderer, Material[]> LiveMaterials = new();
             public float GhostValue;
             public float GhostStart;
             public float GhostTarget;
@@ -132,6 +139,7 @@ namespace Chu2uDungeon.Presentation
         public Vector3 BuildBattleStage(Vector3 worldAnchor, BattleEngine engine, float arenaYawDegrees = 0f, DungeonFloorModel floorModel = null)
         {
             ClearStage();
+            actorClock.Tick(Time.time);
             if (engine == null) return worldAnchor;
 
             _mpb = new MaterialPropertyBlock();
@@ -514,6 +522,19 @@ namespace Chu2uDungeon.Presentation
             };
             visual.GetComponentsInChildren(true, av.Renderers);
 
+            if (unit.IsQueuedNextWave && ghostBodyMaterial)
+            {
+                foreach (var renderer in av.Renderers)
+                {
+                    var materials = renderer.sharedMaterials;
+                    if (!System.Array.Exists(materials, IsLiveCatMaterial)) continue;
+                    av.LiveMaterials.Add(renderer, (Material[])materials.Clone());
+                    for (int slot = 0; slot < materials.Length; slot++)
+                        if (IsLiveCatMaterial(materials[slot])) materials[slot] = ghostBodyMaterial;
+                    renderer.sharedMaterials = materials;
+                }
+            }
+
             // Subtle grounded contact shadow disc right beneath feet (hidden while spectral Wave 2 ghost, appears smoothly upon materializing!)
             Transform prefabShadow = visual.transform.Find("ContactShadow") ?? visual.transform.Find("FootDropShadow");
             if (prefabShadow != null)
@@ -658,8 +679,17 @@ namespace Chu2uDungeon.Presentation
             }
         }
 
+        private static bool IsLiveCatMaterial(Material material) =>
+            material && material.shader.name == "Chu2u/CosmicCatPixelLab";
+
         private void ApplyGhostValue(ActorVisual av, float ghost)
         {
+            if (ghost <= 0f && av.LiveMaterials.Count != 0)
+            {
+                foreach (var body in av.LiveMaterials)
+                    if (body.Key) body.Key.sharedMaterials = body.Value;
+                av.LiveMaterials.Clear();
+            }
             av.GhostValue = ghost;
             if (av.ContactShadowDisc != null)
             {
@@ -676,7 +706,8 @@ namespace Chu2uDungeon.Presentation
         private void Update()
         {
             if (_stageRoot == null || !Application.isPlaying) return;
-            float dt = Time.deltaTime;
+            float dt = actorClock.Advance(Time.time);
+            if (dt <= 0f) return;
 
             foreach (var kv in _actors)
             {
@@ -729,7 +760,7 @@ namespace Chu2uDungeon.Presentation
                 {
                     av.HitShakeTimer = Mathf.Max(0f, av.HitShakeTimer - dt);
                     float intensity = av.HitShakeTimer / 0.34f;
-                    pos.x += Mathf.Sin(Time.unscaledTime * 68f) * 0.14f * intensity;
+                    pos.x += Mathf.Sin(actorClock.SampledTime * 68f) * 0.14f * intensity;
                     scale = Vector3.Scale(av.BaseScale, new Vector3(1f + 0.22f * intensity, 1f - 0.24f * intensity, 1f + 0.22f * intensity));
                 }
 

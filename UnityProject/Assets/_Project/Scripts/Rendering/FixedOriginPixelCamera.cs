@@ -1,21 +1,31 @@
+using Chu2uDungeon.PixelWorld;
+using UnityEngine.Rendering;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 
 namespace Chu2uDungeon.Rendering
 {
-    /// <summary>
-    /// Renders exploration and battle through a native-HD perspective viewport.
-    /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
-    public class FixedOriginPixelCamera : MonoBehaviour
+    [DefaultExecutionOrder(100)]
+    public class FixedOriginPixelCamera : MonoBehaviour, IPixelCameraSource
     {
-        [Header("Light Oblique Perspective Exploration")]
-        [SerializeField] private float explorePerspectiveFov = 34f;
-        [SerializeField, Range(0.72f, 2f)] private float _exploreZoomScale = 1f;
-        private float _targetExploreZoomScale = 1f;
-        private float _exploreZoomVelocity;
+        static readonly float[] ZoomLevels = { 4f, 5.2f, 6.4f, 8f };
+        int zoomIndex = 1;
+        private PixelResolutionPreset resolution = PixelResolutionPreset.R640x360;
+        private int Border => LowResolution ? PixelGrid.Overscan : 0;
+        [SerializeField] Shader displayShader;
+        Material viewportMaterial;
+        Vector2 deltaPixels;
+        public Vector2Int VisibleSize { get; private set; }
+        public Vector3 FixedGridOrigin => Vector3.zero;
+        public Vector3 Focus { get; private set; }
+        public float WorldUnitsPerPixel { get; private set; }
+        public bool LowResolution => resolution != PixelResolutionPreset.NativeHD;
+        public bool ShouldRenderPixelOutline => true;
+        public PixelOutlineMode Outline => PixelOutlineMode.DepthAndCrease;
+        public PixelOutlineSettings Settings { get; } = new PixelOutlineSettings { creaseTint = new Color(1f, .90f, .72f) };
 
         [Header("Follow Target")]
         [SerializeField] private Transform followTarget;
@@ -37,14 +47,14 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
-        // Discrete 90-degree Right-Click Drag Camera Orbit (preserves exact Pitch 34 deg & crisp DRPG grid feel!)
-        private int _quarterTurnIndex;
+        // Discrete 45-degree Right-Click Drag Camera Orbit (preserves exact Pitch 34 deg & crisp DRPG grid feel!)
+        private int _orbitIndex;
         private float _currentOrbitOffsetDeg;
         private float _orbitVelocityDeg;
         private float _targetOrbitDragPreviewDeg;
         private float _currentOrbitDragPreviewDeg;
 
-        // Seamless Battle Camera Swoop Override (Comfortable Oblique -> Wide Diagonal 3/4 Perspective oriented toward enemy wave!)
+        // Blend between the exploration and formation-relative orthographic poses.
         private bool _inBattleMode;
         private float _battleBlend; // 0 = exploration, 1 = battle
         private float _battleBlendSpeed = 2.6f;
@@ -53,10 +63,10 @@ namespace Chu2uDungeon.Rendering
         // Pulled cleanly so ALL 4 closer allies + 6x2 active enemies sit well above bottom party bar while Wave 2 ghosts loom deep behind!
         private Vector3 _battleCameraLocalOffset = new Vector3(-6.2f, 7.2f, -10.2f);
         private Vector3 _battleLookAtLocalOffset = new Vector3(0.1f, 0.45f, 1.8f);
-        private float _battlePerspectiveFov = 42f;
+        const float BattleHalfHeight = 4.3f;
 
         public bool InBattleMode => _inBattleMode;
-        public float ExploreZoomScale => _exploreZoomScale;
+        public float ExploreZoomScale => ZoomLevels[zoomIndex] / 5.2f;
         public float BattleBlend => _battleBlend;
         public Camera WorldCamera => _cam != null ? _cam : GetComponent<Camera>();
         public RawImage DisplayTarget => displayTarget;
@@ -64,9 +74,12 @@ namespace Chu2uDungeon.Rendering
         public void SetBattleView(bool active, Vector3 arenaAnchorWorld, float customFov = 38f, bool instant = false, float arenaYawDegrees = 0f)
         {
             _inBattleMode = active;
-            _battleAnchorWorld = arenaAnchorWorld;
-            _battleYawDegrees = arenaYawDegrees;
-            _battlePerspectiveFov = Mathf.Clamp(customFov, 24f, 55f);
+            // Retain the encounter pose while blending back to the exploration camera.
+            if (active)
+            {
+                _battleAnchorWorld = arenaAnchorWorld;
+                _battleYawDegrees = arenaYawDegrees;
+            }
             if (instant)
             {
                 _battleBlend = active ? 1f : 0f;
@@ -74,21 +87,21 @@ namespace Chu2uDungeon.Rendering
             }
         }
 
+        public void CycleResolution()
+        {
+            resolution = resolution switch
+            {
+                PixelResolutionPreset.R640x360 => PixelResolutionPreset.R854x480,
+                PixelResolutionPreset.R854x480 => PixelResolutionPreset.R480x270,
+                PixelResolutionPreset.R480x270 => PixelResolutionPreset.NativeHD,
+                _ => PixelResolutionPreset.R640x360
+            };
+        }
+
         public void AdjustExploreZoom(float scrollDelta)
         {
             if (Mathf.Abs(scrollDelta) < 0.0001f) return;
-            // Unity 6 New Input System normalizes WebGL wheel events to small values (~0.1..3 per notch),
-            // whereas Desktop platforms report raw +/-120 per notch. Normalize cleanly across both!
-            float abs = Mathf.Abs(scrollDelta);
-            float notches;
-            if (abs >= 20f)
-                notches = scrollDelta / 120f;
-            else if (abs >= 0.5f)
-                notches = Mathf.Clamp(scrollDelta, -2.5f, 2.5f);
-            else
-                notches = Mathf.Sign(scrollDelta) * Mathf.Max(0.6f, abs * 6f);
-
-            _targetExploreZoomScale = Mathf.Clamp(_targetExploreZoomScale - notches * 0.14f, 0.72f, 2.00f);
+            zoomIndex = Mathf.Clamp(zoomIndex - (int)Mathf.Sign(scrollDelta), 0, ZoomLevels.Length - 1);
         }
 
         /// <summary>
@@ -97,33 +110,15 @@ namespace Chu2uDungeon.Rendering
         /// </summary>
         public bool TryScreenPointToWorldRay(Vector2 screenPos, out Ray worldRay)
         {
-            worldRay = default;
-            if (_cam == null) _cam = GetComponent<Camera>();
-            if (_cam == null || displayTarget == null) return false;
-
-            RectTransform rt = displayTarget.rectTransform;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screenPos, null, out Vector2 localPt))
-                return false;
-
-            Rect r = rt.rect;
-            if (r.width <= 1f || r.height <= 1f) return false;
-
-            float nx = (localPt.x - r.xMin) / r.width;
-            float ny = (localPt.y - r.yMin) / r.height;
-            if (nx < 0f || nx > 1f || ny < 0f || ny > 1f) return false;
-
-            // Map through the displayed texture rectangle for correct picking in any viewport layout.
-            Rect uv = displayTarget.uvRect;
-            Vector3 vp = new Vector3(uv.x + nx * uv.width, uv.y + ny * uv.height, 0f);
-            worldRay = _cam.ViewportPointToRay(vp);
-            return true;
+            return PixelGrid.TryViewportRay(WorldCamera, displayTarget, screenPos,
+                VisibleSize, Border, deltaPixels, out worldRay);
         }
 
-        public void Configure(Transform target, RawImage uiDisplay, Vector3? customOffset = null, Vector3? customEuler = null, float exploreFov = 34f)
+        public void Configure(Transform target, RawImage uiDisplay, Vector3? customOffset = null, Vector3? customEuler = null, float exploreFov = 34f, Shader viewportShader = null)
         {
             followTarget = target;
             displayTarget = uiDisplay;
-            explorePerspectiveFov = Mathf.Clamp(exploreFov, 22f, 52f);
+            if (viewportShader) displayShader = viewportShader;
             if (customOffset.HasValue) followOffset = customOffset.Value;
             if (customEuler.HasValue) fixedEulerAngles = customEuler.Value;
             _hasSmoothedAnchor = false;
@@ -132,16 +127,16 @@ namespace Chu2uDungeon.Rendering
         }
 
         public float ExploreYawDegrees => fixedEulerAngles.y + _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
-        public int QuarterTurnIndex => _quarterTurnIndex;
+        public int OrbitIndex => _orbitIndex;
+        public int QuarterTurnIndex => ((_orbitIndex + 1) / 2) % 4;
+        public int ScreenQuarterTurns => Mathf.FloorToInt(Mathf.Repeat(ExploreYawDegrees + 45f, 360f) / 90f);
 
-        /// <summary>
-        /// Snaps exploration camera orbit by discrete 90-degree increments (+1 spins world CCW like pulling a drum right, -1 CW).
-        /// Never allows free-floating awkward angles that break grid navigation!
-        /// </summary>
-        public void RotateQuarterTurn(int deltaQuarterTurns)
+        public void RotateQuarterTurn(int deltaQuarterTurns) => RotateEighthTurn(2 * deltaQuarterTurns);
+
+        public void RotateEighthTurn(int steps)
         {
-            if (deltaQuarterTurns == 0) return;
-            _quarterTurnIndex = ((_quarterTurnIndex + deltaQuarterTurns) % 4 + 4) % 4;
+            if (steps == 0) return;
+            _orbitIndex = ((_orbitIndex + steps) % 8 + 8) % 8;
             // Absorb current preview angle into _currentOrbitOffsetDeg so snapping feels seamless with zero recoil!
             _currentOrbitOffsetDeg += _currentOrbitDragPreviewDeg;
             _currentOrbitDragPreviewDeg = 0f;
@@ -149,17 +144,17 @@ namespace Chu2uDungeon.Rendering
         }
 
         /// <summary>
-        /// Sets a bounded elastic drag twist (e.g., +/-16 deg) while pulling RMB before crossing the 90-degree detent threshold.
+        /// Sets a bounded elastic drag twist (e.g., +/-16 deg) while pulling RMB before crossing the 45-degree detent threshold.
         /// Springs back cleanly to 0 on release without altering QuarterTurnIndex.
         /// </summary>
         public void SetOrbitDragPreview(float degrees)
         {
-            _targetOrbitDragPreviewDeg = Mathf.Clamp(degrees, -20f, 20f);
+            _targetOrbitDragPreviewDeg = Mathf.Clamp(degrees, -16f, 16f);
         }
 
         public void ResetQuarterTurn(bool instant = false)
         {
-            _quarterTurnIndex = 0;
+            _orbitIndex = 0;
             _targetOrbitDragPreviewDeg = 0f;
             if (instant)
             {
@@ -171,24 +166,34 @@ namespace Chu2uDungeon.Rendering
 
         private void OnEnable()
         {
+            _lastCameraPosition = transform.position;
             EnsureCameraAndTarget();
+            PixelCameraRegistry.Register(_cam, this);
+            RenderPipelineManager.beginCameraRendering += Begin;
+            RenderPipelineManager.endCameraRendering += End;
             SnapCameraNow();
+        }
+
+        void Begin(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == _cam) PixelCameraRegistry.SetGlobals(4, 4, 1);
+        }
+
+        void End(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == _cam) PixelCameraRegistry.SetGlobals(0, 0, 0);
         }
 
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= Begin;
+            RenderPipelineManager.endCameraRendering -= End;
+            PixelCameraRegistry.Unregister(_cam, this);
+            PixelCameraRegistry.SetGlobals(0, 0, 0);
             ReleaseRenderTexture();
-        }
-
-        private void OnValidate()
-        {
-            _exploreZoomScale = Mathf.Clamp(_exploreZoomScale, 0.72f, 2f);
-            _targetExploreZoomScale = _exploreZoomScale;
-            if (isActiveAndEnabled)
-            {
-                EnsureCameraAndTarget();
-                SnapCameraNow();
-            }
+            if (displayTarget && displayTarget.material == viewportMaterial) displayTarget.material = null;
+            CoreUtils.Destroy(viewportMaterial);
+            viewportMaterial = null;
         }
 
         private void LateUpdate()
@@ -200,29 +205,33 @@ namespace Chu2uDungeon.Rendering
         private void EnsureCameraAndTarget()
         {
             if (_cam == null) _cam = GetComponent<Camera>();
-            _cam.allowMSAA = true;
+            _cam.allowMSAA = false;
             var urpData = _cam.GetUniversalAdditionalCameraData();
             if (urpData != null)
             {
-                urpData.renderPostProcessing = true;
-                urpData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                urpData.renderPostProcessing = false;
+                urpData.antialiasing = AntialiasingMode.None;
             }
         }
 
         private void GetDesiredDimensions(out int width, out int height)
         {
-            if (displayTarget != null)
+            Rect viewport = displayTarget ? displayTarget.rectTransform.rect : new Rect(0, 0, Screen.width, Screen.height);
+            float aspect = viewport.height > 0 && viewport.width > 0 ? viewport.width / viewport.height : 16f / 9f;
+            int visibleHeight = resolution switch
             {
-                Rect rect = displayTarget.rectTransform.rect;
-                if (rect.width > 16f && rect.height > 16f)
-                {
-                    height = Mathf.Clamp(Mathf.RoundToInt(rect.height), 480, 900);
-                    width = Mathf.Clamp(Mathf.RoundToInt(height * rect.width / rect.height), 480, 1600);
-                    return;
-                }
-            }
-            width = 1280;
-            height = 720;
+                PixelResolutionPreset.R854x480 => 480,
+                PixelResolutionPreset.R480x270 => 270,
+                PixelResolutionPreset.NativeHD => Mathf.Max(1, Mathf.RoundToInt(viewport.height *
+                    (displayTarget && displayTarget.canvas ? displayTarget.canvas.scaleFactor : 1f))),
+                _ => 360
+            };
+            int visibleWidth = Mathf.Max(1, Mathf.RoundToInt(visibleHeight * aspect));
+            if (resolution == PixelResolutionPreset.R854x480 && Mathf.Approximately(aspect, 16f / 9f))
+                visibleWidth = 854;
+            VisibleSize = new Vector2Int(visibleWidth, visibleHeight);
+            width = VisibleSize.x + 2 * Border;
+            height = VisibleSize.y + 2 * Border;
         }
 
         private void RebuildRenderTexture()
@@ -232,7 +241,7 @@ namespace Chu2uDungeon.Rendering
 
             var desc = new RenderTextureDescriptor(_rtWidth, _rtHeight, RenderTextureFormat.ARGB32, 24)
             {
-                msaaSamples = 2,
+                msaaSamples = 1,
                 useMipMap = false,
                 autoGenerateMips = false,
                 sRGB = true
@@ -240,6 +249,7 @@ namespace Chu2uDungeon.Rendering
 
             _pixelRT = new RenderTexture(desc)
             {
+                hideFlags = HideFlags.DontSave,
                 name = $"RT_Chu2uViewport_{_rtWidth}x{_rtHeight}",
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
@@ -268,6 +278,7 @@ namespace Chu2uDungeon.Rendering
             {
                 _cam.targetTexture = null;
             }
+            if (displayTarget && displayTarget.texture == _pixelRT) displayTarget.texture = null;
             if (_pixelRT != null)
             {
                 _pixelRT.Release();
@@ -278,21 +289,12 @@ namespace Chu2uDungeon.Rendering
         }
 
         /// <summary>
-        /// Updates the perspective exploration pose and blends into the diagonal battle view.
+        /// Updates the orthographic exploration pose and blends into the diagonal battle view.
         /// </summary>
         public void SnapCameraNow(bool instant = false)
         {
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam == null) return;
-            if (instant || !Application.isPlaying)
-            {
-                _exploreZoomScale = _targetExploreZoomScale;
-                _exploreZoomVelocity = 0f;
-            }
-            else
-            {
-                _exploreZoomScale = Mathf.SmoothDamp(_exploreZoomScale, _targetExploreZoomScale, ref _exploreZoomVelocity, 0.16f, Mathf.Infinity, Time.deltaTime);
-            }
             GetDesiredDimensions(out int desiredW, out int desiredH);
             if (_pixelRT == null || _rtWidth != desiredW || _rtHeight != desiredH)
             {
@@ -311,8 +313,8 @@ namespace Chu2uDungeon.Rendering
             }
             float ease = _battleBlend * _battleBlend * (3f - 2f * _battleBlend);
 
-            // Smooth discrete 90-degree camera orbit + elastic drum-pull preview (snaps cleanly to 90° detents!)
-            float targetOrbitDeg = _quarterTurnIndex * 90f;
+            // Smooth discrete 45-degree camera orbit + elastic drum-pull preview (snaps cleanly to 45° detents!)
+            float targetOrbitDeg = _orbitIndex * 45f;
             if (instant || !Application.isPlaying)
             {
                 _currentOrbitOffsetDeg = targetOrbitDeg;
@@ -328,7 +330,7 @@ namespace Chu2uDungeon.Rendering
 
             float totalOrbitDeg = _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
             Quaternion orbitYawRot = Quaternion.Euler(0f, totalOrbitDeg, 0f);
-            Vector3 rotatedOffset = orbitYawRot * (followOffset * _exploreZoomScale);
+            Vector3 rotatedOffset = orbitYawRot * followOffset;
 
             Vector3 exploreWorldPos;
             if (followTarget != null)
@@ -353,25 +355,34 @@ namespace Chu2uDungeon.Rendering
 
             Quaternion exploreRot = Quaternion.Euler(fixedEulerAngles.x, fixedEulerAngles.y + totalOrbitDeg, fixedEulerAngles.z);
 
-            _cam.ResetProjectionMatrix();
-            _cam.orthographic = false;
-            _cam.fieldOfView = Mathf.Lerp(explorePerspectiveFov, _battlePerspectiveFov, ease);
-            if (ease <= 0.001f)
-            {
-                transform.SetPositionAndRotation(exploreWorldPos, exploreRot);
-                _lastCameraPosition = exploreWorldPos;
-                return;
-            }
-
-            // Diagonal 3/4 Perspective Battle Framing rotated to match enemy wave approach direction!
             Quaternion battleYawRot = Quaternion.Euler(0f, _battleYawDegrees, 0f);
             Vector3 battleCamPos = _battleAnchorWorld + battleYawRot * _battleCameraLocalOffset;
             Vector3 battleLookPos = _battleAnchorWorld + battleYawRot * _battleLookAtLocalOffset;
             Quaternion battleRot = Quaternion.LookRotation((battleLookPos - battleCamPos).normalized, Vector3.up);
 
-            transform.position = Vector3.Lerp(exploreWorldPos, battleCamPos, ease);
-            transform.rotation = Quaternion.Slerp(exploreRot, battleRot, ease);
-            _lastCameraPosition = transform.position;
+            // Reserve the lower part of the viewport for the native party portraits.
+            battleCamPos -= battleRot * Vector3.up * 0.68f;
+            Vector3 position = Vector3.Lerp(exploreWorldPos, battleCamPos, ease);
+            Quaternion axes = Quaternion.Slerp(exploreRot, battleRot, ease);
+            _lastCameraPosition = exploreWorldPos;
+            Focus = Vector3.Lerp(_smoothedAnchorPos, _battleAnchorWorld, ease);
+            // The far ghost row needs 5.6 world units on either side of the view axis.
+            float battleHalf = Mathf.Max(BattleHalfHeight, 5.6f * VisibleSize.y / VisibleSize.x);
+            float half = Mathf.Lerp(ZoomLevels[zoomIndex], battleHalf, ease);
+            _cam.orthographic = true;
+            _cam.aspect = (float)_rtWidth / _rtHeight;
+            _cam.orthographicSize = LowResolution ? PixelGrid.ExpandedHeight(half, VisibleSize.y) : half;
+            WorldUnitsPerPixel = PixelGrid.Units(half, VisibleSize.y);
+            deltaPixels = PixelGrid.SetCameraPose(transform, position, axes, FixedGridOrigin, WorldUnitsPerPixel, LowResolution);
+            if (!displayTarget) return;
+            if (!viewportMaterial)
+            {
+                var shader = displayShader ? displayShader : Shader.Find("UI/Chu2u_PixelViewportDisplay");
+                viewportMaterial = CoreUtils.CreateEngineMaterial(shader);
+            }
+            displayTarget.material = viewportMaterial;
+            displayTarget.texture = _pixelRT;
+            PixelGrid.ConfigureDisplay(viewportMaterial, VisibleSize, Border, deltaPixels, LowResolution);
         }
     }
 }

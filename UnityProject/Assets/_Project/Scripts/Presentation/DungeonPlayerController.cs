@@ -15,11 +15,11 @@ namespace Chu2uDungeon.Presentation
     /// classic 3-stage encounter radar, and live patrolling FOE turns:
     /// - [W/A/S/D] or Arrows: immediately turn toward screen direction and step 1 tile (1 turn; blocked still turns & opens vision at 0 turn cost)
     /// - [Shift + WASD]: lock current facing and strafe / backstep 1 tile (1 turn, never collides with Ctrl+S / Ctrl+W!)
-    /// - [Q / E]: rotate 90 deg CCW / CW in place (0 turns, dedicated look-around keys)
+    /// - [Q / E]: orbit the camera in 45-degree steps (0 turns, dedicated look-around keys)
     /// - [Space] or [R]: Wait 1 turn in place (advances patrolling FOEs without triggering random encounters)
     /// - [F] or [Enter]: interact with prop or one-way shortcut in front / underfoot (auto-refreshes interacted map tile!)
     /// - [Tab]: switch to the next configured floor
-    /// - [1 / 2 / 3 / 4]: switch fixed-origin pixel canvas presets live
+    /// - [F9]: cycle fixed-origin pixel canvas presets live
     /// </summary>
     public class DungeonPlayerController : MonoBehaviour
     {
@@ -292,6 +292,7 @@ namespace Chu2uDungeon.Presentation
         {
             if (_model == null) return;
 
+            if (Keyboard.current?.f9Key.wasPressedThisFrame == true) pixelCamera?.CycleResolution();
             UpdateHeroMotion();
             HandleMouseOrbitAndClickPath();
             HandleInput();
@@ -332,9 +333,7 @@ namespace Chu2uDungeon.Presentation
             }
             presenter.SetExploreZoomScale(pixelCamera.ExploreZoomScale);
 
-            // 1. Right-Click Horizontal Drag -> Heavy Drum-Spin 90-degree Camera Orbit!
-            // Pulling RIGHT spins the dungeon COUNTER-CLOCKWISE (+90° camera yaw = turntable/drum drag feel);
-            // requires a deliberate drag distance (~145-195 px) with tactile +/-16° elastic resistance preview.
+            // Accumulate horizontal travel across frames, retaining the remainder after each detent.
             if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
             {
                 _isRmbDragging = true;
@@ -351,28 +350,15 @@ namespace Chu2uDungeon.Presentation
                 else
                 {
                     float dx = mousePos.x - _rmbDragAnchorX;
-                    // Scale linearly with framebuffer width so 1x & 2x HiDPI displays both require a deliberate ~22% viewport drag per 90° detent!
-                    float dragThresholdPx = Mathf.Max(220f, Screen.width * 0.22f);
-                    if (Mathf.Abs(dx) >= dragThresholdPx)
+                    const float dragThresholdPx = 38f;
+                    int steps = (int)(dx / dragThresholdPx);
+                    if (steps != 0)
                     {
-                        int delta = dx > 0f ? 1 : -1;
-                        pixelCamera.RotateQuarterTurn(delta);
-                        _rmbDragAnchorX = mousePos.x;
-                        string spinLabel = delta > 0 ? "逆时针" : "顺时针";
-                        string viewLabel = pixelCamera.QuarterTurnIndex switch
-                        {
-                            1 => "东向 (+90°)",
-                            2 => "南向 (+180°)",
-                            3 => "西向 (+270°)",
-                            _ => "北向 (默认)"
-                        };
-                        NotifyState($"滚筒视角已{spinLabel} 90° 旋转至 {viewLabel}（WASD 自动随视角对齐）");
+                        pixelCamera.RotateEighthTurn(steps);
+                        _rmbDragAnchorX += steps * dragThresholdPx;
+                        NotifyState($"视角已旋转至第 {pixelCamera.OrbitIndex + 1} 档（每档 45°）");
                     }
-                    else
-                    {
-                        float normalizedPull = Mathf.Clamp(dx / dragThresholdPx, -1f, 1f);
-                        pixelCamera.SetOrbitDragPreview(normalizedPull * 16f);
-                    }
+                    pixelCamera.SetOrbitDragPreview((mousePos.x - _rmbDragAnchorX) / dragThresholdPx * 16f);
                 }
             }
 
@@ -423,7 +409,7 @@ namespace Chu2uDungeon.Presentation
 
         private CardinalDirection RotateForCameraOrbit(CardinalDirection screenDir)
         {
-            int q = pixelCamera != null ? pixelCamera.QuarterTurnIndex : 0;
+            int q = pixelCamera != null ? pixelCamera.ScreenQuarterTurns : 0;
             CardinalDirection result = screenDir;
             for (int i = 0; i < q; i++) result = result.TurnRight();
             return result;
@@ -474,8 +460,8 @@ namespace Chu2uDungeon.Presentation
             if (kb != null)
             {
                 // Dedicated in-place look-around (0 turns)
-                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; TurnLeft(); return; }
-                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; TurnRight(); return; }
+                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateEighthTurn(-1); return; }
+                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateEighthTurn(1); return; }
 
                 // Wait 1 turn in place (for dodging / timing patrolling FOEs)
                 if (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)

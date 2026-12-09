@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_CosmicCat_V2_Blue
-  m_Shader: {fileID: 4800000, guid: 965e91aa5442c49428165d994111b492, type: 3}
+  m_Shader: {fileID: 4800000, guid: 6949ca29ec2543c6acbd554e524d7f40, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,6 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Alpha: 0.95
+    - _CheckerDensity: 0
     - _DiamondDensity: 14
     - _DiamondHeight: 0.48
     - _DotDensity: 24

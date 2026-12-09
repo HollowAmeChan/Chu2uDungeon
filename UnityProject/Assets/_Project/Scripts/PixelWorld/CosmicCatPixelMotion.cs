@@ -8,7 +8,7 @@ namespace Chu2uDungeon.PixelWorld
         public MotionType motion;
         public ActorAnimationClock clock = new ActorAnimationClock();
         public Transform visualRoot, fxRoot;
-        public Material jelly, solid;
+        public Material live, jelly, solid;
         public bool comparison;
         Renderer[] bodies;
         Vector3 origin;
@@ -18,8 +18,13 @@ namespace Chu2uDungeon.PixelWorld
             if (!visualRoot) return;
             if (bodies == null) bodies = visualRoot.GetComponentsInChildren<Renderer>(true);
             foreach (var r in bodies)
-                if (r.sharedMaterial == jelly || r.sharedMaterial == solid)
-                    r.sharedMaterial = enabled && !comparison ? solid : jelly;
+            {
+                var materials = r.sharedMaterials;
+                for (int slot = 0; slot < materials.Length; slot++)
+                    if (materials[slot] == live || materials[slot] == jelly || materials[slot] == solid)
+                        materials[slot] = enabled && !comparison ? solid : jelly;
+                r.sharedMaterials = materials;
+            }
         }
         void Update()
         {

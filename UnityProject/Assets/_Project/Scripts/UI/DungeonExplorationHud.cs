@@ -670,7 +670,7 @@ namespace Chu2uDungeon.UI
             if (telemetryLabel != null)
             {
                 string res = pixelCamera != null
-                    ? ($"HD {pixelCamera.PixelWidth}x{pixelCamera.PixelHeight}")
+                    ? ($"{pixelCamera.VisibleSize.x}×{pixelCamera.VisibleSize.y}")
                     : "---";
                 telemetryLabel.text = $"{gridTag} ({m.PlayerCoord.X},{m.PlayerCoord.Y}) · {m.PlayerFacing.ToShortLabel()} · T:{m.TurnCount} · {res}";
             }

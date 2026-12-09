@@ -4,6 +4,10 @@ namespace Chu2uDungeon.PixelWorld
 {
     public sealed class PixelPolicyNode : MonoBehaviour
     {
+        internal static readonly System.Collections.Generic.HashSet<PixelPolicyNode> Active = new();
+        void OnEnable() => Active.Add(this);
+        void OnDisable() => Active.Remove(this);
+
         public Transform visualRoot;
         public PixelPositionMode positionMode;
         public PixelRotationMode rotationMode;

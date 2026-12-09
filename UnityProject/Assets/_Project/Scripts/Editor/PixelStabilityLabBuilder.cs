@@ -22,7 +22,7 @@ namespace Chu2uDungeon.Editor
         static T Load<T>(string path) where T : UnityEngine.Object =>
             AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new BuildFailedException("Missing lab asset " + path);
 
-        static void InstallFeatures()
+        internal static void InstallFeatures()
         {
             var shader = Load<Shader>(Root+"Art/Shaders/Chu2u_PixelOutlineComposite.shader");
             foreach (var name in new[]{"PC","Mobile"})
@@ -38,6 +38,7 @@ namespace Chu2uDungeon.Editor
                     renderer.rendererFeatures.Add(feature);
                 }
                 feature.outlineCompositeShader=shader;
+                feature.SetActive(true);
                 feature.Create();
                 // Keep the local-ID recovery map used by URP after script reloads in sync with the feature list.
                 var serialized = new SerializedObject(renderer);
@@ -57,7 +58,7 @@ namespace Chu2uDungeon.Editor
 
         }
 
-        static void CheckShaders()
+        internal static void CheckShaders()
         {
             foreach (string id in AssetDatabase.FindAssets("t:Shader",new[]{Root+"Art/Shaders"}))
             {

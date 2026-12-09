@@ -4,9 +4,10 @@ using UnityEngine.Rendering;
 
 namespace Chu2uDungeon.PixelWorld
 {
-    [RequireComponent(typeof(PixelCameraDirector))]
+    [RequireComponent(typeof(Camera))]
     public sealed class PixelTransformManager : MonoBehaviour
     {
+        public bool includeSceneNodes;
         public PixelPolicyNode[] nodes;
         readonly List<PixelPolicyNode> ordered = new List<PixelPolicyNode>();
         readonly Dictionary<Transform, PoseScale> originals = new Dictionary<Transform, PoseScale>();
@@ -31,7 +32,7 @@ namespace Chu2uDungeon.PixelWorld
         }
         void Begin(ScriptableRenderContext context, Camera cam)
         {
-            if (!PixelCameraDirector.TryGetActiveDirector(cam,out var dir) || dir.gameObject != gameObject || nodes == null) return;
+            if (cam.gameObject != gameObject || !PixelCameraRegistry.TryGet(cam, out var dir)) return;
             ApplyPolicies(dir.FixedGridOrigin, cam.transform.rotation, dir.WorldUnitsPerPixel);
         }
         static int HierarchyDepth(Transform t)
@@ -43,10 +44,18 @@ namespace Chu2uDungeon.PixelWorld
         public void ApplyPolicies(Vector3 origin, Quaternion axes, float units)
         {
             Restore();
-            if (nodes == null) return;
-            foreach (var node in nodes)
+            if (includeSceneNodes)
             {
-                if (!node || !node.isActiveAndEnabled || originals.ContainsKey(node.Visual)) continue;
+                foreach (var node in PixelPolicyNode.Active)
+                    if (node.gameObject.scene == gameObject.scene) Collect(node);
+            }
+            else if (nodes != null)
+            {
+                foreach (var node in nodes) Collect(node);
+            }
+            void Collect(PixelPolicyNode node)
+            {
+                if (!node || !node.isActiveAndEnabled || originals.ContainsKey(node.Visual)) return;
                 originals.Add(node.Visual,new PoseScale(node.Visual));
                 ordered.Add(node);
             }

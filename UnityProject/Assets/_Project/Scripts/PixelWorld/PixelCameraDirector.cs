@@ -8,7 +8,7 @@ namespace Chu2uDungeon.PixelWorld
 {
     [RequireComponent(typeof(Camera))]
     [DefaultExecutionOrder(100)]
-    public sealed class PixelCameraDirector : MonoBehaviour
+    public sealed class PixelCameraDirector : MonoBehaviour, IPixelCameraSource
     {
         public RawImage displayTarget;
         public Shader displayShader;
@@ -39,6 +39,9 @@ namespace Chu2uDungeon.PixelWorld
         public float WorldUnitsPerPixel { get; private set; }
         public Vector3 FixedGridOrigin => fixedGridOrigin;
         public bool ShouldRenderPixelOutline => outline != PixelOutlineMode.Off;
+        public Vector3 Focus => focus;
+        public PixelOutlineMode Outline => outline;
+        public PixelOutlineSettings Settings => settings;
         public bool LowResolution => resolutionPreset != PixelResolutionPreset.NativeHD;
         public static bool TryGetActiveDirector(Camera cam, out PixelCameraDirector dir)
         {
@@ -48,6 +51,7 @@ namespace Chu2uDungeon.PixelWorld
         void OnEnable()
         {
             world = GetComponent<Camera>();
+            PixelCameraRegistry.Register(world, this);
             initialTarget = world.targetTexture;
             initialOrtho = world.orthographic;
             initialHalfHeight = world.orthographicSize;
@@ -66,17 +70,11 @@ namespace Chu2uDungeon.PixelWorld
         }
         void Begin(ScriptableRenderContext context, Camera cam)
         {
-            if (cam == world) Globals(rampSteps, shadowSteps, ShouldRenderPixelOutline ? 1 : 0);
+            if (cam == world) PixelCameraRegistry.SetGlobals(rampSteps, shadowSteps, ShouldRenderPixelOutline ? 1 : 0);
         }
         void End(ScriptableRenderContext context, Camera cam)
         {
-            if (cam == world) Globals(0, 0, 0);
-        }
-        static void Globals(int ramp, int shadow, int edge)
-        {
-            Shader.SetGlobalFloat("_Chu2uPixelRampSteps", ramp);
-            Shader.SetGlobalFloat("_Chu2uShadowSteps", shadow);
-            Shader.SetGlobalFloat("_Chu2uPixelScreenOutlineActive", edge);
+            if (cam == world) PixelCameraRegistry.SetGlobals(0, 0, 0);
         }
         void ReleaseBuffer()
         {
@@ -91,7 +89,8 @@ namespace Chu2uDungeon.PixelWorld
         {
             RenderPipelineManager.beginCameraRendering -= Begin;
             RenderPipelineManager.endCameraRendering -= End;
-            Globals(0, 0, 0);
+            PixelCameraRegistry.SetGlobals(0, 0, 0);
+            PixelCameraRegistry.Unregister(world, this);
             ReleaseBuffer();
             world.targetTexture = initialTarget;
             world.orthographic = initialOrtho;
@@ -173,9 +172,9 @@ namespace Chu2uDungeon.PixelWorld
             float yaw = orbit == PixelOrbitMode.Smooth ? orbitOffset : PixelGrid.Angle(orbitOffset, orbit == PixelOrbitMode.Discrete8Way ? 45 : 22.5f);
             Quaternion rotation = Quaternion.Euler(0,yaw,0) * basis;
             Vector3 p = focus - rotation * Vector3.forward * (half / Mathf.Tan(fov * Mathf.Deg2Rad / 2));
-            Vector2 e = LowResolution && enableCameraSnap ? PixelGrid.Residual(p-fixedGridOrigin,rotation,WorldUnitsPerPixel) : Vector2.zero;
-            transform.SetPositionAndRotation(p - rotation * (Vector3)e, rotation);
-            delta = enableSubpixelCompensation && upscale != PixelUpscaleMode.PointStepped ? e / WorldUnitsPerPixel : Vector2.zero;
+            delta = PixelGrid.SetCameraPose(transform, p, rotation, fixedGridOrigin, WorldUnitsPerPixel,
+                LowResolution && enableCameraSnap);
+            if (!enableSubpixelCompensation || upscale == PixelUpscaleMode.PointStepped) delta = Vector2.zero;
             if (!displayTarget) return;
             displayTarget.enabled = LowResolution;
             if (!buffer) return;
@@ -185,26 +184,15 @@ namespace Chu2uDungeon.PixelWorld
             displayTarget.material = display;
             displayTarget.texture = buffer;
             buffer.filterMode = upscale == PixelUpscaleMode.SharpSubpixel ? FilterMode.Bilinear : FilterMode.Point;
-            display.SetVector("_VisibleSize", new Vector4(v.x,v.y));
-            display.SetVector("_BufferSize", new Vector4(w,h));
-            display.SetFloat("_OverscanPx",border);
-            display.SetVector("_SubpixelOffset",delta);
-            display.SetFloat("_SharpMode",upscale == PixelUpscaleMode.SharpSubpixel ? 1 : 0);
+            PixelGrid.ConfigureDisplay(display, v, border, delta, upscale == PixelUpscaleMode.SharpSubpixel);
         }
         public bool TryScreenPointToWorldRay(Vector2 screenPos, out Ray ray)
         {
             ray = default;
             if (!world) return false;
             if (!LowResolution) { ray = world.ScreenPointToRay(screenPos); return world.pixelRect.Contains(screenPos); }
-            if (!buffer || !displayTarget) return false;
-            var rt = displayTarget.rectTransform;
-            var canvas = displayTarget.canvas;
-            var uiCam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt,screenPos,uiCam,out var local) || !rt.rect.Contains(local)) return false;
-            Vector2 uv = Rect.PointToNormalized(rt.rect,local);
-            var p = Vector2.Scale(uv, VisibleSize) + Vector2.one * PixelGrid.Overscan + delta;
-            ray = world.ViewportPointToRay(new Vector3(p.x / buffer.width,p.y / buffer.height));
-            return true;
+            return PixelGrid.TryViewportRay(world, displayTarget, screenPos,
+                VisibleSize, PixelGrid.Overscan, delta, out ray);
         }
     }
 }

@@ -1,11 +1,97 @@
 using NUnit.Framework;
 using UnityEngine;
+using Chu2uDungeon.Rendering;
+using Chu2uDungeon.Presentation;
 using Chu2uDungeon.PixelWorld;
 
 namespace Chu2uDungeon.Tests.EditMode
 {
     public class PixelWorldTests
     {
+        [Test]
+        public void DungeonOrbitWrapsAtEightAndQuarterTurnsAdvanceTwoStops()
+        {
+            var go = new GameObject("orbit", typeof(Camera));
+            try
+            {
+                var view = go.AddComponent<FixedOriginPixelCamera>();
+                for (int step = 0; step < 8; step++)
+                {
+                    view.SnapCameraNow(true);
+                    Assert.AreEqual(step, view.OrbitIndex);
+                    Assert.That(Mathf.DeltaAngle(view.ExploreYawDegrees, 14 + 45 * step), Is.EqualTo(0).Within(.001f));
+                    Assert.AreEqual(((step + 1) / 2) % 4, view.ScreenQuarterTurns);
+                    view.RotateEighthTurn(1);
+                }
+                Assert.AreEqual(0, view.OrbitIndex);
+                view.RotateQuarterTurn(-1);
+                Assert.AreEqual(6, view.OrbitIndex);
+                Assert.AreEqual(3, view.QuarterTurnIndex);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void PickingMapsOverscanAndSignedSubpixelOffsetIntoBuffer()
+        {
+            var size = new Vector2Int(713, 360);
+            var delta = new Vector2(-.4f, .3f);
+            foreach (var uv in new[] { Vector2.zero, new Vector2(.31f,.76f), Vector2.one })
+            {
+                var sample = PixelGrid.BufferUV(uv, size, 2, delta);
+                Assert.That(sample.x * 717, Is.EqualTo(2 + uv.x * 713 - .4f).Within(.0001f));
+                Assert.That(sample.y * 364, Is.EqualTo(2 + uv.y * 360 + .3f).Within(.0001f));
+            }
+        }
+
+        [Test]
+        public void BounceHoldsPoseForOneTwelfthSecondAndPreservesAuthoredScale()
+        {
+            var go = new GameObject("FOE");
+            try
+            {
+                go.transform.localScale = Vector3.one * 2.15f;
+                var motion = go.AddComponent<ProceduralBounceMotion>();
+                motion.Configure(go.transform, 6f, .08f, .1f, 4, 0);
+                motion.Sample(.21f);
+                Vector3 heldPosition = go.transform.localPosition;
+                Vector3 heldScale = go.transform.localScale;
+                Assert.That(heldScale.y, Is.EqualTo(2.15f * 1.07f).Within(.00001f));
+                motion.Sample(.24f);
+                Assert.AreEqual(heldPosition, go.transform.localPosition);
+                Assert.AreEqual(heldScale, go.transform.localScale);
+                motion.Sample(.26f);
+                Assert.AreNotEqual(heldPosition, go.transform.localPosition);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void RegistryResolvesOnlyTheRequestedEnabledWorldCamera()
+        {
+            var lab = new GameObject("lab", typeof(Camera));
+            var dungeon = new GameObject("dungeon", typeof(Camera));
+            try
+            {
+                var director = lab.AddComponent<PixelCameraDirector>();
+                PixelCameraRegistry.Register(lab.GetComponent<Camera>(), director);
+                var view = dungeon.AddComponent<FixedOriginPixelCamera>();
+                Assert.IsTrue(PixelCameraRegistry.TryGet(lab.GetComponent<Camera>(), out var first));
+                Assert.AreSame(director, first);
+                Assert.IsTrue(PixelCameraRegistry.TryGet(dungeon.GetComponent<Camera>(), out var second));
+                Assert.AreSame(view, second);
+                view.enabled = false;
+                Assert.IsFalse(PixelCameraRegistry.TryGet(dungeon.GetComponent<Camera>(), out _));
+                Assert.IsTrue(PixelCameraRegistry.TryGet(lab.GetComponent<Camera>(), out _));
+            }
+            finally
+            {
+                PixelCameraRegistry.Unregister(lab.GetComponent<Camera>(), lab.GetComponent<PixelCameraDirector>());
+                Object.DestroyImmediate(dungeon);
+                Object.DestroyImmediate(lab);
+            }
+        }
+
         [TestCase(270)] [TestCase(360)] [TestCase(480)]
         public void OverscanPreservesWorldUnitsPerPixel(int h)
         {

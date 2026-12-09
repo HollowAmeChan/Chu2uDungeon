@@ -2,6 +2,7 @@
     "name": "Chu2uDungeon.Rendering",
     "rootNamespace": "Chu2uDungeon.Rendering",
     "references": [
+        "Chu2uDungeon.PixelWorld",
         "Chu2uDungeon.Core",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"

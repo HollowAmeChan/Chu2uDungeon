@@ -1,3 +1,4 @@
+using Chu2uDungeon.PixelWorld;
 using UnityEngine;
 
 namespace Chu2uDungeon.Presentation
@@ -19,6 +20,9 @@ namespace Chu2uDungeon.Presentation
         private Vector3 _baseLocalScale = Vector3.one;
         private Quaternion _baseLocalRot = Quaternion.identity;
         private bool _initialized;
+        [SerializeField] private bool pixelAnimation = true;
+        private readonly ActorAnimationClock clock = new ActorAnimationClock();
+        private static readonly float[] StretchLevels = { .93f, 1f, 1.07f };
 
         public void Configure(Transform visual, float speed, float squash, float hover, float swayDeg, float phase)
         {
@@ -45,18 +49,22 @@ namespace Chu2uDungeon.Presentation
             _initialized = true;
         }
 
-        private void Update()
+        private void Update() => Sample(Time.time);
+
+        public void Sample(float time)
         {
             if (!_initialized) CacheBaseTransform();
-            float t = Time.time * breathSpeed + phaseOffset;
+            clock.Tick(time);
+            float t = (pixelAnimation ? clock.SampledTime : time) * breathSpeed + phaseOffset;
             float wave = Mathf.Sin(t);
 
             float scaleY = 1f + wave * squashAmount;
-            float invSqrt = 1f / Mathf.Sqrt(Mathf.Max(0.4f, scaleY));
+            if (pixelAnimation) scaleY = PixelGrid.Nearest(scaleY, StretchLevels);
+            float width = pixelAnimation ? 2f - scaleY : 1f / Mathf.Sqrt(Mathf.Max(.4f, scaleY));
             targetVisual.localScale = new Vector3(
-                _baseLocalScale.x * invSqrt,
+                _baseLocalScale.x * width,
                 _baseLocalScale.y * scaleY,
-                _baseLocalScale.z * invSqrt
+                _baseLocalScale.z * width
             );
 
             float hoverY = (wave * 0.5f + 0.5f) * hoverAmplitude;
