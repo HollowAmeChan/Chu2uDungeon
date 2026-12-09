@@ -416,6 +416,7 @@ namespace Chu2uDungeon.Editor
                 imp.importCameras = false;
                 imp.importLights = false;
                 imp.generateSecondaryUV = false;
+                imp.isReadable = true;
                 imp.materialImportMode = ModelImporterMaterialImportMode.None;
                 imp.globalScale = 1f;
                 imp.useFileScale = false;
@@ -434,7 +435,7 @@ namespace Chu2uDungeon.Editor
             mat.SetTexture("_BaseMap", tex);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
-            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_OutlineWidth", 0.008f);
             mat.SetFloat("_Visibility", 1f);
             mat.SetFloat("_DitherFade", 1f);
             mat.SetFloat("_EnableSphereDither", 0f);

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RendererUtils;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
@@ -11,17 +12,61 @@ namespace Chu2uDungeon.PixelWorld
         public Shader outlineCompositeShader;
         Material material;
         PixelOutlinePass pass;
+        InvertedHullPass hullPass;
+        static readonly int LabHullScaleId = Shader.PropertyToID("_Chu2uLabHullScale");
+
         public override void Create()
         {
             CoreUtils.Destroy(material);
             material = outlineCompositeShader ? CoreUtils.CreateEngineMaterial(outlineCompositeShader) : null;
             pass = new PixelOutlinePass(material);
+            hullPass = new InvertedHullPass();
         }
         protected override void Dispose(bool disposing) => CoreUtils.Destroy(material);
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
+            if (hullPass != null && Shader.GetGlobalFloat(LabHullScaleId) > 0.001f)
+                renderer.EnqueuePass(hullPass);
             if (material && PixelCameraRegistry.TryGet(renderingData.cameraData.camera, out var dir) && dir.ShouldRenderPixelOutline)
                 renderer.EnqueuePass(pass);
+        }
+
+        sealed class InvertedHullPass : ScriptableRenderPass
+        {
+            static readonly ShaderTagId HullTag = new ShaderTagId("Chu2uInvertedHull");
+            public InvertedHullPass()
+            {
+                renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
+            }
+            sealed class HullPassData
+            {
+                public RendererListHandle rendererList;
+            }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
+            {
+                var resources = frameData.Get<UniversalResourceData>();
+                var cameraData = frameData.Get<UniversalCameraData>();
+                var renderingData = frameData.Get<UniversalRenderingData>();
+                if (!resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid()) return;
+
+                var desc = new RendererListDesc(HullTag, renderingData.cullResults, cameraData.camera)
+                {
+                    renderQueueRange = RenderQueueRange.opaque,
+                    sortingCriteria = SortingCriteria.CommonOpaque
+                };
+                var rl = graph.CreateRendererList(desc);
+                using (var builder = graph.AddRasterRenderPass<HullPassData>("Chu2u Inverted Hull Outline", out var data))
+                {
+                    data.rendererList = rl;
+                    builder.UseRendererList(rl);
+                    builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.Write);
+                    builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
+                    builder.SetRenderFunc(static (HullPassData p, RasterGraphContext ctx) =>
+                    {
+                        ctx.cmd.DrawRendererList(p.rendererList);
+                    });
+                }
+            }
         }
 
         sealed class PixelOutlinePass : ScriptableRenderPass
@@ -82,7 +127,7 @@ namespace Chu2uDungeon.PixelWorld
                     data.ink = new Vector4(s.lineDarken,s.creaseBrighten,s.lineAlpha,s.creaseAlpha);
                     data.creaseTint = s.creaseTint;
                     data.mode = (float)dir.Outline;
-                    data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width, 1f / camera.cameraTargetDescriptor.height, s.outerDilateOutline ? 1f : 0f, 0f);
+                    data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width, 1f / camera.cameraTargetDescriptor.height, s.outerDilateOutline ? 1f : 0f, s.darkInternalCrease ? 1f : 0f);
                     builder.UseTexture(src);
                     builder.UseTexture(depth);
                     builder.UseTexture(normals);

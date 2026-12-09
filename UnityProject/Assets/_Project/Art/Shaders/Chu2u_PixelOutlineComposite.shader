@@ -75,6 +75,26 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                         half3 edgeCol = lerp(color.rgb * ink, deepAnchor, 0.18);
                         color.rgb = lerp(color.rgb, edgeCol, _Ink.z);
                     }
+                    else if (_PixelTexel.w > 0.5)
+                    {
+                        // Experimental Screen-Space Dark Internal Lines (shallow internal depth overlap + sharp >60 deg normal creases, ZERO outer bloat!)
+                        float3 nL = NormalAt(saturate(uv - dx)), nR = NormalAt(saturate(uv + dx));
+                        float3 nU = NormalAt(saturate(uv + dy)), nD = NormalAt(saturate(uv - dy));
+                        float maxInternalStep = max(max(dL - dc, dR - dc), max(dU - dc, dD - dc));
+                        // Shallow internal depth overlap (strictly above 53 px/m 34-deg flat floor gradient ~0.028m!)
+                        float depthIn = smoothstep(0.048, 0.072, maxInternalStep);
+                        // Sharp internal normal break (only on one side: dR/dD bias avoids muddy 2px double lines, ignores flat floor where dot==1!)
+                        float ndR = 1.0 - dot(n, nR);
+                        float ndD = 1.0 - dot(n, nD);
+                        float sharpNormal = smoothstep(0.42, 0.68, max(ndR, ndD));
+                        float internalMask = max(depthIn, sharpNormal * 0.85);
+                        if (internalMask > 0.05)
+                        {
+                            half3 deepAnchor = half3(0.020, 0.014, 0.028);
+                            half3 innerInk = lerp(color.rgb * max(_Ink.x * 1.45, 0.28), deepAnchor, 0.14);
+                            color.rgb = lerp(color.rgb, innerInk, internalMask * 0.78 * _Ink.z);
+                        }
+                    }
                     else if (_OutlineMode > 1.5)
                     {
                         float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);

@@ -19,6 +19,7 @@ namespace Chu2uDungeon.PixelWorld
     public class PixelOutlineSettings
     {
         public bool outerDilateOutline = false;
+        public bool darkInternalCrease = false;
         public float depthThreshold = .14f, angleZCutoff = .62f, angleZScale = 1.6f;
         public float normalSmoothLow = .08f, normalSmoothHigh = .32f;
         public float creaseDepthLow = .01f, creaseDepthHigh = .08f;
