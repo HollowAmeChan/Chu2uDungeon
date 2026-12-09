@@ -35,12 +35,16 @@
 
 ---
 
-## 3. 材质与自研 Shader（纯原生 URP，100% WebGL2 兼容）
+## 3. 材质、自研 Shader 与四档描边架构（纯原生 URP，100% WebGL2 兼容）
+
+> 完整像素渲染与材质驱动描边架构见权威规范：[Pixel_Rendering_And_Outline_Architecture.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Pixel_Rendering_And_Outline_Architecture.md)。
 
 全部位于 `Assets/_Project/Art/Shaders/`：
-1. **`Chu2u/PixelToonLit`**：共享色板主力 Shader——阶梯化明亮 Toon 光照、可控环境阴影色（拒绝死黑阴影）、边缘轻高光，支持全局视野灰显参数（`_FogVisibility`）。
-2. **`Chu2u/CosmicJelly`**：宇宙猫 & **连战后两排虚化预显敌人**专属 Shader——半透明果冻菲涅尔光泽 + 程序化菱形格纹（Harlequin Diamond）与斜向点阵高光 + 贴纸感外边缘，支持随时调色与设置虚化透明度（`_GhostAmount`）。
-3. **`Chu2u/DungeonFogOverlay`**：视野外“已探索但背对”区域无信息置灰材质（剥离道具/动态实体，仅保留冷静中灰基础地形）。
+1. **`Chu2u/PixelToonLit` / `Chu2u/PixelToonWallLit`**：共享色板主力 Shader——4 阶明亮 Toon 光照、世界网格对齐阴影（`Chu2u_ShadowGrid.hlsl`）、球形半调南墙透视（墙体版），支持全局视野灰显参数（`_Visibility`），通过 `_InternalOutlineMask` 写入描边配置档（场景 `0.00` / 人形角色 `1.00`）。
+2. **`Chu2u/CosmicCatSolidJelly`**：实心果冻怪物/吉祥物主力 Shader——100% 不透明实心渲染，采用 **Root 锚定屏幕空间采样**（零漂移高对比菱形格裙边 + 45° 网点线）+ 黑底加色多点气泡果冻 MatCap + 纯色深一阶糖果大眼模式，写入描边配置档 **`0.50`（亮白果冻外轮廓 + 关闭内部法向黑圈）**。
+3. **`Chu2u/PixelFacePlate` / `Chu2u/PixelSpriteStripUnlit`**：人形角色 8 表情前置脸贴片（支持头发前置透显）与白底染色 12 FPS 像素嘴型/电波特效条。
+4. **`Chu2u/CosmicJelly`**：连战后排虚化预显敌人（GhostWave）专属半透明果冻 Shader。
+5. **`Hidden/Chu2u/PixelOutlineComposite` + `Chu2u_DepthNormals.hlsl`**：零额外 RT 的 4 邻域内描边全屏合成 Pass——复用 `_CameraNormalsTexture.a` 编码 4 档材质描边配置（`0.00` 场景深边无内线 / `0.25` 柔彩无内线生物 / `0.50` 亮白果冻无内线 / `1.00` 人形角色深边+柔和内线 `0.65`），同时 100% 屏蔽角色周边地板渗色。
 
 ---
 

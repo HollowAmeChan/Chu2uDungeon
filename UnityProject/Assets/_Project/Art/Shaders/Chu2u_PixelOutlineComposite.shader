@@ -31,11 +31,16 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                 return float2(uv.x, lerp(uv.y, 1-uv.y, flip));
             }
             float3 NormalAt(float2 uv) { return SampleSceneNormals(Oriented(uv, _UvFlips.z)); }
-            float ActorMaskAt(float2 uv, float d, float farClip)
+            // Decodes Material Outline Profile ID encoded in _CameraNormalsTexture.a:
+            //   0.00 = Scene (deep ink, no internal lines)
+            //   0.25 = Soft Chromatic Actor (soft colored ink w/o black anchor, no internal lines)
+            //   0.50 = Luminous White Actor (crisp white jelly/glow outer silhouette, no internal lines)
+            //   1.00 = Articulated Character (deep ink + character-only internal normal/depth lines)
+            float OutlineProfileAt(float2 uv, float d, float farClip)
             {
                 if (d >= farClip) return 0.0;
                 float2 nuv = UnityStereoTransformScreenSpaceTex(Oriented(uv, _UvFlips.z));
-                return step(0.5, SAMPLE_TEXTURE2D_X(_CameraNormalsTexture, sampler_PointClamp, nuv).a);
+                return saturate(SAMPLE_TEXTURE2D_X(_CameraNormalsTexture, sampler_PointClamp, nuv).a);
             }
             float Eye(float2 uv)
             {
@@ -72,42 +77,74 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                     hits += (dU >= farClip || (dU - dc) > threshold) ? 1 : 0;
                     hits += (dD >= farClip || (dD - dc) > threshold) ? 1 : 0;
 
+                    float profileC = OutlineProfileAt(uv, dc, farClip);
+
                     if (hits > 0.5)
                     {
-                        // Layer 1 — Outer Silhouette: 4-neighbor deep inner ink (linear 0.20 == sRGB 0.48, zero outward bloat!)
-                        float ink = hits > 1.5 ? (_Ink.x * 0.48) : _Ink.x;
-                        half3 deepAnchor = half3(0.018, 0.012, 0.024);
-                        half3 edgeCol = lerp(color.rgb * ink, deepAnchor, 0.18);
-                        color.rgb = lerp(color.rgb, edgeCol, _Ink.z);
+                        // Layer 1 — Outer Silhouette (Material-Profile Driven via _CameraNormalsTexture.a, ZERO extra RT!):
+                        if (profileC >= 0.375 && profileC < 0.75)
+                        {
+                            // Profile 0.50 — Luminous White Jelly / Glow Silhouette (matches BREAK_URP crisp white sticker rim!)
+                            half3 brightTint = saturate(color.rgb * 1.15h);
+                            half3 whiteEdge = lerp(brightTint, half3(0.99h, 0.995h, 1.00h), hits > 1.5 ? 0.94h : 0.86h);
+                            color.rgb = lerp(color.rgb, whiteEdge, _Ink.z);
+                        }
+                        else if (profileC >= 0.125 && profileC < 0.375)
+                        {
+                            // Profile 0.25 — Soft Chromatic Silhouette (gentle deeper hue, zero near-black anchor)
+                            float softInk = hits > 1.5 ? 0.46 : 0.58;
+                            color.rgb = lerp(color.rgb, color.rgb * softInk, _Ink.z);
+                        }
+                        else
+                        {
+                            // Profile 0.00 (Scene) & 1.00 (Articulated Character) — 4-neighbor deep inner ink (linear 0.20 == sRGB 0.48)
+                            float ink = hits > 1.5 ? (_Ink.x * 0.48) : _Ink.x;
+                            half3 deepAnchor = half3(0.018, 0.012, 0.024);
+                            half3 edgeCol = lerp(color.rgb * ink, deepAnchor, 0.18);
+                            color.rgb = lerp(color.rgb, edgeCol, _Ink.z);
+                        }
                     }
                     else
                     {
-                        // Layer 2 — Strictly Character-Only Internal Lines (actorC > 0.5 excludes 100% of floor/wall/scene pixels -> ZERO outer halo!):
-                        //   A. 2nd-order depth jump strictly between actor pixels (catches 2.5cm+ part overlaps: bangs, beret, bag, sleeves)!
-                        //   B. Depth-continuous concave normal valley strictly between actor pixels (beret/hair, collar/neck, cuffs), ZERO floor bleed!
+                        // Layer 2 — Strictly Articulated-Character-Only Internal Lines (profile >= 0.75):
+                        //   Excludes 100% of floor/wall/scene (0.00) AND smooth jelly/round mascots (0.25 / 0.50 -> ZERO dark eye/waist rings!)
                         float internalStrength = _PixelTexel.w;
-                        float actorC = ActorMaskAt(uv, dc, farClip);
-                        float actorL = ActorMaskAt(saturate(uv - dx), dL, farClip);
-                        float actorR = ActorMaskAt(saturate(uv + dx), dR, farClip);
-                        float actorU = ActorMaskAt(saturate(uv + dy), dU, farClip);
-                        float actorD = ActorMaskAt(saturate(uv - dy), dD, farClip);
+                        float profileL = OutlineProfileAt(saturate(uv - dx), dL, farClip);
+                        float profileR = OutlineProfileAt(saturate(uv + dx), dR, farClip);
+                        float profileU = OutlineProfileAt(saturate(uv + dy), dU, farClip);
+                        float profileD = OutlineProfileAt(saturate(uv - dy), dD, farClip);
+
+                        // Any actor profile (>= 0.125) shields neighboring scene pixels from floor crease bleed!
+                        float isActorC = step(0.125, profileC);
+                        float isActorL = step(0.125, profileL);
+                        float isActorR = step(0.125, profileR);
+                        float isActorU = step(0.125, profileU);
+                        float isActorD = step(0.125, profileD);
+
+                        // Only Articulated Characters (>= 0.75) participate in internal depth-jump & concave normal lines!
+                        float intC = step(0.75, profileC);
+                        float intL = step(0.75, profileL);
+                        float intR = step(0.75, profileR);
+                        float intU = step(0.75, profileU);
+                        float intD = step(0.75, profileD);
+
                         float internalMask = 0.0;
                         float3 nL = NormalAt(saturate(uv - dx)), nR = NormalAt(saturate(uv + dx));
                         float3 nU = NormalAt(saturate(uv + dy)), nD = NormalAt(saturate(uv - dy));
 
-                        if (actorC > 0.5 && internalStrength > 0.01)
+                        if (intC > 0.5 && internalStrength > 0.01)
                         {
                             // A. One-sided 2nd-derivative depth discontinuity strictly across character-to-character overlaps
-                            float jumpR = actorR * ((dR - dc) - max(0.0, dc - dL));
-                            float jumpL = actorL * ((dL - dc) - max(0.0, dc - dR));
-                            float jumpU = actorU * ((dU - dc) - max(0.0, dc - dD));
-                            float jumpD = actorD * ((dD - dc) - max(0.0, dc - dU));
+                            float jumpR = intR * ((dR - dc) - max(0.0, dc - dL));
+                            float jumpL = intL * ((dL - dc) - max(0.0, dc - dR));
+                            float jumpU = intU * ((dU - dc) - max(0.0, dc - dD));
+                            float jumpD = intD * ((dD - dc) - max(0.0, dc - dU));
                             float lapJump = max(max(jumpR, jumpL), max(jumpU, jumpD));
                             float overlapEdge = smoothstep(0.026, 0.056, lapJump);
 
                             // B. Depth-continuous concave normal valley strictly inside the character!
-                            float sameR = actorR * (1.0 - smoothstep(0.03, 0.07, abs(dc - dR)));
-                            float sameU = actorU * (1.0 - smoothstep(0.03, 0.07, abs(dc - dU)));
+                            float sameR = intR * (1.0 - smoothstep(0.03, 0.07, abs(dc - dR)));
+                            float sameU = intU * (1.0 - smoothstep(0.03, 0.07, abs(dc - dU)));
                             float3 vn  = normalize(TransformWorldToViewDir(n,  false));
                             float3 vnR = normalize(TransformWorldToViewDir(nR, false));
                             float3 vnU = normalize(TransformWorldToViewDir(nU, false));
@@ -128,9 +165,11 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                         }
                         else if (_OutlineMode > 1.5)
                         {
-                            // Layer 3 — Subtle convex edge highlight crease (also excludes scene pixels touching an actor so boot-floor border stays 100% spotless!)
-                            float sceneNextToActor = (1.0 - actorC) * max(max(actorL, actorR), max(actorU, actorD));
-                            if (sceneNextToActor < 0.5)
+                            // Layer 3 — Subtle convex edge highlight crease (applies to Scene 0.00 & Articulated 1.00;
+                            // skips smooth jelly/round mascots 0.25/0.50 and scene pixels touching ANY actor -> ZERO floor bleed!)
+                            float sceneNextToActor = (1.0 - isActorC) * max(max(isActorL, isActorR), max(isActorU, isActorD));
+                            float isSmoothNoCrease = step(0.125, profileC) * (1.0 - step(0.75, profileC));
+                            if (sceneNextToActor < 0.5 && isSmoothNoCrease < 0.5)
                             {
                                 float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
                                 float l = 1 - dot(n, nL), r = 1 - dot(n, nR);

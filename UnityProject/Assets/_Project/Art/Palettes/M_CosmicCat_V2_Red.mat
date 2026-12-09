@@ -48,12 +48,12 @@ Material:
     - _GhostAmount: 0
     - _HeightMax: 0.64
     - _HeightMin: 0
-    - _InternalOutlineMask: 1
+    - _InternalOutlineMask: 0.5
     - _IsEye: 0
     - _MatCapStrength: 0.78
     - _PulseSpeed: 2
     - _RimPower: 2.9
-    - _RimStrength: 0.42
+    - _RimStrength: 0.38
     - _SpecStrength: 0.5
     - _StencilRef: 0
     - _SubsurfaceStrength: 0.42

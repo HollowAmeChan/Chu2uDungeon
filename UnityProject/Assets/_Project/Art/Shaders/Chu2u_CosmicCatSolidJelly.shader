@@ -27,16 +27,16 @@ Shader "Chu2u/CosmicCatSolidJelly"
 
         [Header(Flat Deeper Eye Mode)]
         _IsEye ("Part Mode (0=JellyBody 1=FlatDeeperEye)", Range(0, 1)) = 0.0
-        _EyeColor ("Flat Deeper Eye Color (No Heavy Gradient)", Color) = (0.16, 0.56, 0.24, 1)
+        _EyeColor ("Flat Deeper Eye Color (No Heavy Gradient)", Color) = (0.30, 0.72, 0.36, 1)
         _EyeRimColor ("Crisp Eye White Outline", Color) = (0.99, 1.00, 0.99, 1)
-        _EyeMatCapStrength ("Eye Crisp MatCap Glint", Range(0, 1.2)) = 0.55
+        _EyeMatCapStrength ("Eye Crisp MatCap Glint", Range(0, 1.2)) = 0.52
 
         [Header(Unified Pixel World Integration)]
         _Visibility ("Visibility (0=Explored 1=Visible)", Range(0, 1)) = 1.0
         _UnseenBrightness ("Unseen Brightness", Range(0.05, 1.0)) = 0.36
         _UnseenDesaturate ("Unseen Desaturation", Range(0.0, 1.0)) = 0.58
         _UnseenTint ("Unseen Tint", Color) = (0.56, 0.65, 0.86, 1)
-        _InternalOutlineMask ("Character Internal Outline Mask (0=Scene 1=Actor)", Range(0, 1)) = 1.0
+        _InternalOutlineMask ("Outline Profile (0=Scene 0.25=Soft 0.5=WhiteJelly 1=CharInternal)", Range(0, 1)) = 0.50
         [IntRange] _StencilRef ("Stencil Ref", Range(0, 255)) = 0
     }
 
@@ -202,9 +202,9 @@ Shader "Chu2u/CosmicCatSolidJelly"
                     // Focused MatCap glint (pow isolates crisp bubble sparkles without washing out flat deep eye color!)
                     half3 eyeGlint = pow(max(mc, 0.0001h), 1.75h) * _MatCapColor.rgb * _EyeMatCapStrength;
                     eyeBase += eyeGlint;
-                    // Uniform crisp creamy-white outer contour rim (clean thin frame even at 53 px/m)
-                    float eyeRim = smoothstep(0.62, 0.78, fres);
-                    shaded = lerp(eyeBase, _EyeRimColor.rgb, eyeRim * 0.90h);
+                    // Uniform crisp creamy-white outer contour rim (now unobstructed with 0.50 profile -> zero black internal circle!)
+                    float eyeRim = smoothstep(0.56, 0.74, fres);
+                    shaded = lerp(eyeBase, _EyeRimColor.rgb, eyeRim * 0.92h);
                 }
                 else
                 {
