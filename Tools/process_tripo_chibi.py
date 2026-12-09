@@ -608,7 +608,7 @@ def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, cu
                 f.write("f " + " ".join(tokens) + "\n")
 
 
-def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_xz=1.00, head_scale_y=1.22, head_lift_y=0.022):
+def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_x=1.00, head_scale_y=1.20, head_scale_z=1.20, head_lift_y=0.022):
     os.makedirs(out_dir, exist_ok=True)
     V_raw, UV, faces, face_uvs = load_obj(raw_obj)
     tex = np.array(Image.open(raw_tex).convert("RGB"))
@@ -618,9 +618,9 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_
         V, UV, faces, face_uvs, comps, vert_to_comp, tex
     )
 
-    # Oblique-camera proportion calibration (compensates 34-deg downward foreshortening while keeping torso & legs untouched!):
+    # Oblique-camera proportion calibration (compensates 34-deg downward foreshortening while preserving uniform 3D head volume!):
     # 1. Stretch tiny neck cylinder slightly upward so lifting HeadPivot never opens a collar gap.
-    # 2. Enlarge (head_scale_xz) & elongate (head_scale_y) & lift (head_lift_y) all Head/Hair/HeadAcc vertices around neck base!
+    # 2. Scale Head/Hair/HeadAcc independently on X/Y/Z (default Y=1.20, Z=1.20 keeps Z/Y=1.006 plump 3D head thickness from Side & 3/4!)
     head_parts = {"Head", "Hair", "HeadAcc"}
     head_base_verts = [i for i in range(len(V)) if vert_to_comp[i] == head_cid]
     neck_base_y = float(V[head_base_verts, 1].min())
@@ -631,9 +631,9 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_
         part = part_of_comp[cid]
         if part in head_parts:
             for vi in info["verts"]:
-                V[vi, 0] = head_center_x + (V[vi, 0] - head_center_x) * head_scale_xz
+                V[vi, 0] = head_center_x + (V[vi, 0] - head_center_x) * head_scale_x
                 V[vi, 1] = neck_base_y + head_lift_y + (V[vi, 1] - neck_base_y) * head_scale_y
-                V[vi, 2] = head_center_z + (V[vi, 2] - head_center_z) * head_scale_xz
+                V[vi, 2] = head_center_z + (V[vi, 2] - head_center_z) * head_scale_z
         elif part == "Torso" and info["ymin"] >= 0.49 and info["nverts"] < 60:
             # Extend neck cylinder top cleanly into the lifted head base (zero gap from any angle!)
             n_ymin = float(V[info["verts"], 1].min())
@@ -745,8 +745,9 @@ if __name__ == "__main__":
     parser.add_argument("--tex", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--height", type=float, default=1.18)
-    parser.add_argument("--head-scale-xz", type=float, default=1.00)
-    parser.add_argument("--head-scale-y", type=float, default=1.22)
+    parser.add_argument("--head-scale-x", type=float, default=1.00)
+    parser.add_argument("--head-scale-y", type=float, default=1.20)
+    parser.add_argument("--head-scale-z", type=float, default=1.20)
     parser.add_argument("--head-lift", type=float, default=0.022)
     args = parser.parse_args()
-    process_character(args.obj, args.tex, args.out, args.height, args.head_scale_xz, args.head_scale_y, args.head_lift)
+    process_character(args.obj, args.tex, args.out, args.height, args.head_scale_x, args.head_scale_y, args.head_scale_z, args.head_lift)
