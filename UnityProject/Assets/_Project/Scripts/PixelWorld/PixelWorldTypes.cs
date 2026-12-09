@@ -18,12 +18,13 @@ namespace Chu2uDungeon.PixelWorld
     [Serializable]
     public class PixelOutlineSettings
     {
-        public float depthThreshold = .18f, angleZCutoff = .30f, angleZScale = 4f;
-        public float normalSmoothLow = .05f, normalSmoothHigh = .28f;
+        public bool outerDilateOutline = false;
+        public float depthThreshold = .14f, angleZCutoff = .62f, angleZScale = 1.6f;
+        public float normalSmoothLow = .08f, normalSmoothHigh = .32f;
         public float creaseDepthLow = .01f, creaseDepthHigh = .08f;
         public Color creaseTint = Color.white;
-        public float lineDarken = .52f, creaseBrighten = .38f;
-        public float lineAlpha = 1f, creaseAlpha = .85f, outlineMaxDistance = 60f;
+        public float lineDarken = .46f, creaseBrighten = .22f;
+        public float lineAlpha = 1f, creaseAlpha = .75f, outlineMaxDistance = 60f;
     }
 
     public interface IPixelCameraSource

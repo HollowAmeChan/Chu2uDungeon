@@ -82,7 +82,7 @@ namespace Chu2uDungeon.PixelWorld
                     data.ink = new Vector4(s.lineDarken,s.creaseBrighten,s.lineAlpha,s.creaseAlpha);
                     data.creaseTint = s.creaseTint;
                     data.mode = (float)dir.Outline;
-                    data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width,1f / camera.cameraTargetDescriptor.height,0,0);
+                    data.texel = new Vector4(1f / camera.cameraTargetDescriptor.width, 1f / camera.cameraTargetDescriptor.height, s.outerDilateOutline ? 1f : 0f, 0f);
                     builder.UseTexture(src);
                     builder.UseTexture(depth);
                     builder.UseTexture(normals);

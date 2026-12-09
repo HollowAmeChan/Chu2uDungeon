@@ -21,6 +21,7 @@ namespace Chu2uDungeon.PixelWorld
         public PixelOutlineSettings settings = new PixelOutlineSettings();
         public bool enableCameraSnap = true, enableSubpixelCompensation = true, autoPan;
         public int rampSteps = 4, shadowSteps = 4;
+        public float worldPixelsPerMeterOverride = 0f;
         public Vector3 fixedGridOrigin, focus;
         float targetZoom = 1f;
         float zoom = 1f;
@@ -112,9 +113,10 @@ namespace Chu2uDungeon.PixelWorld
         {
             orbitOffset += sign * (orbit == PixelOrbitMode.Discrete16Way ? 22.5f : 45f);
         }
-        public void SetZoom(float z)
+        public void SetZoom(float z, bool instant = false)
         {
             targetZoom = Mathf.Clamp(z, PixelGrid.MinZoom, PixelGrid.MaxZoom);
+            if (instant) zoom = targetZoom;
         }
         public void ResetOrbit()
         {
@@ -149,14 +151,17 @@ namespace Chu2uDungeon.PixelWorld
         void LateUpdate()
         {
             ReadInput();
-            int baseHeight = resolutionPreset switch
-            {
-                PixelResolutionPreset.R480x270 => 270,
-                PixelResolutionPreset.R640x360 => 360,
-                PixelResolutionPreset.R800x450 => 450,
-                PixelResolutionPreset.R854x480 => 480,
-                _ => Mathf.Max(1, Screen.height)
-            };
+            float ppm = worldPixelsPerMeterOverride > 1f ? worldPixelsPerMeterOverride : PixelGrid.WorldPixelsPerMeter;
+            int baseHeight = worldPixelsPerMeterOverride > 1f && resolutionPreset != PixelResolutionPreset.NativeHD
+                ? Mathf.RoundToInt(11.25f * ppm)
+                : resolutionPreset switch
+                {
+                    PixelResolutionPreset.R480x270 => 270,
+                    PixelResolutionPreset.R640x360 => 360,
+                    PixelResolutionPreset.R800x450 => 450,
+                    PixelResolutionPreset.R854x480 => 480,
+                    _ => Mathf.Max(1, Screen.height)
+                };
             float aspect = resolutionPreset switch
             {
                 PixelResolutionPreset.R854x480 => 854f / 480f,
@@ -176,11 +181,11 @@ namespace Chu2uDungeon.PixelWorld
                 buffer.Create();
                 world.targetTexture = buffer;
                 world.aspect = (float)w / h;
-                world.orthographicSize = viewport.HalfHeight;
             }
+            world.orthographicSize = viewport.Buffer.y * (.5f / ppm);
             world.orthographic = projection == PixelProjectionMode.Orthographic;
             // Perspective uses the focus plane as its reference scale.
-            float half = world.orthographic || LowResolution ? baseHeight * (.5f / PixelGrid.WorldPixelsPerMeter) : 6f;
+            float half = world.orthographic || LowResolution ? baseHeight * (.5f / ppm) : 6f;
             float fov = battle ? 42 : 34;
             world.fieldOfView = 2 * Mathf.Atan(Mathf.Tan(fov * Mathf.Deg2Rad / 2) * h / baseHeight) * Mathf.Rad2Deg;
             WorldUnitsPerPixel = 2f * half / baseHeight;

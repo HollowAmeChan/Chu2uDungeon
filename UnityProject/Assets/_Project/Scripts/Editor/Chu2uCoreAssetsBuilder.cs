@@ -382,6 +382,15 @@ namespace Chu2uDungeon.Editor
             BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
         }
 
+        public static void RebuildKomatsuMidoriPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildKomatsuMidoriArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildKomatsuMidoriArticulatedPrefab(Material shadowMaterial)
         {
             const string dir = CharacterArtDir + "/KomatsuMidori";
@@ -404,7 +413,7 @@ namespace Chu2uDungeon.Editor
                 else { mat.shader = toonShader; }
                 mat.SetTexture("_BaseMap", paletteTex);
                 mat.SetColor("_BaseColor", Color.white);
-                mat.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.90f, 1f));
+                mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
                 mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
                 mat.SetFloat("_OutlineWidth", 0f); // Uses clean 1px RenderGraph Depth+Crease PixelOutline!
                 mat.SetFloat("_Visibility", 1f);
@@ -427,8 +436,8 @@ namespace Chu2uDungeon.Editor
             faceMat.SetFloat("_Cols", 4f);
             faceMat.SetFloat("_Rows", 2f);
             faceMat.SetFloat("_ExprIndex", 0f);
-            faceMat.SetFloat("_EyeMaskMinY", 0.36f);
-            faceMat.SetFloat("_OverHairAlpha", 0.94f);
+            faceMat.SetFloat("_EyeMaskMinY", 0.42f);
+            faceMat.SetFloat("_OverHairAlpha", 0.58f);
             faceMat.SetFloat("_AlphaCutoff", 0.15f);
             EditorUtility.SetDirty(faceMat);
 

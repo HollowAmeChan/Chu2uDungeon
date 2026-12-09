@@ -32,8 +32,8 @@ Material:
     - _AlphaCutoff: 0.15
     - _Cols: 4
     - _ExprIndex: 0
-    - _EyeMaskMinY: 0.36
-    - _OverHairAlpha: 0.94
+    - _EyeMaskMinY: 0.42
+    - _OverHairAlpha: 0.58
     - _Rows: 2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

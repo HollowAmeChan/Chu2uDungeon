@@ -58,7 +58,6 @@ namespace Chu2uDungeon.Presentation
         private Vector3 _lastWorldPos;
         private bool _initialized;
         private int _lastSampledFrame = int.MinValue;
-        private float _walkPhase;
         private float _walkGraceTimer;
         private ChibiRigPose _activePose;
         private ChibiExpression _currentExpression;
@@ -202,7 +201,12 @@ namespace Chu2uDungeon.Presentation
             if (frame == _lastSampledFrame) return;
             _lastSampledFrame = frame;
 
-            float t = _clock.SampledTime + phaseOffset;
+            // Strict discrete pixel-art keyframe discipline:
+            // - All vertical offsets are EXACT integer multiples of 1 world texel (1/40m = 0.025m) -> ZERO sub-pixel crawl!
+            // - Head stays rock-steady (0 deg) in Idle/Walk/Battle so eyes & spiky bangs NEVER shimmer!
+            const float Texel = 1f / PixelGrid.WorldPixelsPerMeter; // 0.025m = 1 exact pixel!
+            int phaseFrames = Mathf.RoundToInt(phaseOffset * Mathf.Max(1, _clock.fps));
+            int f = Mathf.Abs(frame + phaseFrames);
             ChibiRigPose pose = (autoDetectWalk && _walkGraceTimer > 0f) ? ChibiRigPose.Walk : defaultPose;
             _activePose = pose;
 
@@ -218,57 +222,88 @@ namespace Chu2uDungeon.Presentation
             {
                 case ChibiRigPose.Walk:
                 {
-                    // Crisp 4-beat pixel march at 12 FPS!
-                    _walkPhase += Mathf.Max(dt, 1f / 12f) * 14.5f;
-                    float swing = Mathf.Sin(_walkPhase);
-                    float stepLift = Mathf.Abs(swing);
-                    torsoBobY = stepLift * 0.036f;
-                    torsoPitch = 6f;
-                    headEuler = new Vector3(-3f, 0f, Quantize(swing * 4.5f, 3f));
-                    armLEuler = new Vector3(Quantize(-swing * 32f, 6f), 0f, 6f);
-                    armREuler = new Vector3(Quantize( swing * 32f, 6f), 0f, -6f);
-                    legLEuler = new Vector3(Quantize( swing * 30f, 6f), 0f, 0f);
-                    legREuler = new Vector3(Quantize(-swing * 30f, 6f), 0f, 0f);
+                    // Crisp 6-frame hand-stepped pixel march (Contact-L -> Mid-L -> Pass-L -> Contact-R -> Mid-R -> Pass-R)
+                    int step = f % 6;
+                    switch (step)
+                    {
+                        case 0: // Contact-L
+                            torsoBobY = 0f; torsoPitch = 6f;
+                            armLEuler = new Vector3(-28f, 0f, 6f); armREuler = new Vector3( 28f, 0f, -6f);
+                            legLEuler = new Vector3( 32f, 0f, 0f); legREuler = new Vector3(-32f, 0f, 0f);
+                            break;
+                        case 1: // Recoil-L (+1 exact pixel)
+                            torsoBobY = Texel; torsoPitch = 3f;
+                            armLEuler = new Vector3(-14f, 0f, 6f); armREuler = new Vector3( 14f, 0f, -6f);
+                            legLEuler = new Vector3( 16f, 0f, 0f); legREuler = new Vector3(-16f, 0f, 0f);
+                            break;
+                        case 2: // Passing-L (+2 exact pixels)
+                            torsoBobY = Texel * 2f; torsoPitch = 0f;
+                            armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
+                            break;
+                        case 3: // Contact-R
+                            torsoBobY = 0f; torsoPitch = 6f;
+                            armLEuler = new Vector3( 28f, 0f, 6f); armREuler = new Vector3(-28f, 0f, -6f);
+                            legLEuler = new Vector3(-32f, 0f, 0f); legREuler = new Vector3( 32f, 0f, 0f);
+                            break;
+                        case 4: // Recoil-R (+1 exact pixel)
+                            torsoBobY = Texel; torsoPitch = 3f;
+                            armLEuler = new Vector3( 14f, 0f, 6f); armREuler = new Vector3(-14f, 0f, -6f);
+                            legLEuler = new Vector3(-16f, 0f, 0f); legREuler = new Vector3( 16f, 0f, 0f);
+                            break;
+                        default: // Passing-R (+2 exact pixels)
+                            torsoBobY = Texel * 2f; torsoPitch = 0f;
+                            armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
+                            break;
+                    }
                     break;
                 }
                 case ChibiRigPose.Happy:
                 {
-                    float bounce = Mathf.Abs(Mathf.Sin(t * 6.0f));
-                    torsoBobY = bounce * 0.055f;
-                    headEuler = new Vector3(-4f, 0f, Quantize(Mathf.Sin(t * 3.0f) * 6f, 3f));
-                    armLEuler = new Vector3(-54f, 0f, Quantize(18f + bounce * 14f, 6f));
-                    armREuler = new Vector3(-54f, 0f, Quantize(-18f - bounce * 14f, 6f));
-                    legLEuler = new Vector3(Quantize(-bounce * 12f, 6f), 0f, 0f);
-                    legREuler = new Vector3(Quantize( bounce * 12f, 6f), 0f, 0f);
+                    // Crisp 4-pose discrete cheer jump (holds 2 ticks per pose at 12 FPS = 6 poses/sec)
+                    int step = (f / 2) % 4;
+                    if (step == 1 || step == 3)
+                    {
+                        torsoBobY = Texel * 2f;
+                        headEuler = new Vector3(0f, 0f, step == 1 ? 6f : -6f);
+                        armLEuler = new Vector3(-60f, 0f, 24f);
+                        armREuler = new Vector3(-60f, 0f, -24f);
+                        legLEuler = new Vector3(step == 1 ? -12f : 12f, 0f, 0f);
+                        legREuler = new Vector3(step == 1 ?  12f : -12f, 0f, 0f);
+                    }
+                    else
+                    {
+                        torsoBobY = 0f;
+                        armLEuler = new Vector3(-36f, 0f, 16f);
+                        armREuler = new Vector3(-36f, 0f, -16f);
+                    }
                     break;
                 }
                 case ChibiRigPose.Battle:
                 {
-                    float breath = Mathf.Sin(t * 4.2f);
-                    torsoBobY = (breath * 0.5f + 0.5f) * 0.022f;
+                    // Crisp 2-pose battle ready stance (holds 4 ticks = 0.33s per pose, exact 1px bob!)
+                    int beat = (f / 4) % 2;
+                    torsoBobY = beat == 1 ? Texel : 0f;
                     torsoPitch = 6f;
-                    headEuler = new Vector3(-3f, 0f, 0f);
-                    armLEuler = new Vector3(Quantize(-24f + breath * 8f, 6f), 0f, 12f);
-                    armREuler = new Vector3(Quantize(-30f - breath * 8f, 6f), 0f, -12f);
-                    legLEuler = new Vector3(9f, 0f, 3f);
-                    legREuler = new Vector3(-9f, 0f, -3f);
+                    armLEuler = new Vector3(beat == 1 ? -18f : -26f, 0f, 12f);
+                    armREuler = new Vector3(beat == 1 ? -24f : -32f, 0f, -12f);
+                    legLEuler = new Vector3(12f, 0f, 0f);
+                    legREuler = new Vector3(-12f, 0f, 0f);
                     break;
                 }
                 case ChibiRigPose.Hurt:
                 {
                     torsoPitch = -12f;
-                    headEuler = new Vector3(-9f, 0f, 6f);
+                    headEuler = new Vector3(-6f, 0f, 6f);
                     armLEuler = new Vector3(-36f, 0f, 24f);
                     armREuler = new Vector3(-36f, 0f, -24f);
                     break;
                 }
-                default: // Idle
+                default: // Idle: crisp 2-pose retro JRPG hold (4 ticks = 0.33s per pose, exact 0px / +1px, ZERO head wobble!)
                 {
-                    float breath = Mathf.Sin(t * 2.8f);
-                    torsoBobY = (breath * 0.5f + 0.5f) * 0.018f;
-                    headEuler = new Vector3(0f, 0f, Quantize(Mathf.Sin(t * 1.4f) * 3.2f, 3f));
-                    armLEuler = new Vector3(Quantize(breath * 6f, 3f), 0f, 6f);
-                    armREuler = new Vector3(Quantize(-breath * 6f, 3f), 0f, -6f);
+                    int beat = (f / 4) % 2;
+                    torsoBobY = beat == 1 ? Texel : 0f;
+                    armLEuler = new Vector3(beat == 1 ? 6f : 0f, 0f, beat == 1 ? 10f : 6f);
+                    armREuler = new Vector3(beat == 1 ? -6f : 0f, 0f, beat == 1 ? -10f : -6f);
                     break;
                 }
             }
@@ -284,12 +319,11 @@ namespace Chu2uDungeon.Presentation
             if (legLPivot != null) legLPivot.localRotation = Quaternion.Euler(legLEuler);
             if (legRPivot != null) legRPivot.localRotation = Quaternion.Euler(legREuler);
 
-            // Periodic natural 12 FPS eye blink when in Idle/Battle/Smug/Sleepy base expressions!
+            // Crisp frame-locked eye blink (2 ticks closed every 42 ticks = 3.5s at 12 FPS!)
             ChibiExpression shown = baseExpression;
             if (autoBlink && (baseExpression == ChibiExpression.Idle || baseExpression == ChibiExpression.Battle || baseExpression == ChibiExpression.Smug))
             {
-                float blinkCycle = Mathf.Repeat(t, 3.5f);
-                if (blinkCycle > 3.32f) shown = ChibiExpression.Blink;
+                if ((f % 42) >= 40) shown = ChibiExpression.Blink;
             }
             ApplyExpression(shown);
         }

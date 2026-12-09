@@ -41,7 +41,51 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
             half4 Frag(Varyings i) : SV_Target
             {
                 float2 uv = i.uv;
-                float dc = Eye(uv), nearest = dc, sumDepth = 0;
+                float dc = Eye(uv);
+                half4 color = ColorAt(uv);
+                float2 dx = float2(_PixelTexel.x, 0), dy = float2(0, _PixelTexel.y);
+                float farClip = _ProjectionParams.z * .995;
+
+                // Mode 0 (DEFAULT): Crisp 4-Neighbor INNER Silhouette Outline (zero outward bloat on hands & stick limbs!)
+                if (_PixelTexel.z < 0.5)
+                {
+                    if (dc >= farClip || dc > _DepthParameters.w) return color;
+
+                    float3 n = NormalAt(uv);
+                    float grazing = 1 - abs(TransformWorldToViewDir(n, false).z);
+                    float threshold = _DepthParameters.x * (1 + max(0, grazing - _DepthParameters.y) * _DepthParameters.z);
+
+                    float dL = Eye(saturate(uv - dx));
+                    float dR = Eye(saturate(uv + dx));
+                    float dU = Eye(saturate(uv + dy));
+                    float dD = Eye(saturate(uv - dy));
+
+                    float hits = 0;
+                    hits += (dL >= farClip || (dL - dc) > threshold) ? 1 : 0;
+                    hits += (dR >= farClip || (dR - dc) > threshold) ? 1 : 0;
+                    hits += (dU >= farClip || (dU - dc) > threshold) ? 1 : 0;
+                    hits += (dD >= farClip || (dD - dc) > threshold) ? 1 : 0;
+
+                    if (hits > 0.5)
+                    {
+                        // 1-side edge gets harmonic self-tinted ink; 2+ sides (sharp hair tip or 1px stick limb) gets richer ink!
+                        float ink = hits > 1.5 ? (_Ink.x * 0.72) : _Ink.x;
+                        color.rgb = lerp(color.rgb, color.rgb * ink, _Ink.z);
+                    }
+                    else if (_OutlineMode > 1.5)
+                    {
+                        float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
+                        float l = 1 - dot(n, NormalAt(saturate(uv - dx))), r = 1 - dot(n, NormalAt(saturate(uv + dx)));
+                        float u = 1 - dot(n, NormalAt(saturate(uv + dy))), d = 1 - dot(n, NormalAt(saturate(uv - dy)));
+                        float crease = Band(_CreaseParameters.x, _CreaseParameters.y, max(abs(l - r), abs(u - d)));
+                        crease *= 1 - Band(_CreaseParameters.z, _CreaseParameters.w, sumDepth);
+                        color.rgb = lerp(color.rgb, saturate(color.rgb * (1 + _Ink.y * _CreaseTint.rgb)), crease * _Ink.w);
+                    }
+                    return color;
+                }
+
+                // Mode 1 (LEGACY A/B COMPARISON): Old 8-neighbor outer dilation outline
+                float nearest = dc, sumDepthOld = 0;
                 float2 closest = uv;
                 [unroll] for (int y=-1;y<=1;y++)
                 {
@@ -51,23 +95,21 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                         float2 at = saturate(uv+float2(x,y)*_PixelTexel.xy);
                         float d = Eye(at);
                         if (d < nearest) { nearest = d; closest = at; }
-                        if (x==0 || y==0) sumDepth += abs(dc-d);
+                        if (x==0 || y==0) sumDepthOld += abs(dc-d);
                     }
                 }
-                half4 color = ColorAt(uv);
                 if (nearest > _DepthParameters.w) return color;
-                float3 n = NormalAt(uv);
-                float grazing = 1-abs(TransformWorldToViewDir(n,false).z);
-                float threshold = _DepthParameters.x*(1+max(0,grazing-_DepthParameters.y)*_DepthParameters.z);
-                if (dc-nearest > threshold)
+                float3 nOld = NormalAt(uv);
+                float grazingOld = 1-abs(TransformWorldToViewDir(nOld,false).z);
+                float thresholdOld = _DepthParameters.x*(1+max(0,grazingOld-_DepthParameters.y)*_DepthParameters.z);
+                if (dc-nearest > thresholdOld)
                     color.rgb = lerp(color.rgb,ColorAt(closest).rgb*_Ink.x,_Ink.z);
-                else if (_OutlineMode > 1.5 && dc < _ProjectionParams.z*.999 && dc <= _DepthParameters.w)
+                else if (_OutlineMode > 1.5 && dc < farClip && dc <= _DepthParameters.w)
                 {
-                    float2 dx=float2(_PixelTexel.x,0), dy=float2(0,_PixelTexel.y);
-                    float l=1-dot(n,NormalAt(uv-dx)), r=1-dot(n,NormalAt(uv+dx));
-                    float u=1-dot(n,NormalAt(uv+dy)), d=1-dot(n,NormalAt(uv-dy));
+                    float l=1-dot(nOld,NormalAt(uv-dx)), r=1-dot(nOld,NormalAt(uv+dx));
+                    float u=1-dot(nOld,NormalAt(uv+dy)), d=1-dot(nOld,NormalAt(uv-dy));
                     float crease=Band(_CreaseParameters.x,_CreaseParameters.y,max(abs(l-r),abs(u-d)));
-                    crease *= 1-Band(_CreaseParameters.z,_CreaseParameters.w,sumDepth);
+                    crease *= 1-Band(_CreaseParameters.z,_CreaseParameters.w,sumDepthOld);
                     color.rgb=lerp(color.rgb,saturate(color.rgb*(1+_Ink.y*_CreaseTint.rgb)),crease*_Ink.w);
                 }
                 return color;

@@ -383,8 +383,10 @@ def classify_islands_and_palettes(V, UV, faces, face_uvs, comps, vert_to_comp, t
 
 def build_conformal_faceplate(V, faces, head_cid, vert_to_comp, head_pivot):
     """
-    Builds a crisp 8x4 gently curved FacePlate mesh that conforms to Head's front surface (+5mm outward)
-    with exact rectilinear [0..1]x[0..1] UVs for the 4x2 Expression Atlas!
+    Builds a crisp 8x4 gently curved FacePlate mesh that conforms to Head's front surface (+8mm outward)
+    with exact rectilinear [0..1]x[0..1] UVs calibrated 1:1 to Tripo's measured original eye/mouth bounds!
+    Measured on raw Tripo head:
+      Lash fracY = [0.396, 0.439], Iris fracY = [0.175, 0.402], Mouth fracY = [0.116, 0.165], |X| = [0.052, 0.162]
     """
     head_verts = np.array([V[i] for i in range(len(V)) if vert_to_comp[i] == head_cid], dtype=np.float32)
     h_ymin, h_ymax = float(head_verts[:, 1].min()), float(head_verts[:, 1].max())
@@ -392,10 +394,10 @@ def build_conformal_faceplate(V, faces, head_cid, vert_to_comp, head_pivot):
     h_width = float(head_verts[:, 0].max() - head_verts[:, 0].min())
     h_zfront = float(head_verts[:, 2].max())
 
-    # Face expression patch bounds calibrated to Komatsu's iconic wide square eyes + tiny u smile
-    half_w = h_width * 0.43
+    # Exact 1:1 bounds matching original Tripo head: fracY [0.06 .. 0.56] (span = 0.50*h_height), half_w = 0.44*h_width
+    half_w = h_width * 0.44
     y_bot = h_ymin + h_height * 0.06
-    y_top = h_ymin + h_height * 0.62
+    y_top = h_ymin + h_height * 0.56
 
     # Sample Head front Z at each grid vertex by nearest front-facing head vertices so patch hugs cheek curvature cleanly
     front_pts = head_verts[head_verts[:, 2] > (h_zfront - 0.12)]
@@ -403,21 +405,19 @@ def build_conformal_faceplate(V, faces, head_cid, vert_to_comp, head_pivot):
     grid_v = []
     grid_uv = []
     for j in range(ny + 1):
-        vf = j / float(ny)  # 0 = bottom, 1 = top
+        vf = j / float(ny)  # 0 = bottom (fracY=0.06), 1 = top (fracY=0.56)
         y = y_bot + (y_top - y_bot) * vf
         for i in range(nx + 1):
             uf = i / float(nx)  # 0 = viewer-left (-X in OBJ), 1 = viewer-right (+X in OBJ)
             x = -half_w + (2.0 * half_w) * uf
-            # Smooth gentle curve conforming to head front (peak at center, gently curving back at outer cheeks)
             dist_xy = np.hypot(front_pts[:, 0] - x, front_pts[:, 1] - y)
             k = min(6, len(dist_xy))
             nearest = np.argpartition(dist_xy, k - 1)[:k]
             w = 1.0 / (dist_xy[nearest] + 0.015)
             z_surface = float(np.sum(front_pts[nearest, 2] * w) / np.sum(w))
-            # Push +0.011m outward from skin surface so FacePlate never Z-fights Head (still cleanly behind bangs!)
-            z = max(z_surface, h_zfront - 0.025) + 0.011
+            # Push +0.008m outward from skin surface: snug on face, zero Z-fight, cleanly behind bangs!
+            z = max(z_surface, h_zfront - 0.022) + 0.008
             grid_v.append([x - head_pivot[0], y - head_pivot[1], z - head_pivot[2]])
-            # Note: Unity OBJ importer flips X (so OBJ -X becomes viewer-left, OBJ +X becomes viewer-right) -> UV u=0..1 left-to-right!
             grid_uv.append([uf, vf])
 
     grid_faces = []
@@ -427,7 +427,6 @@ def build_conformal_faceplate(V, faces, head_cid, vert_to_comp, head_pivot):
             b = a + 1
             c = a + (nx + 1) + 1
             d = a + (nx + 1)
-            # Counter-clockwise facing +Z in right-handed OBJ!
             grid_faces.append([a, b, c, d])
     return np.array(grid_v, dtype=np.float32), np.array(grid_uv, dtype=np.float32), grid_faces
 
@@ -444,21 +443,23 @@ def write_palette_png(out_path):
 def write_face_expression_sheet(out_path):
     """
     Generates a crisp 128x64 (4 columns x 2 rows, each 32x32 px) pixel-art expression atlas for Komatsu Midori!
-    Upper half (y=4..19, Unity UV.y >= 0.375) = Eyes & Brows (eligible for Eyes-Through-Hair Stencil overlay!).
-    Lower half (y=21..29, Unity UV.y < 0.375) = Cheeks & Mouth (stays naturally behind side hair!).
+    Calibrated 1:1 to original Tripo & concept art proportions:
+      - HUGE square eyes: 10px wide (px=2..11 & 20..29), 17px tall (py=7..23 -> fracY 0.18..0.45!)
+      - Bold 4px dark plum upper lash bar (py=7..10 -> fracY 0.39..0.45) + vivid 3-band crimson-rose iris (py=11..23)
+      - Cute mouth positioned HIGHER (py=22..24, tucked snugly right between the lower inner eye corners!)
     """
     cell = 32
     img = Image.new("RGBA", (cell * 4, cell * 2), (0, 0, 0, 0))
     px = img.load()
 
-    lash   = ( 68,  41,  45, 255)  # deep warm plum-brown upper lash bar
-    iris_t = (158,  66,  86, 255)  # upper crimson-rose iris
-    iris_m = (196,  86, 108, 255)  # mid rose iris
-    iris_b = (224, 126, 146, 255)  # lower bright rose gradient
-    white  = (252, 246, 240, 255)  # sclera / eye highlight
-    blush  = (238, 134, 142, 165)  # soft pixel cheek blush
-    mouth  = ( 86,  52,  52, 255)  # crisp dark brown mouth line
-    mouth_in = (218, 108, 118, 255)
+    lash   = ( 62,  36,  42, 255)  # deep warm plum-brown upper lash bar
+    iris_t = (148,  54,  76, 255)  # rich upper crimson-rose iris
+    iris_m = (192,  76, 102, 255)  # mid ruby-rose iris
+    iris_b = (228, 118, 140, 255)  # bright lower rose glow
+    white  = (252, 246, 240, 255)  # sclera / highlight
+    blush  = (238, 128, 138, 185)  # soft pixel cheek blush
+    mouth  = ( 78,  46,  48, 255)  # crisp dark brown mouth line
+    mouth_in = (218, 104, 116, 255)
 
     def put(cx, cy, x, y, col):
         if 0 <= x < cell and 0 <= y < cell:
@@ -469,99 +470,90 @@ def write_face_expression_sheet(out_path):
             for x in range(x0, x1 + 1):
                 put(cx, cy, x, y, col)
 
-    def draw_u_smile(cx, cy, y=24):
+    def draw_u_smile(cx, cy, y=22):
+        # Snug cute u-smile right between the lower inner eye corners!
         put(cx, cy, 14, y, mouth)
         put(cx, cy, 17, y, mouth)
-        put(cx, cy, 15, y + 1, mouth)
-        put(cx, cy, 16, y + 1, mouth)
+        rect(cx, cy, 15, y + 1, 16, y + 1, mouth)
 
-    def draw_square_eye(cx, cy, ex0, top_y=7, height=11, sparkle=False, lid_extra=0):
-        # Reference signature: bold blocky 8x11 square eye with thick dark upper lash bar + white outer edge + 3-band crimson gradient!
-        rect(cx, cy, ex0 - 1, top_y + lid_extra, ex0 + 7, top_y + lid_extra + 2, lash)
-        y_start = top_y + lid_extra + 3
+    def draw_big_square_eye(cx, cy, ex0, top_y=7, height=17, sparkle=False, lid_extra=0):
+        # Iconic 10x17 huge square chibi eye matching the reference & original Tripo 1:1!
+        lash_h = 4 + lid_extra
+        rect(cx, cy, ex0, top_y, ex0 + 9, top_y + lash_h - 1, lash)
+        y_start = top_y + lash_h
         y_end = top_y + height - 1
-        rect(cx, cy, ex0, y_start, ex0 + 6, y_end, white)
-        # Crimson iris block (5px wide, slightly inner-aligned like reference)
-        ix0 = ex0 + 1 if ex0 < 16 else ex0
-        ix1 = ix0 + 5
+        # Crisp white sclera background
+        rect(cx, cy, ex0, y_start, ex0 + 9, y_end, white)
+        # Huge crimson-rose iris (8px wide, slightly inner-aligned like concept art!)
+        ix0 = ex0 + 2 if ex0 < 16 else ex0
+        ix1 = ix0 + 7
         for y in range(y_start, y_end + 1):
             frac = (y - y_start) / max(1.0, (y_end - y_start))
             col = iris_t if frac < 0.36 else (iris_m if frac < 0.72 else iris_b)
             rect(cx, cy, ix0, y, ix1, y, col)
         if sparkle:
-            put(cx, cy, ix0 + 1, y_start + 1, white)
-            put(cx, cy, ix0 + 4, y_end - 1, white)
+            rect(cx, cy, ix0 + 1, y_start + 1, ix0 + 2, y_start + 2, white)
+            put(cx, cy, ix1 - 1, y_end - 1, white)
 
-    # 0: Idle (0,0) - Signature half-lidded square crimson eyes + tiny u smile
-    draw_square_eye(0, 0, 4, top_y=7, height=12)
-    draw_square_eye(0, 0, 21, top_y=7, height=12)
-    draw_u_smile(0, 0, 24)
+    # 0: Idle (0,0) - Iconic huge half-lidded square crimson eyes + high cute u smile
+    draw_big_square_eye(0, 0, 2, top_y=7, height=17)
+    draw_big_square_eye(0, 0, 20, top_y=7, height=17)
+    draw_u_smile(0, 0, 22)
 
-    # 1: Blink (1,0) - Crisp horizontal closed eyes
-    rect(1, 0, 3, 14, 11, 16, lash)
-    rect(1, 0, 20, 14, 28, 16, lash)
-    draw_u_smile(1, 0, 24)
+    # 1: Blink (1,0) - Bold wide horizontal closed eyes (clearly readable at 40 px/m!)
+    rect(1, 0, 2, 16, 11, 19, lash)
+    rect(1, 0, 20, 16, 29, 19, lash)
+    draw_u_smile(1, 0, 22)
 
-    # 2: Happy / Victory (2,0) - Cheerful ^ ^ eyes + blush + open happy smile
-    for base_x in (4, 21):
-        rect(2, 0, base_x, 15, base_x + 1, 16, lash)
-        rect(2, 0, base_x + 2, 13, base_x + 4, 14, lash)
-        rect(2, 0, base_x + 5, 15, base_x + 6, 16, lash)
-    rect(2, 0, 3, 21, 7, 23, blush)
-    rect(2, 0, 24, 21, 28, 23, blush)
-    rect(2, 0, 14, 23, 17, 23, mouth)
-    rect(2, 0, 14, 24, 17, 25, mouth_in)
-    rect(2, 0, 15, 26, 16, 26, mouth)
+    # 2: Happy / Victory (2,0) - Bold wide cheerful ^ ^ arcs + rosy blush + open happy smile
+    for bx in (2, 20):
+        rect(2, 0, bx, 17, bx + 2, 19, lash)
+        rect(2, 0, bx + 2, 14, bx + 7, 16, lash)
+        rect(2, 0, bx + 7, 17, bx + 9, 19, lash)
+    rect(2, 0, 2, 22, 7, 25, blush)
+    rect(2, 0, 24, 22, 29, 25, blush)
+    rect(2, 0, 13, 21, 18, 21, mouth)
+    rect(2, 0, 13, 22, 18, 24, mouth_in)
+    rect(2, 0, 14, 25, 17, 25, mouth)
 
-    # 3: Battle / Determined (3,0) - Angled fierce-cute brows + focused crimson eyes
-    draw_square_eye(3, 0, 4, top_y=8, height=11, sparkle=True)
-    draw_square_eye(3, 0, 21, top_y=8, height=11, sparkle=True)
-    rect(3, 0, 4, 5, 7, 6, lash); rect(3, 0, 8, 6, 11, 7, lash)
-    rect(3, 0, 24, 5, 27, 6, lash); rect(3, 0, 20, 6, 23, 7, lash)
-    rect(3, 0, 14, 24, 17, 24, mouth)
+    # 3: Battle / Determined (3,0) - Bold angled brows + sparkling fierce-cute big crimson eyes
+    draw_big_square_eye(3, 0, 2, top_y=8, height=16, sparkle=True)
+    draw_big_square_eye(3, 0, 20, top_y=8, height=16, sparkle=True)
+    rect(3, 0, 2, 4, 7, 6, lash); rect(3, 0, 7, 6, 11, 8, lash)
+    rect(3, 0, 24, 4, 29, 6, lash); rect(3, 0, 20, 6, 24, 8, lash)
+    rect(3, 0, 13, 22, 18, 23, mouth)
 
-    # 4: Surprised (0,1) - Wide bright sparkling eyes + tiny o mouth
-    draw_square_eye(0, 1, 4, top_y=6, height=13, sparkle=True)
-    draw_square_eye(0, 1, 21, top_y=6, height=13, sparkle=True)
-    rect(0, 1, 15, 23, 16, 23, mouth)
-    put(0, 1, 14, 24, mouth); put(0, 1, 17, 24, mouth)
-    rect(0, 1, 15, 24, 16, 25, mouth_in)
-    rect(0, 1, 15, 26, 16, 26, mouth)
+    # 4: Surprised (0,1) - Extra tall sparkling wide eyes + cute o mouth
+    draw_big_square_eye(0, 1, 2, top_y=6, height=18, sparkle=True)
+    draw_big_square_eye(0, 1, 20, top_y=6, height=18, sparkle=True)
+    rect(0, 1, 14, 21, 17, 21, mouth)
+    rect(0, 1, 13, 22, 18, 24, mouth)
+    rect(0, 1, 14, 22, 17, 24, mouth_in)
+    rect(0, 1, 14, 25, 17, 25, mouth)
 
-    # 5: Hurt / Hit (1,1) - > < wincing squeezed eyes + wavy mouth
-    rect(1, 1, 4, 11, 6, 12, lash); rect(1, 1, 7, 13, 10, 15, lash); rect(1, 1, 4, 16, 6, 17, lash)
-    rect(1, 1, 25, 11, 27, 12, lash); rect(1, 1, 21, 13, 24, 15, lash); rect(1, 1, 25, 16, 27, 17, lash)
-    put(1, 1, 13, 25, mouth); put(1, 1, 14, 24, mouth); put(1, 1, 15, 25, mouth); put(1, 1, 16, 24, mouth); put(1, 1, 17, 25, mouth); put(1, 1, 18, 24, mouth)
+    # 5: Hurt / Hit (1,1) - Bold > < wincing eyes + wavy mouth
+    rect(1, 1, 2, 11, 6, 13, lash); rect(1, 1, 6, 14, 11, 17, lash); rect(1, 1, 2, 18, 6, 20, lash)
+    rect(1, 1, 25, 11, 29, 13, lash); rect(1, 1, 20, 14, 25, 17, lash); rect(1, 1, 25, 18, 29, 20, lash)
+    rect(1, 1, 12, 23, 13, 24, mouth); rect(1, 1, 14, 22, 15, 23, mouth)
+    rect(1, 1, 16, 23, 17, 24, mouth); rect(1, 1, 18, 22, 19, 23, mouth)
 
-    # 6: Sleepy (2,1) - Extra heavy droopy lids + tiny flat mouth
-    draw_square_eye(2, 1, 4, top_y=7, height=12, lid_extra=3)
-    draw_square_eye(2, 1, 21, top_y=7, height=12, lid_extra=3)
-    rect(2, 1, 15, 24, 16, 24, mouth)
+    # 6: Sleepy (2,1) - Heavy droopy lids over big eyes + tiny calm mouth
+    draw_big_square_eye(2, 1, 2, top_y=7, height=17, lid_extra=4)
+    draw_big_square_eye(2, 1, 20, top_y=7, height=17, lid_extra=4)
+    rect(2, 1, 14, 23, 17, 24, mouth)
 
-    # 7: Smug (3,1) - Half-lidded confident gaze + :3 cat smile
-    draw_square_eye(3, 1, 4, top_y=7, height=12, lid_extra=1, sparkle=True)
-    draw_square_eye(3, 1, 21, top_y=7, height=12, lid_extra=1, sparkle=True)
-    put(3, 1, 13, 24, mouth); put(3, 1, 14, 25, mouth); put(3, 1, 15, 24, mouth)
-    put(3, 1, 16, 24, mouth); put(3, 1, 17, 25, mouth); put(3, 1, 18, 24, mouth)
+    # 7: Smug (3,1) - Confident half-lid sparkle + bold :3 cat smile
+    draw_big_square_eye(3, 1, 2, top_y=7, height=17, lid_extra=2, sparkle=True)
+    draw_big_square_eye(3, 1, 20, top_y=7, height=17, lid_extra=2, sparkle=True)
+    rect(3, 1, 12, 22, 13, 23, mouth); rect(3, 1, 14, 23, 15, 24, mouth)
+    rect(3, 1, 16, 22, 17, 23, mouth); rect(3, 1, 18, 23, 19, 24, mouth)
 
     img.save(out_path, "PNG", optimize=True)
 
 
-def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, custom_uvs=None):
-    """Writes a clean OBJ with vertex normals & palette-center (or custom) UVs."""
-    # Compute smooth/faceted vertex normals per part
+def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, custom_uvs=None, flat_normals=True):
+    """Writes a clean OBJ with crisp faceted (or smooth for FacePlate) normals & palette-center UVs."""
     v_arr = np.array(verts_local, dtype=np.float32)
-    vn_acc = np.zeros_like(v_arr)
-    for fa in faces_local:
-        p0, p1, p2 = v_arr[fa[0]], v_arr[fa[1]], v_arr[fa[2]]
-        n = np.cross(p1 - p0, p2 - p0)
-        nl = np.linalg.norm(n)
-        if nl > 1e-8:
-            n /= nl
-        for vi in fa:
-            vn_acc[vi] += n
-    norms = np.linalg.norm(vn_acc, axis=1, keepdims=True)
-    vn_acc = np.where(norms > 1e-8, vn_acc / np.maximum(norms, 1e-8), np.array([0, 1, 0], dtype=np.float32))
 
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"# Chu2uDungeon Articulated Palette Part: {os.path.basename(out_path)}\n")
@@ -571,22 +563,52 @@ def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, cu
             for u, v in custom_uvs:
                 f.write(f"vt {u:.6f} {v:.6f}\n")
         else:
-            # 16 palette center UVs!
             for idx in range(16):
                 u = (idx + 0.5) / 16.0
                 f.write(f"vt {u:.6f} 0.500000\n")
-        for nx, ny, nz in vn_acc:
-            f.write(f"vn {nx:.6f} {ny:.6f} {nz:.6f}\n")
-        for fi, fa in enumerate(faces_local):
-            if custom_uvs is not None:
-                tokens = [f"{vi+1}/{vi+1}/{vi+1}" for vi in fa]
-            else:
-                ti = int(face_pal_indices[fi]) + 1
-                tokens = [f"{vi+1}/{ti}/{vi+1}" for vi in fa]
-            f.write("f " + " ".join(tokens) + "\n")
+
+        if flat_normals:
+            # Crisp faceted low-poly normals per face — preserves iconic blocky charm without smooth-shading mud!
+            face_normals = []
+            for fa in faces_local:
+                p0, p1, p2 = v_arr[fa[0]], v_arr[fa[1]], v_arr[fa[2]]
+                n = np.cross(p1 - p0, p2 - p0)
+                nl = np.linalg.norm(n)
+                n = (n / nl) if nl > 1e-8 else np.array([0.0, 1.0, 0.0], dtype=np.float32)
+                face_normals.append(n)
+                f.write(f"vn {n[0]:.6f} {n[1]:.6f} {n[2]:.6f}\n")
+            for fi, fa in enumerate(faces_local):
+                ni = fi + 1
+                if custom_uvs is not None:
+                    tokens = [f"{vi+1}/{vi+1}/{ni}" for vi in fa]
+                else:
+                    ti = int(face_pal_indices[fi]) + 1
+                    tokens = [f"{vi+1}/{ti}/{ni}" for vi in fa]
+                f.write("f " + " ".join(tokens) + "\n")
+        else:
+            vn_acc = np.zeros_like(v_arr)
+            for fa in faces_local:
+                p0, p1, p2 = v_arr[fa[0]], v_arr[fa[1]], v_arr[fa[2]]
+                n = np.cross(p1 - p0, p2 - p0)
+                nl = np.linalg.norm(n)
+                if nl > 1e-8:
+                    n /= nl
+                for vi in fa:
+                    vn_acc[vi] += n
+            norms = np.linalg.norm(vn_acc, axis=1, keepdims=True)
+            vn_acc = np.where(norms > 1e-8, vn_acc / np.maximum(norms, 1e-8), np.array([0, 1, 0], dtype=np.float32))
+            for nx, ny, nz in vn_acc:
+                f.write(f"vn {nx:.6f} {ny:.6f} {nz:.6f}\n")
+            for fi, fa in enumerate(faces_local):
+                if custom_uvs is not None:
+                    tokens = [f"{vi+1}/{vi+1}/{vi+1}" for vi in fa]
+                else:
+                    ti = int(face_pal_indices[fi]) + 1
+                    tokens = [f"{vi+1}/{ti}/{vi+1}" for vi in fa]
+                f.write("f " + " ".join(tokens) + "\n")
 
 
-def process_character(raw_obj, raw_tex, out_dir, target_height=1.14):
+def process_character(raw_obj, raw_tex, out_dir, target_height=1.18):
     os.makedirs(out_dir, exist_ok=True)
     V_raw, UV, faces, face_uvs = load_obj(raw_obj)
     tex = np.array(Image.open(raw_tex).convert("RGB"))
@@ -659,7 +681,7 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.14):
                 new_fa.append(old_to_new[vi])
             local_faces.append(new_fa)
         obj_file = os.path.join(out_dir, f"Part_{part_name}.obj")
-        write_part_obj(obj_file, local_verts, local_faces, face_pal_indices=plist)
+        write_part_obj(obj_file, local_verts, local_faces, face_pal_indices=plist, flat_normals=True)
         manifest["parts"][part_name] = {
             "file": f"Part_{part_name}.obj",
             "verts": len(local_verts),
@@ -669,7 +691,7 @@ def process_character(raw_obj, raw_tex, out_dir, target_height=1.14):
 
     # Build conformal FacePlate!
     fp_verts, fp_uvs, fp_faces = build_conformal_faceplate(V, faces, head_cid, vert_to_comp, np.array(pivots["FacePlate"], dtype=np.float32))
-    write_part_obj(os.path.join(out_dir, "Part_FacePlate.obj"), fp_verts, fp_faces, custom_uvs=fp_uvs)
+    write_part_obj(os.path.join(out_dir, "Part_FacePlate.obj"), fp_verts, fp_faces, custom_uvs=fp_uvs, flat_normals=False)
     manifest["parts"]["FacePlate"] = {
         "file": "Part_FacePlate.obj",
         "verts": len(fp_verts),
@@ -699,6 +721,6 @@ if __name__ == "__main__":
     parser.add_argument("--obj", required=True)
     parser.add_argument("--tex", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--height", type=float, default=1.14)
+    parser.add_argument("--height", type=float, default=1.18)
     args = parser.parse_args()
     process_character(args.obj, args.tex, args.out, args.height)
