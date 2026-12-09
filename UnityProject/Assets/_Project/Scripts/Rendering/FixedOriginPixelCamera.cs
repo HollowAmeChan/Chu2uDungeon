@@ -11,17 +11,17 @@ namespace Chu2uDungeon.Rendering
     [DefaultExecutionOrder(100)]
     public class FixedOriginPixelCamera : MonoBehaviour, IPixelCameraSource
     {
-        static readonly float[] ZoomLevels = { 4f, 5.2f, 6.4f, 8f };
-        int zoomIndex = 1;
+        float targetZoom = 1f;
+        float exploreZoom = 1f;
+        PixelViewport viewport;
         private PixelResolutionPreset resolution = PixelResolutionPreset.R640x360;
-        private int Border => LowResolution ? PixelGrid.Overscan : 0;
         [SerializeField] Shader displayShader;
         Material viewportMaterial;
         Vector2 deltaPixels;
-        public Vector2Int VisibleSize { get; private set; }
+        public Vector2Int VisibleSize => Vector2Int.RoundToInt(viewport.Visible);
         public Vector3 FixedGridOrigin => Vector3.zero;
         public Vector3 Focus { get; private set; }
-        public float WorldUnitsPerPixel { get; private set; }
+        public float WorldUnitsPerPixel => 1f / PixelGrid.WorldPixelsPerMeter;
         public bool LowResolution => resolution != PixelResolutionPreset.NativeHD;
         public bool ShouldRenderPixelOutline => true;
         public PixelOutlineMode Outline => PixelOutlineMode.DepthAndCrease;
@@ -47,8 +47,8 @@ namespace Chu2uDungeon.Rendering
         private Vector3 _smoothedAnchorPos;
         private bool _hasSmoothedAnchor;
 
-        // Discrete 45-degree Right-Click Drag Camera Orbit (preserves exact Pitch 34 deg & crisp DRPG grid feel!)
-        private int _orbitIndex;
+        // Discrete 90-degree Right-Click Drag Camera Orbit (preserves exact Pitch 34 deg & crisp DRPG grid feel!)
+        private int _quarterTurnIndex;
         private float _currentOrbitOffsetDeg;
         private float _orbitVelocityDeg;
         private float _targetOrbitDragPreviewDeg;
@@ -63,10 +63,9 @@ namespace Chu2uDungeon.Rendering
         // Pulled cleanly so ALL 4 closer allies + 6x2 active enemies sit well above bottom party bar while Wave 2 ghosts loom deep behind!
         private Vector3 _battleCameraLocalOffset = new Vector3(-6.2f, 7.2f, -10.2f);
         private Vector3 _battleLookAtLocalOffset = new Vector3(0.1f, 0.45f, 1.8f);
-        const float BattleHalfHeight = 4.3f;
 
         public bool InBattleMode => _inBattleMode;
-        public float ExploreZoomScale => ZoomLevels[zoomIndex] / 5.2f;
+        public float ExploreZoomScale => exploreZoom;
         public float BattleBlend => _battleBlend;
         public Camera WorldCamera => _cam != null ? _cam : GetComponent<Camera>();
         public RawImage DisplayTarget => displayTarget;
@@ -101,7 +100,12 @@ namespace Chu2uDungeon.Rendering
         public void AdjustExploreZoom(float scrollDelta)
         {
             if (Mathf.Abs(scrollDelta) < 0.0001f) return;
-            zoomIndex = Mathf.Clamp(zoomIndex - (int)Mathf.Sign(scrollDelta), 0, ZoomLevels.Length - 1);
+            SetExploreZoom(PixelGrid.ScrollZoom(targetZoom, scrollDelta));
+        }
+
+        public void SetExploreZoom(float zoom)
+        {
+            targetZoom = Mathf.Clamp(zoom, PixelGrid.MinZoom, PixelGrid.MaxZoom);
         }
 
         /// <summary>
@@ -111,7 +115,7 @@ namespace Chu2uDungeon.Rendering
         public bool TryScreenPointToWorldRay(Vector2 screenPos, out Ray worldRay)
         {
             return PixelGrid.TryViewportRay(WorldCamera, displayTarget, screenPos,
-                VisibleSize, Border, deltaPixels, out worldRay);
+                viewport, deltaPixels, out worldRay);
         }
 
         public void Configure(Transform target, RawImage uiDisplay, Vector3? customOffset = null, Vector3? customEuler = null, float exploreFov = 34f, Shader viewportShader = null)
@@ -127,16 +131,13 @@ namespace Chu2uDungeon.Rendering
         }
 
         public float ExploreYawDegrees => fixedEulerAngles.y + _currentOrbitOffsetDeg + _currentOrbitDragPreviewDeg;
-        public int OrbitIndex => _orbitIndex;
-        public int QuarterTurnIndex => ((_orbitIndex + 1) / 2) % 4;
+        public int QuarterTurnIndex => _quarterTurnIndex;
         public int ScreenQuarterTurns => Mathf.FloorToInt(Mathf.Repeat(ExploreYawDegrees + 45f, 360f) / 90f);
 
-        public void RotateQuarterTurn(int deltaQuarterTurns) => RotateEighthTurn(2 * deltaQuarterTurns);
-
-        public void RotateEighthTurn(int steps)
+        public void RotateQuarterTurn(int steps)
         {
             if (steps == 0) return;
-            _orbitIndex = ((_orbitIndex + steps) % 8 + 8) % 8;
+            _quarterTurnIndex = ((_quarterTurnIndex + steps) % 4 + 4) % 4;
             // Absorb current preview angle into _currentOrbitOffsetDeg so snapping feels seamless with zero recoil!
             _currentOrbitOffsetDeg += _currentOrbitDragPreviewDeg;
             _currentOrbitDragPreviewDeg = 0f;
@@ -144,7 +145,7 @@ namespace Chu2uDungeon.Rendering
         }
 
         /// <summary>
-        /// Sets a bounded elastic drag twist (e.g., +/-16 deg) while pulling RMB before crossing the 45-degree detent threshold.
+        /// Sets a bounded elastic drag twist (e.g., +/-16 deg) while pulling RMB before crossing the 90-degree detent threshold.
         /// Springs back cleanly to 0 on release without altering QuarterTurnIndex.
         /// </summary>
         public void SetOrbitDragPreview(float degrees)
@@ -154,7 +155,7 @@ namespace Chu2uDungeon.Rendering
 
         public void ResetQuarterTurn(bool instant = false)
         {
-            _orbitIndex = 0;
+            _quarterTurnIndex = 0;
             _targetOrbitDragPreviewDeg = 0f;
             if (instant)
             {
@@ -214,30 +215,31 @@ namespace Chu2uDungeon.Rendering
             }
         }
 
-        private void GetDesiredDimensions(out int width, out int height)
+        private PixelViewport GetViewport(float battleEase)
         {
-            Rect viewport = displayTarget ? displayTarget.rectTransform.rect : new Rect(0, 0, Screen.width, Screen.height);
-            float aspect = viewport.height > 0 && viewport.width > 0 ? viewport.width / viewport.height : 16f / 9f;
+            Rect rect = displayTarget ? displayTarget.rectTransform.rect : new Rect(0, 0, Screen.width, Screen.height);
+            float aspect = rect.height > 0 && rect.width > 0 ? rect.width / rect.height : 16f / 9f;
             int visibleHeight = resolution switch
             {
                 PixelResolutionPreset.R854x480 => 480,
                 PixelResolutionPreset.R480x270 => 270,
-                PixelResolutionPreset.NativeHD => Mathf.Max(1, Mathf.RoundToInt(viewport.height *
+                PixelResolutionPreset.NativeHD => Mathf.Max(1, Mathf.RoundToInt(rect.height *
                     (displayTarget && displayTarget.canvas ? displayTarget.canvas.scaleFactor : 1f))),
                 _ => 360
             };
-            int visibleWidth = Mathf.Max(1, Mathf.RoundToInt(visibleHeight * aspect));
-            if (resolution == PixelResolutionPreset.R854x480 && Mathf.Approximately(aspect, 16f / 9f))
-                visibleWidth = 854;
-            VisibleSize = new Vector2Int(visibleWidth, visibleHeight);
-            width = VisibleSize.x + 2 * Border;
-            height = VisibleSize.y + 2 * Border;
+            // Keep the whole formation above the portraits on smaller presets and narrow viewports.
+            float battleZoom = Mathf.Min(PixelGrid.BattleZoom, visibleHeight * WorldUnitsPerPixel
+                / (2f * Mathf.Max(4.25f, 5.6f / aspect)));
+            return new PixelViewport(visibleHeight, aspect, Mathf.Lerp(exploreZoom, battleZoom, battleEase));
         }
 
         private void RebuildRenderTexture()
         {
             ReleaseRenderTexture();
-            GetDesiredDimensions(out _rtWidth, out _rtHeight);
+            _rtWidth = viewport.Buffer.x;
+            _rtHeight = viewport.Buffer.y;
+            _cam.aspect = (float)_rtWidth / _rtHeight;
+            _cam.orthographicSize = viewport.HalfHeight;
 
             var desc = new RenderTextureDescriptor(_rtWidth, _rtHeight, RenderTextureFormat.ARGB32, 24)
             {
@@ -295,13 +297,6 @@ namespace Chu2uDungeon.Rendering
         {
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam == null) return;
-            GetDesiredDimensions(out int desiredW, out int desiredH);
-            if (_pixelRT == null || _rtWidth != desiredW || _rtHeight != desiredH)
-            {
-                RebuildRenderTexture();
-            }
-            if (_rtHeight <= 0) return;
-
             float targetBlend = _inBattleMode ? 1f : 0f;
             if (instant || !Application.isPlaying)
             {
@@ -313,8 +308,15 @@ namespace Chu2uDungeon.Rendering
             }
             float ease = _battleBlend * _battleBlend * (3f - 2f * _battleBlend);
 
-            // Smooth discrete 45-degree camera orbit + elastic drum-pull preview (snaps cleanly to 45° detents!)
-            float targetOrbitDeg = _orbitIndex * 45f;
+            exploreZoom = instant || !Application.isPlaying ? targetZoom
+                : Mathf.Lerp(exploreZoom, targetZoom, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            viewport = GetViewport(ease);
+            _cam.orthographic = true;
+            if (!_pixelRT || _rtWidth != viewport.Buffer.x || _rtHeight != viewport.Buffer.y)
+                RebuildRenderTexture();
+
+            // Smooth discrete 90-degree camera orbit + elastic drum-pull preview (snaps cleanly to 90° detents!)
+            float targetOrbitDeg = _quarterTurnIndex * 90f;
             if (instant || !Application.isPlaying)
             {
                 _currentOrbitOffsetDeg = targetOrbitDeg;
@@ -366,13 +368,6 @@ namespace Chu2uDungeon.Rendering
             Quaternion axes = Quaternion.Slerp(exploreRot, battleRot, ease);
             _lastCameraPosition = exploreWorldPos;
             Focus = Vector3.Lerp(_smoothedAnchorPos, _battleAnchorWorld, ease);
-            // The far ghost row needs 5.6 world units on either side of the view axis.
-            float battleHalf = Mathf.Max(BattleHalfHeight, 5.6f * VisibleSize.y / VisibleSize.x);
-            float half = Mathf.Lerp(ZoomLevels[zoomIndex], battleHalf, ease);
-            _cam.orthographic = true;
-            _cam.aspect = (float)_rtWidth / _rtHeight;
-            _cam.orthographicSize = LowResolution ? PixelGrid.ExpandedHeight(half, VisibleSize.y) : half;
-            WorldUnitsPerPixel = PixelGrid.Units(half, VisibleSize.y);
             deltaPixels = PixelGrid.SetCameraPose(transform, position, axes, FixedGridOrigin, WorldUnitsPerPixel, LowResolution);
             if (!displayTarget) return;
             if (!viewportMaterial)
@@ -382,7 +377,7 @@ namespace Chu2uDungeon.Rendering
             }
             displayTarget.material = viewportMaterial;
             displayTarget.texture = _pixelRT;
-            PixelGrid.ConfigureDisplay(viewportMaterial, VisibleSize, Border, deltaPixels, LowResolution);
+            PixelGrid.ConfigureDisplay(viewportMaterial, viewport, deltaPixels, LowResolution);
         }
     }
 }

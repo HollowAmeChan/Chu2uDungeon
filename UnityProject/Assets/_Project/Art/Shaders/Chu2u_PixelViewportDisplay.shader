@@ -28,6 +28,7 @@ Shader "UI/Chu2u_PixelViewportDisplay"
             #include "UnityUI.cginc"
             sampler2D _MainTex;
             float4 _VisibleSize, _BufferSize, _SubpixelOffset, _ClipRect;
+            float4 _CropOrigin;
             float _OverscanPx, _SharpMode;
             struct Mesh { float4 pos:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
             struct Varyings { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float2 local:TEXCOORD1; fixed4 color:COLOR; };
@@ -37,7 +38,8 @@ Shader "UI/Chu2u_PixelViewportDisplay"
             }
             fixed4 frag(Varyings i):SV_Target
             {
-                float2 p=_OverscanPx+i.uv*_VisibleSize.xy+_SubpixelOffset.xy;
+                float2 origin = _CropOrigin.z > 0.5 ? _CropOrigin.xy : float2(_OverscanPx, _OverscanPx);
+                float2 p = origin + i.uv * _VisibleSize.xy + _SubpixelOffset.xy;
                 float2 width=max(fwidth(p),.0001);
                 float2 edge=floor(p+.5);
                 float2 sharp=edge-.5+smoothstep(-width*.5,width*.5,p-edge);

@@ -177,7 +177,6 @@ namespace Chu2uDungeon.Presentation
         private float _battleYawDegrees;
         private Material _battleFloorOverride;
         private float _exploreCameraYawDegrees = 14f;
-        private float _exploreZoomScale = 1f;
         private Transform _trackedHeroTransform;
         private Transform _trackedCameraTransform;
         private GameObject _pathTargetMarker;
@@ -185,7 +184,7 @@ namespace Chu2uDungeon.Presentation
         private static readonly int VisibilityPropId = Shader.PropertyToID("_Visibility");
         private static readonly int DitherFadePropId = Shader.PropertyToID("_DitherFade");
         private static readonly int GlobalPlayerPosId = Shader.PropertyToID("_Chu2uPlayerPos");
-        private static readonly int GlobalCamPosId = Shader.PropertyToID("_Chu2uCamPos");
+        private static readonly int GlobalCamForwardId = Shader.PropertyToID("_Chu2uCamForward");
         private static readonly int GlobalDitherParamsId = Shader.PropertyToID("_Chu2uDitherParams");
 
         public DungeonFloorModel Model => _model;
@@ -1087,36 +1086,19 @@ namespace Chu2uDungeon.Presentation
             _exploreCameraYawDegrees = yawDegrees;
         }
 
-        public void SetExploreZoomScale(float zoomScale)
-        {
-            _exploreZoomScale = Mathf.Clamp(zoomScale, 0.72f, 2f);
-            PushGlobalSphereDitherUniforms();
-        }
-
         public void PushGlobalSphereDitherUniforms()
         {
             if (_model == null) return;
             Vector3 heroPos = _trackedHeroTransform != null
                 ? _trackedHeroTransform.position
                 : GridToWorld(_model.PlayerCoord);
-            Vector3 camPos;
-            if (_trackedCameraTransform != null)
-            {
-                camPos = _trackedCameraTransform.position;
-            }
-            else if (Camera.main != null)
-            {
-                camPos = Camera.main.transform.position;
-            }
-            else
-            {
-                float yawRad = _exploreCameraYawDegrees * Mathf.Deg2Rad;
-                camPos = heroPos + Quaternion.Euler(0f, _exploreCameraYawDegrees, 0f) * new Vector3(0f, 8.27f, -11.44f);
-            }
-
-            Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.62f, heroPos.z, 1f));
-            Shader.SetGlobalVector(GlobalCamPosId, new Vector4(camPos.x, camPos.y, camPos.z, 1f));
-            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(1.35f, 3.10f, 0.0f, _battleTerrainMode ? 0f : 1f));
+            Transform cameraTransform = _trackedCameraTransform;
+            if (!cameraTransform && Camera.main) cameraTransform = Camera.main.transform;
+            Vector3 forward = cameraTransform ? cameraTransform.forward.normalized
+                : Quaternion.Euler(34f, _exploreCameraYawDegrees, 0f) * Vector3.forward;
+            Shader.SetGlobalVector(GlobalPlayerPosId, new Vector4(heroPos.x, heroPos.y + 0.65f, heroPos.z, 1f));
+            Shader.SetGlobalVector(GlobalCamForwardId, forward);
+            Shader.SetGlobalVector(GlobalDitherParamsId, new Vector4(0.95f, 1.65f, 0.0f, _battleTerrainMode ? 0f : 1f));
         }
 
         private void UpdateWallDitherTargetsAndApply(bool instant)

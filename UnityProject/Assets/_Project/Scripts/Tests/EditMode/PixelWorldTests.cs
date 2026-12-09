@@ -9,39 +9,78 @@ namespace Chu2uDungeon.Tests.EditMode
     public class PixelWorldTests
     {
         [Test]
-        public void DungeonOrbitWrapsAtEightAndQuarterTurnsAdvanceTwoStops()
+        public void DungeonOrbitSnapsToQuarterTurnsAndWrapsInBothDirections()
         {
             var go = new GameObject("orbit", typeof(Camera));
             try
             {
                 var view = go.AddComponent<FixedOriginPixelCamera>();
-                for (int step = 0; step < 8; step++)
+                for (int step = 0; step < 4; step++)
                 {
                     view.SnapCameraNow(true);
-                    Assert.AreEqual(step, view.OrbitIndex);
-                    Assert.That(Mathf.DeltaAngle(view.ExploreYawDegrees, 14 + 45 * step), Is.EqualTo(0).Within(.001f));
-                    Assert.AreEqual(((step + 1) / 2) % 4, view.ScreenQuarterTurns);
-                    view.RotateEighthTurn(1);
+                    Assert.AreEqual(step, view.QuarterTurnIndex);
+                    Assert.That(Mathf.DeltaAngle(view.ExploreYawDegrees, 14 + 90 * step), Is.EqualTo(0).Within(.001f));
+                    Assert.AreEqual(step, view.ScreenQuarterTurns);
+                    view.SetOrbitDragPreview(16);
+                    Assert.AreEqual(step, view.QuarterTurnIndex);
+                    view.RotateQuarterTurn(1);
                 }
-                Assert.AreEqual(0, view.OrbitIndex);
+                Assert.AreEqual(0, view.QuarterTurnIndex);
                 view.RotateQuarterTurn(-1);
-                Assert.AreEqual(6, view.OrbitIndex);
                 Assert.AreEqual(3, view.QuarterTurnIndex);
             }
             finally { Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void PickingMapsOverscanAndSignedSubpixelOffsetIntoBuffer()
+        [TestCase(.75f)] [TestCase(1f)] [TestCase(1.5f)] [TestCase(1.65f)]
+        public void WorldLockedZoomKeepsGuardsAndPickingAligned(float zoom)
         {
-            var size = new Vector2Int(713, 360);
+            var viewport = new PixelViewport(360, 16f / 9f, zoom);
+            Assert.AreEqual(new Vector2Int(858, 484), viewport.Buffer);
+            Assert.AreEqual(1f / 32f, 2f * viewport.HalfHeight / viewport.Buffer.y);
+            Assert.AreEqual(360f / zoom, viewport.Visible.y);
+            Assert.That(viewport.Origin.x, Is.GreaterThanOrEqualTo(2f));
+            Assert.That(viewport.Origin.y, Is.GreaterThanOrEqualTo(2f));
+            Assert.That(viewport.Origin.x + viewport.Visible.x, Is.LessThanOrEqualTo(viewport.Buffer.x - 2f));
+            Assert.That(viewport.Origin.y + viewport.Visible.y, Is.LessThanOrEqualTo(viewport.Buffer.y - 2f));
+
             var delta = new Vector2(-.4f, .3f);
-            foreach (var uv in new[] { Vector2.zero, new Vector2(.31f,.76f), Vector2.one })
+            foreach (var uv in new[] { Vector2.zero, new Vector2(.31f, .76f), Vector2.one })
             {
-                var sample = PixelGrid.BufferUV(uv, size, 2, delta);
-                Assert.That(sample.x * 717, Is.EqualTo(2 + uv.x * 713 - .4f).Within(.0001f));
-                Assert.That(sample.y * 364, Is.EqualTo(2 + uv.y * 360 + .3f).Within(.0001f));
+                var normalized = viewport.BufferUV(uv, delta);
+                var source = Vector2.Scale(normalized, viewport.Buffer);
+                var expected = (Vector2)viewport.Buffer * .5f + delta
+                    + Vector2.Scale(uv - Vector2.one * .5f, new Vector2(640f, 360f) / zoom);
+                Assert.Less((source - expected).magnitude, .0002f);
             }
+        }
+
+        [Test]
+        public void ExploringAndEnteringBattleReuseTextureAndProjection()
+        {
+            var go = new GameObject("world camera", typeof(Camera));
+            try
+            {
+                var view = go.AddComponent<FixedOriginPixelCamera>();
+                var camera = view.WorldCamera;
+                var texture = camera.targetTexture;
+                Assert.IsNotNull(texture);
+                var position = camera.transform.position;
+                foreach (float zoom in new[] { .75f, 1f, 1.5f, 1.65f })
+                {
+                    view.SetExploreZoom(zoom);
+                    view.SnapCameraNow(true);
+                    Assert.AreEqual(Mathf.RoundToInt(360 / zoom), view.VisibleSize.y);
+                    Assert.AreSame(texture, camera.targetTexture);
+                    Assert.AreEqual(position, camera.transform.position);
+                    Assert.AreEqual(1f / 32f, view.WorldUnitsPerPixel);
+                    Assert.AreEqual(view.WorldUnitsPerPixel, 2f * camera.orthographicSize / texture.height);
+                }
+                view.SetBattleView(true, Vector3.zero, instant: true);
+                Assert.AreSame(texture, camera.targetTexture);
+                Assert.AreEqual(view.WorldUnitsPerPixel, 2f * camera.orthographicSize / texture.height);
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]

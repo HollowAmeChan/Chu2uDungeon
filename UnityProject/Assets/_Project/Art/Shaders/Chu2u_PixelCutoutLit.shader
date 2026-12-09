@@ -57,7 +57,7 @@ Shader "Chu2u/PixelCutoutLit"
             half4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
-                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * MaterialSphereFade(IN.positionWS));
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
                 clip(texCol.a - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
 
@@ -196,59 +196,15 @@ Shader "Chu2u/PixelCutoutLit"
 
             HLSLPROGRAM
             #pragma target 3.0
-            #pragma vertex DepthVert
+            #pragma vertex vert
             #pragma fragment DepthFrag
             #pragma multi_compile_instancing
-
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                half4 _BaseColor;
-                half _Cutoff;
-                half _AlphaCutoff;
-                half4 _ShadowTint;
-                half _ShadowThreshold;
-                half _ShadowFeather;
-                half _AmbientStrength;
-                half4 _EmissionColor;
-                half _WindSway;
-                half _WindSpeed;
-                half _Visibility;
-                half _UnseenBrightness;
-                half _UnseenDesaturate;
-                half4 _UnseenTint;
-                half _DitherFade;
-                half _EnableSphereDither;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float2 uv         : TEXCOORD0;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float2 uv         : TEXCOORD0;
-            };
-
-            Varyings DepthVert(Attributes IN)
-            {
-                Varyings OUT;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                OUT.positionCS = TransformObjectToHClip(IN.positionOS.xyz);
-                OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
-                return OUT;
-            }
+            #include "Chu2u_PixelCutoutLitGeometry.hlsl"
 
             half4 DepthFrag(Varyings IN) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(IN);
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * MaterialSphereFade(IN.positionWS));
                 half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).a * _BaseColor.a;
                 clip(alpha - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
                 return 0;
@@ -275,7 +231,7 @@ Shader "Chu2u/PixelCutoutLit"
             {
                 clip(_Chu2uEnablePixelDepthNormals - 0.5);
                 UNITY_SETUP_INSTANCE_ID(IN);
-                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * ComputeSphericalBayerFade(IN.positionWS));
+                ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * MaterialSphereFade(IN.positionWS));
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
                 clip(texCol.a - (_AlphaCutoff >= 0.0h ? _AlphaCutoff : _Cutoff));
                 return EncodePixelNormals(IN.normalWS);

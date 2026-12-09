@@ -23,7 +23,6 @@ namespace Chu2uDungeon.PixelWorld
         };
         readonly List<Action> refresh = new List<Action>();
         RectTransform panel, canvasRect;
-        Camera presentation;
         Text telemetry;
         int preset, fps;
         bool objects, solid;
@@ -46,7 +45,7 @@ namespace Chu2uDungeon.PixelWorld
             scaler.matchWidthOrHeight = 1;
             var screen = new GameObject("Presentation camera",typeof(Camera));
             screen.transform.SetParent(transform,false);
-            presentation = screen.GetComponent<Camera>();
+            var presentation = screen.GetComponent<Camera>();
             presentation.clearFlags = CameraClearFlags.SolidColor;
             presentation.backgroundColor = Color.black;
             presentation.cullingMask = 0;
@@ -147,7 +146,6 @@ namespace Chu2uDungeon.PixelWorld
                 cat.clock.fps=fps; cat.clock.timeMode=fps==60?PixelTimeMode.Continuous:PixelTimeMode.SampleHold;
                 cat.SetSolid(solid);
             }
-            presentation.enabled=director.LowResolution;
             foreach (var update in refresh) update();
             nextUpdate=0;
         }

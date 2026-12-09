@@ -22,8 +22,9 @@ namespace Chu2uDungeon.PixelWorld
         public bool enableCameraSnap = true, enableSubpixelCompensation = true, autoPan;
         public int rampSteps = 4, shadowSteps = 4;
         public Vector3 fixedGridOrigin, focus;
-        public float[] orthoZoomLevels = { 3.6f, 4.8f, 6f, 7.6f };
-        int zoom = 2;
+        float targetZoom = 1f;
+        float zoom = 1f;
+        PixelViewport viewport;
         float orbitOffset;
         Camera world;
         RenderTexture buffer;
@@ -35,7 +36,7 @@ namespace Chu2uDungeon.PixelWorld
         Vector3 initialPosition;
         Quaternion initialRotation;
         Vector2 delta;
-        public Vector2Int VisibleSize { get; private set; }
+        public Vector2Int VisibleSize => Vector2Int.RoundToInt(viewport.Visible);
         public float WorldUnitsPerPixel { get; private set; }
         public Vector3 FixedGridOrigin => fixedGridOrigin;
         public bool ShouldRenderPixelOutline => outline != PixelOutlineMode.Off;
@@ -132,7 +133,7 @@ namespace Chu2uDungeon.PixelWorld
             {
                 if (m.rightButton.isPressed) orbitOffset += m.delta.x.ReadValue() * .22f;
                 float scroll = m.scroll.y.ReadValue();
-                if (scroll != 0) zoom = Mathf.Clamp(zoom - (int)Mathf.Sign(scroll), 0, orthoZoomLevels.Length - 1);
+                if (scroll != 0) targetZoom = PixelGrid.ScrollZoom(targetZoom, scroll);
             }
             focus += Quaternion.Euler(0, transform.eulerAngles.y, 0) * new Vector3(move.x, 0, move.y).normalized * (3 * Time.deltaTime);
             if (autoPan) focus += new Vector3(1, 0, 1).normalized * (.65f * Time.deltaTime);
@@ -140,30 +141,40 @@ namespace Chu2uDungeon.PixelWorld
         void LateUpdate()
         {
             ReadInput();
-            VisibleSize = resolutionPreset switch {
-                PixelResolutionPreset.R480x270 => new Vector2Int(480,270),
-                PixelResolutionPreset.R640x360 => new Vector2Int(640,360),
-                PixelResolutionPreset.R854x480 => new Vector2Int(854,480),
-                _ => new Vector2Int(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height)) };
-            var v = VisibleSize;
-            int border = LowResolution ? PixelGrid.Overscan : 0;
-            int w = v.x + 2 * border, h = v.y + 2 * border;
-            if (!LowResolution || (buffer && (buffer.width != w || buffer.height != h))) ReleaseBuffer();
-            if (LowResolution && !buffer)
+            int baseHeight = resolutionPreset switch
+            {
+                PixelResolutionPreset.R480x270 => 270,
+                PixelResolutionPreset.R640x360 => 360,
+                PixelResolutionPreset.R854x480 => 480,
+                _ => Mathf.Max(1, Screen.height)
+            };
+            float aspect = resolutionPreset switch
+            {
+                PixelResolutionPreset.R854x480 => 854f / 480f,
+                PixelResolutionPreset.NativeHD => Mathf.Max(1, Screen.width) / (float)baseHeight,
+                _ => 16f / 9f
+            };
+            bool battle = angle == PixelCameraAnglePreset.BattleCloseup;
+            zoom = Mathf.Lerp(zoom, battle ? PixelGrid.BattleZoom : targetZoom,
+                1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            viewport = new PixelViewport(baseHeight, aspect, zoom);
+            int w = viewport.Buffer.x, h = viewport.Buffer.y;
+            if (buffer && (buffer.width != w || buffer.height != h)) ReleaseBuffer();
+            if (!buffer)
             {
                 buffer = new RenderTexture(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
                     { name = "Pixel world overscan", antiAliasing = 1, useMipMap = false, wrapMode = TextureWrapMode.Clamp };
                 buffer.Create();
                 world.targetTexture = buffer;
+                world.aspect = (float)w / h;
+                world.orthographicSize = viewport.HalfHeight;
             }
-            world.aspect = (float)w / h;
             world.orthographic = projection == PixelProjectionMode.Orthographic;
-            bool battle = angle == PixelCameraAnglePreset.BattleCloseup;
-            float half = orthoZoomLevels[zoom] * (battle ? .7f : 1f);
+            // Perspective uses the focus plane as its reference scale.
+            float half = world.orthographic || LowResolution ? baseHeight * (.5f / PixelGrid.WorldPixelsPerMeter) : 6f;
             float fov = battle ? 42 : 34;
-            world.fieldOfView = 2 * Mathf.Atan(Mathf.Tan(fov * Mathf.Deg2Rad / 2) * h / v.y) * Mathf.Rad2Deg;
-            world.orthographicSize = LowResolution ? PixelGrid.ExpandedHeight(half, v.y) : half;
-            WorldUnitsPerPixel = PixelGrid.Units(half, v.y);
+            world.fieldOfView = 2 * Mathf.Atan(Mathf.Tan(fov * Mathf.Deg2Rad / 2) * h / baseHeight) * Mathf.Rad2Deg;
+            WorldUnitsPerPixel = 2f * half / baseHeight;
             Quaternion basis = angle switch {
                 PixelCameraAnglePreset.BattleCloseup => Quaternion.LookRotation(new Vector3(6.3f,-6.75f,12)),
                 PixelCameraAnglePreset.Isometric45 => Quaternion.Euler(35,45,0),
@@ -176,23 +187,22 @@ namespace Chu2uDungeon.PixelWorld
                 LowResolution && enableCameraSnap);
             if (!enableSubpixelCompensation || upscale == PixelUpscaleMode.PointStepped) delta = Vector2.zero;
             if (!displayTarget) return;
-            displayTarget.enabled = LowResolution;
+            displayTarget.enabled = true;
             if (!buffer) return;
-            if (displayTarget.TryGetComponent<AspectRatioFitter>(out var aspect))
-                aspect.aspectRatio = (float)v.x / v.y;
+            if (displayTarget.TryGetComponent<AspectRatioFitter>(out var fitter))
+                fitter.aspectRatio = aspect;
             if (!display) display = new Material(displayShader);
             displayTarget.material = display;
             displayTarget.texture = buffer;
             buffer.filterMode = upscale == PixelUpscaleMode.SharpSubpixel ? FilterMode.Bilinear : FilterMode.Point;
-            PixelGrid.ConfigureDisplay(display, v, border, delta, upscale == PixelUpscaleMode.SharpSubpixel);
+            PixelGrid.ConfigureDisplay(display, viewport, delta, upscale == PixelUpscaleMode.SharpSubpixel);
         }
         public bool TryScreenPointToWorldRay(Vector2 screenPos, out Ray ray)
         {
             ray = default;
             if (!world) return false;
-            if (!LowResolution) { ray = world.ScreenPointToRay(screenPos); return world.pixelRect.Contains(screenPos); }
             return PixelGrid.TryViewportRay(world, displayTarget, screenPos,
-                VisibleSize, PixelGrid.Overscan, delta, out ray);
+                viewport, delta, out ray);
         }
     }
 }

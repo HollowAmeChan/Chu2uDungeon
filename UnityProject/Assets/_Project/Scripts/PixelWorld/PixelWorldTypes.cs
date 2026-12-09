@@ -58,6 +58,30 @@ namespace Chu2uDungeon.PixelWorld
         }
     }
 
+    public readonly struct PixelViewport
+    {
+        public readonly Vector2Int Buffer;
+        public readonly Vector2 Visible;
+        public Vector2 Origin => ((Vector2)Buffer - Visible) * .5f;
+        public float HalfHeight => Buffer.y * (.5f / PixelGrid.WorldPixelsPerMeter);
+
+        public PixelViewport(int baseHeight, float aspect, float zoom)
+        {
+            float maxHeight = baseHeight / PixelGrid.MinZoom;
+            // Round outward so fractional crops always retain both guard pixels.
+            Buffer = new Vector2Int(Mathf.CeilToInt(maxHeight * aspect), Mathf.CeilToInt(maxHeight))
+                + Vector2Int.one * (2 * PixelGrid.Overscan);
+            float height = baseHeight / Mathf.Clamp(zoom, PixelGrid.MinZoom, PixelGrid.MaxZoom);
+            Visible = new Vector2(height * aspect, height);
+        }
+
+        public Vector2 BufferUV(Vector2 uv, Vector2 delta)
+        {
+            Vector2 source = Origin + Vector2.Scale(uv, Visible) + delta;
+            return new Vector2(source.x / Buffer.x, source.y / Buffer.y);
+        }
+    }
+
     public static class PixelGrid
     {
         public static Vector2 SetCameraPose(Transform camera, Vector3 position, Quaternion axes,
@@ -69,10 +93,10 @@ namespace Chu2uDungeon.PixelWorld
         }
 
         public static bool TryViewportRay(Camera camera, RawImage display, Vector2 screenPoint,
-            Vector2Int visible, int border, Vector2 delta, out Ray ray)
+            PixelViewport viewport, Vector2 delta, out Ray ray)
         {
             ray = default;
-            if (!camera || !display || !camera.targetTexture || visible.x <= 0 || visible.y <= 0) return false;
+            if (!camera || !display || !camera.targetTexture || viewport.Visible.y <= 0) return false;
             var rt = display.rectTransform;
             var canvas = display.canvas;
             var uiCamera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
@@ -80,21 +104,24 @@ namespace Chu2uDungeon.PixelWorld
                 !RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screenPoint, uiCamera, out var point) ||
                 !rt.rect.Contains(point)) return false;
             var uv = Rect.NormalizedToPoint(display.uvRect, Rect.PointToNormalized(rt.rect, point));
-            ray = camera.ViewportPointToRay(BufferUV(uv, visible, border, delta));
+            ray = camera.ViewportPointToRay(viewport.BufferUV(uv, delta));
             return true;
         }
 
-        public static Vector2 BufferUV(Vector2 uv, Vector2Int visible, int border, Vector2 delta)
-        {
-            Vector2 p = Vector2.Scale(uv, visible) + Vector2.one * border + delta;
-            return new Vector2(p.x / (visible.x + 2 * border), p.y / (visible.y + 2 * border));
-        }
+        public const float WorldPixelsPerMeter = 32f;
+        public const float MinZoom = .75f;
+        public const float MaxZoom = 1.65f;
+        public const float BattleZoom = 1.32f;
 
-        public static void ConfigureDisplay(Material display, Vector2Int visible, int border, Vector2 delta, bool sharp)
+        public static float ScrollZoom(float zoom, float scroll)
+            => Mathf.Clamp(zoom * Mathf.Pow(1.12f, Mathf.Sign(scroll)), MinZoom, MaxZoom);
+
+        public static void ConfigureDisplay(Material display, PixelViewport viewport, Vector2 delta, bool sharp)
         {
-            display.SetVector("_VisibleSize", new Vector4(visible.x, visible.y));
-            display.SetVector("_BufferSize", new Vector4(visible.x + 2 * border, visible.y + 2 * border));
-            display.SetFloat("_OverscanPx", border);
+            display.SetVector("_VisibleSize", viewport.Visible);
+            display.SetVector("_BufferSize", new Vector4(viewport.Buffer.x, viewport.Buffer.y));
+            display.SetVector("_CropOrigin", new Vector4(viewport.Origin.x, viewport.Origin.y, 1f));
+            display.SetFloat("_OverscanPx", Overscan);
             display.SetVector("_SubpixelOffset", delta);
             display.SetFloat("_SharpMode", sharp ? 1 : 0);
         }

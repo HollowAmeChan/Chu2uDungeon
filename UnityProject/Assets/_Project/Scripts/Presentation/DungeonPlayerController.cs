@@ -331,7 +331,6 @@ namespace Chu2uDungeon.Presentation
                 float scrollY = mouse.scroll.ReadValue().y;
                 if (scrollY != 0f) pixelCamera.AdjustExploreZoom(scrollY);
             }
-            presenter.SetExploreZoomScale(pixelCamera.ExploreZoomScale);
 
             // Accumulate horizontal travel across frames, retaining the remainder after each detent.
             if (mouse.rightButton.wasPressedThisFrame && !pointerOverUi)
@@ -350,13 +349,13 @@ namespace Chu2uDungeon.Presentation
                 else
                 {
                     float dx = mousePos.x - _rmbDragAnchorX;
-                    const float dragThresholdPx = 38f;
+                    const float dragThresholdPx = 76f;
                     int steps = (int)(dx / dragThresholdPx);
                     if (steps != 0)
                     {
-                        pixelCamera.RotateEighthTurn(steps);
+                        pixelCamera.RotateQuarterTurn(steps);
                         _rmbDragAnchorX += steps * dragThresholdPx;
-                        NotifyState($"视角已旋转至第 {pixelCamera.OrbitIndex + 1} 档（每档 45°）");
+                        NotifyState($"视角已旋转至第 {pixelCamera.QuarterTurnIndex + 1} 档（每档 90°）");
                     }
                     pixelCamera.SetOrbitDragPreview((mousePos.x - _rmbDragAnchorX) / dragThresholdPx * 16f);
                 }
@@ -460,8 +459,8 @@ namespace Chu2uDungeon.Presentation
             if (kb != null)
             {
                 // Dedicated in-place look-around (0 turns)
-                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateEighthTurn(-1); return; }
-                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateEighthTurn(1); return; }
+                if (kb.qKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateQuarterTurn(-1); return; }
+                if (kb.eKey.wasPressedThisFrame) { CancelAutoPath(); _hasHeldDir = false; pixelCamera?.RotateQuarterTurn(1); return; }
 
                 // Wait 1 turn in place (for dodging / timing patrolling FOEs)
                 if (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame)
