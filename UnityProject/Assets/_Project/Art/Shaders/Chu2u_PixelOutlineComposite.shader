@@ -68,41 +68,62 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
 
                     if (hits > 0.5)
                     {
-                        // Linear-space calibrated deep pixel ink (0.20 linear == 0.48 sRGB, matching first-preview punch!).
-                        // 1-side straight edge uses _Ink.x; 2+ sides (sharp hair spikes / 1px stick limbs) deepens cleanly!
+                        // Layer 1 — Outer Silhouette: 4-neighbor deep inner ink (linear 0.20 == sRGB 0.48, zero outward bloat!)
                         float ink = hits > 1.5 ? (_Ink.x * 0.48) : _Ink.x;
                         half3 deepAnchor = half3(0.018, 0.012, 0.024);
                         half3 edgeCol = lerp(color.rgb * ink, deepAnchor, 0.18);
                         color.rgb = lerp(color.rgb, edgeCol, _Ink.z);
                     }
-                    else if (_PixelTexel.w > 0.5)
+                    else
                     {
-                        // Experimental Screen-Space Dark Internal Lines (shallow internal depth overlap + sharp >60 deg normal creases, ZERO outer bloat!)
+                        // Layer 2 — Unified Internal Lines (strictly inside silhouette, zero bloat, zero flat-floor artifacts!):
+                        //   A. 2nd-order depth jump: vanishes identically on sloped flat floors/walls, catches 2.5cm+ part overlaps (bangs, beret, bag, sleeves)!
+                        //   B. Concave-biased view-space normal crease: inks concave valleys (beret/hair, collar/neck, cuffs, floor/wall), skips rounded low-poly hair facets!
+                        float internalStrength = _PixelTexel.w;
+                        float internalMask = 0.0;
                         float3 nL = NormalAt(saturate(uv - dx)), nR = NormalAt(saturate(uv + dx));
                         float3 nU = NormalAt(saturate(uv + dy)), nD = NormalAt(saturate(uv - dy));
-                        float maxInternalStep = max(max(dL - dc, dR - dc), max(dU - dc, dD - dc));
-                        // Shallow internal depth overlap (strictly above 53 px/m 34-deg flat floor gradient ~0.028m!)
-                        float depthIn = smoothstep(0.048, 0.072, maxInternalStep);
-                        // Sharp internal normal break (only on one side: dR/dD bias avoids muddy 2px double lines, ignores flat floor where dot==1!)
-                        float ndR = 1.0 - dot(n, nR);
-                        float ndD = 1.0 - dot(n, nD);
-                        float sharpNormal = smoothstep(0.42, 0.68, max(ndR, ndD));
-                        float internalMask = max(depthIn, sharpNormal * 0.85);
-                        if (internalMask > 0.05)
+
+                        if (internalStrength > 0.01)
                         {
-                            half3 deepAnchor = half3(0.020, 0.014, 0.028);
-                            half3 innerInk = lerp(color.rgb * max(_Ink.x * 1.45, 0.28), deepAnchor, 0.14);
-                            color.rgb = lerp(color.rgb, innerInk, internalMask * 0.78 * _Ink.z);
+                            // A. One-sided 2nd-derivative depth discontinuity (zero on any sloped flat plane!)
+                            float jumpR = (dR - dc) - max(0.0, dc - dL);
+                            float jumpL = (dL - dc) - max(0.0, dc - dR);
+                            float jumpU = (dU - dc) - max(0.0, dc - dD);
+                            float jumpD = (dD - dc) - max(0.0, dc - dU);
+                            float lapJump = max(max(jumpR, jumpL), max(jumpU, jumpD));
+                            float overlapEdge = smoothstep(0.026, 0.056, lapJump);
+
+                            // B. Concave normal valley in view space (+X right, +Y up):
+                            //    Concave valley has vn.x - vnR.x > 0 or vn.y - vnU.y > 0; convex low-poly dome has < 0!
+                            float3 vn  = normalize(TransformWorldToViewDir(n,  false));
+                            float3 vnR = normalize(TransformWorldToViewDir(nR, false));
+                            float3 vnU = normalize(TransformWorldToViewDir(nU, false));
+                            float concX = smoothstep(0.06, 0.24, vn.x - vnR.x) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnR));
+                            float concY = smoothstep(0.06, 0.24, vn.y - vnU.y) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnU));
+                            float concaveEdge = max(concX, concY);
+
+                            internalMask = max(overlapEdge, concaveEdge);
                         }
-                    }
-                    else if (_OutlineMode > 1.5)
-                    {
-                        float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
-                        float l = 1 - dot(n, NormalAt(saturate(uv - dx))), r = 1 - dot(n, NormalAt(saturate(uv + dx)));
-                        float u = 1 - dot(n, NormalAt(saturate(uv + dy))), d = 1 - dot(n, NormalAt(saturate(uv - dy)));
-                        float crease = Band(_CreaseParameters.x, _CreaseParameters.y, max(abs(l - r), abs(u - d)));
-                        crease *= 1 - Band(_CreaseParameters.z, _CreaseParameters.w, sumDepth);
-                        color.rgb = lerp(color.rgb, saturate(color.rgb * (1 + _Ink.y * _CreaseTint.rgb)), crease * _Ink.w);
+
+                        if (internalMask > 0.04)
+                        {
+                            // Hierarchical ink: outer contour stays boldest (0.20), internal lines use clean harmonic mid-deep ink!
+                            float innerDarken = lerp(0.56, max(_Ink.x * 1.15, 0.23), internalStrength);
+                            half3 deepAnchor = half3(0.020, 0.014, 0.028);
+                            half3 innerCol = lerp(color.rgb * innerDarken, deepAnchor, 0.14 * internalStrength);
+                            color.rgb = lerp(color.rgb, innerCol, saturate(internalMask * (0.55 + 0.45 * internalStrength)) * _Ink.z);
+                        }
+                        else if (_OutlineMode > 1.5)
+                        {
+                            // Layer 3 — Subtle convex edge highlight crease on architectural/prop corners
+                            float sumDepth = abs(dc - dL) + abs(dc - dR) + abs(dc - dU) + abs(dc - dD);
+                            float l = 1 - dot(n, nL), r = 1 - dot(n, nR);
+                            float u = 1 - dot(n, nU), d = 1 - dot(n, nD);
+                            float crease = Band(_CreaseParameters.x, _CreaseParameters.y, max(abs(l - r), abs(u - d)));
+                            crease *= 1 - Band(_CreaseParameters.z, _CreaseParameters.w, sumDepth);
+                            color.rgb = lerp(color.rgb, saturate(color.rgb * (1 + _Ink.y * _CreaseTint.rgb)), crease * _Ink.w);
+                        }
                     }
                     return color;
                 }

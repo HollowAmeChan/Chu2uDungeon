@@ -369,6 +369,7 @@ namespace Chu2uDungeon.Editor
                 director.resolutionPreset = PixelResolutionPreset.R1060x596;
                 director.worldPixelsPerMeterOverride = 0f;
                 director.settings.outerDilateOutline = false;
+                director.settings.internalLineStrength = 0.65f;
                 director.settings.depthThreshold = 0.14f;
                 director.settings.angleZCutoff = 0.62f;
                 director.settings.angleZScale = 1.6f;
@@ -435,7 +436,7 @@ namespace Chu2uDungeon.Editor
             mat.SetTexture("_BaseMap", tex);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
-            mat.SetFloat("_OutlineWidth", 0.008f);
+            mat.SetFloat("_OutlineWidth", 0f);
             mat.SetFloat("_Visibility", 1f);
             mat.SetFloat("_DitherFade", 1f);
             mat.SetFloat("_EnableSphereDither", 0f);

@@ -415,7 +415,7 @@ namespace Chu2uDungeon.Editor
                 mat.SetColor("_BaseColor", Color.white);
                 mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
                 mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
-                mat.SetFloat("_OutlineWidth", 0.008f); // Dormant while screen outline active unless Lab Hull A/B enabled!
+                mat.SetFloat("_OutlineWidth", 0f); // Uses unified screen-space Depth + Concave Normal PixelOutline!
                 mat.SetFloat("_Visibility", 1f);
                 mat.SetFloat("_DitherFade", 1f);
                 mat.SetFloat("_EnableSphereDither", 0f);

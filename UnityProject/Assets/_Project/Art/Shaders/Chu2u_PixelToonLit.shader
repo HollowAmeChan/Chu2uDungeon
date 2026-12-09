@@ -198,14 +198,14 @@ Shader "Chu2u/PixelToonLit"
             ENDHLSL
         }
 
-        // Crisp dark-ink inverted-hull outline pass (rendered via RenderGraph InvertedHullPass when Lab Hull A/B is active!)
+        // Crisp 1px dark-ink inverted-hull outline pass (disabled automatically while screen-space PixelOutline is active)
         Pass
         {
             Name "PixelOutline"
-            Tags { "LightMode" = "Chu2uInvertedHull" }
+            Tags { "LightMode" = "SRPDefaultUnlit" }
 
             Cull Front
-            ZWrite Off
+            ZWrite On
             ZTest LEqual
 
             HLSLPROGRAM
@@ -215,14 +215,11 @@ Shader "Chu2u/PixelToonLit"
             #pragma multi_compile_instancing
 
             #include "Chu2u_PixelToonLitGeometry.hlsl"
-            float _Chu2uLabHullScale;
 
             struct OutlineAttributes
             {
-                float4 positionOS     : POSITION;
-                float3 normalOS       : NORMAL;
-                float2 uv             : TEXCOORD0;
-                float3 smoothNormalOS : TEXCOORD2;
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -230,7 +227,6 @@ Shader "Chu2u/PixelToonLit"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
-                float2 uv         : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -240,25 +236,17 @@ Shader "Chu2u/PixelToonLit"
                 UNITY_SETUP_INSTANCE_ID(IN);
                 UNITY_TRANSFER_INSTANCE_ID(IN, OUT);
 
-                // In Lab A/B hull experiment (_Chu2uLabHullScale > 0), extrude character materials (_OutlineWidth > 0) alongside screen outline!
-                float width = (_Chu2uLabHullScale > 0.001)
-                    ? (_OutlineWidth * _Chu2uLabHullScale)
-                    : (_Chu2uPixelScreenOutlineActive > 0.5 ? 0.0 : _OutlineWidth);
-
-                if (width <= 0.0001)
+                if (_Chu2uPixelScreenOutlineActive > 0.5 || _OutlineWidth <= 0.0001h)
                 {
                     OUT.positionCS = float4(0, 0, 0, 0);
                     OUT.positionWS = float3(0, 0, 0);
-                    OUT.uv = float2(0, 0);
                     return OUT;
                 }
 
-                float3 extrudeOS = dot(IN.smoothNormalOS, IN.smoothNormalOS) > 0.25 ? normalize(IN.smoothNormalOS) : IN.normalOS;
                 float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
-                float3 normWS = normalize(TransformObjectToWorldNormal(extrudeOS));
-                posWS += normWS * width;
+                float3 normWS = normalize(TransformObjectToWorldNormal(IN.normalOS));
+                posWS += normWS * _OutlineWidth;
                 OUT.positionWS = posWS;
-                OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
                 OUT.positionCS = TransformWorldToHClip(posWS);
                 return OUT;
             }
@@ -267,14 +255,9 @@ Shader "Chu2u/PixelToonLit"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 ApplyBayerDither4x4(IN.positionCS.xy, _DitherFade * MaterialSphereFade(IN.positionWS));
-                half3 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv).rgb * _BaseColor.rgb;
-                half3 deepAnchor = half3(0.018, 0.012, 0.024);
-                half3 baseInk = (_Chu2uLabHullScale > 0.001)
-                    ? lerp(texCol * 0.20h, deepAnchor, 0.24h)
-                    : _OutlineColor.rgb;
                 half vis = saturate(_Visibility);
-                half3 unseenCol = baseInk * _UnseenBrightness * _UnseenTint.rgb;
-                half3 col = lerp(unseenCol, baseInk, vis);
+                half3 unseenCol = _OutlineColor.rgb * _UnseenBrightness * _UnseenTint.rgb;
+                half3 col = lerp(unseenCol, _OutlineColor.rgb, vis);
                 return half4(col, 1.0h);
             }
             ENDHLSL

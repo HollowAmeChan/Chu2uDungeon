@@ -38,7 +38,7 @@ Material:
     - _EnableSphereDither: 0
     - _MacroStrength: 0
     - _MacroTileScale: 0.125
-    - _OutlineWidth: 0.008
+    - _OutlineWidth: 0
     - _PatternScale: 2
     - _PatternStrength: 0.12
     - _PatternType: 0

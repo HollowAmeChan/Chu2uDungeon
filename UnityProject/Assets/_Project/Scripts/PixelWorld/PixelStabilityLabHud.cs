@@ -36,10 +36,8 @@ namespace Chu2uDungeon.PixelWorld
 
         RectTransform panel, canvasRect;
         Text telemetry;
-        int preset, fps, zoneIndex, densityIndex = 3, poseOverride = -1, exprOverride = -1, inkPreset, internalMode;
+        int preset, fps, zoneIndex, densityIndex = 3, poseOverride = -1, exprOverride = -1, inkPreset, internalMode = 1;
         bool objects, solid, outerOutline;
-        static readonly int LabHullScaleId = Shader.PropertyToID("_Chu2uLabHullScale");
-        readonly Dictionary<Mesh, Mesh> smoothNormalMeshCache = new Dictionary<Mesh, Mesh>();
         PixelRotationMode rotation;
         PixelScaleMode scale;
         float nextUpdate;
@@ -152,9 +150,9 @@ namespace Chu2uDungeon.PixelWorld
                 Button(n < 4 ? expA : expB, expLabels[n], () => { exprOverride = idx; ApplyCharacterOverrides(); }, () => exprOverride == idx);
             }
 
-            Group("描边算法与内部描边实验");
+            Group("统一屏幕描边（外轮廓 + 内折线）");
             Choices(new[] { "内描边4邻 (无变胖)", "外扩8邻 (旧版对照)" }, i => { outerOutline = i == 1; ApplyOutlineTuning(); }, () => outerOutline ? 1 : 0);
-            Choices(new[] { "内线关", "反法线·细", "反法线·中", "暗折线" }, i => { internalMode = i; ApplyOutlineTuning(); }, () => internalMode);
+            Choices(new[] { "内线关", "柔和内线", "清晰内线", "强漫画" }, i => { internalMode = i; ApplyOutlineTuning(); }, () => internalMode);
             Choices(new[] { "轮廓关", "仅深度", "深度+折角" }, i => director.outline = (PixelOutlineMode)i, () => (int)director.outline);
             Choices(new[] { "深墨(推荐)", "柔墨", "极深黑墨" }, i => { inkPreset = i; ApplyOutlineTuning(); }, () => inkPreset);
             var toonRow = Row();
@@ -185,67 +183,6 @@ namespace Chu2uDungeon.PixelWorld
             {
                 var mgr = director.GetComponent<PixelTransformManager>();
                 if (mgr != null) mgr.includeSceneNodes = true;
-            }
-            BakeSmoothHullNormalsForCharacters();
-        }
-
-        void OnDestroy()
-        {
-            Shader.SetGlobalFloat(LabHullScaleId, 0f);
-            foreach (var kv in smoothNormalMeshCache)
-                if (kv.Value != null) Destroy(kv.Value);
-            smoothNormalMeshCache.Clear();
-        }
-
-        /// <summary>
-        /// Computes position-welded smooth normals into TEXCOORD2 (uv3) on runtime copies of character meshes
-        /// so the inverted-hull experiment extrudes crack-free even on hard-edged faceted low-poly parts!
-        /// </summary>
-        void BakeSmoothHullNormalsForCharacters()
-        {
-            var zoneChars = GameObject.Find("Zone1_Characters");
-            if (zoneChars == null) return;
-            foreach (var mf in zoneChars.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var src = mf.sharedMesh;
-                if (src == null || !src.isReadable) continue;
-                if (mf.name.Contains("StudioFloor") || mf.name.Contains("RowDivider") || mf.name.Contains("ReservedTick") || mf.name.Contains("ContactShadow") || mf.name.Contains("FacePlate"))
-                    continue;
-                if (!smoothNormalMeshCache.TryGetValue(src, out var baked))
-                {
-                    baked = Instantiate(src);
-                    baked.name = src.name + "_SmoothHull";
-                    var verts = baked.vertices;
-                    var norms = baked.normals;
-                    if (norms == null || norms.Length != verts.Length)
-                    {
-                        baked.RecalculateNormals();
-                        norms = baked.normals;
-                    }
-                    var acc = new Dictionary<Vector3Int, Vector3>(verts.Length);
-                    for (int i = 0; i < verts.Length; i++)
-                    {
-                        var key = new Vector3Int(
-                            Mathf.RoundToInt(verts[i].x * 2000f),
-                            Mathf.RoundToInt(verts[i].y * 2000f),
-                            Mathf.RoundToInt(verts[i].z * 2000f));
-                        acc.TryGetValue(key, out var sum);
-                        acc[key] = sum + norms[i];
-                    }
-                    var smooth = new List<Vector3>(verts.Length);
-                    for (int i = 0; i < verts.Length; i++)
-                    {
-                        var key = new Vector3Int(
-                            Mathf.RoundToInt(verts[i].x * 2000f),
-                            Mathf.RoundToInt(verts[i].y * 2000f),
-                            Mathf.RoundToInt(verts[i].z * 2000f));
-                        var v = acc[key];
-                        smooth.Add(v.sqrMagnitude > 1e-6f ? v.normalized : norms[i]);
-                    }
-                    baked.SetUVs(2, smooth);
-                    smoothNormalMeshCache[src] = baked;
-                }
-                mf.sharedMesh = baked;
             }
         }
 
@@ -314,14 +251,11 @@ namespace Chu2uDungeon.PixelWorld
         {
             if (director == null) return;
             director.settings.outerDilateOutline = outerOutline;
-            director.settings.darkInternalCrease = internalMode == 3;
+            director.settings.internalLineStrength = internalMode == 0 ? 0f : (internalMode == 1 ? 0.65f : (internalMode == 2 ? 0.88f : 1.0f));
             director.settings.lineDarken = inkPreset == 0 ? 0.20f : (inkPreset == 1 ? 0.34f : 0.10f);
             director.settings.depthThreshold = outerOutline ? 0.18f : 0.14f;
             director.settings.angleZCutoff = outerOutline ? 0.30f : 0.62f;
             director.settings.angleZScale = outerOutline ? 4.0f : 1.6f;
-            // At 53 px/m (1 px = 0.0189m): Fine = 0.0092m (~0.5px tight hull), Medium = 0.0172m (~0.9px crisp 1px hull)
-            float hullScale = internalMode == 1 ? 1.15f : (internalMode == 2 ? 2.15f : 0f);
-            Shader.SetGlobalFloat(LabHullScaleId, hullScale);
             foreach (var update in refresh) update();
         }
 
@@ -341,7 +275,7 @@ namespace Chu2uDungeon.PixelWorld
             director.rampSteps = director.shadowSteps = i == 5 ? 4 : 0;
             director.outline = i == 5 ? PixelOutlineMode.DepthAndCrease : PixelOutlineMode.Off;
             outerOutline = false;
-            internalMode = 0;
+            internalMode = 1;
             ApplyOutlineTuning();
             Apply();
         }
