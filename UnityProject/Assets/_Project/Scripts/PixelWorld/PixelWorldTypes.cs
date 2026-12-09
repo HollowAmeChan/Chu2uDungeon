@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Chu2uDungeon.PixelWorld
 {
-    public enum PixelResolutionPreset { R480x270, R640x360, R800x450, R854x480, NativeHD }
+    public enum PixelResolutionPreset { R480x270, R640x360, R800x450, R854x480, R1060x596, NativeHD }
     public enum PixelProjectionMode { Orthographic, Perspective }
     public enum PixelCameraAnglePreset { ExploreOblique, BattleCloseup, Isometric45, Cardinal45 }
     public enum PixelOrbitMode { Smooth, Discrete8Way, Discrete16Way }
@@ -109,7 +109,7 @@ namespace Chu2uDungeon.PixelWorld
             return true;
         }
 
-        public const float WorldPixelsPerMeter = 40f;
+        public const float WorldPixelsPerMeter = 53f;
         public const float MinZoom = .75f;
         public const float MaxZoom = 1.65f;
         public const float BattleZoom = 1.32f;

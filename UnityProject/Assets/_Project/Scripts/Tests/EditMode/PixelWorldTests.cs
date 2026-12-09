@@ -36,10 +36,10 @@ namespace Chu2uDungeon.Tests.EditMode
         [TestCase(.75f)] [TestCase(1f)] [TestCase(1.5f)] [TestCase(1.65f)]
         public void WorldLockedZoomKeepsGuardsAndPickingAligned(float zoom)
         {
-            var viewport = new PixelViewport(450, 16f / 9f, zoom);
-            Assert.AreEqual(new Vector2Int(1071, 604), viewport.Buffer);
-            Assert.AreEqual(1f / 40f, 2f * viewport.HalfHeight / viewport.Buffer.y);
-            Assert.AreEqual(450f / zoom, viewport.Visible.y);
+            var viewport = new PixelViewport(596, 16f / 9f, zoom);
+            Assert.AreEqual(new Vector2Int(1417, 799), viewport.Buffer);
+            Assert.AreEqual(1f / 53f, 2f * viewport.HalfHeight / viewport.Buffer.y);
+            Assert.AreEqual(596f / zoom, viewport.Visible.y);
             Assert.That(viewport.Origin.x, Is.GreaterThanOrEqualTo(2f));
             Assert.That(viewport.Origin.y, Is.GreaterThanOrEqualTo(2f));
             Assert.That(viewport.Origin.x + viewport.Visible.x, Is.LessThanOrEqualTo(viewport.Buffer.x - 2f));
@@ -51,7 +51,7 @@ namespace Chu2uDungeon.Tests.EditMode
                 var normalized = viewport.BufferUV(uv, delta);
                 var source = Vector2.Scale(normalized, viewport.Buffer);
                 var expected = (Vector2)viewport.Buffer * .5f + delta
-                    + Vector2.Scale(uv - Vector2.one * .5f, new Vector2(800f, 450f) / zoom);
+                    + Vector2.Scale(uv - Vector2.one * .5f, new Vector2(596f * 16f / 9f, 596f) / zoom);
                 Assert.Less((source - expected).magnitude, .0002f);
             }
         }
@@ -71,10 +71,10 @@ namespace Chu2uDungeon.Tests.EditMode
                 {
                     view.SetExploreZoom(zoom);
                     view.SnapCameraNow(true);
-                    Assert.AreEqual(Mathf.RoundToInt(450 / zoom), view.VisibleSize.y);
+                    Assert.AreEqual(Mathf.RoundToInt(596 / zoom), view.VisibleSize.y);
                     Assert.AreSame(texture, camera.targetTexture);
                     Assert.AreEqual(position, camera.transform.position);
-                    Assert.AreEqual(1f / 40f, view.WorldUnitsPerPixel);
+                    Assert.AreEqual(1f / 53f, view.WorldUnitsPerPixel);
                     Assert.AreEqual(view.WorldUnitsPerPixel, 2f * camera.orthographicSize / texture.height);
                 }
                 view.SetBattleView(true, Vector3.zero, instant: true);

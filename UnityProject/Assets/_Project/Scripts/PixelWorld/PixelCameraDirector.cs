@@ -160,6 +160,7 @@ namespace Chu2uDungeon.PixelWorld
                     PixelResolutionPreset.R640x360 => 360,
                     PixelResolutionPreset.R800x450 => 450,
                     PixelResolutionPreset.R854x480 => 480,
+                    PixelResolutionPreset.R1060x596 => 596,
                     _ => Mathf.Max(1, Screen.height)
                 };
             float aspect = resolutionPreset switch

@@ -470,11 +470,11 @@ def write_face_expression_sheet(out_path):
             for x in range(x0, x1 + 1):
                 put(cx, cy, x, y, col)
 
-    def draw_u_smile(cx, cy, y=21):
-        # Crisp 2px-thick cute u-smile right between lower inner eye corners (readable at 40 px/m AND HD!)
-        rect(cx, cy, 13, y, 14, y + 1, mouth)
-        rect(cx, cy, 17, y, 18, y + 1, mouth)
-        rect(cx, cy, 14, y + 1, 17, y + 2, mouth)
+    def draw_u_smile(cx, cy, y=25):
+        # Delicate 1px cute u-smile restored to its natural lower cheek position (below the eyes!)
+        put(cx, cy, 14, y, mouth)
+        put(cx, cy, 17, y, mouth)
+        rect(cx, cy, 15, y + 1, 16, y + 1, mouth)
 
     def draw_big_square_eye(cx, cy, ex0, top_y=7, height=17, sparkle=False, lid_extra=0):
         # Iconic 10x17 huge square chibi eye matching the reference & original Tripo 1:1!
@@ -495,58 +495,58 @@ def write_face_expression_sheet(out_path):
             rect(cx, cy, ix0 + 1, y_start + 1, ix0 + 2, y_start + 2, white)
             put(cx, cy, ix1 - 1, y_end - 1, white)
 
-    # 0: Idle (0,0) - Iconic huge half-lidded square crimson eyes + crisp high cute u smile
-    draw_big_square_eye(0, 0, 2, top_y=7, height=17)
-    draw_big_square_eye(0, 0, 20, top_y=7, height=17)
-    draw_u_smile(0, 0, 21)
+    # 0: Idle (0,0) - Iconic huge half-lidded square crimson eyes + delicate natural lower u smile
+    draw_big_square_eye(0, 0, 2, top_y=7, height=16)
+    draw_big_square_eye(0, 0, 20, top_y=7, height=16)
+    draw_u_smile(0, 0, 25)
 
-    # 1: Blink (1,0) - Bold wide horizontal closed eyes (clearly readable at 40 px/m!)
+    # 1: Blink (1,0) - Bold wide horizontal closed eyes
     rect(1, 0, 2, 16, 11, 19, lash)
     rect(1, 0, 20, 16, 29, 19, lash)
-    draw_u_smile(1, 0, 21)
+    draw_u_smile(1, 0, 25)
 
-    # 2: Happy / Victory (2,0) - Bold wide cheerful ^ ^ arcs + rosy blush + open happy smile
+    # 2: Happy / Victory (2,0) - Bold wide cheerful ^ ^ arcs + rosy blush + cute lower happy smile
     for bx in (2, 20):
         rect(2, 0, bx, 17, bx + 2, 19, lash)
         rect(2, 0, bx + 2, 14, bx + 7, 16, lash)
         rect(2, 0, bx + 7, 17, bx + 9, 19, lash)
     rect(2, 0, 2, 22, 7, 25, blush)
     rect(2, 0, 24, 22, 29, 25, blush)
-    rect(2, 0, 13, 21, 18, 21, mouth)
-    rect(2, 0, 13, 22, 18, 24, mouth_in)
-    rect(2, 0, 14, 25, 17, 25, mouth)
+    rect(2, 0, 14, 24, 17, 24, mouth)
+    rect(2, 0, 14, 25, 17, 26, mouth_in)
+    rect(2, 0, 15, 27, 16, 27, mouth)
 
     # 3: Battle / Determined (3,0) - Bold angled brows + sparkling fierce-cute big crimson eyes
-    draw_big_square_eye(3, 0, 2, top_y=8, height=16, sparkle=True)
-    draw_big_square_eye(3, 0, 20, top_y=8, height=16, sparkle=True)
+    draw_big_square_eye(3, 0, 2, top_y=8, height=15, sparkle=True)
+    draw_big_square_eye(3, 0, 20, top_y=8, height=15, sparkle=True)
     rect(3, 0, 2, 4, 7, 6, lash); rect(3, 0, 7, 6, 11, 8, lash)
     rect(3, 0, 24, 4, 29, 6, lash); rect(3, 0, 20, 6, 24, 8, lash)
-    rect(3, 0, 13, 22, 18, 23, mouth)
+    rect(3, 0, 14, 25, 17, 26, mouth)
 
-    # 4: Surprised (0,1) - Extra tall sparkling wide eyes + cute o mouth
-    draw_big_square_eye(0, 1, 2, top_y=6, height=18, sparkle=True)
-    draw_big_square_eye(0, 1, 20, top_y=6, height=18, sparkle=True)
-    rect(0, 1, 14, 21, 17, 21, mouth)
-    rect(0, 1, 13, 22, 18, 24, mouth)
-    rect(0, 1, 14, 22, 17, 24, mouth_in)
-    rect(0, 1, 14, 25, 17, 25, mouth)
+    # 4: Surprised (0,1) - Extra tall sparkling wide eyes + cute lower o mouth
+    draw_big_square_eye(0, 1, 2, top_y=6, height=17, sparkle=True)
+    draw_big_square_eye(0, 1, 20, top_y=6, height=17, sparkle=True)
+    rect(0, 1, 15, 24, 16, 24, mouth)
+    put(0, 1, 14, 25, mouth); put(0, 1, 17, 25, mouth)
+    rect(0, 1, 15, 25, 16, 26, mouth_in)
+    rect(0, 1, 15, 27, 16, 27, mouth)
 
-    # 5: Hurt / Hit (1,1) - Bold > < wincing eyes + wavy mouth
+    # 5: Hurt / Hit (1,1) - Bold > < wincing eyes + wavy lower mouth
     rect(1, 1, 2, 11, 6, 13, lash); rect(1, 1, 6, 14, 11, 17, lash); rect(1, 1, 2, 18, 6, 20, lash)
     rect(1, 1, 25, 11, 29, 13, lash); rect(1, 1, 20, 14, 25, 17, lash); rect(1, 1, 25, 18, 29, 20, lash)
-    rect(1, 1, 12, 23, 13, 24, mouth); rect(1, 1, 14, 22, 15, 23, mouth)
-    rect(1, 1, 16, 23, 17, 24, mouth); rect(1, 1, 18, 22, 19, 23, mouth)
+    put(1, 1, 13, 26, mouth); put(1, 1, 14, 25, mouth); put(1, 1, 15, 26, mouth)
+    put(1, 1, 16, 25, mouth); put(1, 1, 17, 26, mouth); put(1, 1, 18, 25, mouth)
 
     # 6: Sleepy (2,1) - Heavy droopy lids over big eyes + tiny calm mouth
-    draw_big_square_eye(2, 1, 2, top_y=7, height=17, lid_extra=4)
-    draw_big_square_eye(2, 1, 20, top_y=7, height=17, lid_extra=4)
-    rect(2, 1, 14, 23, 17, 24, mouth)
+    draw_big_square_eye(2, 1, 2, top_y=7, height=16, lid_extra=4)
+    draw_big_square_eye(2, 1, 20, top_y=7, height=16, lid_extra=4)
+    rect(2, 1, 15, 26, 16, 26, mouth)
 
-    # 7: Smug (3,1) - Confident half-lid sparkle + bold :3 cat smile
-    draw_big_square_eye(3, 1, 2, top_y=7, height=17, lid_extra=2, sparkle=True)
-    draw_big_square_eye(3, 1, 20, top_y=7, height=17, lid_extra=2, sparkle=True)
-    rect(3, 1, 12, 22, 13, 23, mouth); rect(3, 1, 14, 23, 15, 24, mouth)
-    rect(3, 1, 16, 22, 17, 23, mouth); rect(3, 1, 18, 23, 19, 24, mouth)
+    # 7: Smug (3,1) - Confident half-lid sparkle + delicate :3 cat smile
+    draw_big_square_eye(3, 1, 2, top_y=7, height=16, lid_extra=2, sparkle=True)
+    draw_big_square_eye(3, 1, 20, top_y=7, height=16, lid_extra=2, sparkle=True)
+    put(3, 1, 13, 25, mouth); put(3, 1, 14, 26, mouth); put(3, 1, 15, 25, mouth)
+    put(3, 1, 16, 25, mouth); put(3, 1, 17, 26, mouth); put(3, 1, 18, 25, mouth)
 
     img.save(out_path, "PNG", optimize=True)
 
@@ -608,7 +608,7 @@ def write_part_obj(out_path, verts_local, faces_local, face_pal_indices=None, cu
                 f.write("f " + " ".join(tokens) + "\n")
 
 
-def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_xz=1.07, head_scale_y=1.17, head_lift_y=0.032):
+def process_character(raw_obj, raw_tex, out_dir, target_height=1.18, head_scale_xz=1.00, head_scale_y=1.22, head_lift_y=0.022):
     os.makedirs(out_dir, exist_ok=True)
     V_raw, UV, faces, face_uvs = load_obj(raw_obj)
     tex = np.array(Image.open(raw_tex).convert("RGB"))
@@ -745,8 +745,8 @@ if __name__ == "__main__":
     parser.add_argument("--tex", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--height", type=float, default=1.18)
-    parser.add_argument("--head-scale-xz", type=float, default=1.07)
-    parser.add_argument("--head-scale-y", type=float, default=1.17)
-    parser.add_argument("--head-lift", type=float, default=0.032)
+    parser.add_argument("--head-scale-xz", type=float, default=1.00)
+    parser.add_argument("--head-scale-y", type=float, default=1.22)
+    parser.add_argument("--head-lift", type=float, default=0.022)
     args = parser.parse_args()
     process_character(args.obj, args.tex, args.out, args.height, args.head_scale_xz, args.head_scale_y, args.head_lift)

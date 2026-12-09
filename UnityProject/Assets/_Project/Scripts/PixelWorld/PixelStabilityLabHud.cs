@@ -36,7 +36,7 @@ namespace Chu2uDungeon.PixelWorld
 
         RectTransform panel, canvasRect;
         Text telemetry;
-        int preset, fps, zoneIndex, densityIndex = 1, poseOverride = -1, exprOverride = -1, inkPreset;
+        int preset, fps, zoneIndex, densityIndex = 3, poseOverride = -1, exprOverride = -1, inkPreset;
         bool objects, solid, outerOutline;
         PixelRotationMode rotation;
         PixelScaleMode scale;
@@ -114,7 +114,7 @@ namespace Chu2uDungeon.PixelWorld
             }
 
             Group("画布像素密度 (px/m) 与视角");
-            Choices(new[] { "32 (640)", "40 (800)", "48 (960)", "53 (特写)", "HD" }, ApplyDensity, () => densityIndex);
+            Choices(new[] { "32 (640)", "40 (800)", "48 (960)", "53 (定档)", "HD" }, ApplyDensity, () => densityIndex);
             var projAngle = Row();
             Button(projAngle, "正交", () => { preset = -1; director.projection = PixelProjectionMode.Orthographic; Apply(); }, () => director.projection == PixelProjectionMode.Orthographic);
             Button(projAngle, "透视", () => { preset = -1; director.projection = PixelProjectionMode.Perspective; Apply(); }, () => director.projection == PixelProjectionMode.Perspective);
@@ -195,17 +195,17 @@ namespace Chu2uDungeon.PixelWorld
                     director.resolutionPreset = PixelResolutionPreset.R640x360;
                     director.worldPixelsPerMeterOverride = 32f;
                     break;
-                case 1: // 40 px/m -> 800x450 (current default)
+                case 1: // 40 px/m -> 800x450
                     director.resolutionPreset = PixelResolutionPreset.R800x450;
-                    director.worldPixelsPerMeterOverride = 0f;
+                    director.worldPixelsPerMeterOverride = 40f;
                     break;
                 case 2: // 48 px/m -> 960x540
-                    director.resolutionPreset = PixelResolutionPreset.R800x450;
+                    director.resolutionPreset = PixelResolutionPreset.R1060x596;
                     director.worldPixelsPerMeterOverride = 48f;
                     break;
-                case 3: // 53 px/m -> ~1066x600 (Image-3 Battle Closeup pixel density!)
-                    director.resolutionPreset = PixelResolutionPreset.R800x450;
-                    director.worldPixelsPerMeterOverride = 53f;
+                case 3: // 53 px/m -> 1060x596 (Project Locked Default!)
+                    director.resolutionPreset = PixelResolutionPreset.R1060x596;
+                    director.worldPixelsPerMeterOverride = 0f;
                     break;
                 default: // Native HD
                     director.resolutionPreset = PixelResolutionPreset.NativeHD;
@@ -260,7 +260,7 @@ namespace Chu2uDungeon.PixelWorld
         void ApplyPreset(int i)
         {
             preset = i;
-            ApplyDensity(i == 0 ? 4 : 1);
+            ApplyDensity(i == 0 ? 4 : 3);
             director.projection = i == 0 ? PixelProjectionMode.Perspective : PixelProjectionMode.Orthographic;
             director.angle = zoneIndex == 1 ? PixelCameraAnglePreset.BattleCloseup : PixelCameraAnglePreset.ExploreOblique;
             director.orbit = PixelOrbitMode.Smooth;

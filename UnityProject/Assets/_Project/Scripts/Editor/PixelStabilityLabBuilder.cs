@@ -366,7 +366,7 @@ namespace Chu2uDungeon.Editor
             if (director != null)
             {
                 director.focus = new Vector3(0.95f, 0.25f, 0.35f);
-                director.resolutionPreset = PixelResolutionPreset.R800x450;
+                director.resolutionPreset = PixelResolutionPreset.R1060x596;
                 director.worldPixelsPerMeterOverride = 0f;
                 director.settings.outerDilateOutline = false;
                 director.settings.depthThreshold = 0.14f;
