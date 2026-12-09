@@ -33,6 +33,6 @@ Material:
     - _Cols: 6
     - _FrameIndex: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.96, b: 0.62, a: 1}
+    - _BaseColor: {r: 1, g: 0.96, b: 0.64, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

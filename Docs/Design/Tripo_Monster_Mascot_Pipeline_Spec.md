@@ -1,6 +1,6 @@
-# Chu2uDungeon 粉丝 / 怪物（Mascot & Monster）资产自动化生产规范（SOP v1.0）
+# Chu2uDungeon 粉丝 / 怪物（Mascot & Monster）资产自动化生产规范（SOP v1.1）
 
-> **生效状态**：正式生产规范（已由「宇宙猫 CosmicCat」全链路实机验证通过）  
+> **生效状态**：正式生产规范（已由「宇宙猫 CosmicCat」全链路实机验证通过，v1.1 升级 Root 锚定屏幕空间采样 + 多点气泡果冻加色 MatCap + 纯色深调大眼）  
 > **适用范围**：所有非人形粉丝、吉祥物、小怪与 Boss（如宇宙猫、叶绿素肥鸡、小粉螈美西螈等）  
 > **与人形角色规范的关系**：视觉密度（`53 px/m` / `1060×596`）、4 邻域内描边（`lineDarken = 0.20`）、角色专属柔和内线（`0.65` + `_InternalOutlineMask = 1`）与 12 FPS 两层分离离散动画铁律完全继承 [Tripo_Chibi_Articulated_Pipeline_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Tripo_Chibi_Articulated_Pipeline_Spec.md)。  
 > **宇宙猫黄金实机归档**：[CosmicCat_SolidJelly_Live_Showcase.png](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/CosmicCat_SolidJelly_Live_Showcase.png)
@@ -30,8 +30,11 @@
 4. **Stage 3：单 Shader 驱动多色变体 + 通用白底染色表情/特效图集**：
    - **实心果冻 MatCap Shader（`Chu2u/CosmicCatSolidJelly.shader`）**：
      - **100% 不透明实心渲染**（兼容 `DepthNormals` 与 4 邻域内描边，零半透明深度排序 bug，WebGL2 GLES3x 0 报错）；
-     - 3 通道自定义果冻 MatCap（`R` = 弧形果冻高光斑与小高光点，`G` = 底部次表面奶油透光柔雾，`B` = 轻玻璃轮廓光），高光做阶跃量化保证 `53 px/m` 下零闪烁；
-     - **物体空间（Object-Space）程序化纹理**（菱形格裙边、顶部微星点）——角色 16 向旋转或弹跳时花纹严格锁死在机身上，0 纹理蠕动；
+     - **Root 锚定屏幕/视图空间采样**（`relScreenM = (TransformWorldToView(posWS).xy - TransformWorldToView(rootWS).xy) / objScale`）：
+       - 完美复刻 `BREAK_URP` 原工程的平铺动漫画感——下摆**粉彩果冻×奶白高对比菱形格裙边**（`_DiamondScale = 5.6`, `_DiamondStrength = 0.86`）与上部 **45° 斜向点状网点线**（`_DotScale = 14.0`, `_DotStrength = 0.34`）严格对齐屏幕平面、零曲面 UV 挤压；
+       - 通过减去角色自身原点（`rootVS.xy`）并按模型缩放归一化，镜头平移、角色整像素弹跳与 Boss `1.65×` 放大时花纹 100% 跟随角色锁死，**完全消除普通屏幕空间采样的"泳动/贴纸漂移"问题**；
+     - **黑底加色多点气泡果冻 MatCap（`Tex_MatCap_SolidJelly.png`）**：参考原工程 `Metal_Matcap (3).png`，含左上大面积果冻柔光窗 + 右上硬朗纯白胶囊高光 + 散落微气泡星点 + 玻璃感边缘光圈，配 `_RimPower = 2.9` 菲涅尔果冻白边，并对最底部裙摆轻度衰减以保证菱形格图案锐利不被冲白；
+     - **纯色深调大眼模式（`_IsEye = 1`）**：取消厚重暗色垂直渐变，采用干净饱满的同色系深一阶纯色（`_EyeColor`）+ 聚焦加色 MatCap 高光点缀（`pow(mc, 1.75) * _EyeMatCapStrength`）+ 细锐奶白外轮廓（`smoothstep(0.62, 0.78, fres)`），确保 `53 px/m` 下全 5 色大眼通透立体且一眼可读；
      - 写入 `_InternalOutlineMask = 1`，享受角色专属柔和内线（`0.65`）且对地板 0 渗色；
      - **单 Shader 参数切换 5 色**（薄荷绿 / 天蓝 / 薰衣草紫 / 草莓红 Boss / 柠檬黄）。
    - **白底染色 8 嘴型图集（`Tex_Face_CosmicCat_Mouths.png`, `256×128`, `4×2`）**：
@@ -65,7 +68,7 @@ python Tools/process_tripo_cosmic_cat.py `
 ## 三、粉丝/怪物入库验收清单（Lab `Zone2_FansAndMonsters`）
 
 - [ ] **WebGL2 编译 0 报错**：`PixelStabilityLabBuilder.CheckShaders()` 全通过；
-- [ ] **实心果冻与大眼可读性**：`53 px/m` 下 5 色果冻高光稳定不闪烁、菱形格裙边无旋转漂移、高对比大眼与薄白边清晰锐利；
+- [ ] **实心果冻与大眼可读性**：`53 px/m` 下多点气泡 MatCap 高光通透有果冻感、Root 锚定屏幕空间菱形格裙边与 45° 网点线无平移/弹跳漂移、纯色深调大眼（无厚重渐变）与薄白边清晰锐利；
 - [ ] **外围地板 0 渗色**：`_InternalOutlineMask = 1` 仅作用于生物内部，周边地板零浅灰外环；
 - [ ] **表情与特效联动**：`^` / `—` / `w` / `o` 嘴型在探索距离与特写下清晰可读；发电波动画的压扁、整像素弹跳与电波弧严格锁死 `12 FPS` 无蠕动；
 - [ ] **兼容主线地下城**：保留 `PF_Mascot_CosmicCat_*` 的既有 `ProceduralBounceMotion` 与 `ContactShadow`，EditMode 回归测试全绿（`57/57` PASS）。

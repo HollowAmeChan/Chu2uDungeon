@@ -2,32 +2,34 @@ Shader "Chu2u/CosmicCatSolidJelly"
 {
     Properties
     {
-        _MatCapTex ("Solid-Jelly MatCap (R=Spec G=Subsurface B=Rim)", 2D) = "gray" {}
-        _TopColor ("Top Jelly Color", Color) = (0.45, 0.80, 0.44, 1)
-        _MidColor ("Mid Jelly Color", Color) = (0.58, 0.88, 0.54, 1)
-        _BottomColor ("Bottom Creamy Color", Color) = (0.90, 0.96, 0.85, 1)
-        _DiamondColor ("Harlequin Diamond Color", Color) = (0.99, 1.00, 0.95, 1)
-        _RimColor ("Glassy Jelly Rim Color", Color) = (0.96, 1.00, 0.95, 1)
-        _ShadowTint ("Shadow Tint (Cool)", Color) = (0.64, 0.72, 0.84, 1)
+        _MatCapTex ("Bubble-Jelly Additive MatCap (Black Ground)", 2D) = "black" {}
+        _TopColor ("Top Jelly Color", Color) = (0.50, 0.84, 0.48, 1)
+        _MidColor ("Mid Jelly Color", Color) = (0.64, 0.90, 0.60, 1)
+        _BottomColor ("Bottom Creamy Skirt Color", Color) = (0.93, 0.98, 0.89, 1)
+        _DiamondColor ("Harlequin Diamond Color", Color) = (0.99, 1.00, 0.96, 1)
+        _RimColor ("Glassy Jelly Rim Color", Color) = (1.00, 1.00, 1.00, 1)
+        _ShadowTint ("Pastel Shadow Tint", Color) = (0.76, 0.84, 0.92, 1)
 
-        [Header(Object Space Jelly Pattern)]
+        [Header(Root Anchored Screen Space Anime Patterns)]
         _HeightMin ("Object Height Min", Float) = 0.0
         _HeightMax ("Object Height Max", Float) = 0.64
-        _DiamondStrength ("Diamond Skirt Strength", Range(0, 1)) = 0.72
-        _DiamondBandTop ("Diamond Band Top (0..1)", Range(0.1, 0.9)) = 0.48
-        _DiamondCount ("Diamond Circumference Count", Range(6, 24)) = 14.0
-        _DotStrength ("Upper Sparkle Dot Strength", Range(0, 1)) = 0.22
+        _DiamondStrength ("Screen-Space Diamond Skirt Strength", Range(0, 1)) = 0.86
+        _DiamondBandTop ("Diamond Band Top (0..1)", Range(0.1, 0.9)) = 0.54
+        _DiamondScale ("Diamond Density (per root-screen m)", Range(3, 18)) = 5.6
+        _DotStrength ("Screen-Space 45deg Halftone Line Strength", Range(0, 1)) = 0.34
+        _DotScale ("Halftone Line Density (per root-screen m)", Range(6, 36)) = 14.0
 
-        [Header(MatCap Jelly Sheen)]
-        _SpecStrength ("MatCap Specular Gloss", Range(0, 1.2)) = 0.50
-        _SubsurfaceStrength ("Fake Subsurface Glow", Range(0, 1.0)) = 0.42
-        _RimStrength ("Glassy Rim Strength", Range(0, 1.0)) = 0.24
+        [Header(Bubble Jelly MatCap and Glassy Rim)]
+        _MatCapStrength ("Additive Bubble MatCap Strength", Range(0, 1.5)) = 0.78
+        _MatCapColor ("MatCap Tint Color", Color) = (0.94, 0.98, 0.96, 1)
+        _RimPower ("Fresnel Rim Power", Range(1.2, 6.0)) = 2.9
+        _RimStrength ("Glassy Rim Strength", Range(0, 1.0)) = 0.42
 
-        [Header(Eye Sub Part Mode)]
-        _IsEye ("Part Mode (0=JellyBody 1=HighContrastEye)", Range(0, 1)) = 0.0
-        _EyeTopColor ("Eye Top Deep Jewel Color", Color) = (0.14, 0.58, 0.25, 1)
-        _EyeBotColor ("Eye Bottom Bright Glow Color", Color) = (0.56, 0.95, 0.52, 1)
-        _EyeRimColor ("Eye Crisp Outer Border", Color) = (0.98, 1.00, 0.97, 1)
+        [Header(Flat Deeper Eye Mode)]
+        _IsEye ("Part Mode (0=JellyBody 1=FlatDeeperEye)", Range(0, 1)) = 0.0
+        _EyeColor ("Flat Deeper Eye Color (No Heavy Gradient)", Color) = (0.16, 0.56, 0.24, 1)
+        _EyeRimColor ("Crisp Eye White Outline", Color) = (0.99, 1.00, 0.99, 1)
+        _EyeMatCapStrength ("Eye Crisp MatCap Glint", Range(0, 1.2)) = 0.55
 
         [Header(Unified Pixel World Integration)]
         _Visibility ("Visibility (0=Explored 1=Visible)", Range(0, 1)) = 1.0
@@ -90,15 +92,17 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 float _HeightMax;
                 half _DiamondStrength;
                 half _DiamondBandTop;
-                float _DiamondCount;
+                float _DiamondScale;
                 half _DotStrength;
-                half _SpecStrength;
-                half _SubsurfaceStrength;
+                float _DotScale;
+                half _MatCapStrength;
+                half4 _MatCapColor;
+                float _RimPower;
                 half _RimStrength;
                 half _IsEye;
-                half4 _EyeTopColor;
-                half4 _EyeBotColor;
+                half4 _EyeColor;
                 half4 _EyeRimColor;
+                half _EyeMatCapStrength;
                 half _Visibility;
                 half _UnseenBrightness;
                 half _UnseenDesaturate;
@@ -122,7 +126,8 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 float3 positionWS : TEXCOORD0;
                 float3 positionOS : TEXCOORD1;
                 float3 normalWS   : TEXCOORD2;
-                half   fogFactor  : TEXCOORD3;
+                float2 relScreenM : TEXCOORD3; // Root-anchored screen/view-space offset (meters, scale-normalized, ZERO camera/hop swim!)
+                half   fogFactor  : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -137,7 +142,18 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 OUT.positionWS = posInputs.positionWS;
                 OUT.positionOS = IN.positionOS.xyz;
                 OUT.normalWS   = normInputs.normalWS;
-                OUT.fogFactor  = ComputeFogFactor(posInputs.positionCS.z);
+
+                // Root-anchored View/Screen-Space coordinates:
+                //   - Strictly screen-aligned (crisp graphic anime harlequin diamonds & 45-deg halftone lines, ZERO UV pinching!)
+                //   - Subtracting object root's view-space center locks pattern 100% to the cat during camera pan, hop & patrol!
+                //   - Dividing by object scale keeps Giant Boss (1.65x) pattern visually proportional to regular Cosmic Cats!
+                float3 rootWS = TransformObjectToWorld(float3(0.0, 0.0, 0.0));
+                float2 posVS  = TransformWorldToView(posInputs.positionWS).xy;
+                float2 rootVS = TransformWorldToView(rootWS).xy;
+                float objScale = max(0.05, length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)));
+                OUT.relScreenM = (posVS - rootVS) / objScale;
+
+                OUT.fogFactor = ComputeFogFactor(posInputs.positionCS.z);
                 return OUT;
             }
 
@@ -148,8 +164,8 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 float3 vWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
                 float3 nVS = normalize(TransformWorldToViewDir(nWS, false));
 
-                // Solid-Jelly MatCap lookup (stable across 16-dir quantized rotations!)
-                float2 mcUV = saturate(nVS.xy * 0.49 + 0.5);
+                // Multi-point Bubble-Jelly MatCap lookup (additive on black ground, matching BREAK_URP Metal_Matcap (3)!)
+                float2 mcUV = saturate(nVS.xy * 0.485 + 0.5);
                 half3 mc = SAMPLE_TEXTURE2D(_MatCapTex, sampler_MatCapTex, mcUV).rgb;
 
                 float hSpan = max(0.001, _HeightMax - _HeightMin);
@@ -168,60 +184,74 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 }
 
                 half ndotl = dot(nWS, mainLight.direction);
-                half band = saturate(ndotl * 0.5h + 0.5h) * lerp(0.72h, 1.0h, (half)mainLight.shadowAttenuation);
-                band = lerp(band, max(band, 0.80h), saturate((half)_Chu2uBattleLighting));
+                half band = saturate(ndotl * 0.5h + 0.5h) * lerp(0.78h, 1.0h, (half)mainLight.shadowAttenuation);
+                band = lerp(band, max(band, 0.84h), saturate((half)_Chu2uBattleLighting));
                 if (_Chu2uPixelRampSteps > 1.5)
                 {
                     float rInt = _Chu2uPixelRampSteps - 1.0;
                     band = round(band * rInt) / rInt;
                 }
 
+                float fres = 1.0 - saturate(dot(nWS, vWS));
                 half3 shaded;
+
                 if (_IsEye > 0.5h)
                 {
-                    // High-contrast vivid alien almond eye with crisp, UNIFORM thin white border (no 3/4 blowout!)
-                    float fres = 1.0 - saturate(dot(nWS, vWS));
-                    float thinRim = smoothstep(0.56, 0.72, fres);
-                    half3 eyeFill = lerp(_EyeBotColor.rgb, _EyeTopColor.rgb, smoothstep(0.32, 0.68, h));
-                    eyeFill *= lerp(half3(0.84h, 0.88h, 0.94h), half3(1.06h, 1.05h, 1.03h), band);
-                    eyeFill += half3(1.0h, 1.0h, 0.98h) * mc.r * 0.22h;
-                    shaded = lerp(eyeFill, _EyeRimColor.rgb, thinRim * 0.92h);
+                    // Clean FLAT deeper-toned alien eye (zero dark vertical gradient!) + crisp MatCap sparkle glint + thin white rim!
+                    half3 eyeBase = _EyeColor.rgb * lerp(half3(0.93h, 0.95h, 0.98h), half3(1.03h, 1.02h, 1.01h), band);
+                    // Focused MatCap glint (pow isolates crisp bubble sparkles without washing out flat deep eye color!)
+                    half3 eyeGlint = pow(max(mc, 0.0001h), 1.75h) * _MatCapColor.rgb * _EyeMatCapStrength;
+                    eyeBase += eyeGlint;
+                    // Uniform crisp creamy-white outer contour rim (clean thin frame even at 53 px/m)
+                    float eyeRim = smoothstep(0.62, 0.78, fres);
+                    shaded = lerp(eyeBase, _EyeRimColor.rgb, eyeRim * 0.90h);
                 }
                 else
                 {
-                    // Vertical solid-jelly body gradient (creamy pastel skirt -> vibrant mint/blue/purple/red/yellow dome)
-                    half3 body = lerp(_BottomColor.rgb, _MidColor.rgb, smoothstep(0.06, 0.42, h));
-                    body = lerp(body, _TopColor.rgb, smoothstep(0.42, 0.88, h));
+                    // Luminous pastel jelly vertical gradient (creamy pale skirt -> bright fresh jelly dome!)
+                    half3 body = lerp(_BottomColor.rgb, _MidColor.rgb, smoothstep(0.06, 0.44, h));
+                    body = lerp(body, _TopColor.rgb, smoothstep(0.44, 0.88, h));
 
-                    // Object-space azimuthal Harlequin Diamond skirt (zero crawl during rotation/hop!)
+                    // Root-anchored screen-space coordinates!
+                    float2 p = IN.relScreenM;
+
+                    // 1. Crisp Root-Anchored Screen-Space Harlequin Diamond Skirt (exact graphic look of BREAK_URP 1.png, ZERO camera swim!)
                     if (_DiamondStrength > 0.01h)
                     {
-                        float ang = atan2(IN.positionOS.x, IN.positionOS.z);
-                        float u = ang / (2.0 * 3.14159265) * _DiamondCount;
-                        float v = h * 7.2;
-                        float dia = smoothstep(0.45, 0.53, abs(frac(u) - 0.5) + abs(frac(v) - 0.5));
-                        float bandMask = 1.0 - smoothstep(_DiamondBandTop * 0.52, _DiamondBandTop, h);
-                        body = lerp(body, _DiamondColor.rgb, dia * bandMask * _DiamondStrength);
+                        float2 dp = p * _DiamondScale;
+                        float diaMask = step(0.5, abs(frac(dp.x) - 0.5) + abs(frac(dp.y * 0.86) - 0.5));
+                        // Covers lower belly & scalloped frill skirt cleanly, tapering smoothly into upper jelly dome
+                        float bandMask = 1.0 - smoothstep(_DiamondBandTop * 0.58, _DiamondBandTop, h);
+                        // Alternating vivid pastel jelly color vs crisp cream-white (high contrast, never white-on-white!)
+                        half3 diaColored = lerp(_MidColor.rgb, _TopColor.rgb, 0.35h);
+                        half3 diaAlt = lerp(diaColored, _DiamondColor.rgb, diaMask);
+                        body = lerp(body, diaAlt, bandMask * _DiamondStrength);
                     }
 
-                    // Subtle diagonal sparkle dots on upper jelly dome (object-space locked!)
+                    // 2. Crisp Root-Anchored 45-Degree Diagonal Dotted-Dash Halftone Screen-Tone (delicate BREAK_URP 2.png look!)
                     if (_DotStrength > 0.01h)
                     {
-                        float ang = atan2(IN.positionOS.x, IN.positionOS.z);
-                        float2 g = float2(ang * 4.8 + h * 10.5, h * 14.0 - ang * 3.2);
-                        float dotVal = 1.0 - smoothstep(0.11, 0.17, length(frac(g) - 0.5));
-                        float upperMask = smoothstep(0.40, 0.62, h) * (1.0 - smoothstep(0.86, 0.96, h));
-                        body = lerp(body, half3(1.0h, 1.0h, 0.98h), dotVal * upperMask * _DotStrength);
+                        float2 rotP = float2(p.x + p.y, p.y - p.x) * 0.70710678 * _DotScale;
+                        // Delicate diagonal rows of pinpoint halftone dots
+                        float rowDist = abs(frac(rotP.y) - 0.5);
+                        float dashCell = frac(rotP.x * 1.45);
+                        float isLine = 1.0 - smoothstep(0.06, 0.13, rowDist);
+                        float isDot  = step(0.42, dashCell) * step(dashCell, 0.78);
+                        float upperMask = smoothstep(0.32, 0.54, h) * (1.0 - smoothstep(0.93, 0.99, h));
+                        body = lerp(body, half3(1.0h, 1.0h, 0.98h), isLine * isDot * upperMask * _DotStrength);
                     }
 
-                    // Quantized pixel toon shading + MatCap fake subsurface gummy glow + crisp gloss beans + rim!
-                    half3 lightCol = lerp(_ShadowTint.rgb * 0.88h, mainLight.color.rgb * 1.04h, band);
+                    // Clean luminous pastel jelly shading (keeps shadow bright & gummy, never muddy grey!)
+                    half3 lightCol = lerp(_ShadowTint.rgb * 0.90h, mainLight.color.rgb * 1.03h, band);
                     shaded = body * lightCol;
-                    shaded = lerp(shaded, shaded * 1.14h + _BottomColor.rgb * 0.16h, mc.g * _SubsurfaceStrength);
-                    // Crisp quantized MatCap gloss beans so solid-jelly highlights never flicker at 53 px/m!
-                    half crispSpec = step(0.42h, mc.r) * 0.85h + smoothstep(0.18h, 0.42h, mc.r) * 0.25h;
-                    shaded += half3(1.0h, 1.0h, 0.98h) * crispSpec * _SpecStrength;
-                    shaded = lerp(shaded, _RimColor.rgb, mc.b * _RimStrength);
+
+                    // Additive Multi-Point Bubble-Jelly MatCap (slightly attenuated on lowest frill so diamonds stay razor-crisp!)
+                    half mcHeightMask = lerp(0.55h, 1.0h, smoothstep(0.12, 0.42, h));
+                    shaded += mc * _MatCapColor.rgb * (_MatCapStrength * mcHeightMask);
+
+                    // Crisp glassy Fresnel jelly rim (matches BREAK_URP _RimFresnelPower = 2.9!)
+                    float rimMask = smoothstep(0.24, 0.44, pow(fres, _RimPower));
+                    shaded = lerp(shaded, _RimColor.rgb, rimMask * _RimStrength);
                 }
 
                 // Dungeon FOV visibility dimming parity
@@ -266,15 +296,17 @@ Shader "Chu2u/CosmicCatSolidJelly"
                 float _HeightMax;
                 half _DiamondStrength;
                 half _DiamondBandTop;
-                float _DiamondCount;
+                float _DiamondScale;
                 half _DotStrength;
-                half _SpecStrength;
-                half _SubsurfaceStrength;
+                float _DotScale;
+                half _MatCapStrength;
+                half4 _MatCapColor;
+                float _RimPower;
                 half _RimStrength;
                 half _IsEye;
-                half4 _EyeTopColor;
-                half4 _EyeBotColor;
+                half4 _EyeColor;
                 half4 _EyeRimColor;
+                half _EyeMatCapStrength;
                 half _Visibility;
                 half _UnseenBrightness;
                 half _UnseenDesaturate;

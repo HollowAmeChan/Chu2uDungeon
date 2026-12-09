@@ -24,37 +24,67 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 
 def build_matcap():
-    size = 256
+    """
+    Authors a crisp, black-grounded 256x256 Bubble-Jelly MatCap inspired by BREAK_URP's Metal_Matcap (3):
+      - Pure black interior so additive blending preserves 100% rich pastel jelly base hue
+      - Large soft-luminous upper-left bubble window + crisp pure-white tilted upper-right pill highlight
+      - Playful multi-point secondary jelly sparkle droplets & lower-right soft caustic bounce
+      - Bright luminous outer silhouette rim ring for genuine Japanese gummy/bubble-jelly shine!
+    """
+    size = 512
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     nx = (xx + 0.5) / size * 2.0 - 1.0
     ny = 1.0 - (yy + 0.5) / size * 2.0
     r2 = nx * nx + ny * ny
+    r = np.sqrt(np.clip(r2, 0.0, 2.0))
     nz = np.sqrt(np.clip(1.0 - r2, 0.0, 1.0))
 
-    # Curved upper-left jelly bean specular
-    dx1, dy1 = nx - (-0.33), ny - 0.36
-    ang1 = math.radians(38.0)
-    u1 = dx1 * math.cos(ang1) - dy1 * math.sin(ang1)
-    v1 = dx1 * math.sin(ang1) + dy1 * math.cos(ang1)
-    spec1 = np.clip((1.0 - np.sqrt((u1 / 0.25) ** 2 + (v1 / 0.14) ** 2)) * 5.0, 0.0, 1.0)
+    def rot_ellipse(cx, cy, rx, ry, deg, sharpness=4.5):
+        dx, dy = nx - cx, ny - cy
+        a = math.radians(deg)
+        u = dx * math.cos(a) - dy * math.sin(a)
+        v = dx * math.sin(a) + dy * math.cos(a)
+        d = np.sqrt((u / rx) ** 2 + (v / ry) ** 2)
+        return np.clip((1.0 - d) * sharpness, 0.0, 1.0)
 
-    # Crisp upper-right droplet specular
-    dx2, dy2 = nx - 0.28, ny - 0.52
-    spec2 = np.clip((1.0 - np.sqrt((dx2 / 0.10) ** 2 + (dy2 / 0.075) ** 2)) * 6.0, 0.0, 1.0)
+    # 1. Big round glossy bubble window on upper-left (signature BREAK_URP jelly reflection!)
+    win_main = rot_ellipse(-0.36, 0.16, 0.27, 0.25, 22.0, sharpness=3.8) * 0.84
+    # Soft glossy sheen inside main window
+    win_core = rot_ellipse(-0.40, 0.22, 0.16, 0.13, 28.0, sharpness=2.4) * 0.26
 
-    # Subtle lower caustic glow
-    dx3, dy3 = nx - (-0.18), ny - (-0.52)
-    caustic = np.clip((1.0 - np.sqrt((dx3 / 0.45) ** 2 + (dy3 / 0.22) ** 2)) * 2.2, 0.0, 1.0) * 0.32
-    spec = np.clip(np.maximum(spec1 * 0.92, spec2 * 0.85) + caustic, 0.0, 1.0)
+    # 2. Crisp pure-white tilted oval pill on upper-right!
+    pill_tr = rot_ellipse(0.34, 0.60, 0.14, 0.085, -34.0, sharpness=7.0) * 1.00
 
-    fresnel = np.power(np.clip(1.0 - nz, 0.0, 1.0), 1.8)
-    bottom_glow = np.clip((-ny * 0.5 + 0.5), 0.0, 1.0) ** 1.4
-    subsurface = np.clip(0.30 + 0.40 * fresnel + 0.35 * bottom_glow, 0.0, 1.0)
-    rim = np.clip((fresnel - 0.40) / 0.45, 0.0, 1.0) ** 1.6
+    # 3. Playful secondary bubble-jelly sparkle droplets clustered around window & lower bounce!
+    dots = np.zeros_like(nx)
+    for cx, cy, rx, ry, deg, amp, sh in [
+        (-0.14,  0.42, 0.095, 0.075, -18.0, 0.62, 3.8),  # medium dot top-right of big window
+        (-0.56,  0.44, 0.085, 0.070,  32.0, 0.44, 3.2),  # soft dot upper-left
+        (-0.14, -0.10, 0.085, 0.062,  35.0, 0.68, 4.2),  # crisp dot lower-right of window
+        (-0.04,  0.04, 0.042, 0.042,   0.0, 0.56, 4.5),  # tiny sparkle dot
+        ( 0.05,  0.54, 0.075, 0.065, -10.0, 0.36, 3.0),  # faint upper dot
+        ( 0.22, -0.34, 0.055, 0.050,  15.0, 0.52, 4.5),  # tiny lower-right glint
+        ( 0.44, -0.52, 0.180, 0.085,  40.0, 0.36, 2.6),  # soft lower-right caustic jelly bounce
+        (-0.78, -0.18, 0.045, 0.150,  16.0, 0.42, 3.6),  # left edge liquid arc
+        ( 0.22, -0.68, 0.040, 0.036,   0.0, 0.48, 4.5),  # bottom twinkle dot
+    ]:
+        dots = np.maximum(dots, rot_ellipse(cx, cy, rx, ry, deg, sharpness=sh) * amp)
 
-    rgb = np.clip(np.stack([spec, subsurface, rim], axis=-1) * 255.0, 0, 255).astype(np.uint8)
+    # 4. Bright glassy perimeter ring (gives juicy jelly border shine!)
+    rim_ring = np.clip((r - 0.80) / 0.17, 0.0, 1.0) ** 2.1 * 0.78
+    # Extra top-left bright rim crescent
+    top_rim = rim_ring * np.clip(0.65 + 0.55 * (-nx * 0.5 + ny * 0.85), 0.35, 1.25)
+
+    # Combine cleanly on black ground: R=crisp highlights, G=full additive bubble luminance, B=rim ring
+    bubble_lum = np.clip(np.maximum(np.maximum(win_main + win_core, pill_tr), dots) + top_rim * 0.68, 0.0, 1.0)
+    # Give slightly cool-white iridescent bubble tint!
+    col_r = np.clip(bubble_lum * 0.98 + pill_tr * 0.08, 0.0, 1.0)
+    col_g = np.clip(bubble_lum * 1.00, 0.0, 1.0)
+    col_b = np.clip(bubble_lum * 1.02 + rim_ring * 0.12, 0.0, 1.0)
+
+    rgb = np.clip(np.stack([col_r, col_g, col_b], axis=-1) * 255.0, 0, 255).astype(np.uint8)
     out = os.path.join(OUT_DIR, "Tex_MatCap_SolidJelly.png")
-    Image.fromarray(rgb).resize((128, 128), Image.LANCZOS).save(out, "PNG", optimize=True)
+    Image.fromarray(rgb).resize((256, 256), Image.LANCZOS).save(out, "PNG", optimize=True)
     print("MATCAP_OK:", out, os.path.getsize(out))
 
 

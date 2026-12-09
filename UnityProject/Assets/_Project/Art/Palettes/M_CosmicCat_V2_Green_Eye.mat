@@ -31,12 +31,17 @@ Material:
     m_Floats:
     - _DiamondBandTop: 0.48
     - _DiamondCount: 14
+    - _DiamondScale: 7.4
     - _DiamondStrength: 0.72
+    - _DotScale: 15
     - _DotStrength: 0.22
+    - _EyeMatCapStrength: 0.55
     - _HeightMax: 0.64
     - _HeightMin: 0
     - _InternalOutlineMask: 1
     - _IsEye: 1
+    - _MatCapStrength: 0.78
+    - _RimPower: 2.9
     - _RimStrength: 0.24
     - _SpecStrength: 0.5
     - _StencilRef: 0
@@ -48,8 +53,10 @@ Material:
     - _BottomColor: {r: 0.9, g: 0.96, b: 0.85, a: 1}
     - _DiamondColor: {r: 0.98999995, g: 1, b: 0.95, a: 1}
     - _EyeBotColor: {r: 0.56, g: 0.95, b: 0.52, a: 1}
-    - _EyeRimColor: {r: 0.98, g: 1, b: 0.98, a: 1}
+    - _EyeColor: {r: 0.16, g: 0.56, b: 0.24, a: 1}
+    - _EyeRimColor: {r: 0.99, g: 1, b: 0.99, a: 1}
     - _EyeTopColor: {r: 0.14, g: 0.58, b: 0.25, a: 1}
+    - _MatCapColor: {r: 0.96, g: 1, b: 0.98, a: 1}
     - _MidColor: {r: 0.58, g: 0.88, b: 0.53999996, a: 1}
     - _RimColor: {r: 0.96, g: 1, b: 0.95, a: 1}
     - _ShadowTint: {r: 0.6399999, g: 0.72, b: 0.8399999, a: 1}
