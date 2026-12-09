@@ -437,7 +437,7 @@ namespace Chu2uDungeon.Editor
             faceMat.SetFloat("_Rows", 2f);
             faceMat.SetFloat("_ExprIndex", 0f);
             faceMat.SetFloat("_EyeMaskMinY", 0.42f);
-            faceMat.SetFloat("_OverHairAlpha", 0.58f);
+            faceMat.SetFloat("_OverHairAlpha", 0.72f);
             faceMat.SetFloat("_AlphaCutoff", 0.15f);
             EditorUtility.SetDirty(faceMat);
 

@@ -214,12 +214,12 @@ def render_expression_cell(idx):
     draw = ImageDraw.Draw(cell)
 
     if idx == 0:
-        # 0: IDLE - Signature calm half-lidded big boxy crimson eyes + delicate natural lower u smile + gentle blush
+        # 0: IDLE - Iconic NO-HIGHLIGHT calm half-lidded big boxy crimson eyes + delicate natural lower u smile + gentle blush
         draw_blush_oval(cell, 34, 190, rx=18, ry=9, alpha=90)
         draw_blush_oval(cell, 222, 190, rx=18, ry=9, alpha=90)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, sparkle_level=1)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, sparkle_level=1)
-        draw_delicate_u_smile(draw, cx=128, cy=202, half_w=13, depth=7, stroke=5.0)
+        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, sparkle_level=0)
+        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, sparkle_level=0)
+        draw_delicate_u_smile(draw, cx=128, cy=202, half_w=12, depth=7, stroke=5.0)
 
     elif idx == 1:
         # 1: BLINK - Graceful curved resting eyelashes (smooth downward gentle arc + delicate outer flick!)
@@ -239,90 +239,89 @@ def render_expression_cell(idx):
         draw_delicate_u_smile(draw, cx=128, cy=202, half_w=13, depth=7, stroke=5.0)
 
     elif idx == 2:
-        # 2: HAPPY - Smooth joyful curved '^ ^' eyes + rosy cheek blush + bright open happy 'D' smile!
+        # 2: HAPPY - Smooth joyful curved '^ ^' eyes + rosy cheek blush + CLEAN simple bright open 'D' smile!
         draw_blush_oval(cell, 38, 188, rx=26, ry=13, alpha=165, hatches=True)
         draw_blush_oval(cell, 218, 188, rx=26, ry=13, alpha=165, hatches=True)
         for side in (-1, +1):
-            ex0 = 20 if side < 0 else 156
-            ex1 = ex0 + 80
+            ex0 = 24 if side < 0 else 156
+            ex1 = ex0 + 76
             mid_x = (ex0 + ex1) * 0.5
             pts = quad_bezier((ex0 - 4, 152), (mid_x, 102), (ex1 + 4, 152), n=28)
-            draw_tapered_curve(draw, pts, 7.0, 17.0, 7.0, LASH)
-        # Cute bright open 'D' laugh smile positioned naturally at y=194..222
-        m_mask = Image.new("L", cell.size, 0)
-        md = ImageDraw.Draw(m_mask)
-        md.chord([108, 174, 148, 222], start=0, end=180, fill=255)
-        m_layer = Image.new("RGBA", cell.size, (0, 0, 0, 0))
-        ml = ImageDraw.Draw(m_layer)
-        ml.rectangle([106, 194, 150, 224], fill=MOUTH_IN)
-        ml.ellipse([114, 206, 142, 228], fill=MOUTH_TG)
-        cell.paste(m_layer, (0, 0), m_mask)
-        # Clean top & bottom mouth outline
-        draw_tapered_curve(draw, quad_bezier((107, 198), (128, 195), (149, 198), n=16), 3.5, 5.5, 3.5, MOUTH_LN)
-        draw_tapered_curve(draw, quad_bezier((108, 199), (128, 232), (148, 199), n=20), 3.5, 5.0, 3.5, MOUTH_LN)
+            draw_tapered_curve(draw, pts, 8.0, 18.0, 8.0, LASH)
+        # Clean simple flat coral-pink 'D' mouth + crisp top lip line (zero busy inner layers!)
+        draw.chord([110, 178, 146, 222], start=0, end=180, fill=MOUTH_IN)
+        draw_thick_curve(draw, [(110, 200), (146, 200)], 5.5, MOUTH_LN)
 
     elif idx == 3:
-        # 3: BATTLE / DETERMINED - Sharp gleaming crimson eyes + cute focused angled brows + confident grin!
+        # 3: BATTLE / DETERMINED - No-highlight sharp crimson eyes + BOLD THICK angled brows + simple confident line!
         draw_blush_oval(cell, 34, 192, rx=18, ry=9, alpha=105)
         draw_blush_oval(cell, 222, 192, rx=18, ry=9, alpha=105)
-        draw_square_chibi_eye(cell, -1, top_y=68, eye_h=114, lash_tilt=8, sparkle_level=2, pupil_scale=0.95)
-        draw_square_chibi_eye(cell, +1, top_y=68, eye_h=114, lash_tilt=8, sparkle_level=2, pupil_scale=0.95)
-        # Clean slender focused brows just above the lashes
-        draw_tapered_curve(draw, quad_bezier((22, 46), (62, 50), (100, 62), n=16), 5.0, 9.5, 6.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((234, 46), (194, 50), (156, 62), n=16), 5.0, 9.5, 6.0, LASH)
-        # Confident slight smirk
-        draw_tapered_curve(draw, quad_bezier((114, 206), (129, 209), (144, 200), n=16), 4.0, 6.0, 4.0, MOUTH_LN)
+        draw_square_chibi_eye(cell, -1, top_y=70, eye_h=112, lash_tilt=8, sparkle_level=0, pupil_scale=0.95)
+        draw_square_chibi_eye(cell, +1, top_y=70, eye_h=112, lash_tilt=8, sparkle_level=0, pupil_scale=0.95)
+        # BOLD thick focused brows (clearly readable through bangs even at 53 px/m!)
+        draw_tapered_curve(draw, quad_bezier((26, 40), (64, 46), (104, 62), n=18), 11.0, 18.0, 13.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((230, 40), (192, 46), (152, 62), n=18), 11.0, 18.0, 13.0, LASH)
+        # Simple crisp confident mouth line
+        draw_thick_curve(draw, [(117, 206), (139, 204)], 6.5, MOUTH_LN)
 
     elif idx == 4:
-        # 4: SURPRISED - Extra-wide tall sparkling crimson eyes + tiny raised brows + cute clean round 'o' mouth!
+        # 4: SURPRISED - Extra-wide tall no-highlight crimson eyes + BOLD raised brows + clean simple round coral 'o' mouth!
         draw_blush_oval(cell, 34, 194, rx=20, ry=10, alpha=120)
         draw_blush_oval(cell, 222, 194, rx=20, ry=10, alpha=120)
-        draw_square_chibi_eye(cell, -1, top_y=56, eye_h=128, sparkle_level=3, pupil_scale=0.72)
-        draw_square_chibi_eye(cell, +1, top_y=56, eye_h=128, sparkle_level=3, pupil_scale=0.72)
-        # Cute small high surprised brows
-        draw_tapered_curve(draw, quad_bezier((34, 38), (58, 28), (82, 36), n=14), 4.0, 7.0, 4.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((174, 36), (198, 28), (222, 38), n=14), 4.0, 7.0, 4.0, LASH)
-        # Cute clean round 'o' mouth at natural lower position
-        draw.ellipse([116, 194, 140, 222], fill=MOUTH_IN, outline=MOUTH_LN, width=5)
-        draw.ellipse([122, 208, 134, 219], fill=MOUTH_TG)
+        draw_square_chibi_eye(cell, -1, top_y=58, eye_h=126, sparkle_level=0, pupil_scale=0.68)
+        draw_square_chibi_eye(cell, +1, top_y=58, eye_h=126, sparkle_level=0, pupil_scale=0.68)
+        # BOLD clear raised surprised brows (never disappear through bangs!)
+        draw_tapered_curve(draw, quad_bezier((32, 38), (62, 24), (92, 34), n=16), 10.0, 16.0, 10.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((164, 34), (194, 24), (224, 38), n=16), 10.0, 16.0, 10.0, LASH)
+        # Clean simple flat dark-coral small 'o' dot (reads crisply in 3 screen pixels!)
+        draw.ellipse([117, 197, 139, 221], fill=MOUTH_IN)
 
     elif idx == 5:
-        # 5: HURT / FLUSTERED - Expressive smooth '> <' curves + bright tear-bead glint + flustered blush + wavy '~' mouth!
+        # 5: HURT / FLUSTERED - Expressive smooth '> <' curves + bold worried brows + tear glint + simple clean pouty '^' mouth!
         draw_blush_oval(cell, 40, 188, rx=26, ry=13, alpha=170, hatches=True)
         draw_blush_oval(cell, 216, 188, rx=26, ry=13, alpha=170, hatches=True)
+        # Bold worried upward-inner brows
+        draw_tapered_curve(draw, quad_bezier((26, 84), (60, 74), (96, 56), n=16), 9.0, 15.0, 10.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((230, 84), (196, 74), (160, 56), n=16), 9.0, 15.0, 10.0, LASH)
         # Left '>' smooth curved chevron
-        draw_tapered_curve(draw, quad_bezier((22, 102), (66, 120), (98, 136), n=18), 7.0, 15.0, 12.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((98, 136), (62, 152), (22, 170), n=18), 12.0, 15.0, 7.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((26, 104), (66, 120), (98, 136), n=18), 8.0, 16.0, 13.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((98, 136), (62, 152), (26, 168), n=18), 13.0, 16.0, 8.0, LASH)
         # Right '<' smooth curved chevron
-        draw_tapered_curve(draw, quad_bezier((234, 102), (190, 120), (158, 136), n=18), 7.0, 15.0, 12.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((158, 136), (194, 152), (234, 170), n=18), 12.0, 15.0, 7.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((230, 104), (190, 120), (158, 136), n=18), 8.0, 16.0, 13.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((158, 136), (194, 152), (230, 168), n=18), 13.0, 16.0, 8.0, LASH)
         # Tiny adorable tear-bead sparkle at outer corners
-        draw.ellipse([12, 156, 30, 172], fill=TEAR_GL)
-        draw.ellipse([226, 156, 244, 172], fill=TEAR_GL)
-        # Wavy distressed mouth
-        wavy = quad_bezier((106, 208), (117, 198), (128, 208), n=12) + quad_bezier((128, 208), (139, 218), (150, 206), n=12)[1:]
-        draw_tapered_curve(draw, wavy, 4.0, 6.0, 4.0, MOUTH_LN)
+        draw.ellipse([14, 156, 32, 172], fill=TEAR_GL)
+        draw.ellipse([224, 156, 242, 172], fill=TEAR_GL)
+        # Simple clean curved pouty '∩' mouth (far cleaner than a complex wave at 53 px/m!)
+        pout = quad_bezier((114, 214), (128, 198), (142, 214), n=16)
+        draw_tapered_curve(draw, pout, 5.0, 7.0, 5.0, MOUTH_LN)
 
     elif idx == 6:
-        # 6: SLEEPY / DROWSY - Cute dreamy half-closed rosy eyes (soft warm droop, NOT a black slab!) + tiny sleepy 'o' dot!
+        # 6: SLEEPY / DROWSY - Dreamy no-highlight half-closed rosy eyes + bold drowsy brows + simple tiny dot mouth!
         draw_blush_oval(cell, 38, 192, rx=24, ry=12, alpha=140)
         draw_blush_oval(cell, 218, 192, rx=24, ry=12, alpha=140)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=1, pupil_scale=0.85)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=1, pupil_scale=0.85)
-        # Tiny calm sleepy open dot mouth
-        draw.ellipse([121, 202, 135, 216], fill=MOUTH_IN, outline=MOUTH_LN, width=4)
+        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=0, pupil_scale=0.85)
+        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=0, pupil_scale=0.85)
+        # Gentle droopy thick brows above sleepy lids
+        draw_tapered_curve(draw, quad_bezier((28, 86), (62, 76), (96, 70), n=16), 9.0, 14.0, 9.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((228, 86), (194, 76), (160, 70), n=16), 9.0, 14.0, 9.0, LASH)
+        # Clean simple tiny round mouth dot
+        draw.ellipse([121, 202, 135, 216], fill=MOUTH_LN)
 
     elif idx == 7:
-        # 7: SMUG / PLAYFUL - Confident sly half-lidded sparkling eyes + rosy blush + adorable smooth cat ':3' (ω) smile!
+        # 7: SMUG / PLAYFUL - Teasing no-highlight half-lidded eyes + bold cheeky brows + simple crisp compact 'w' cat smile!
         draw_blush_oval(cell, 38, 190, rx=22, ry=11, alpha=145)
         draw_blush_oval(cell, 218, 190, rx=22, ry=11, alpha=145)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=2, pupil_scale=0.92)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=2, pupil_scale=0.92)
-        # Smooth cute anime cat 'ω' (:3) smile!
-        cat_l = quad_bezier((105, 200), (116, 218), (128, 202), n=14)
-        cat_r = quad_bezier((128, 202), (140, 218), (151, 200), n=14)
-        draw_tapered_curve(draw, cat_l, 4.0, 5.5, 4.5, MOUTH_LN)
-        draw_tapered_curve(draw, cat_r, 4.5, 5.5, 4.0, MOUTH_LN)
+        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=0, pupil_scale=0.92)
+        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=0, pupil_scale=0.92)
+        # Bold playful asymmetrical cheeky brows
+        draw_tapered_curve(draw, quad_bezier((28, 56), (64, 52), (100, 62), n=16), 10.0, 15.0, 10.0, LASH)
+        draw_tapered_curve(draw, quad_bezier((228, 48), (192, 46), (156, 62), n=16), 10.0, 15.0, 10.0, LASH)
+        # Clean compact bold ':3' cat smile (stays crisp in 4 screen pixels!)
+        cat_l = quad_bezier((110, 202), (119, 216), (128, 204), n=12)
+        cat_r = quad_bezier((128, 204), (137, 216), (146, 202), n=12)
+        draw_tapered_curve(draw, cat_l, 5.5, 7.0, 5.5, MOUTH_LN)
+        draw_tapered_curve(draw, cat_r, 5.5, 7.0, 5.5, MOUTH_LN)
 
     return cell
 
