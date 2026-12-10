@@ -22,6 +22,15 @@ namespace Chu2uDungeon.PixelWorld
     }
 
     /// <summary>
+    /// Additive 12 FPS comedic/performance overlay stacked cleanly on top of ANY base animation/pose/weapon/expression!
+    /// </summary>
+    public enum ChibiAdditiveOverlay
+    {
+        None = 0,
+        FriendsWineBounce = 1
+    }
+
+    /// <summary>
     /// Decoupled interface implemented by articulated chibi rigs so PixelStabilityLabHud
     /// can drive FPS, pose, and expression overrides without creating circular assembly dependencies.
     /// </summary>
@@ -48,6 +57,7 @@ namespace Chu2uDungeon.PixelWorld
         int ActiveExpressionIndex { get; }
         EmotionBubbleType ActiveEmotionBubble { get; }
         SkillCastTargetSide CastTargetSide { get; }
+        int ActiveAdditiveOverlay { get; }
 
         void PlayAnimById(int animId, bool loop);
         void SetLoopMode(bool loop);
@@ -57,6 +67,7 @@ namespace Chu2uDungeon.PixelWorld
         void SetEmotionBubbleOverride(int bubbleId); // -1 = auto from clip, 0 = off, 1..8 = forced bubble
         void SetPropLoadoutOverride(bool showRightHandProp, bool showLeftHandProp, bool showOverheadItem, bool forceSlashFx);
         void SetSkillCastTargetSide(SkillCastTargetSide side);
+        void SetAdditiveOverlay(int overlayId);
         string[] GetUniqueExpressionLabels();
     }
 

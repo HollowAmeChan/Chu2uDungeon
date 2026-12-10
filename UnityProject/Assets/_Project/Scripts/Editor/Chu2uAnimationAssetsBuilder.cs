@@ -156,10 +156,14 @@ namespace Chu2uDungeon.Editor
 
         public static Mesh GetShieldMesh()
         {
+            // Retired: Guard uses two-handed brace + front translucent hex Force-Field Barrier VFX (`GetGuardBarrierMesh()`).
+            return null;
+        }
+
+        public static Mesh GetGuardBarrierMesh()
+        {
             EnsurePropMeshes();
-            Mesh sigShield = Chu2uSignatureWeaponsBuilder.LoadPrimaryMesh("Weapon_MiniShield.obj");
-            if (sigShield != null) return sigShield;
-            return AssetDatabase.LoadAssetAtPath<Mesh>($"{PropsMeshDir}/Mesh_Prop_MiniShield.asset");
+            return AssetDatabase.LoadAssetAtPath<Mesh>($"{PropsMeshDir}/Mesh_Vfx_GuardBarrier.asset");
         }
 
         public static Mesh GetOverheadItemMesh()
@@ -235,16 +239,75 @@ namespace Chu2uDungeon.Editor
                 new BoxSpec(new Vector3(0f, 0.50f, 0f), new Vector3(0.045f, 0.07f, 0.032f), Chu2uPalette.SwatchUV(3, 4)),
             });
 
-            SaveOrUpdateBoxMesh("Mesh_Prop_MiniShield.asset", new[]
-            {
-                // Compact pixel buckler shield
-                new BoxSpec(Vector3.zero, new Vector3(0.24f, 0.28f, 0.045f), Chu2uPalette.SwatchUV(1, 11)),
-                new BoxSpec(new Vector3(0f, 0f, 0.015f), new Vector3(0.17f, 0.20f, 0.035f), Chu2uPalette.SwatchUV(4, 7)),
-                new BoxSpec(new Vector3(0f, 0f, 0.030f), new Vector3(0.07f, 0.07f, 0.035f), Chu2uPalette.SwatchUV(4, 5)),
-            });
-
             SaveOrUpdateDrawstringClothPouchMesh("Mesh_Prop_TreasureStarItem.asset");
             SaveOrUpdateAuraCylinderMesh("Mesh_Vfx_AuraCylinder.asset");
+            SaveOrUpdateGuardBarrierMesh("Mesh_Vfx_GuardBarrier.asset");
+        }
+
+        private static void SaveOrUpdateGuardBarrierMesh(string assetFileName)
+        {
+            string path = $"{PropsMeshDir}/{assetFileName}";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = false;
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = Path.GetFileNameWithoutExtension(assetFileName) };
+                created = true;
+            }
+            // Gently curved front translucent holographic force-field shield arc hovering cleanly ahead of braced hands!
+            BuildGuardBarrierArcMesh(mesh, cols: 10, rows: 6, radius: 0.64f, halfArcDeg: 40f, height: 0.90f, baseY: 0.08f, zCenterOffset: -0.14f);
+            if (created) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+        }
+
+        private static void BuildGuardBarrierArcMesh(
+            Mesh mesh, int cols, int rows, float radius, float halfArcDeg, float height, float baseY, float zCenterOffset)
+        {
+            var verts = new List<Vector3>((cols + 1) * (rows + 1));
+            var norms = new List<Vector3>((cols + 1) * (rows + 1));
+            var uvs = new List<Vector2>((cols + 1) * (rows + 1));
+            var tris = new List<int>(cols * rows * 6);
+
+            float halfRad = halfArcDeg * Mathf.Deg2Rad;
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float y = baseY + v * height;
+                // Gentle vertical dome bulge (+4.5 cm forward at vertical center) for crisp 3D holographic shield depth!
+                float dome = Mathf.Sin(v * Mathf.PI) * 0.045f;
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = c / (float)cols;
+                    float ang = Mathf.Lerp(-halfRad, halfRad, u);
+                    float sx = Mathf.Sin(ang);
+                    float cz = Mathf.Cos(ang);
+                    float rad = radius + dome;
+                    verts.Add(new Vector3(sx * rad, y, zCenterOffset + cz * rad));
+                    norms.Add(new Vector3(sx, 0f, cz).normalized);
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = cols + 1;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int bl = r * stride + c;
+                    int br = bl + 1;
+                    int tl = bl + stride;
+                    int tr = tl + 1;
+                    tris.Add(bl); tris.Add(tl); tris.Add(tr);
+                    tris.Add(bl); tris.Add(tr); tris.Add(br);
+                }
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
         }
 
         private static void SaveOrUpdateDrawstringClothPouchMesh(string assetFileName)

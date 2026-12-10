@@ -41,7 +41,7 @@ namespace Chu2uDungeon.Presentation
     {
         public string characterId;
         public string defaultRightWeaponId;
-        public string defaultLeftWeaponId = "MiniShield";
+        public string defaultLeftWeaponId = "";
     }
 
     /// <summary>
@@ -101,8 +101,8 @@ namespace Chu2uDungeon.Presentation
             }
 
             // Characters without a signature weapon yet cleanly fall back to the original generic placeholder wand stick!
+            // Left hand remains cleanly empty by default (Guard uses two-handed brace + projected Force-Field Barrier VFX!).
             if (rightWeapon == null) rightWeapon = GetWeapon("PlaceholderWand");
-            if (leftWeapon == null) leftWeapon = GetWeapon("MiniShield");
             return rightWeapon != null || leftWeapon != null;
         }
 

@@ -42,7 +42,8 @@ namespace Chu2uDungeon.Presentation
         LandingDust = 2,
         HitSpark = 3,
         CastAura = 4,
-        LevelUpBurst = 5
+        LevelUpBurst = 5,
+        GuardBarrier = 6
     }
 
     [Serializable]
@@ -53,6 +54,8 @@ namespace Chu2uDungeon.Presentation
         [Header("Root & Torso Offsets (Y strictly quantized to 1/53m texels!)")]
         public Vector3 rootOffsetLocal;
         public Vector3 rootEuler;
+        [Tooltip("Optional 12 FPS squash-and-stretch multiplier applied to rigRoot (Vector3.zero = 1,1,1 default).")]
+        public Vector3 rootScale;
         public int torsoBobTexels;
         public Vector3 headOffsetLocal;
 

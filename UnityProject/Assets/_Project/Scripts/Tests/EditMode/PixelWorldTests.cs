@@ -823,8 +823,17 @@ namespace Chu2uDungeon.Tests.EditMode
                 "Assets/_Project/Data/Weapons/CharacterWeaponCatalog_Default.asset");
             Assert.IsNotNull(catalog, "CharacterWeaponCatalog_Default.asset must exist");
             Assert.GreaterOrEqual(catalog.weapons.Length, 7);
+            Assert.IsNull(catalog.GetWeapon("MiniShield"), "Physical MiniShield must be retired in favor of Force-Field Guard Barrier VFX");
 
-            // Confirmed official signature weapons
+            // Confirmed official signature weapons (all 6 canonical archetypes!)
+            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2u", null, out var chuR, out var chuL));
+            Assert.AreEqual("CosmicCatPillow", chuR.weaponId);
+            Assert.IsNull(chuL, "Left hand stays cleanly empty by default");
+            Assert.IsNotNull(chuR.weaponPrefab);
+            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2uAlien", "Chu2u", out var alienR, out _));
+            Assert.AreEqual("CosmicCatPillow", alienR.weaponId);
+            Assert.IsNotNull(alienR.weaponPrefab);
+
             Assert.IsTrue(catalog.TryResolveForCharacter("KomatsuMidori", null, out var komR, out _));
             Assert.AreEqual("WateringCan", komR.weaponId);
             Assert.IsNotNull(komR.weaponPrefab);
@@ -837,26 +846,29 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.AreEqual("GiantSteelSpoon", diuR.weaponId);
             Assert.IsNotNull(diuR.weaponPrefab);
 
-            // Buxianghuola original = GreatGohei; Swimsuit = KaguraSuzu!
+            // Buxianghuola original = GreatGohei; Swimsuit = KaguraSuzu (no physical left-hand shield!)
             Assert.IsTrue(catalog.TryResolveForCharacter("Buxianghuola", null, out var buxR, out var buxL));
             Assert.AreEqual("GreatGohei", buxR.weaponId);
-            Assert.AreEqual("MiniShield", buxL.weaponId);
+            Assert.IsNull(buxL);
             Assert.IsNotNull(buxR.weaponPrefab);
 
             Assert.IsTrue(catalog.TryResolveForCharacter("BuxianghuolaSwimsuit", null, out var swimR, out _));
             Assert.AreEqual("KaguraSuzu", swimR.weaponId);
             Assert.IsNotNull(swimR.weaponPrefab);
 
-            // Characters without a signature weapon yet (Chu2u / Chu2uAlien) cleanly fall back to PlaceholderWand!
-            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2u", null, out var chuR, out _));
-            Assert.AreEqual("PlaceholderWand", chuR.weaponId);
-            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2uAlien", "Chu2u", out var alienR, out _));
-            Assert.AreEqual("PlaceholderWand", alienR.weaponId);
+            // Unassigned future characters cleanly fall back to PlaceholderWand!
+            Assert.IsTrue(catalog.TryResolveForCharacter("UnassignedFutureGuest", null, out var guestR, out _));
+            Assert.AreEqual("PlaceholderWand", guestR.weaponId);
 
             // Shared weapon palette material must enable double-sided rendering (_Cull == 0)
             var weaponMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Weapons_Palette.mat");
             Assert.IsNotNull(weaponMat);
             Assert.AreEqual(0f, weaponMat.GetFloat("_Cull"), 0.01f, "M_Weapons_Palette must be double-sided (_Cull = 0)");
+
+            // Dedicated CosmicCatPillow pixel fabric cover material must exist cleanly
+            var pillowMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Weapon_CosmicCatPillow.mat");
+            Assert.IsNotNull(pillowMat);
+            Assert.IsNotNull(pillowMat.GetTexture("_BaseMap"));
         }
 
         [Test]
@@ -918,7 +930,7 @@ namespace Chu2uDungeon.Tests.EditMode
             try
             {
                 var rig = inst.GetComponent<ChibiArticulatedRig>();
-                Assert.AreEqual("PlaceholderWand", rig.EquippedRightWeaponId);
+                Assert.AreEqual("CosmicCatPillow", rig.EquippedRightWeaponId);
 
                 var suzuDef = catalog.GetWeapon("KaguraSuzu");
                 var swapped = rig.EquipWeapon(suzuDef);
@@ -931,6 +943,175 @@ namespace Chu2uDungeon.Tests.EditMode
                 Assert.AreEqual(2, springs.Length);
                 Assert.AreSame(inst.transform, springs[0].FloorReferenceTransform);
                 Assert.AreSame(inst.transform, springs[1].FloorReferenceTransform);
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
+
+        [Test]
+        public void CosmicCatPillow_ZeroGravitySoftPhysicsAndPlushSquishOperateAt12Fps()
+        {
+            var pillowPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Weapons/PF_Weapon_CosmicCatPillow.prefab");
+            Assert.IsNotNull(pillowPrefab, "PF_Weapon_CosmicCatPillow.prefab must exist");
+
+            var springs = pillowPrefab.GetComponentsInChildren<PixelSpringBone>(true);
+            Assert.AreEqual(4, springs.Length, "CosmicCatPillow must mount 4 zero-gravity spring chains (Top, Bot, AntL, AntR)");
+            for (int i = 0; i < springs.Length; i++)
+            {
+                Assert.AreEqual(0f, springs[i].GravityPower, 0.001f, "All CosmicCatPillow spring chains must be zero-gravity");
+                Assert.IsTrue(springs[i].ZeroGravityFloat, "All CosmicCatPillow spring chains must enable 3D zero-G orbital float");
+                Assert.IsTrue(springs[i].QuantizeTo12Fps, "All CosmicCatPillow spring chains must commit strictly at 12 FPS");
+            }
+
+            var plush = pillowPrefab.GetComponent<PixelZeroGPlushMotion>();
+            Assert.IsNotNull(plush, "CosmicCatPillow must carry PixelZeroGPlushMotion");
+            Assert.AreEqual(5, plush.SquishLeafCount, "All 5 visual bolster leaf segments must receive volume-preserving plush squish");
+
+            // Both Chu2u skins mount CosmicCatPillow with every spring chain bound to character root floor!
+            foreach (string path in new[]
+            {
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2uAlien.prefab"
+            })
+            {
+                var charPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(charPrefab);
+                var rig = charPrefab.GetComponent<ChibiArticulatedRig>();
+                Assert.IsNotNull(rig);
+                Assert.AreEqual("CosmicCatPillow", rig.EquippedRightWeaponId);
+                var mountedSprings = rig.RightHandPropRoot.GetComponentsInChildren<PixelSpringBone>(true);
+                Assert.AreEqual(4, mountedSprings.Length);
+                for (int i = 0; i < mountedSprings.Length; i++)
+                    Assert.AreSame(charPrefab.transform, mountedSprings[i].FloorReferenceTransform);
+            }
+
+            // Deterministic 12 FPS hold + volume-preserving marshmallow squish check on a live instance
+            var inst = Object.Instantiate(pillowPrefab);
+            try
+            {
+                var livePlush = inst.GetComponent<PixelZeroGPlushMotion>();
+                var floatRoot = inst.transform.Find("PlushFloatRoot");
+                var leafCore = floatRoot.Find("Mesh_PillowCore");
+                Assert.IsNotNull(floatRoot);
+                Assert.IsNotNull(leafCore);
+
+                livePlush.StepMotion(1f / 60f, 0.20f); // Frame 2
+                Vector3 heldPos = floatRoot.localPosition;
+                Vector3 heldScale = leafCore.localScale;
+
+                // Accelerate strongly inside same 1/12s beat (0.22s): visual transforms MUST stay frozen at 12 FPS!
+                inst.transform.position = new Vector3(0f, 0.28f, 0f);
+                livePlush.StepMotion(1f / 60f, 0.22f);
+                Assert.AreEqual(heldPos, floatRoot.localPosition);
+                Assert.AreEqual(heldScale, leafCore.localScale);
+
+                // Crossing into frame 3 (0.26s) commits smooth zero-G hover + volume-preserving squish!
+                livePlush.StepMotion(1f / 60f, 0.26f);
+                Assert.Greater(Vector3.Distance(heldPos, floatRoot.localPosition), 0.0005f);
+                Vector3 s = leafCore.localScale;
+                float vol = s.x * s.y * s.z;
+                Assert.That(vol, Is.EqualTo(1f).Within(0.02f), "Marshmallow squash-and-stretch must preserve plush volume");
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
+
+        [Test]
+        public void GuardBarrierVfx_TwoHandedBraceProjectsTranslucentHexShieldWithNoLeftHandShield()
+        {
+            var shader = Shader.Find("Chu2u/PixelGuardBarrierVfx");
+            Assert.IsNotNull(shader, "Chu2u/PixelGuardBarrierVfx shader must exist");
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(shader), "Chu2u/PixelGuardBarrierVfx must compile cleanly");
+
+            var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Chu2u_VfxGuardBarrier.mat");
+            Assert.IsNotNull(mat, "M_Chu2u_VfxGuardBarrier.mat must exist");
+            Assert.AreSame(shader, mat.shader);
+            Assert.Less(mat.GetFloat("_FillAlpha"), 0.45f, "Force-field interior must stay translucent so bracing character remains crisp");
+            Assert.Greater(mat.GetFloat("_RimAlpha"), 0.70f, "Force-field perimeter rim must read cleanly at 53 px/m");
+
+            var guardClip = ChibiAnimLibrary.RuntimeFallback.GetClip(ChibiAnimId.Guard);
+            Assert.IsNotNull(guardClip);
+            Assert.GreaterOrEqual(guardClip.FrameCount, 4);
+            for (int i = 0; i < guardClip.FrameCount; i++)
+            {
+                Assert.IsFalse(guardClip.frames[i].showLeftHandProp, "Guard must not mount a physical left-hand shield");
+                Assert.IsFalse(guardClip.frames[i].showRightHandProp, "Guard uses clean two-handed brace without weapon clutter");
+                Assert.AreEqual(ChibiVfxTrigger.GuardBarrier, guardClip.frames[i].vfxTrigger, "Guard must project Force-Field Barrier VFX");
+            }
+
+            foreach (string path in new[]
+            {
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Chu2uAlien.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_KomatsuMidori.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Sumire.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Diudiu.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_Buxianghuola.prefab",
+                "Assets/_Project/Prefabs/Characters/PF_Unit_BuxianghuolaSwimsuit.prefab",
+            })
+            {
+                var pf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(pf, $"Missing hero prefab {path}");
+                var rig = pf.GetComponent<ChibiArticulatedRig>();
+                Assert.IsNotNull(rig);
+                Assert.IsNull(rig.LeftHandPropRoot, $"{path} must not mount a physical left-hand shield");
+                Assert.IsNotNull(rig.GuardBarrierPlayer, $"{path} must wire GuardBarrierPlayer for Force-Field defense");
+            }
+        }
+
+        [Test]
+        public void FriendsWineBounce_AdditiveOverlayStacksOverAnyPoseAndWeaponAtExact120Bpm()
+        {
+            var chu2uPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab");
+            Assert.IsNotNull(chu2uPrefab);
+            var inst = Object.Instantiate(chu2uPrefab);
+            try
+            {
+                var rig = inst.GetComponent<ChibiArticulatedRig>();
+                var rigRoot = inst.transform.Find("Visuals/RigRoot");
+                Assert.IsNotNull(rig);
+                Assert.IsNotNull(rigRoot);
+
+                // Regression check: PlayAnimById(20) MUST NOT clamp to 19; it must activate WeaponShowcase (ID 20)!
+                rig.PlayAnimById(20, true);
+                Assert.AreEqual((int)ChibiAnimId.WeaponShowcase, rig.ActiveAnimId, "PlayAnimById(20) must activate WeaponShowcase");
+                Assert.IsTrue(rig.RightHandPropRoot.activeSelf, "WeaponShowcase must display signature CosmicCatPillow");
+
+                // Enable additive 120 BPM FriendsWineBounce overlay ON TOP OF WeaponShowcase:
+                // Weapon stays active while Tick 0 squishes tastefully (no over-crushing or L/R tilt!)
+                rig.SetAdditiveOverlay(ChibiAdditiveOverlay.FriendsWineBounce);
+                Assert.AreEqual((int)ChibiAdditiveOverlay.FriendsWineBounce, rig.ActiveAdditiveOverlay);
+                Assert.IsTrue(rig.RightHandPropRoot.activeSelf, "Additive overlay must preserve active weapon prop");
+                Assert.LessOrEqual(rigRoot.localScale.y, 0.75f, "120 BPM downbeat must squish noticeably");
+                Assert.GreaterOrEqual(rigRoot.localScale.y, 0.65f, "Squish must stay tasteful without crushing face");
+                Assert.GreaterOrEqual(rigRoot.localScale.x, 1.14f, "120 BPM downbeat must widen slightly");
+
+                // Tick 2 (+167ms): crisp vertical pop-up without excessive skinny head pinch!
+                rig.StepSingleFrame(2);
+                Assert.GreaterOrEqual(rigRoot.localScale.y, 1.08f, "Launch tick must pop vertically");
+                Assert.GreaterOrEqual(rigRoot.localScale.x, 0.90f, "Launch tick must never pinch head overly skinny");
+                Assert.Greater(rigRoot.localPosition.y, 0.04f, "Launch tick must hop cleanly off the ground");
+                Assert.IsTrue(rig.RightHandPropRoot.activeSelf, "Weapon remains active throughout additive bounce");
+
+                // Verify exact 6-tick 120 BPM cycle with ZERO left/right rotation!
+                ChibiArticulatedRig.EvaluateFriendsWineOverlay(0, out var sc0, out int j0, out var r0, out var h0);
+                ChibiArticulatedRig.EvaluateFriendsWineOverlay(6, out var sc6, out int j6, out var r6, out var h6);
+                Assert.AreEqual(sc0, sc6, "6 ticks @ 12 FPS must repeat cleanly at exact 120 BPM");
+                Assert.AreEqual(Vector3.zero, r0, "FriendsWineBounce must stay purely vertical with zero L/R rotation");
+                Assert.AreEqual(Vector3.zero, h0, "FriendsWineBounce must add zero head tilt");
+                Assert.AreEqual(Vector3.zero, r6);
+                Assert.AreEqual(Vector3.zero, h6);
+                Assert.AreEqual(0, j0);
+                Assert.AreEqual(0, j6);
+
+                // Disabling additive overlay cleanly restores RigRoot scale to (1,1,1) while keeping WeaponShowcase!
+                rig.SetAdditiveOverlay(ChibiAdditiveOverlay.None);
+                Assert.AreEqual(Vector3.one, rigRoot.localScale, "Clearing additive overlay must restore exact (1,1,1) scale");
+                Assert.AreEqual((int)ChibiAnimId.WeaponShowcase, rig.ActiveAnimId, "Clearing overlay must keep base WeaponShowcase");
             }
             finally
             {

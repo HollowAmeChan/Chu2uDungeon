@@ -21,6 +21,7 @@ MonoBehaviour:
   - durationTicks: 2
     rootOffsetLocal: {x: 0, y: 0.0754717, z: -0.1}
     rootEuler: {x: -34, y: 0, z: -8}
+    rootScale: {x: 0, y: 0, z: 0}
     torsoBobTexels: 0
     headOffsetLocal: {x: 0, y: -0.03, z: 0.01}
     torsoEuler: {x: -4, y: 0, z: 0}
@@ -42,6 +43,7 @@ MonoBehaviour:
   - durationTicks: 2
     rootOffsetLocal: {x: 0, y: 0.1509434, z: -0.16}
     rootEuler: {x: -82, y: 0, z: -6}
+    rootScale: {x: 0, y: 0, z: 0}
     torsoBobTexels: 0
     headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
     torsoEuler: {x: 0, y: 0, z: 0}
@@ -63,6 +65,7 @@ MonoBehaviour:
   - durationTicks: 2
     rootOffsetLocal: {x: 0, y: 0.16981132, z: -0.16}
     rootEuler: {x: -80, y: 0, z: -6}
+    rootScale: {x: 0, y: 0, z: 0}
     torsoBobTexels: 0
     headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
     torsoEuler: {x: 0, y: 0, z: 0}
@@ -84,6 +87,7 @@ MonoBehaviour:
   - durationTicks: 4
     rootOffsetLocal: {x: 0, y: 0.1509434, z: -0.16}
     rootEuler: {x: -82, y: 0, z: -6}
+    rootScale: {x: 0, y: 0, z: 0}
     torsoBobTexels: 0
     headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
     torsoEuler: {x: 0, y: 0, z: 0}

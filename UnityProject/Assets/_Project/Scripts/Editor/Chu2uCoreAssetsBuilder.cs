@@ -1655,6 +1655,30 @@ namespace Chu2uDungeon.Editor
                 auraCylinderMat = EnsureSharedStripMaterial("M_Chu2u_VfxAuraCylinder", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_AuraCylinder_Strip.png", 6, 3);
             }
 
+            // Dedicated translucent digital hex force-field barrier shader for two-handed Guard stance (replaces physical left-hand shield!)
+            Shader guardBarrierShader = Shader.Find("Chu2u/PixelGuardBarrierVfx");
+            Material guardBarrierMat = null;
+            if (guardBarrierShader != null)
+            {
+                string guardMatPath = $"{PaletteMatDir}/M_Chu2u_VfxGuardBarrier.mat";
+                guardBarrierMat = AssetDatabase.LoadAssetAtPath<Material>(guardMatPath);
+                if (guardBarrierMat == null) { guardBarrierMat = new Material(guardBarrierShader); AssetDatabase.CreateAsset(guardBarrierMat, guardMatPath); }
+                else { guardBarrierMat.shader = guardBarrierShader; }
+                guardBarrierMat.SetColor("_BaseColor", Color.white);
+                guardBarrierMat.SetFloat("_Cols", 4f);
+                guardBarrierMat.SetFloat("_Rows", 1f);
+                guardBarrierMat.SetFloat("_FrameIndex", 0f);
+                guardBarrierMat.SetFloat("_RowIndex", 0f);
+                guardBarrierMat.SetFloat("_AnimTick", 0f);
+                guardBarrierMat.SetFloat("_PixelGridU", 42f);
+                guardBarrierMat.SetFloat("_PixelGridV", 44f);
+                guardBarrierMat.SetFloat("_FillAlpha", 0.28f);
+                guardBarrierMat.SetFloat("_RimAlpha", 0.84f);
+                guardBarrierMat.SetFloat("_HexAlpha", 0.48f);
+                guardBarrierMat.SetFloat("_GlowLift", 0.30f);
+                EditorUtility.SetDirty(guardBarrierMat);
+            }
+
             Material propMasterMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
             if (propMasterMat == null)
             {
@@ -2054,6 +2078,7 @@ namespace Chu2uDungeon.Editor
 
                 GameObject MountWeaponDefinition(Transform socket, string propName, WeaponDefinition def, Mesh fallbackMesh)
                 {
+                    if (def == null && fallbackMesh == null) return null;
                     GameObject propGo;
                     if (def != null && def.weaponPrefab != null)
                     {
@@ -2070,7 +2095,9 @@ namespace Chu2uDungeon.Editor
                         propGo.SetActive(false);
                         return propGo;
                     }
-                    return CreatePropMount(socket, propName, def?.fallbackMesh != null ? def.fallbackMesh : fallbackMesh, Vector3.one, false);
+                    Mesh chosenMesh = def?.fallbackMesh != null ? def.fallbackMesh : fallbackMesh;
+                    if (chosenMesh == null) return null;
+                    return CreatePropMount(socket, propName, chosenMesh, Vector3.one, false);
                 }
 
                 CharacterWeaponCatalog weaponCatalog = Chu2uSignatureWeaponsBuilder.LoadOrBuildCatalog();
@@ -2084,7 +2111,8 @@ namespace Chu2uDungeon.Editor
                     : EstimateArmHandCenter(armLPivot, new Vector3(-0.11f, -0.15f, 0.02f));
                 Transform handLSocket = MakePivot("HandLSocket", armLPivot, handLOffset);
                 handLSocket.localRotation = Quaternion.Euler(0f, -16f, 0f);
-                GameObject handLProp = MountWeaponDefinition(handLSocket, "Prop_HandL", leftWeaponDef, Chu2uAnimationAssetsBuilder.GetShieldMesh());
+                // Keep HandLSocket cleanly empty by default (Guard projects a forward Force-Field Barrier VFX instead of a physical shield!)
+                GameObject handLProp = MountWeaponDefinition(handLSocket, "Prop_HandL", leftWeaponDef, null);
 
                 Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
                 MountPart(armRPivot, "ArmR", bodyMat, true);
@@ -2181,6 +2209,24 @@ namespace Chu2uDungeon.Editor
                 var auraCylPlayer = auraCylSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
                 auraCylPlayer.Configure(auraMr, cols: 6, rowCount: 3, billboard: false);
 
+                // Forward curved holographic Force-Field Barrier VFX for two-handed Guard stance!
+                PixelVfxStripPlayer guardBarrierPlayer = null;
+                if (guardBarrierMat != null)
+                {
+                    Transform guardSocket = MakePivot("GuardBarrierSocket", rigRoot, Vector3.zero);
+                    var guardGo = new GameObject("GuardBarrierVfx");
+                    guardGo.transform.SetParent(guardSocket, false);
+                    var guardMf = guardGo.AddComponent<MeshFilter>();
+                    guardMf.sharedMesh = Chu2uAnimationAssetsBuilder.GetGuardBarrierMesh();
+                    var guardMr = guardGo.AddComponent<MeshRenderer>();
+                    guardMr.sharedMaterial = guardBarrierMat;
+                    guardMr.shadowCastingMode = ShadowCastingMode.Off;
+                    guardMr.receiveShadows = false;
+                    guardMr.enabled = false;
+                    guardBarrierPlayer = guardSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
+                    guardBarrierPlayer.Configure(guardMr, cols: 4, rowCount: 1, billboard: false);
+                }
+
                 var rig = root.AddComponent<ChibiArticulatedRig>();
                 rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: rigPhase, tail: tailAsBackHair ? null : tailPivot);
                 rig.ConfigureSocketsAndTheater(
@@ -2188,7 +2234,7 @@ namespace Chu2uDungeon.Editor
                     handRSocket, handLSocket, overheadItemSocket, bubbleSocket,
                     handRProp, handLProp, overheadItemProp,
                     emotionBubble, slashPlayer, actionPlayer);
-                rig.ConfigureGroundAndAuraVfx(groundVfxAnchor, groundMagicPlayer, auraCylPlayer);
+                rig.ConfigureGroundAndAuraVfx(groundVfxAnchor, groundMagicPlayer, auraCylPlayer, guardBarrierPlayer);
                 if (rightWeaponDef != null)
                 {
                     rig.ConfigureWeaponProfile(

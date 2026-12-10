@@ -26,6 +26,19 @@ MonoBehaviour:
     castAccentColor: {r: 0.55, g: 0.88, b: 1, a: 1}
     sfxTag: sfx_weapon_swing
     showDuringVictory: 0
+  - weaponId: CosmicCatPillow
+    displayName: "\u5927\u5B87\u5B99\u732B\u65E0\u91CD\u529B\u62B1\u6795"
+    slot: 0
+    weaponPrefab: {fileID: 8267105626736008599, guid: 6714873ad5afc8141a8be59feb32f52b, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: ca27aa2259d3aee4abd4dd9b3a900970, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 1c13a8f3c79fb1147a01b1928589e58e, type: 2}
+    localPositionOffset: {x: 0.145, y: 0.135, z: 0.035}
+    localEulerOffset: {x: -24, y: 16, z: -20}
+    localScale: {x: 1, y: 1, z: 1}
+    slashTintColor: {r: 0.76, g: 0.96, b: 0.62, a: 1}
+    castAccentColor: {r: 0.74, g: 0.95, b: 0.66, a: 1}
+    sfxTag: sfx_pillow_poof
+    showDuringVictory: 0
   - weaponId: WateringCan
     displayName: "\u767D\u7EFF\u96CF\u83CA\u56ED\u827A\u82B1\u6D12"
     slot: 0
@@ -91,38 +104,25 @@ MonoBehaviour:
     castAccentColor: {r: 0.92, g: 0.78, b: 1, a: 1}
     sfxTag: sfx_kagura_bell
     showDuringVictory: 0
-  - weaponId: MiniShield
-    displayName: "\u901A\u7528\u5FAE\u76FE"
-    slot: 1
-    weaponPrefab: {fileID: 2398988195794646774, guid: d5048736a0c8a4e4d81711ff3582448d, type: 3}
-    fallbackMesh: {fileID: -2432090755550338912, guid: 59668d02447d0dd44ba5302ad5356026, type: 3}
-    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
-    localPositionOffset: {x: -0.02, y: 0.01, z: 0.03}
-    localEulerOffset: {x: 0, y: 0, z: 0}
-    localScale: {x: 1, y: 1, z: 1}
-    slashTintColor: {r: 1, g: 1, b: 1, a: 1}
-    castAccentColor: {r: 0.68, g: 0.8, b: 1, a: 1}
-    sfxTag: sfx_shield_guard
-    showDuringVictory: 0
   characterBindings:
   - characterId: Chu2u
-    defaultRightWeaponId: PlaceholderWand
-    defaultLeftWeaponId: MiniShield
+    defaultRightWeaponId: CosmicCatPillow
+    defaultLeftWeaponId: 
   - characterId: Chu2uAlien
-    defaultRightWeaponId: PlaceholderWand
-    defaultLeftWeaponId: MiniShield
+    defaultRightWeaponId: CosmicCatPillow
+    defaultLeftWeaponId: 
   - characterId: KomatsuMidori
     defaultRightWeaponId: WateringCan
-    defaultLeftWeaponId: MiniShield
+    defaultLeftWeaponId: 
   - characterId: Sumire
     defaultRightWeaponId: WisteriaGrimoire
-    defaultLeftWeaponId: MiniShield
+    defaultLeftWeaponId: 
   - characterId: Diudiu
     defaultRightWeaponId: GiantSteelSpoon
-    defaultLeftWeaponId: MiniShield
+    defaultLeftWeaponId: 
   - characterId: Buxianghuola
     defaultRightWeaponId: GreatGohei
-    defaultLeftWeaponId: MiniShield
+    defaultLeftWeaponId: 
   - characterId: BuxianghuolaSwimsuit
     defaultRightWeaponId: KaguraSuzu
-    defaultLeftWeaponId: MiniShield
+    defaultLeftWeaponId: 

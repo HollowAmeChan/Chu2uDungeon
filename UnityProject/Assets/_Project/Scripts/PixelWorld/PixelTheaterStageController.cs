@@ -9,7 +9,8 @@ namespace Chu2uDungeon.PixelWorld
         ShuttleSprintStop = 1,
         ContinuousHop = 2,
         KnockbackImpulse = 3,
-        Spin16Dir = 4
+        Spin16Dir = 4,
+        FriendsWineBounce = 5
     }
 
     public enum TheaterCharacterCategory
@@ -204,8 +205,16 @@ namespace Chu2uDungeon.PixelWorld
                 var actor = characterEntries[i].actor;
                 if (actor != null)
                 {
-                    actor.SetActive(i == activeCharacterIndex);
-                    if (i == activeCharacterIndex)
+                    bool isActive = i == activeCharacterIndex;
+                    actor.SetActive(isActive);
+                    actor.transform.localScale = Vector3.one;
+                    if (_actorRigs[i] != null)
+                    {
+                        _actorRigs[i].SetAdditiveOverlay(isActive && trackMode == TheaterPhysicsTrackMode.FriendsWineBounce
+                            ? (int)ChibiAdditiveOverlay.FriendsWineBounce
+                            : (int)ChibiAdditiveOverlay.None);
+                    }
+                    if (isActive)
                     {
                         actor.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 180f, 0f));
                         if (_actorSprings[i] != null)
@@ -226,6 +235,7 @@ namespace Chu2uDungeon.PixelWorld
 
         public void SetTrackMode(TheaterPhysicsTrackMode mode)
         {
+            EnsureCached();
             trackMode = mode;
             _trackTime = 0f;
             _lastKnockbackCycle = -1f;
@@ -235,6 +245,18 @@ namespace Chu2uDungeon.PixelWorld
             if (actor != null)
             {
                 actor.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 180f, 0f));
+                actor.transform.localScale = Vector3.one;
+            }
+            if (_actorRigs != null)
+            {
+                int overlayId = mode == TheaterPhysicsTrackMode.FriendsWineBounce
+                    ? (int)ChibiAdditiveOverlay.FriendsWineBounce
+                    : (int)ChibiAdditiveOverlay.None;
+                for (int i = 0; i < _actorRigs.Length; i++)
+                {
+                    if (_actorRigs[i] != null)
+                        _actorRigs[i].SetAdditiveOverlay(i == activeCharacterIndex ? overlayId : 0);
+                }
             }
         }
 
@@ -381,6 +403,40 @@ namespace Chu2uDungeon.PixelWorld
                     float yaw = 180f + _spinStepIndex * 22.5f;
                     t.localPosition = Vector3.zero;
                     t.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                    t.localScale = Vector3.one;
+                    break;
+                }
+
+                case TheaterPhysicsTrackMode.FriendsWineBounce:
+                {
+                    // Humanoid chibis compose 120 BPM additive squash-and-bounce inside ChibiArticulatedRig at 12 FPS;
+                    // non-humanoid mascots (CosmicCat / Chlorophyll / PinkAxolotl) run the exact same 12 FPS 120 BPM squash-bounce on root!
+                    if (rig != null)
+                    {
+                        if (rig.ActiveAdditiveOverlay != (int)ChibiAdditiveOverlay.FriendsWineBounce)
+                            rig.SetAdditiveOverlay((int)ChibiAdditiveOverlay.FriendsWineBounce);
+                        t.localPosition = Vector3.zero;
+                        t.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                        t.localScale = Vector3.one;
+                    }
+                    else
+                    {
+                        const float Texel = 1f / PixelGrid.WorldPixelsPerMeter;
+                        int local = Mathf.FloorToInt(_trackTime * 12f) % 6;
+                        Vector3 sc = local switch
+                        {
+                            0 => new Vector3(1.18f, 0.70f, 1.10f),
+                            1 => new Vector3(1.10f, 0.82f, 1.06f),
+                            2 => new Vector3(0.94f, 1.10f, 0.96f),
+                            3 => new Vector3(0.98f, 1.04f, 0.99f),
+                            4 => new Vector3(0.96f, 1.07f, 0.98f),
+                            _ => new Vector3(1.08f, 0.88f, 1.05f)
+                        };
+                        int jTex = local == 2 ? 4 : (local == 3 ? 6 : (local == 4 ? 3 : 0));
+                        t.localPosition = new Vector3(0f, jTex * Texel, 0f);
+                        t.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                        t.localScale = sc;
+                    }
                     break;
                 }
             }

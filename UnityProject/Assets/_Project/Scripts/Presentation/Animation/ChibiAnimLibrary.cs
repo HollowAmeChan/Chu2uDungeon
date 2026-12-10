@@ -116,6 +116,7 @@ namespace Chu2uDungeon.Presentation
             int dur = 1,
             Vector3? rootOff = null,
             Vector3? rootRot = null,
+            Vector3? rootScale = null,
             int bob = 0,
             Vector3? torso = null,
             Vector3? head = null,
@@ -140,6 +141,7 @@ namespace Chu2uDungeon.Presentation
                 durationTicks = Mathf.Max(1, dur),
                 rootOffsetLocal = rootOff ?? Vector3.zero,
                 rootEuler = rootRot ?? Vector3.zero,
+                rootScale = rootScale ?? Vector3.zero,
                 torsoBobTexels = bob,
                 headOffsetLocal = headOff ?? Vector3.zero,
                 torsoEuler = torso ?? Vector3.zero,
@@ -321,15 +323,17 @@ namespace Chu2uDungeon.Presentation
             };
         }
 
-        // 10: Guard — Braced shield-forward defensive stance
+        // 10: Guard — Clean two-handed defensive cross-brace + projected forward digital force-field barrier (no held shield!)
         private static void BuildGuard(ChibiAnimClip c)
         {
             c.displayName = "Guard";
             c.wrapMode = ChibiAnimWrapMode.Loop;
             c.frames = new[]
             {
-                Kf(4, bob: -1, torso: new Vector3(12, -14, 0), head: new Vector3(2, 12, 0), armL: new Vector3(-82, 34, 34), armR: new Vector3(-56, -20, -24), legL: new Vector3(-20, 0, -6), legR: new Vector3(22, 0, 6), tail: new Vector3(-4, 4, 0), expr: 3, propR: true, propL: true),
-                Kf(4, bob: -1, torso: new Vector3(14, -14, 0), head: new Vector3(4, 12, 0), armL: new Vector3(-86, 36, 36), armR: new Vector3(-60, -20, -24), legL: new Vector3(-20, 0, -6), legR: new Vector3(22, 0, 6), tail: new Vector3(-4, -4, 0), expr: 3, propR: true, propL: true),
+                Kf(2, bob: -1, torso: new Vector3(12, 0, 0), head: new Vector3(6, 0, 0), armL: new Vector3(-94, 28, 38), armR: new Vector3(-94, -28, -38), legL: new Vector3(-16, 0, -8), legR: new Vector3(18, 0, 8), tail: new Vector3(-4, 4, 0), expr: 3, vfx: ChibiVfxTrigger.GuardBarrier, vfxFrame: 0),
+                Kf(2, bob: -1, torso: new Vector3(13, 0, 0), head: new Vector3(7, 0, 0), armL: new Vector3(-98, 30, 40), armR: new Vector3(-98, -30, -40), legL: new Vector3(-16, 0, -8), legR: new Vector3(18, 0, 8), tail: new Vector3(-4, -2, 0), expr: 3, vfx: ChibiVfxTrigger.GuardBarrier, vfxFrame: 1),
+                Kf(2, bob: -1, torso: new Vector3(14, 0, 0), head: new Vector3(8, 0, 0), armL: new Vector3(-100, 32, 42), armR: new Vector3(-100, -32, -42), legL: new Vector3(-16, 0, -8), legR: new Vector3(18, 0, 8), tail: new Vector3(-4, -4, 0), expr: 3, vfx: ChibiVfxTrigger.GuardBarrier, vfxFrame: 2),
+                Kf(2, bob: -1, torso: new Vector3(13, 0, 0), head: new Vector3(7, 0, 0), armL: new Vector3(-96, 30, 40), armR: new Vector3(-96, -30, -40), legL: new Vector3(-16, 0, -8), legR: new Vector3(18, 0, 8), tail: new Vector3(-4, 2, 0), expr: 3, vfx: ChibiVfxTrigger.GuardBarrier, vfxFrame: 3),
             };
         }
 

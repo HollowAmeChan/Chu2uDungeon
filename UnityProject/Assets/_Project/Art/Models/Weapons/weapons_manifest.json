@@ -17,6 +17,70 @@
     "SteelLight",
     "SteelShadow"
   ],
+  "cosmic_cat_pillow_chains": {
+    "PillowTop": {
+      "pivots_local_unity": [
+        [
+          0.0,
+          0.075,
+          0.0
+        ],
+        [
+          0.0,
+          0.245,
+          0.0
+        ]
+      ],
+      "tip_local_unity": [
+        0.0,
+        0.245,
+        0.0
+      ]
+    },
+    "PillowBot": {
+      "pivots_local_unity": [
+        [
+          0.0,
+          -0.075,
+          0.0
+        ],
+        [
+          0.0,
+          -0.22,
+          0.0
+        ]
+      ],
+      "tip_local_unity": [
+        0.0,
+        -0.17,
+        0.0
+      ]
+    },
+    "PillowAntL": {
+      "pivot_on_top1_unity": [
+        -0.034,
+        0.224,
+        0.008
+      ],
+      "tip_local_unity": [
+        -0.032,
+        0.115,
+        0.0
+      ]
+    },
+    "PillowAntR": {
+      "pivot_on_top1_unity": [
+        0.036,
+        0.22,
+        0.008
+      ],
+      "tip_local_unity": [
+        0.044,
+        0.105,
+        0.0
+      ]
+    }
+  },
   "great_gohei_chains": {
     "GoheiShideL": {
       "pivots_local_unity": [

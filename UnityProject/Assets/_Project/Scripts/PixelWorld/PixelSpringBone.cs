@@ -56,6 +56,9 @@ namespace Chu2uDungeon.PixelWorld
         [SerializeField] private float ambientSwaySpeed = 2.4f;
         [SerializeField] private Vector3 ambientSwayAxis = new Vector3(1f, 0f, 0.35f);
         [SerializeField] private float ambientPhaseOffset = 0f;
+        [Tooltip("Enables multi-harmonic 3D weightless orbital drift (ideal for zero-gravity plush props & floating charms).")]
+        [SerializeField] private bool zeroGravityFloat = false;
+        [SerializeField] private Vector3 secondarySwayAxis = new Vector3(0.28f, 0.35f, 1f);
 
         [Header("Simple Sphere Push-Out (Zero PhysX Overhead)")]
         [SerializeField] private SphereColliderRef[] repelColliders;
@@ -96,6 +99,8 @@ namespace Chu2uDungeon.PixelWorld
         public int BoneCount => _states != null ? _states.Length : 0;
         public float Stiffness { get => stiffness; set => stiffness = Mathf.Clamp(value, 0.05f, 2.5f); }
         public float Drag { get => drag; set => drag = Mathf.Clamp(value, 0.05f, 1.5f); }
+        public float GravityPower { get => gravityPower; set => gravityPower = Mathf.Max(0f, value); }
+        public bool ZeroGravityFloat { get => zeroGravityFloat; set => zeroGravityFloat = value; }
         public float MaxAngleDeg { get => maxAngleDeg; set => maxAngleDeg = Mathf.Clamp(value, 0f, 160f); }
         public bool QuantizeTo12Fps { get => quantizeTo12Fps; set => quantizeTo12Fps = value; }
         public bool EnableFloorCollision { get => enableFloorCollision; set => enableFloorCollision = value; }
@@ -135,7 +140,9 @@ namespace Chu2uDungeon.PixelWorld
             float breezePhase = 0f,
             bool floorCollision = true,
             Transform floorRef = null,
-            float floorOffsetY = 0.02f)
+            float floorOffsetY = 0.02f,
+            float breezeSpeed = 2.4f,
+            bool enableZeroGFloat = false)
         {
             bones = targetBone != null ? new[] { targetBone } : new[] { transform };
             autoCollectChildChain = false;
@@ -148,7 +155,9 @@ namespace Chu2uDungeon.PixelWorld
             repelColliders = colliders;
             tipRadius = Mathf.Max(0f, colliderTipRadius);
             ambientSwayAmplitude = Mathf.Max(0f, breezeAmplitude);
+            ambientSwaySpeed = Mathf.Max(0.1f, breezeSpeed);
             ambientPhaseOffset = breezePhase;
+            zeroGravityFloat = enableZeroGFloat;
             enableFloorCollision = floorCollision;
             if (floorRef != null) floorReferenceTransform = floorRef;
             floorPlaneY = floorOffsetY;
@@ -171,7 +180,9 @@ namespace Chu2uDungeon.PixelWorld
             Transform floorRef = null,
             float floorOffsetY = 0.02f,
             float breezeAmplitude = 0.25f,
-            float breezePhase = 0f)
+            float breezePhase = 0f,
+            float breezeSpeed = 2.4f,
+            bool enableZeroGFloat = false)
         {
             bones = chainBones;
             autoCollectChildChain = false;
@@ -186,7 +197,9 @@ namespace Chu2uDungeon.PixelWorld
             repelColliders = colliders;
             tipRadius = Mathf.Max(0f, colliderTipRadius);
             ambientSwayAmplitude = Mathf.Max(0f, breezeAmplitude);
+            ambientSwaySpeed = Mathf.Max(0.1f, breezeSpeed);
             ambientPhaseOffset = breezePhase;
+            zeroGravityFloat = enableZeroGFloat;
             enableFloorCollision = floorCollision;
             if (floorRef != null) floorReferenceTransform = floorRef;
             floorPlaneY = floorOffsetY;
@@ -438,6 +451,9 @@ namespace Chu2uDungeon.PixelWorld
             Vector3 swayAxisNorm = ambientSwayAxis.sqrMagnitude > 1e-6f
                 ? ambientSwayAxis.normalized
                 : Vector3.right;
+            Vector3 secondaryAxisNorm = secondarySwayAxis.sqrMagnitude > 1e-6f
+                ? secondarySwayAxis.normalized
+                : Vector3.forward;
 
             // Step 3: Framerate-independent Symplectic Spring-Damper + Exact Length Constraint + Cone Clamp
             for (int step = 0; step < substeps; step++)
@@ -473,6 +489,11 @@ namespace Chu2uDungeon.PixelWorld
                     {
                         float wave = Mathf.Sin(_simTime * ambientSwaySpeed + ambientPhaseOffset + i * 0.75f);
                         extAccel += (parentRotWS * swayAxisNorm) * (wave * ambientSwayAmplitude);
+                        if (zeroGravityFloat)
+                        {
+                            float crossWave = Mathf.Cos(_simTime * (ambientSwaySpeed * 0.71f) + ambientPhaseOffset * 1.37f + i * 1.15f);
+                            extAccel += (parentRotWS * secondaryAxisNorm) * (crossWave * ambientSwayAmplitude * 0.78f);
+                        }
                     }
 
                     Vector3 prevPos = st.tipPosWS;

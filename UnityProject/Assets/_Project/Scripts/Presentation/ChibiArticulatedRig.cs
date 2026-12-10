@@ -82,6 +82,7 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Transform groundVfxAnchor;
         [SerializeField] private PixelVfxStripPlayer groundVfxPlayer;
         [SerializeField] private PixelVfxStripPlayer auraVfxPlayer;
+        [SerializeField] private PixelVfxStripPlayer guardBarrierPlayer;
 
         [Header("Signature Weapon Profile (Phase 2 Catalog & Runtime Hot-Swap)")]
         [SerializeField] private string equippedRightWeaponId = "";
@@ -102,6 +103,8 @@ namespace Chu2uDungeon.Presentation
         private static readonly int ExprIndexId = Shader.PropertyToID("_ExprIndex");
 
         private Vector3 _rigRootBaseLocalPos;
+        private Vector3 _rigRootBaseLocalScale = Vector3.one;
+        private Vector3 _bubbleBaseLocalScale = Vector3.one;
         private Vector3 _torsoBaseLocalPos;
         private Vector3 _headBaseLocalPos;
         private Vector3 _groundAnchorBaseLocalPos;
@@ -135,6 +138,8 @@ namespace Chu2uDungeon.Presentation
         private bool _forceSlashVfx;
         private EmotionBubbleType _activeEmotionBubble = EmotionBubbleType.None;
         private SkillCastTargetSide _castTargetSide = SkillCastTargetSide.AllyBuffBlue;
+        private ChibiAdditiveOverlay _additiveOverlay = ChibiAdditiveOverlay.None;
+        private int _overlayTickCounter;
 
         public event Action<ChibiAnimId, string> OnAnimEvent;
 
@@ -153,12 +158,14 @@ namespace Chu2uDungeon.Presentation
         public int ActiveExpressionIndex => (int)_currentExpression;
         public EmotionBubbleType ActiveEmotionBubble => _activeEmotionBubble;
         public SkillCastTargetSide CastTargetSide => _castTargetSide;
+        public int ActiveAdditiveOverlay => (int)_additiveOverlay;
         public string EquippedRightWeaponId => equippedRightWeaponId;
         public string EquippedLeftWeaponId => equippedLeftWeaponId;
         public Color WeaponSlashTint => weaponSlashTint;
         public string WeaponSfxTag => weaponSfxTag;
         public GameObject RightHandPropRoot => rightHandPropRoot;
         public GameObject LeftHandPropRoot => leftHandPropRoot;
+        public PixelVfxStripPlayer GuardBarrierPlayer => guardBarrierPlayer;
 
         public void SetClockFps(int fps)
         {
@@ -203,7 +210,8 @@ namespace Chu2uDungeon.Presentation
 
         public void PlayAnimById(int animId, bool loop)
         {
-            var id = (ChibiAnimId)Mathf.Clamp(animId, 0, 20);
+            int maxId = Mathf.Max(0, PixelTheaterCatalog.AnimNames.Length - 1);
+            var id = (ChibiAnimId)Mathf.Clamp(animId, 0, maxId);
             PlayAnim(id, loopOverride: loop);
         }
 
@@ -235,6 +243,10 @@ namespace Chu2uDungeon.Presentation
             if (next < 0) next = ((next % total) + total) % total;
             else next %= total;
             _localTickCounter = next;
+            if (_additiveOverlay != ChibiAdditiveOverlay.None)
+            {
+                _overlayTickCounter = ((_overlayTickCounter + delta) % 12 + 12) % 12;
+            }
             EvaluateClipAtTick(_activeAnimId, _localTickCounter, forceLoop: true, emitEvents: true);
             if (emotionBubble != null)
             {
@@ -260,6 +272,20 @@ namespace Chu2uDungeon.Presentation
         public void SetSkillCastTargetSide(SkillCastTargetSide side)
         {
             _castTargetSide = side;
+            EvaluateClipAtTick(_activeAnimId, _lastResolvedFrameIndex, forceLoop: _forceLoop, emitEvents: false);
+        }
+
+        public void SetAdditiveOverlay(int overlayId)
+        {
+            SetAdditiveOverlay((ChibiAdditiveOverlay)Mathf.Clamp(overlayId, 0, 1));
+        }
+
+        public void SetAdditiveOverlay(ChibiAdditiveOverlay overlay)
+        {
+            if (!_initialized) CacheBaseState();
+            bool changed = _additiveOverlay != overlay;
+            _additiveOverlay = overlay;
+            if (changed) _overlayTickCounter = 0;
             EvaluateClipAtTick(_activeAnimId, _lastResolvedFrameIndex, forceLoop: _forceLoop, emitEvents: false);
         }
 
@@ -418,6 +444,11 @@ namespace Chu2uDungeon.Presentation
                     springs[i].ResetState();
                 }
             }
+            var plushes = spawned.GetComponentsInChildren<PixelZeroGPlushMotion>(true);
+            for (int i = 0; i < plushes.Length; i++)
+            {
+                if (plushes[i] != null) plushes[i].ResetState();
+            }
 
             spawned.SetActive(wasActive);
             if (isRight)
@@ -439,11 +470,13 @@ namespace Chu2uDungeon.Presentation
         public void ConfigureGroundAndAuraVfx(
             Transform groundAnchor,
             PixelVfxStripPlayer groundPlayer,
-            PixelVfxStripPlayer auraPlayer)
+            PixelVfxStripPlayer auraPlayer,
+            PixelVfxStripPlayer guardPlayer = null)
         {
             groundVfxAnchor = groundAnchor;
             groundVfxPlayer = groundPlayer;
             auraVfxPlayer = auraPlayer;
+            if (guardPlayer != null) guardBarrierPlayer = guardPlayer;
             if (groundVfxAnchor != null) _groundAnchorBaseLocalPos = groundVfxAnchor.localPosition;
         }
 
@@ -532,7 +565,12 @@ namespace Chu2uDungeon.Presentation
         private void CacheBaseState()
         {
             if (_initialized) return;
-            if (rigRoot != null) _rigRootBaseLocalPos = rigRoot.localPosition;
+            if (rigRoot != null)
+            {
+                _rigRootBaseLocalPos = rigRoot.localPosition;
+                _rigRootBaseLocalScale = rigRoot.localScale;
+            }
+            if (emotionBubbleSocket != null) _bubbleBaseLocalScale = emotionBubbleSocket.localScale;
             if (torsoPivot != null) _torsoBaseLocalPos = torsoPivot.localPosition;
             if (headPivot != null) _headBaseLocalPos = headPivot.localPosition;
             if (groundVfxAnchor != null) _groundAnchorBaseLocalPos = groundVfxAnchor.localPosition;
@@ -604,6 +642,10 @@ namespace Chu2uDungeon.Presentation
             {
                 _localTickCounter++;
             }
+            if (_additiveOverlay != ChibiAdditiveOverlay.None)
+            {
+                _overlayTickCounter++;
+            }
         }
 
         private ChibiAnimClip ResolveActiveClip(ChibiAnimId id)
@@ -640,28 +682,49 @@ namespace Chu2uDungeon.Presentation
             _lastResolvedFrameIndex = resolvedTick;
             _lastResolvedTotalFrames = Mathf.Max(1, clip.TotalTicks);
 
+            // Optional Additive 12 FPS Overlay (e.g. 120 BPM "朋友的酒" pancake squash & elastic boing stacked on ANY pose/weapon!)
+            Vector3 overlayScale = Vector3.one;
+            int overlayJumpTexels = 0;
+            Vector3 overlayRootEuler = Vector3.zero;
+            Vector3 overlayHeadEuler = Vector3.zero;
+            if (_additiveOverlay == ChibiAdditiveOverlay.FriendsWineBounce)
+            {
+                EvaluateFriendsWineOverlay(_overlayTickCounter, out overlayScale, out overlayJumpTexels, out overlayRootEuler, out overlayHeadEuler);
+            }
+
             // Strict integer-texel vertical quantization (zero sub-pixel crawl!)
-            float rootQuantizedY = Mathf.Round(kf.rootOffsetLocal.y / Texel) * Texel;
+            float rootQuantizedY = Mathf.Round(kf.rootOffsetLocal.y / Texel) * Texel + overlayJumpTexels * Texel;
             Vector3 quantizedRootOffset = new Vector3(kf.rootOffsetLocal.x, rootQuantizedY, kf.rootOffsetLocal.z);
             float torsoBobY = kf.torsoBobTexels * Texel;
 
+            Vector3 clipScale = kf.rootScale.sqrMagnitude > 1e-4f ? kf.rootScale : Vector3.one;
+            Vector3 scaleMul = Vector3.Scale(clipScale, overlayScale);
             if (rigRoot != null)
             {
                 rigRoot.localPosition = _rigRootBaseLocalPos + quantizedRootOffset;
-                rigRoot.localRotation = Quaternion.Euler(kf.rootEuler);
+                rigRoot.localRotation = Quaternion.Euler(overlayRootEuler) * Quaternion.Euler(kf.rootEuler);
+                rigRoot.localScale = Vector3.Scale(_rigRootBaseLocalScale, scaleMul);
+            }
+            if (emotionBubbleSocket != null)
+            {
+                // Counter-scale overhead bubble so music notes stay crisp even during extreme pancake squash-stretch!
+                emotionBubbleSocket.localScale = new Vector3(
+                    _bubbleBaseLocalScale.x / Mathf.Max(0.25f, scaleMul.x),
+                    _bubbleBaseLocalScale.y / Mathf.Max(0.25f, scaleMul.y),
+                    _bubbleBaseLocalScale.z / Mathf.Max(0.25f, scaleMul.z));
             }
             if (torsoPivot != null)
             {
                 Vector3 extraOffset = rigRoot == null ? quantizedRootOffset : Vector3.zero;
                 torsoPivot.localPosition = _torsoBaseLocalPos + new Vector3(extraOffset.x, torsoBobY + extraOffset.y, extraOffset.z);
-                torsoPivot.localRotation = rigRoot == null && kf.rootEuler != Vector3.zero
-                    ? Quaternion.Euler(kf.rootEuler) * Quaternion.Euler(kf.torsoEuler)
+                torsoPivot.localRotation = rigRoot == null && (kf.rootEuler != Vector3.zero || overlayRootEuler != Vector3.zero)
+                    ? Quaternion.Euler(overlayRootEuler) * Quaternion.Euler(kf.rootEuler) * Quaternion.Euler(kf.torsoEuler)
                     : Quaternion.Euler(kf.torsoEuler);
             }
             if (headPivot != null)
             {
                 headPivot.localPosition = _headBaseLocalPos + kf.headOffsetLocal;
-                headPivot.localRotation = Quaternion.Euler(kf.headEuler);
+                headPivot.localRotation = Quaternion.Euler(overlayHeadEuler) * Quaternion.Euler(kf.headEuler);
             }
             if (groundVfxAnchor != null)
             {
@@ -813,11 +876,68 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
+            if (guardBarrierPlayer != null)
+            {
+                if (_forceLeftProp || kf.vfxTrigger == ChibiVfxTrigger.GuardBarrier)
+                {
+                    int barrierFrame = kf.vfxTrigger == ChibiVfxTrigger.GuardBarrier ? kf.vfxFrame : (Mathf.Abs(resolvedTick) % 4);
+                    guardBarrierPlayer.ShowFrame(0, barrierFrame, resolvedTick);
+                }
+                else
+                {
+                    guardBarrierPlayer.Hide();
+                }
+            }
+
             // Fire animation events cleanly once per entered tick
             if (emitEvents && !string.IsNullOrEmpty(kf.animEvent) && _lastFiredEventTick != resolvedTick)
             {
                 _lastFiredEventTick = resolvedTick;
                 OnAnimEvent?.Invoke(animId, kf.animEvent);
+            }
+        }
+
+        /// <summary>
+        /// Exact 120.0 BPM @ 12 FPS (6 ticks = 0.500s per cute mochi squish + crisp vertical pop beat).
+        /// Pure vertical squash-and-bounce with ZERO left/right rotation or excessive skinny stretch;
+        /// composes additively over ANY active pose/weapon/guard/expression!
+        /// </summary>
+        public static void EvaluateFriendsWineOverlay(
+            int beatTick,
+            out Vector3 scaleMul,
+            out int jumpTexels,
+            out Vector3 rootEulerAdd,
+            out Vector3 headEulerAdd)
+        {
+            int local = ((beatTick % 6) + 6) % 6;
+            rootEulerAdd = Vector3.zero;
+            headEulerAdd = Vector3.zero;
+            switch (local)
+            {
+                case 0: // Downbeat cute mochi squish (keeps face crisp & cute, never crushed flat!)
+                    scaleMul = new Vector3(1.18f, 0.70f, 1.10f);
+                    jumpTexels = 0;
+                    break;
+                case 1: // Spring coil rebound
+                    scaleMul = new Vector3(1.10f, 0.82f, 1.06f);
+                    jumpTexels = 0;
+                    break;
+                case 2: // Snappy vertical pop-up (gentle elastic stretch, never skinny conehead!)
+                    scaleMul = new Vector3(0.94f, 1.10f, 0.96f);
+                    jumpTexels = 4;
+                    break;
+                case 3: // Airborne hop apex
+                    scaleMul = new Vector3(0.98f, 1.04f, 0.99f);
+                    jumpTexels = 6;
+                    break;
+                case 4: // Crisp descent
+                    scaleMul = new Vector3(0.96f, 1.07f, 0.98f);
+                    jumpTexels = 3;
+                    break;
+                default: // Soft landing cushion into next 120 BPM downbeat
+                    scaleMul = new Vector3(1.08f, 0.88f, 1.05f);
+                    jumpTexels = 0;
+                    break;
             }
         }
 
@@ -828,6 +948,11 @@ namespace Chu2uDungeon.Presentation
             for (int i = 0; i < springs.Length; i++)
             {
                 if (springs[i] != null) springs[i].ResetState();
+            }
+            var plushes = rootGo.GetComponentsInChildren<PixelZeroGPlushMotion>(true);
+            for (int i = 0; i < plushes.Length; i++)
+            {
+                if (plushes[i] != null) plushes[i].ResetState();
             }
         }
 

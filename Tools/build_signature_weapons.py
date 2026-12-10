@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """
-Builds Chu2uDungeon Canonical Signature Weapons (v1.3 — User-Refined Official Roster):
+Builds Chu2uDungeon Canonical Signature Weapons (v1.4 — Official Roster incl. Chu2u Zero-G Cosmic Cat Pillow):
   - Shared 16-color pure palette PNG (`Tex_Weapons_Palette.png`, FilterMode.Point, _Cull = 0)
-  - Canonical 5 Signature Weapons (+ optional MiniShield; unassigned chars like Chu2u use PlaceholderWand):
-      1. `Weapon_WateringCan.obj`     -- KomatsuMidori: Cream-white & sage-green daisy garden watering can
-      2. `Weapon_WisteriaGrimoire.obj`-- Sumire: Brightened gothic deep-plum hardcover magic grimoire
+  - Dedicated 128x128 pixel-art fabric cover PNG (`Tex_Weapon_CosmicCatPillow.png`, FilterMode.Point)
+  - Canonical 6 Signature Weapons (unassigned future chars use PlaceholderWand; Guard uses two-handed brace + front hex force-field VFX instead of physical left-hand shield):
+      1. `Weapon_CosmicCatPillow_*`   -- Chu2u & Chu2uAlien: Giant soft zero-gravity Cosmic Cat bolster pillow
+                                         (5 articulated smooth-normal plush segments + twin springy alien antennae!)
+      2. `Weapon_WateringCan.obj`     -- KomatsuMidori: Cream-white & sage-green daisy garden watering can
+      3. `Weapon_WisteriaGrimoire.obj`-- Sumire: Brightened gothic deep-plum hardcover magic grimoire
                                          (axolotl charm removed for 53 px/m clarity; clean silver-violet crest & strap)
-      3. `Weapon_GiantSteelSpoon.obj` -- Diudiu (SP Hidden): Clean simple Ratatouille-meme giant gleaming iron/steel spoon!
-      4. `Weapon_GreatGohei_Body.obj` + 3 dynamic spring chains:
+      4. `Weapon_GiantSteelSpoon.obj` -- Diudiu (SP Hidden): Clean simple Ratatouille-meme giant gleaming iron/steel spoon!
+      5. `Weapon_GreatGohei_Body.obj` + 3 dynamic spring chains:
                                          `GoheiShideL_0/1.obj`, `GoheiShideR_0/1.obj` (twin giant white zigzag shide) +
                                          `GoheiRibbon_0/1.obj` (top crimson silk ribbons with PixelSpringBone!)
                                       -- Buxianghuola (Original): Tall 0.98m ceremonial pole clearing sleeves & hair cleanly!
-      5. `Weapon_KaguraSuzu_Body.obj` + dual 3-segment refined pastel-jewel 5-color silk ribbons
+      6. `Weapon_KaguraSuzu_Body.obj` + dual 3-segment refined pastel-jewel 5-color silk ribbons
                                          (`SuzuRibbonA_0/1/2.obj`, `SuzuRibbonB_0/1/2.obj`)
                                       -- Buxianghuola (Swimsuit)
-      6. `Weapon_MiniShield.obj`      -- Optional generic off-hand buckler.
 """
 
 import json
@@ -490,42 +492,539 @@ def build_kagura_suzu():
 
 
 # =============================================================================
-# 6. Optional Generic Off-Hand Buckler (`MiniShield`)
+# 6. Chu2u & Chu2uAlien — Giant Soft Zero-Gravity Cosmic Cat Bolster Pillow (`CosmicCatPillow`)
+#    Smooth analytical cushion normals (ZERO InnerCrease stripes across plush face!)
+#    + Dedicated 128x128 pixel-clean pastel fabric cover PNG (alien eyes, w mouth, stars, Saturn!)
+#    + 5 seamlessly overlapping articulated pillow segments + twin bouncy alien antennae!
 # =============================================================================
-def build_mini_shield():
-    m = LowPolyMesh("Weapon_MiniShield")
-    m.add_box((0.0, 0.01, 0.0), (0.24, 0.25, 0.042), pal=13)
-    m.add_box((0.0, -0.11, 0.0), (0.16, 0.08, 0.040), pal=13)
-    m.add_box((0.0, 0.01, 0.016), (0.18, 0.19, 0.034), pal=12)
-    m.add_box((0.0, -0.08, 0.016), (0.11, 0.06, 0.032), pal=12)
-    m.add_faceted_sphere((0.0, 0.01, 0.036), 0.048, 0.048, 0.028, pal=1, lat=3, lon=8)
-    v, t = m.write_obj(os.path.join(OUT_DIR, "Weapon_MiniShield.obj"))
-    print(f"  MiniShield      : verts={v:4d}, tris={t:4d}")
+class SmoothUVMesh:
+    """Smooth-normal UV mesh exporter matching Unity's OBJ X-mirror convention cleanly."""
+
+    def __init__(self, name="PlushPart"):
+        self.name = name
+        self.verts = []
+        self.uvs = []
+        self.norms = []
+        self.faces = []
+
+    def add_vert(self, p, uv, n):
+        idx = len(self.verts)
+        self.verts.append([float(p[0]), float(p[1]), float(p[2])])
+        self.uvs.append([float(uv[0]), float(uv[1])])
+        nn = np.asarray(n, dtype=np.float64)
+        nl = float(np.linalg.norm(nn))
+        nn = nn / nl if nl > 1e-8 else np.array([0.0, 1.0, 0.0])
+        self.norms.append([float(nn[0]), float(nn[1]), float(nn[2])])
+        return idx
+
+    def add_quad_idx(self, a, b, c, d, ref_outward=None):
+        if ref_outward is not None:
+            pa, pb, pc = np.array(self.verts[a]), np.array(self.verts[b]), np.array(self.verts[c])
+            cr = np.cross(pb - pa, pc - pa)
+            if float(np.dot(cr, ref_outward)) < 0.0:
+                b, d = d, b
+        self.faces.append([a, b, c, d])
+
+    def add_tri_idx(self, a, b, c, ref_outward=None):
+        if ref_outward is not None:
+            pa, pb, pc = np.array(self.verts[a]), np.array(self.verts[b]), np.array(self.verts[c])
+            cr = np.cross(pb - pa, pc - pa)
+            if float(np.dot(cr, ref_outward)) < 0.0:
+                b, c = c, b
+        self.faces.append([a, b, c])
+
+    def add_ellipsoid(self, center, rx, ry, rz, u_center, v_center, u_span=0.03, v_span=0.03,
+                      lat=6, lon=10, euler_deg=(0, 0, 0)):
+        rot = LowPolyMesh._rot_mat(euler_deg) if euler_deg != (0, 0, 0) else np.eye(3)
+        c_arr = np.asarray(center, dtype=np.float64)
+        rings = []
+        for il in range(1, lat):
+            phi = math.pi * il / lat
+            ny_l = math.cos(phi)
+            rr = math.sin(phi)
+            ring = []
+            for ig in range(lon):
+                th = 2.0 * math.pi * ig / lon
+                nx_l, nz_l = math.cos(th) * rr, math.sin(th) * rr
+                p_l = np.array([nx_l * rx, ny_l * ry, nz_l * rz])
+                n_l = np.array([nx_l / max(1e-4, rx), ny_l / max(1e-4, ry), nz_l / max(1e-4, rz)])
+                p_w = c_arr + rot @ p_l
+                n_w = rot @ n_l
+                uv = (u_center + (ig / lon - 0.5) * u_span, v_center + (0.5 - il / lat) * v_span)
+                ring.append(self.add_vert(p_w, uv, n_w))
+            rings.append(ring)
+
+        p_top = self.add_vert(c_arr + rot @ np.array([0.0,  ry, 0.0]), (u_center, v_center + v_span * 0.5), rot @ np.array([0.0,  1.0, 0.0]))
+        p_bot = self.add_vert(c_arr + rot @ np.array([0.0, -ry, 0.0]), (u_center, v_center - v_span * 0.5), rot @ np.array([0.0, -1.0, 0.0]))
+
+        for ig in range(lon):
+            jg = (ig + 1) % lon
+            self.add_tri_idx(p_top, rings[0][jg], rings[0][ig], rot @ np.array([0.0, 1.0, 0.0]))
+        for ir in range(len(rings) - 1):
+            for ig in range(lon):
+                jg = (ig + 1) % lon
+                pa = np.array(self.verts[rings[ir + 1][jg]])
+                outw = pa - c_arr
+                self.add_quad_idx(rings[ir + 1][jg], rings[ir + 1][ig], rings[ir][ig], rings[ir][jg], outw)
+        last = rings[-1]
+        for ig in range(lon):
+            jg = (ig + 1) % lon
+            self.add_tri_idx(p_bot, last[ig], last[jg], rot @ np.array([0.0, -1.0, 0.0]))
+
+    def write_obj(self, out_path):
+        lines = [f"# Chu2uDungeon Smooth UV Plush OBJ: {self.name}\n"]
+        for x, y, z in self.verts:
+            lines.append(f"v {-x:.6f} {y:.6f} {z:.6f}\n")
+        for u, v in self.uvs:
+            lines.append(f"vt {u:.6f} {v:.6f}\n")
+        for nx, ny, nz in self.norms:
+            lines.append(f"vn {-nx:.6f} {ny:.6f} {nz:.6f}\n")
+        for fa in self.faces:
+            fa_out = list(reversed(fa))
+            toks = [f"{vi + 1}/{vi + 1}/{vi + 1}" for vi in fa_out]
+            lines.append("f " + " ".join(toks) + "\n")
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(lines)
+        tri_count = sum(len(fa) - 2 for fa in self.faces)
+        return len(self.verts), tri_count
+
+
+def write_cosmic_cat_pillow_texture(out_path):
+    """Generates a crisp 128x128 pixel-art fabric cover texture for Chu2u's Cosmic Cat bolster pillow."""
+    W, H = 128, 128
+    # Base warm milky-cream ivory plush cloth (#FCFDF0 — bright & huggable under 4-step Toon shading!)
+    img = np.zeros((H, W, 3), dtype=np.uint8)
+    cream = np.array([252, 253, 240], dtype=np.uint8)
+    cream_edge = np.array([242, 246, 224], dtype=np.uint8)
+    back_tint = np.array([246, 249, 232], dtype=np.uint8)
+    eye_rim = np.array([150, 192, 108], dtype=np.uint8)
+    eye_fill = np.array([184, 220, 138], dtype=np.uint8)
+    eye_hi = np.array([228, 244, 202], dtype=np.uint8)
+    mouth_col = np.array([82, 94, 72], dtype=np.uint8)
+    star_fill = np.array([178, 214, 132], dtype=np.uint8)
+    star_hi = np.array([244, 249, 232], dtype=np.uint8)
+    dot_sage = np.array([194, 224, 150], dtype=np.uint8)
+    dot_soft = np.array([214, 234, 180], dtype=np.uint8)
+    saturn_col = np.array([168, 208, 122], dtype=np.uint8)
+    saturn_shade = np.array([144, 186, 98], dtype=np.uint8)
+    saturn_ring = np.array([249, 252, 240], dtype=np.uint8)
+    ear_inner = np.array([222, 236, 196], dtype=np.uint8)
+    ant_stem = np.array([152, 194, 108], dtype=np.uint8)
+    ant_bulb = np.array([188, 224, 140], dtype=np.uint8)
+    ant_hi = np.array([236, 248, 212], dtype=np.uint8)
+
+    img[:, :] = cream
+
+    # UV grid in pixel centers: u in [0,1], v in [0,1] (row 0 = v=1.0 top!)
+    us = (np.arange(W) + 0.5) / W
+    vs = 1.0 - (np.arange(H) + 0.5) / H
+    UU, VV = np.meshgrid(us, vs)
+
+    # Region 1: Front pillow face u in [0.00, 0.44] (center u = 0.22)
+    # Soft pillow side-edge gradient near u=0.02 and u=0.42
+    front_side = (UU < 0.05) | ((UU > 0.39) & (UU < 0.44))
+    img[front_side] = cream_edge
+
+    # Region 2: Back pillow face u in [0.44, 0.80] (center u = 0.62)
+    back_mask = (UU >= 0.44) & (UU < 0.80)
+    img[back_mask] = back_tint
+
+    # Region 3: Cat Ears swatch u in [0.80, 0.90]
+    ear_mask = (UU >= 0.80) & (UU < 0.90)
+    img[ear_mask] = cream
+    img[(UU >= 0.85) & (UU < 0.90)] = ear_inner
+
+    # Region 4: Alien Antennae swatch u in [0.90, 1.00] (v<0.45 stem, v>=0.45 luminous bulb)
+    img[(UU >= 0.90) & (VV < 0.46)] = ant_stem
+    img[(UU >= 0.90) & (VV >= 0.46)] = ant_bulb
+    img[(UU >= 0.90) & (VV >= 0.78)] = ant_hi
+
+    def draw_rot_ellipse(uc, vc, ru, rv, deg, col, clip_u=(0.0, 0.44)):
+        ang = math.radians(deg)
+        ca, sa = math.cos(ang), math.sin(ang)
+        du = UU - uc
+        dv = VV - vc
+        xr = du * ca + dv * sa
+        yr = -du * sa + dv * ca
+        m = ((xr / ru) ** 2 + (yr / rv) ** 2 <= 1.0) & (UU >= clip_u[0]) & (UU <= clip_u[1])
+        img[m] = col
+
+    def draw_star(uc, vc, r_out, r_in, col, rot_deg=18.0, clip_u=(0.0, 0.44)):
+        du = UU - uc
+        dv = VV - vc
+        rr = np.sqrt(du * du + dv * dv)
+        ang = np.arctan2(dv, du) - math.radians(rot_deg)
+        # Smooth rounded 5-point star profile
+        wave = 0.5 + 0.5 * np.cos(5.0 * ang)
+        r_lim = r_in + (r_out - r_in) * (wave ** 1.35)
+        m = (rr <= r_lim) & (UU >= clip_u[0]) & (UU <= clip_u[1])
+        img[m] = col
+
+    def draw_dot(uc, vc, r, col, clip_u=(0.0, 0.80)):
+        m = ((UU - uc) ** 2 + (VV - vc) ** 2 <= r * r) & (UU >= clip_u[0]) & (UU <= clip_u[1])
+        img[m] = col
+
+    # -------------------------------------------------------------------------
+    # A. TOP FACE (v ~ 0.72..0.93): Iconic Cosmic Cat Big Slanted Alien Eyes + w Mouth!
+    # -------------------------------------------------------------------------
+    # Left & right slanted alien eyes (\  / matching reference: outer corners high, inner corners pointing toward w mouth!)
+    for side in (-1.0, 1.0):
+        ec_u = 0.22 + side * 0.088
+        ec_v = 0.828
+        tilt = 34.0 * side
+        # Crisp soft sage rim + pastel lime fill + luminous top-inner crescent!
+        draw_rot_ellipse(ec_u, ec_v, 0.068, 0.044, tilt, eye_rim)
+        draw_rot_ellipse(ec_u, ec_v, 0.060, 0.036, tilt, eye_fill)
+        draw_rot_ellipse(ec_u + side * 0.008, ec_v + 0.011, 0.036, 0.018, tilt, eye_hi)
+
+    # Adorable centered 'w' cat mouth right between lower eyes (v ~ 0.774)
+    for side in (-1.0, 1.0):
+        # Two tiny rounded U-arcs joined in the middle -> unmistakable crisp 'w' at 53 px/m!
+        mc_u = 0.22 + side * 0.017
+        mc_v = 0.776
+        rr = np.sqrt((UU - mc_u) ** 2 + (VV - mc_v) ** 2)
+        m_arc = (rr >= 0.006) & (rr <= 0.020) & (VV <= mc_v + 0.004) & (UU >= 0.175) & (UU <= 0.265)
+        img[m_arc] = mouth_col
+
+    # -------------------------------------------------------------------------
+    # B. UPPER CHEST & WAIST (v ~ 0.30..0.68): Big Glowing Star + Constellation Stars & Dots!
+    # -------------------------------------------------------------------------
+    # Prominent soft-glow chest star (matching reference below left eye!)
+    draw_star(0.145, 0.615, 0.062, 0.030, star_fill, rot_deg=14.0)
+    draw_star(0.145, 0.615, 0.032, 0.016, star_hi,   rot_deg=14.0)
+    draw_dot(0.295, 0.650, 0.014, dot_soft)
+    draw_dot(0.325, 0.560, 0.018, dot_sage)
+    draw_dot(0.088, 0.515, 0.014, dot_soft)
+
+    # Mid-belly star + scattered pastel mint polka dots
+    draw_star(0.245, 0.435, 0.044, 0.022, star_fill, rot_deg=26.0)
+    draw_dot(0.125, 0.465, 0.019, dot_soft)
+    draw_dot(0.315, 0.380, 0.015, dot_soft)
+    draw_dot(0.145, 0.345, 0.024, dot_sage)
+    draw_dot(0.255, 0.315, 0.014, dot_soft)
+    draw_star(0.320, 0.295, 0.028, 0.014, dot_sage, rot_deg=10.0)
+
+    # -------------------------------------------------------------------------
+    # C. BOTTOM BOLSTER (v ~ 0.06..0.28): Big Pastel Sage Saturn Ringed Planet!
+    # -------------------------------------------------------------------------
+    sc_u, sc_v = 0.235, 0.165
+    sr = 0.088
+    # Back half of diagonal white ring (lower-left to upper-right, matching reference!)
+    ang = math.radians(24.0)
+    ca, sa = math.cos(ang), math.sin(ang)
+    du = UU - sc_u
+    dv = VV - sc_v
+    xr = du * ca + dv * sa
+    yr = -du * sa + dv * ca
+    ring_outer = (xr / 0.142) ** 2 + (yr / 0.040) ** 2 <= 1.0
+    ring_inner = (xr / 0.102) ** 2 + (yr / 0.022) ** 2 <= 1.0
+    ring_band = ring_outer & (~ring_inner) & (UU >= 0.02) & (UU <= 0.42)
+    img[ring_band & (yr >= 0.0)] = saturn_ring
+
+    # Planet sphere with subtle lower shadow crescent
+    p_dist = np.sqrt(du * du + dv * dv)
+    p_mask = (p_dist <= sr) & (UU >= 0.02) & (UU <= 0.42)
+    img[p_mask] = saturn_col
+    p_shade = p_mask & ((du * 0.4 - dv * 0.9) > 0.032)
+    img[p_shade] = saturn_shade
+
+    # Front half of diagonal creamy-white planetary ring crossing in front!
+    img[ring_band & (yr < 0.012)] = saturn_ring
+    draw_dot(0.095, 0.215, 0.018, dot_sage)
+    draw_dot(0.110, 0.105, 0.013, dot_soft)
+    draw_dot(0.355, 0.240, 0.014, dot_soft)
+
+    # -------------------------------------------------------------------------
+    # D. BACK SIDE DECOR (u in [0.44, 0.80]): Cozy constellation stars & dots
+    #    so the pillow also looks adorable from behind in 3rd-person dungeon view!
+    # -------------------------------------------------------------------------
+    draw_star(0.62, 0.74, 0.052, 0.026, star_fill, rot_deg=18.0, clip_u=(0.45, 0.79))
+    draw_star(0.62, 0.74, 0.025, 0.012, star_hi,   rot_deg=18.0, clip_u=(0.45, 0.79))
+    draw_star(0.55, 0.42, 0.042, 0.020, dot_sage,  rot_deg=8.0,  clip_u=(0.45, 0.79))
+    draw_star(0.69, 0.22, 0.048, 0.023, star_fill, rot_deg=24.0, clip_u=(0.45, 0.79))
+    for bu, bv, br in [(0.52, 0.84, 0.018), (0.71, 0.64, 0.020), (0.64, 0.52, 0.016),
+                       (0.53, 0.28, 0.018), (0.72, 0.38, 0.015), (0.58, 0.14, 0.017)]:
+        draw_dot(bu, bv, br, dot_soft, clip_u=(0.45, 0.79))
+
+    write_png_rgb(out_path, img)
+
+
+def _pillow_profile_rx_rz(y_w):
+    """Smooth continuous chubby bolster cushion half-width (rx) & half-depth (rz) along world Y [-0.385 .. +0.490]."""
+    # Chubby huggable dakimakura proportions matching official art: soft cinched waist at y=0, plump head & foot!
+    waist = 1.0 - 0.16 * math.exp(-((y_w / 0.13) ** 2))
+    head_flare = 1.0 + 0.09 * math.exp(-(((y_w - 0.34) / 0.16) ** 2))
+    foot_flare = 1.0 + 0.05 * math.exp(-(((y_w + 0.27) / 0.13) ** 2))
+    rx = 0.156 * waist * head_flare * foot_flare
+    rz = 0.108 * waist * (0.98 + 0.04 * head_flare)
+    # Smooth pillow dome closure at top (+0.420 -> +0.490) and bottom (-0.315 -> -0.385)
+    if y_w > 0.420:
+        t = min(1.0, (y_w - 0.420) / 0.070)
+        cap = math.sqrt(max(0.0, 1.0 - t * t))
+        rx *= max(0.04, cap)
+        rz *= max(0.04, cap)
+    elif y_w < -0.315:
+        t = min(1.0, (-0.315 - y_w) / 0.070)
+        cap = math.sqrt(max(0.0, 1.0 - t * t))
+        rx *= max(0.04, cap)
+        rz *= max(0.04, cap)
+    return rx, rz
+
+
+def _pillow_uv_for_point(x, y_w, z, rx, rz):
+    """Continuous front/back pillow cover UV mapping across all 5 articulated bolster segments."""
+    v = (y_w - (-0.385)) / (0.490 - (-0.385))
+    v = max(0.015, min(0.985, v))
+    # Front (+Z) maps to u in [0.02, 0.42]; Back (-Z) maps to u in [0.46, 0.78]
+    nx = max(-1.0, min(1.0, x / max(1e-4, rx)))
+    ang = math.atan2(x / max(1e-4, rx), z / max(1e-4, rz))  # 0 at +Z front, +/-pi at -Z back
+    if abs(ang) <= math.pi * 0.52:
+        # Smooth front wrap: +X (screen left from +Z camera) -> smaller u, -X -> larger u
+        t = ang / (math.pi * 0.52)  # -1 .. +1
+        u = 0.22 - t * 0.195
+    else:
+        # Back wrap
+        s = (ang - math.pi) if ang > 0 else (ang + math.pi)
+        t = max(-1.0, min(1.0, s / (math.pi * 0.48)))
+        u = 0.62 + t * 0.16
+    return u, v
+
+
+def _build_bolster_segment(name, pivot_y, y_world_min, y_world_max, round_bot_taper=False, round_top_taper=False,
+                           is_global_top=False, is_global_bot=False, n_rings=10, n_sides=16):
+    """Builds one smooth-normal pillow bolster segment with rounded overlapping ball-joint ends (zero cracks!)."""
+    m = SmoothUVMesh(name)
+    ys = np.linspace(y_world_min, y_world_max, n_rings)
+    rings = []
+    # Split along the side seam (angle = +/-pi/2) so front & back UVs NEVER stretch across the texture!
+    angles = []
+    # Front arc: -pi/2 -> +pi/2 (n_sides//2 + 1 verts), Back arc: +pi/2 -> +3pi/2 (n_sides//2 + 1 verts)
+    half = n_sides // 2
+    front_angs = [(-0.5 * math.pi + math.pi * i / half) for i in range(half + 1)]
+    back_angs  = [( 0.5 * math.pi + math.pi * i / half) for i in range(half + 1)]
+
+    def make_arc_rings(arc_angs, is_front):
+        arc_rings = []
+        for ri, yw in enumerate(ys):
+            rx, rz = _pillow_profile_rx_rz(float(yw))
+            # Soft spherical dome taper on overlapping internal ball-joint ends so adjacent segments nest seamlessly!
+            joint_scale = 1.0
+            ny_bias = 0.0
+            if round_bot_taper and yw < y_world_min + 0.048:
+                u_t = max(0.0, (y_world_min + 0.048 - yw) / 0.048)
+                joint_scale = math.sqrt(max(0.08, 1.0 - 0.72 * u_t * u_t)) * 0.965
+                ny_bias = -0.65 * u_t
+            if round_top_taper and yw > y_world_max - 0.048:
+                u_t = max(0.0, (yw - (y_world_max - 0.048)) / 0.048)
+                joint_scale = min(joint_scale, math.sqrt(max(0.08, 1.0 - 0.72 * u_t * u_t)) * 0.965)
+                ny_bias = 0.65 * u_t
+            if is_global_top and yw > 0.425:
+                ny_bias = max(ny_bias, (yw - 0.425) / 0.065)
+            if is_global_bot and yw < -0.320:
+                ny_bias = min(ny_bias, -(-0.320 - yw) / 0.065)
+
+            rx_s = rx * joint_scale
+            rz_s = rz * joint_scale
+            yl = float(yw) - pivot_y
+            ring = []
+            for ai, ang in enumerate(arc_angs):
+                sx, cz = math.sin(ang), math.cos(ang)
+                # Subtle squircle plumpness (p = 0.88) so the pillow feels plush & flat-fronted like a dakimakura!
+                sq_x = math.copysign(abs(sx) ** 0.86, sx)
+                sq_z = math.copysign(abs(cz) ** 0.88, cz)
+                px = sq_x * rx_s
+                pz = sq_z * rz_s
+                # Smooth analytical cushion normal (no flat facets -> zero InnerCrease stripes across face!)
+                nx = sx / max(0.02, rx)
+                nz = cz / max(0.02, rz)
+                ny = ny_bias * 6.5
+                v_uv = max(0.015, min(0.985, (float(yw) - (-0.385)) / (0.490 - (-0.385))))
+                if is_front:
+                    # Front: ang in [-pi/2, +pi/2]; +X -> smaller u (screen left), -X -> larger u (screen right)
+                    t_u = ang / (0.5 * math.pi)
+                    u_uv = 0.22 - t_u * 0.195
+                else:
+                    t_u = (ang - math.pi) / (0.5 * math.pi)
+                    u_uv = 0.62 + t_u * 0.165
+                ring.append(m.add_vert((px, yl, pz), (u_uv, v_uv), (nx, ny, nz)))
+            arc_rings.append(ring)
+
+        for ri in range(len(arc_rings) - 1):
+            for ai in range(len(arc_angs) - 1):
+                a = arc_rings[ri][ai]
+                b = arc_rings[ri][ai + 1]
+                c = arc_rings[ri + 1][ai + 1]
+                d = arc_rings[ri + 1][ai]
+                mid_p = 0.25 * (np.array(m.verts[a]) + np.array(m.verts[b]) + np.array(m.verts[c]) + np.array(m.verts[d]))
+                outw = np.array([mid_p[0], 0.0, mid_p[2]])
+                m.add_quad_idx(a, b, c, d, outw)
+        return arc_rings
+
+    f_rings = make_arc_rings(front_angs, True)
+    b_rings = make_arc_rings(back_angs, False)
+
+    # Close top & bottom caps cleanly with smooth normals
+    v_top = max(0.015, min(0.985, (y_world_max - (-0.385)) / (0.490 - (-0.385))))
+    v_bot = max(0.015, min(0.985, (y_world_min - (-0.385)) / (0.490 - (-0.385))))
+    c_top = m.add_vert((0.0, y_world_max - pivot_y, 0.0), (0.22, v_top), (0.0,  1.0, 0.0))
+    c_bot = m.add_vert((0.0, y_world_min - pivot_y, 0.0), (0.22, v_bot), (0.0, -1.0, 0.0))
+    for rset in (f_rings, b_rings):
+        for ai in range(len(rset[0]) - 1):
+            m.add_tri_idx(c_bot, rset[0][ai], rset[0][ai + 1], np.array([0.0, -1.0, 0.0]))
+            m.add_tri_idx(c_top, rset[-1][ai + 1], rset[-1][ai], np.array([0.0,  1.0, 0.0]))
+    return m
+
+
+def build_cosmic_cat_pillow():
+    """Builds Chu2u's Giant Soft Zero-Gravity Cosmic Cat Bolster Pillow (`CosmicCatPillow`)."""
+    tex_path = os.path.join(OUT_DIR, "Tex_Weapon_CosmicCatPillow.png")
+    write_cosmic_cat_pillow_texture(tex_path)
+    print(f"  Pillow Cover PNG: {os.path.getsize(tex_path)} B (128x128 crisp pixel fabric)")
+
+    # 1. Core gripped waist (`y = -0.115 .. +0.115`)
+    core = _build_bolster_segment(
+        "Weapon_CosmicCatPillow_Core", pivot_y=0.0,
+        y_world_min=-0.115, y_world_max=0.115,
+        round_bot_taper=True, round_top_taper=True, n_rings=9, n_sides=16)
+    vc, tc = core.write_obj(os.path.join(OUT_DIR, "Weapon_CosmicCatPillow_Core.obj"))
+    print(f"  Pillow Core     : verts={vc:4d}, tris={tc:4d}")
+
+    # 2. Upper Soft Zero-G Chain: PillowTop_0 (pivot y=+0.075) -> PillowTop_1 (pivot y=+0.245, head + cat ears!)
+    top0 = _build_bolster_segment(
+        "Weapon_CosmicCatPillow_Top_0", pivot_y=0.075,
+        y_world_min=0.022, y_world_max=0.292,
+        round_bot_taper=True, round_top_taper=True, n_rings=10, n_sides=16)
+    vt0, tt0 = top0.write_obj(os.path.join(OUT_DIR, "Weapon_CosmicCatPillow_Top_0.obj"))
+
+    top1 = _build_bolster_segment(
+        "Weapon_CosmicCatPillow_Top_1", pivot_y=0.245,
+        y_world_min=0.192, y_world_max=0.488,
+        round_bot_taper=True, round_top_taper=False, is_global_top=True, n_rings=11, n_sides=16)
+    # Add two clean single-piece tapered soft plush cat ears at top-left & top-right corners of PillowTop_1!
+    for sx in (-1.0, 1.0):
+        # Smooth 6-ring tapered cat-ear loft (wide plush base blending into crown -> cute rounded triangular tip!)
+        ear_base = np.array([sx * 0.112, 0.200, 0.002], dtype=np.float64)
+        ear_axis = np.array([sx * 0.50, 0.866, 0.0], dtype=np.float64)   # tilts outward 30 deg
+        ear_perp = np.array([-sx * 0.866, 0.50, 0.0], dtype=np.float64)
+        ear_z    = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+        ear_h = 0.088
+        ear_rings = []
+        n_er = 6
+        n_es = 10
+        for ir in range(n_er):
+            t = ir / (n_er - 1)  # 0 at base -> 1 at rounded tip
+            # Smooth triangular cushion profile with soft rounded tip
+            r_x = 0.052 * ((1.0 - t * 0.86) ** 0.78) * math.sqrt(max(0.06, 1.0 - max(0.0, (t - 0.72) / 0.28) ** 2))
+            r_z = 0.044 * ((1.0 - t * 0.82) ** 0.82) * math.sqrt(max(0.06, 1.0 - max(0.0, (t - 0.72) / 0.28) ** 2))
+            ring = []
+            for iside in range(n_es):
+                th = 2.0 * math.pi * iside / n_es
+                ca, sa = math.cos(th), math.sin(th)
+                p = ear_base + ear_axis * (t * ear_h) + ear_perp * (ca * r_x) + ear_z * (sa * r_z)
+                n = ear_perp * (ca / max(0.01, r_x)) + ear_z * (sa / max(0.01, r_z)) + ear_axis * (0.45 + 1.4 * t)
+                # Subtle pale inner ear tint on front center faces (sa > 0.45)
+                u_e = 0.875 if (sa > 0.45 and 0.18 < t < 0.72) else 0.825
+                ring.append(top1.add_vert(p, (u_e, 0.50), n))
+            ear_rings.append(ring)
+        for ir in range(n_er - 1):
+            for iside in range(n_es):
+                js = (iside + 1) % n_es
+                pa = np.array(top1.verts[ear_rings[ir][iside]])
+                outw = pa - (ear_base + ear_axis * ((ir / (n_er - 1)) * ear_h))
+                top1.add_quad_idx(ear_rings[ir][iside], ear_rings[ir][js], ear_rings[ir + 1][js], ear_rings[ir + 1][iside], outw)
+        tip_v = top1.add_vert(ear_base + ear_axis * (ear_h + 0.006), (0.825, 0.50), ear_axis)
+        for iside in range(n_es):
+            js = (iside + 1) % n_es
+            top1.add_tri_idx(tip_v, ear_rings[-1][js], ear_rings[-1][iside], ear_axis)
+    vt1, tt1 = top1.write_obj(os.path.join(OUT_DIR, "Weapon_CosmicCatPillow_Top_1.obj"))
+    print(f"  PillowTop       : seg0=({vt0}v/{tt0}t), seg1=({vt1}v/{tt1}t)")
+
+    # 3. Lower Soft Zero-G Chain: PillowBot_0 (pivot y=-0.075) -> PillowBot_1 (pivot y=-0.220, Saturn foot!)
+    bot0 = _build_bolster_segment(
+        "Weapon_CosmicCatPillow_Bot_0", pivot_y=-0.075,
+        y_world_min=-0.268, y_world_max=-0.022,
+        round_bot_taper=True, round_top_taper=True, n_rings=10, n_sides=16)
+    vb0, tb0 = bot0.write_obj(os.path.join(OUT_DIR, "Weapon_CosmicCatPillow_Bot_0.obj"))
+
+    bot1 = _build_bolster_segment(
+        "Weapon_CosmicCatPillow_Bot_1", pivot_y=-0.220,
+        y_world_min=-0.385, y_world_max=-0.168,
+        round_bot_taper=False, round_top_taper=True, is_global_bot=True, n_rings=11, n_sides=16)
+    # Soft tucked pillow bottom corners (subtle dakimakura cushion drape, never sticking out like tiny feet!)
+    for sx in (-1.0, 1.0):
+        bot1.add_ellipsoid(
+            center=(sx * 0.098, -0.108, 0.0),
+            rx=0.054, ry=0.048, rz=0.054,
+            u_center=0.825, v_center=0.50, u_span=0.02, v_span=0.02,
+            lat=4, lon=8)
+    vb1, tb1 = bot1.write_obj(os.path.join(OUT_DIR, "Weapon_CosmicCatPillow_Bot_1.obj"))
+    print(f"  PillowBot       : seg0=({vb0}v/{tb0}t), seg1=({vb1}v/{tb1}t)")
+
+    # 4. Twin Bouncy Zero-G Alien Antennae (`AntL`, `AntR` — children of PillowTop_1!)
+    for ant_name, tilt_z, stalk_h in (("AntL", 16.0, 0.088), ("AntR", -24.0, 0.080)):
+        am = SmoothUVMesh(f"Weapon_CosmicCatPillow_{ant_name}")
+        # Plump sage-green stalk (rounded capsule from y=-0.015 tucked into crown up to bulb)
+        am.add_ellipsoid(
+            center=(0.0, stalk_h * 0.45, 0.0),
+            rx=0.016, ry=stalk_h * 0.62, rz=0.016,
+            u_center=0.95, v_center=0.25, u_span=0.04, v_span=0.14,
+            lat=5, lon=8, euler_deg=(0.0, 0.0, tilt_z))
+        # Cute plump luminous sage-lime bobble bulb at tip!
+        rad = math.radians(tilt_z)
+        bx = -math.sin(rad) * (stalk_h + 0.012)
+        by =  math.cos(rad) * (stalk_h + 0.012)
+        am.add_ellipsoid(
+            center=(bx, by, 0.0),
+            rx=0.036, ry=0.032, rz=0.034,
+            u_center=0.95, v_center=0.72, u_span=0.04, v_span=0.38,
+            lat=5, lon=10, euler_deg=(0.0, 0.0, tilt_z))
+        va, ta = am.write_obj(os.path.join(OUT_DIR, f"Weapon_CosmicCatPillow_{ant_name}.obj"))
+        print(f"  Pillow{ant_name:4s}      : verts={va:4d}, tris={ta:4d}")
+
+    return {
+        "PillowTop": {
+            "pivots_local_unity": [[0.0, 0.075, 0.0], [0.0, 0.245, 0.0]],
+            "tip_local_unity": [0.0, 0.245, 0.0],
+        },
+        "PillowBot": {
+            "pivots_local_unity": [[0.0, -0.075, 0.0], [0.0, -0.220, 0.0]],
+            "tip_local_unity": [0.0, -0.170, 0.0],
+        },
+        "PillowAntL": {
+            "pivot_on_top1_unity": [-0.034, 0.224, 0.008],
+            "tip_local_unity": [-0.032, 0.115, 0.0],
+        },
+        "PillowAntR": {
+            "pivot_on_top1_unity": [0.036, 0.220, 0.008],
+            "tip_local_unity": [0.044, 0.105, 0.0],
+        },
+    }
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     pal_path = os.path.join(OUT_DIR, "Tex_Weapons_Palette.png")
     write_palette_png(pal_path)
-    print(f"BUILDING CANONICAL SIGNATURE WEAPONS v1.3 -> {OUT_DIR}")
+    print(f"BUILDING CANONICAL SIGNATURE WEAPONS v1.4 -> {OUT_DIR}")
     print(f"  Palette PNG     : {os.path.getsize(pal_path)} B (16 curated swatches)")
 
+    pillow_chains = build_cosmic_cat_pillow()
     build_watering_can()
     build_wisteria_grimoire()
     build_giant_steel_spoon()
     gohei_chains = build_great_gohei()
     suzu_chains = build_kagura_suzu()
-    build_mini_shield()
 
     manifest = {
         "palette": [name for name, _ in WEAPON_PALETTE],
+        "cosmic_cat_pillow_chains": pillow_chains,
         "great_gohei_chains": gohei_chains,
         "kagura_suzu_chains": suzu_chains,
     }
     manifest_path = os.path.join(OUT_DIR, "weapons_manifest.json")
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=2)
-    print(f"WEAPONS_V13_BUILD_OK -> {manifest_path}")
+    print(f"WEAPONS_V14_BUILD_OK -> {manifest_path}")
 
 
 if __name__ == "__main__":

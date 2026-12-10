@@ -314,14 +314,14 @@ namespace Chu2uDungeon.PixelWorld
             Group("通用 Socket 挂件、刀光与施法语义", panel);
             var propRow = Row(panel, height: 20);
             Button(propRow, "武器(右)", () => TheaterSetProps(!theaterWeapon, theaterShield, theaterItem, theaterSlash), () => theaterWeapon, fontSize: 10);
-            Button(propRow, "盾牌(左)", () => TheaterSetProps(theaterWeapon, !theaterShield, theaterItem, theaterSlash), () => theaterShield, fontSize: 10);
+            Button(propRow, "力场护盾", () => TheaterSetProps(theaterWeapon, !theaterShield, theaterItem, theaterSlash), () => theaterShield, fontSize: 10);
             Button(propRow, "头顶道具", () => TheaterSetProps(theaterWeapon, theaterShield, !theaterItem, theaterSlash), () => theaterItem, fontSize: 10);
             Button(propRow, "刀光常亮", () => TheaterSetProps(theaterWeapon, theaterShield, theaterItem, !theaterSlash), () => theaterSlash, fontSize: 10);
             var castRow = Row(panel, height: 20);
             Button(castRow, "施法:己方蓝(Buff)", () => TheaterSetCastSide(SkillCastTargetSide.AllyBuffBlue), () => theaterCastSide == SkillCastTargetSide.AllyBuffBlue, fontSize: 10);
             Button(castRow, "施法:敌方红(攻击)", () => TheaterSetCastSide(SkillCastTargetSide.EnemyAttackRed), () => theaterCastSide == SkillCastTargetSide.EnemyAttackRed, fontSize: 10);
 
-            Group("PixelSpringBone 物理测试轨", panel);
+            Group("PixelSpringBone 物理测试与叠加演出轨", panel);
             var trackRowA = Row(panel, height: 20);
             Button(trackRowA, "原地", () => TheaterSetTrack(TheaterPhysicsTrackMode.Stationary),
                 () => theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.Stationary, fontSize: 10);
@@ -330,10 +330,12 @@ namespace Chu2uDungeon.PixelWorld
             Button(trackRowA, "连续蹦跳", () => TheaterSetTrack(TheaterPhysicsTrackMode.ContinuousHop),
                 () => theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.ContinuousHop, fontSize: 10);
             var trackRowB = Row(panel, height: 20);
-            Button(trackRowB, "模拟受击击退", () => TheaterSetTrack(TheaterPhysicsTrackMode.KnockbackImpulse),
+            Button(trackRowB, "受击击退", () => TheaterSetTrack(TheaterPhysicsTrackMode.KnockbackImpulse),
                 () => theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.KnockbackImpulse, fontSize: 10);
             Button(trackRowB, "16向急转", () => TheaterSetTrack(TheaterPhysicsTrackMode.Spin16Dir),
                 () => theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.Spin16Dir, fontSize: 10);
+            Button(trackRowB, "朋友的酒 120", () => TheaterSetTrack(TheaterPhysicsTrackMode.FriendsWineBounce),
+                () => theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.FriendsWineBounce, fontSize: 10);
 
             Group("12 FPS 慢放与逐帧单步调试", panel);
             var speedRow = Row(panel, height: 20);
@@ -666,7 +668,8 @@ namespace Chu2uDungeon.PixelWorld
 
         public void TheaterPlayAnim(int animId, bool loop)
         {
-            theaterAnimId = Mathf.Clamp(animId, 0, 19);
+            int maxId = Mathf.Max(0, PixelTheaterCatalog.AnimNames.Length - 1);
+            theaterAnimId = Mathf.Clamp(animId, 0, maxId);
             theaterLoop = loop;
             var rig = theaterController != null ? theaterController.ActiveRig : null;
             if (rig != null)
@@ -763,6 +766,9 @@ namespace Chu2uDungeon.PixelWorld
             rig.SetEmotionBubbleOverride(theaterBubbleOverride);
             rig.SetPropLoadoutOverride(theaterWeapon, theaterShield, theaterItem, theaterSlash);
             rig.SetSkillCastTargetSide(theaterCastSide);
+            rig.SetAdditiveOverlay(theaterController != null && theaterController.TrackMode == TheaterPhysicsTrackMode.FriendsWineBounce
+                ? (int)ChibiAdditiveOverlay.FriendsWineBounce
+                : (int)ChibiAdditiveOverlay.None);
         }
 
         void UpdateUniqueExpressionLabels()

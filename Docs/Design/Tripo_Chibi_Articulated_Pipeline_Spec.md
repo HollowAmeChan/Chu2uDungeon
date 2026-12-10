@@ -249,12 +249,27 @@ Tools/
   extract_face_atlas.py                               # 平涂肤底表情排图 -> 透明图集扣底工具
 UnityProject/Assets/_Project/
   Scripts/Editor/ChibiCanonicalTurnaroundRenderer.cs  # 统一正交四视图棚拍导出器（与蓝图 1:1 像素对齐）
-  Scripts/Editor/Chu2uAnimationAssetsBuilder.cs       # 20 套通用动画资产、Override 与像素占位道具生成器
+  Scripts/Editor/Chu2uAnimationAssetsBuilder.cs       # 21 套通用动画资产（含 20 专武待机 + 10 双手力场防御）、Override 与像素 VFX 网格生成器
+  Scripts/Editor/Chu2uSignatureWeaponsBuilder.cs      # 全队 6 把正式专武 Prefab、共享双面色板/专用软枕材质与 CharacterWeaponCatalog 构建器
   Data/Animations/                                    # ChibiAnimClip (.asset)、ChibiAnimLibrary_Default、Override_*
+  Data/Weapons/                                       # CharacterWeaponCatalog_Default.asset（含专武绑定与未定专武 PlaceholderWand 回退）
   Art/Models/Characters/<CharName>/                   # RawBaseline/ + Part_*.obj + Tex_* + rig_manifest.json
-  Art/Models/Props/                                   # 像素占位道具 Mesh（StarWand / LeafStaff / ThornBlade / MiniShield / TreasureStarItem）
-  Art/Textures/VFX/                                   # Tex_EmotionBubbles_Sheet.png 与 Slash / Action VFX 条图
-  Art/Palettes/                                       # M_<CharName>_Palette / _Hair / _FacePlate / _RawTripo
-  Prefabs/Characters/PF_Unit_<CharName>.prefab        # 运行时可复用角色 Prefab（含标准 Socket）
-  Scenes/PixelStabilityLab.unity                      # Zone1_Characters 6位展示 + Zone4_ActionPhysicsTheater 演播台
+  Art/Models/Weapons/                                 # 全队正式专武低模（含 CosmicCatPillow 5段软体+双触角、GreatGohei 3链、KaguraSuzu 5色丝带）
+  Art/Models/Props/                                   # 像素通用道具与 VFX 网格（StarWand / TreasureStarItem / AuraCylinder / GuardBarrier；实体左盾已退役）
+  Art/Textures/VFX/                                   # Tex_EmotionBubbles_Sheet.png 与 Slash / Action / GroundMagic VFX 条图
+  Art/Shaders/                                        # PixelToonLit / PixelFacePlate / PixelOutlineComposite / PixelAuraNoiseVfx / PixelGuardBarrierVfx
+  Art/Palettes/                                       # M_<CharName>_Palette / _Hair / _FacePlate / _RawTripo + M_Weapons_Palette / M_Weapon_CosmicCatPillow
+  Prefabs/Characters/PF_Unit_<CharName>.prefab        # 运行时可复用角色 Prefab（含标准 Socket 与 GuardBarrierPlayer；HandLSocket 默认空置）
+  Prefabs/Weapons/PF_Weapon_*.prefab                  # 6 把正式专武 Prefab（含 PixelSpringBone 与 PixelZeroGPlushMotion）
+  Scenes/PixelStabilityLab.unity                      # Zone1_Characters 7位展示（含第7列专武待机）+ Zone4_ActionPhysicsTheater 演播台
 ```
+
+---
+
+## 九、专武、无重力软体与防御力场协同约束（联动 `Character_Signature_Weapon_And_Prop_Spec.md` v1.5）
+
+新增角色、新皮肤或新武器接入本管线时，须同步遵守 [Character_Signature_Weapon_And_Prop_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Character_Signature_Weapon_And_Prop_Spec.md) 中的实战定案：
+1. **无专武不硬造**：尚未定案专武的新角色默认回退 `PlaceholderWand`，待确定后再热绑定至 `CharacterWeaponCatalog`。
+2. **防御统一用前向力场护盾，不挂实体左盾**：`Guard` 为空手双手交叉护身 + `GuardBarrierSocket` 投射 `Chu2u/PixelGuardBarrierVfx` 半透六边形弧面力场，`HandLSocket` 默认保持空置以保护角色剪影与大袖/双马尾观感。
+3. **软体曲面道具用光滑解析法线 + 充棉刚度区间**：布艺/抱枕类曲面武器使用光滑法线 + 点滤 UV 印花避免 `InnerCrease` 竖线；无重力软枕按充棉手感控制刚度与限角（`gravity = 0, zeroGravityFloat = true, stiffness ≈ 0.50, maxCone ≈ 11~12°`），体积守恒挤伸仅挂视觉叶节点且严格锁步 12 FPS。
+4. **专武与庆祝动作分离**：`Victory` 不持械，专武集中于 `20 WeaponShowcase`（Lab Zone 1 第 7 列）与战斗动作验收，并注意为宽袖/眼镜/长发留足持握外移与离地余量。

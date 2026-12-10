@@ -97,6 +97,8 @@ MonoBehaviour:
   ambientSwaySpeed: 2.4
   ambientSwayAxis: {x: 1, y: 0, z: 0.35}
   ambientPhaseOffset: 1.35
+  zeroGravityFloat: 0
+  secondarySwayAxis: {x: 0.28, y: 0.35, z: 1}
   repelColliders: []
   tipRadius: 0.03
   enableFloorCollision: 1
@@ -171,6 +173,8 @@ MonoBehaviour:
   ambientSwaySpeed: 2.4
   ambientSwayAxis: {x: 1, y: 0, z: 0.35}
   ambientPhaseOffset: 0
+  zeroGravityFloat: 0
+  secondarySwayAxis: {x: 0.28, y: 0.35, z: 1}
   repelColliders: []
   tipRadius: 0.03
   enableFloorCollision: 1
