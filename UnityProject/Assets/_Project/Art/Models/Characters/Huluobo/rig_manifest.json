@@ -1,0 +1,62 @@
+{
+  "species": "Huluobo",
+  "height_m": 0.64,
+  "head_width_m": 0.403,
+  "head_height_m": 0.2995,
+  "head_depth_m": 0.3298,
+  "faceplate_aspect_x": 1.48,
+  "pivots_unity_lh": {
+    "Head": [
+      -0.0,
+      0.20272,
+      0.002
+    ],
+    "EarL_UnderHead": [
+      -0.06532,
+      0.19578,
+      -0.02138
+    ],
+    "EarR_UnderHead": [
+      0.06532,
+      0.19578,
+      -0.02138
+    ],
+    "ArmL": [
+      -0.112,
+      0.176,
+      0.082
+    ],
+    "ArmR": [
+      0.112,
+      0.176,
+      0.082
+    ],
+    "Tail": [
+      -0.0,
+      0.07003,
+      -0.08988
+    ],
+    "EmotionFX_Standard": [
+      0.0,
+      0.685,
+      0.0
+    ],
+    "EmotionFX_Headphones": [
+      0.0,
+      0.755,
+      0.0
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "EarL": [
+      -0.015,
+      0.2415,
+      0.0
+    ],
+    "EarR": [
+      0.015,
+      0.2415,
+      0.0
+    ]
+  }
+}
