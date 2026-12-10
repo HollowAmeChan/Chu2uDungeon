@@ -68,8 +68,8 @@ namespace Chu2uDungeon.Presentation
 
         public static ChibiAnimClip[] CreateAllDefaultClips(bool markRuntimeOnly = false)
         {
-            var list = new List<ChibiAnimClip>(20);
-            for (int i = 0; i < 20; i++)
+            var list = new List<ChibiAnimClip>(21);
+            for (int i = 0; i < 21; i++)
             {
                 var clip = CreateClip((ChibiAnimId)i, markRuntimeOnly);
                 list.Add(clip);
@@ -106,6 +106,7 @@ namespace Chu2uDungeon.Presentation
                 case ChibiAnimId.BattleEnter: BuildBattleEnter(clip); break;
                 case ChibiAnimId.Victory: BuildVictory(clip); break;
                 case ChibiAnimId.LevelUp: BuildLevelUp(clip); break;
+                case ChibiAnimId.WeaponShowcase: BuildWeaponShowcase(clip); break;
             }
             clip.InvalidateCache();
             return clip;
@@ -470,6 +471,22 @@ namespace Chu2uDungeon.Presentation
                 Kf(2, rootOff: Vector3.zero, rootRot: Vector3.zero, bob: -1, torso: new Vector3(8, 0, 0), armL: new Vector3(-118, 0, -24), armR: new Vector3(-118, 0, 24), expr: 14, bubble: 6, vfx: ChibiVfxTrigger.LevelUpBurst, vfxFrame: 4, evt: "Dust"),
                 Kf(5, rootOff: Vector3.zero, bob: 1, head: new Vector3(-2, 0, 0), headOff: new Vector3(0f, -0.012f, 0.004f), armL: new Vector3(-144, 0, -20), armR: new Vector3(-144, 0, 20), tail: new Vector3(10, 12, 0), expr: 14, bubble: 6, vfx: ChibiVfxTrigger.LevelUpBurst, vfxFrame: 5),
                 Kf(2, rootOff: Vector3.zero, bob: 0, armL: new Vector3(-40, 0, 12), armR: new Vector3(-40, 0, -12), expr: 2),
+            };
+        }
+
+        // 20: WeaponShowcase — Calm, proud signature-weapon display idle stance!
+        // Right arm holds signature weapon cleanly out in clear 34-deg overhead silhouette with gentle 12 FPS sway
+        // so GreatGohei's white shide + crimson ribbons and KaguraSuzu's 5-color silk ribbons breathe gracefully!
+        private static void BuildWeaponShowcase(ChibiAnimClip c)
+        {
+            c.displayName = "WeaponShowcase";
+            c.wrapMode = ChibiAnimWrapMode.Loop;
+            c.frames = new[]
+            {
+                Kf(4, bob: 0, torso: new Vector3(4, -14, 0), head: new Vector3(0, 10, 0), armL: new Vector3(-10, 0, 14), armR: new Vector3(-58, -14, -22), legL: new Vector3(6, 0, 0), legR: new Vector3(-8, 0, 0), tail: new Vector3(2, 4, 0), expr: 0, blink: true, propR: true),
+                Kf(4, bob: 1, torso: new Vector3(2, -16, 0), head: new Vector3(0, 12, 0), armL: new Vector3(-14, 0, 16), armR: new Vector3(-66, -16, -26), legL: new Vector3(6, 0, 0), legR: new Vector3(-8, 0, 0), tail: new Vector3(4, -6, 2), expr: 0, blink: true, propR: true),
+                Kf(4, bob: 0, torso: new Vector3(4, -14, 0), head: new Vector3(0, 10, 0), armL: new Vector3(-10, 0, 14), armR: new Vector3(-58, -14, -22), legL: new Vector3(6, 0, 0), legR: new Vector3(-8, 0, 0), tail: new Vector3(2, 4, 0), expr: 0, blink: true, propR: true),
+                Kf(4, bob: 1, torso: new Vector3(2, -12, 0), head: new Vector3(0,  8, 0), armL: new Vector3(-12, 0, 16), armR: new Vector3(-54, -10, -18), legL: new Vector3(6, 0, 0), legR: new Vector3(-8, 0, 0), tail: new Vector3(0, -4, -2), expr: 0, blink: true, propR: true),
             };
         }
     }

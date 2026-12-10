@@ -87,6 +87,7 @@ namespace Chu2uDungeon.PixelWorld
             "17 登场 Enter",
             "18 胜利 Victory",
             "19 升级 LvUp",
+            "20 专武 Weapon",
         };
 
         public static readonly string[] CommonExpressionNames =

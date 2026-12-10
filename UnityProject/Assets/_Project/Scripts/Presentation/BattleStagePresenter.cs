@@ -75,6 +75,7 @@ namespace Chu2uDungeon.Presentation
         {
             public BattleUnitState Unit;
             public GameObject Root;
+            public ChibiArticulatedRig ChibiRig;
             public Vector3 BaseLocalPos;
             public Vector3 AnimStartLocalPos;
             public Vector3 BaseScale;
@@ -441,12 +442,36 @@ namespace Chu2uDungeon.Presentation
                 if (record.IsHeal || record.IsBuffOrGuard)
                 {
                     actorVis.CastHopTimer = 0.36f;
+                    if (actorVis.ChibiRig != null)
+                    {
+                        if (record.Skill != null && record.Skill.EffectKind == SkillEffectKind.Guard)
+                        {
+                            actorVis.ChibiRig.PlayAnim(ChibiAnimId.Guard, loopOverride: true);
+                        }
+                        else
+                        {
+                            actorVis.ChibiRig.SetSkillCastTargetSide(SkillCastTargetSide.AllyBuffBlue);
+                            actorVis.ChibiRig.PlayAnim(ChibiAnimId.SkillCast, loopOverride: false);
+                        }
+                    }
                 }
                 else
                 {
                     float dirZ = record.Actor.Side == BattleSide.Player ? 0.72f : -0.72f;
                     actorVis.LungeOffset = new Vector3(0f, 0f, dirZ);
                     actorVis.LungeTimer = 0.34f;
+                    if (actorVis.ChibiRig != null)
+                    {
+                        if (record.Skill != null && record.Skill.EffectKind == SkillEffectKind.SignalDamage)
+                        {
+                            actorVis.ChibiRig.SetSkillCastTargetSide(SkillCastTargetSide.EnemyAttackRed);
+                            actorVis.ChibiRig.PlayAnim(ChibiAnimId.SkillCast, loopOverride: false);
+                        }
+                        else
+                        {
+                            actorVis.ChibiRig.PlayAnim(ChibiAnimId.AttackMelee, loopOverride: false);
+                        }
+                    }
                 }
             }
 
@@ -466,6 +491,11 @@ namespace Chu2uDungeon.Presentation
                     {
                         tgtVis.IsDefeatedAnim = true;
                         tgtVis.DefeatTimer = 0.38f;
+                        tgtVis.ChibiRig?.PlayAnim(ChibiAnimId.Defeat, loopOverride: false);
+                    }
+                    else
+                    {
+                        tgtVis.ChibiRig?.PlayAnim(ChibiAnimId.Hurt, loopOverride: false);
                     }
                 }
             }
@@ -544,10 +574,17 @@ namespace Chu2uDungeon.Presentation
                 DestroyImmediate(visual.GetComponent<Collider>());
             }
 
+            var chibiRig = visual.GetComponent<ChibiArticulatedRig>();
+            if (chibiRig != null)
+            {
+                chibiRig.SetShowcaseDefaults(ChibiRigPose.Battle, ChibiExpression.Battle, detectWalk: false);
+            }
+
             var av = new ActorVisual
             {
                 Unit = unit,
                 Root = root,
+                ChibiRig = chibiRig,
                 BaseLocalPos = localPos,
                 AnimStartLocalPos = localPos,
                 BaseScale = baseScale,

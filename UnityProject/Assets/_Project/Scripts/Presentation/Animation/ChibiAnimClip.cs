@@ -24,7 +24,8 @@ namespace Chu2uDungeon.Presentation
         Revive = 16,
         BattleEnter = 17,
         Victory = 18,
-        LevelUp = 19
+        LevelUp = 19,
+        WeaponShowcase = 20
     }
 
     public enum ChibiAnimWrapMode

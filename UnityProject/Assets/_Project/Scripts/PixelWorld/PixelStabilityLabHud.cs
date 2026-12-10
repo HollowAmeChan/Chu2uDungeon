@@ -247,13 +247,15 @@ namespace Chu2uDungeon.PixelWorld
             Button(loopRow, "循环 Loop", () => TheaterSetLoop(true), () => theaterLoop);
             Button(loopRow, "单次 OneShot", () => TheaterSetLoop(false), () => !theaterLoop);
 
-            Group("20 套通用动作库 (12 FPS)", theaterLeftPanel, trackVisibility: false);
-            for (int r = 0; r < 10; r++)
+            Group("21 套通用动作库 (12 FPS)", theaterLeftPanel, trackVisibility: false);
+            int animCount = PixelTheaterCatalog.AnimNames.Length;
+            for (int r = 0; r < (animCount + 1) / 2; r++)
             {
                 var row = Row(theaterLeftPanel, trackVisibility: false, height: 20);
                 for (int c = 0; c < 2; c++)
                 {
                     int id = r * 2 + c;
+                    if (id >= animCount) break;
                     Button(row, PixelTheaterCatalog.AnimNames[id], () => TheaterPlayAnim(id, theaterLoop),
                         () => theaterAnimId == id, fontSize: 10);
                 }

@@ -815,5 +815,127 @@ namespace Chu2uDungeon.Tests.EditMode
             Assert.Less(mat.GetFloat("_FlameAlpha"), 0.80f, "SkillCast noise flames must stay semi-transparent");
             Assert.Less(mat.GetFloat("_FrontAlphaScale"), 0.88f, "Front cylinder wall must stay softer than back wall for readability");
         }
+
+        [Test]
+        public void CharacterWeaponCatalog_ResolvesAllHeroBindingsAndSharedSkinsCleanly()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(
+                "Assets/_Project/Data/Weapons/CharacterWeaponCatalog_Default.asset");
+            Assert.IsNotNull(catalog, "CharacterWeaponCatalog_Default.asset must exist");
+            Assert.GreaterOrEqual(catalog.weapons.Length, 7);
+
+            // Confirmed official signature weapons
+            Assert.IsTrue(catalog.TryResolveForCharacter("KomatsuMidori", null, out var komR, out _));
+            Assert.AreEqual("WateringCan", komR.weaponId);
+            Assert.IsNotNull(komR.weaponPrefab);
+
+            Assert.IsTrue(catalog.TryResolveForCharacter("Sumire", null, out var sumR, out _));
+            Assert.AreEqual("WisteriaGrimoire", sumR.weaponId);
+            Assert.IsNotNull(sumR.weaponPrefab);
+
+            Assert.IsTrue(catalog.TryResolveForCharacter("Diudiu", null, out var diuR, out _));
+            Assert.AreEqual("GiantSteelSpoon", diuR.weaponId);
+            Assert.IsNotNull(diuR.weaponPrefab);
+
+            // Buxianghuola original = GreatGohei; Swimsuit = KaguraSuzu!
+            Assert.IsTrue(catalog.TryResolveForCharacter("Buxianghuola", null, out var buxR, out var buxL));
+            Assert.AreEqual("GreatGohei", buxR.weaponId);
+            Assert.AreEqual("MiniShield", buxL.weaponId);
+            Assert.IsNotNull(buxR.weaponPrefab);
+
+            Assert.IsTrue(catalog.TryResolveForCharacter("BuxianghuolaSwimsuit", null, out var swimR, out _));
+            Assert.AreEqual("KaguraSuzu", swimR.weaponId);
+            Assert.IsNotNull(swimR.weaponPrefab);
+
+            // Characters without a signature weapon yet (Chu2u / Chu2uAlien) cleanly fall back to PlaceholderWand!
+            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2u", null, out var chuR, out _));
+            Assert.AreEqual("PlaceholderWand", chuR.weaponId);
+            Assert.IsTrue(catalog.TryResolveForCharacter("Chu2uAlien", "Chu2u", out var alienR, out _));
+            Assert.AreEqual("PlaceholderWand", alienR.weaponId);
+
+            // Shared weapon palette material must enable double-sided rendering (_Cull == 0)
+            var weaponMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Weapons_Palette.mat");
+            Assert.IsNotNull(weaponMat);
+            Assert.AreEqual(0f, weaponMat.GetFloat("_Cull"), 0.01f, "M_Weapons_Palette must be double-sided (_Cull = 0)");
+        }
+
+        [Test]
+        public void KaguraSuzu_PrefabHasDualThreeSegmentRibbonSpringChainsWithFloorCollision()
+        {
+            // Verify Swimsuit KaguraSuzu prefab has dual 3-segment 5-color silk ribbon spring chains
+            var suzuPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Weapons/PF_Weapon_KaguraSuzu.prefab");
+            Assert.IsNotNull(suzuPrefab, "PF_Weapon_KaguraSuzu.prefab must exist");
+            var suzuSprings = suzuPrefab.GetComponentsInChildren<PixelSpringBone>(true);
+            Assert.AreEqual(2, suzuSprings.Length, "KaguraSuzu must mount dual staggered 3-segment ribbon spring chains (A + B)");
+            for (int i = 0; i < suzuSprings.Length; i++)
+            {
+                Assert.IsTrue(suzuSprings[i].QuantizeTo12Fps, "KaguraSuzu ribbons must commit strictly on 12 FPS beats");
+                Assert.IsTrue(suzuSprings[i].EnableFloorCollision, "KaguraSuzu ribbons must enable floor collision");
+            }
+
+            // Verify Original Buxianghuola mounts tall GreatGohei with 3 dynamic spring chains (ShideL + ShideR + Top Crimson Ribbons) bound to root!
+            var buxPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PF_Unit_Buxianghuola.prefab");
+            Assert.IsNotNull(buxPrefab);
+            var rig = buxPrefab.GetComponent<ChibiArticulatedRig>();
+            Assert.IsNotNull(rig);
+            Assert.AreEqual("GreatGohei", rig.EquippedRightWeaponId);
+            Assert.IsNotNull(rig.RightHandPropRoot);
+            var mountedSprings = rig.RightHandPropRoot.GetComponentsInChildren<PixelSpringBone>(true);
+            Assert.AreEqual(3, mountedSprings.Length, "Tall GreatGohei must mount 3 PixelSpringBone chains (ShideL + ShideR + Top Crimson Ribbons)");
+            for (int i = 0; i < mountedSprings.Length; i++)
+            {
+                Assert.AreSame(buxPrefab.transform, mountedSprings[i].FloorReferenceTransform,
+                    "Mounted weapon PixelSpringBone must bind FloorReferenceTransform to character root");
+            }
+
+            // Verify Swimsuit Buxianghuola mounts KaguraSuzu with dual 3-segment 5-color silk ribbons bound to root!
+            var swimPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PF_Unit_BuxianghuolaSwimsuit.prefab");
+            Assert.IsNotNull(swimPrefab);
+            var swimRig = swimPrefab.GetComponent<ChibiArticulatedRig>();
+            Assert.IsNotNull(swimRig);
+            Assert.AreEqual("KaguraSuzu", swimRig.EquippedRightWeaponId);
+            var swimSprings = swimRig.RightHandPropRoot.GetComponentsInChildren<PixelSpringBone>(true);
+            Assert.AreEqual(2, swimSprings.Length);
+            Assert.AreSame(swimPrefab.transform, swimSprings[0].FloorReferenceTransform);
+
+            // Verify dedicated WeaponShowcase animation clip (ID 20) exists & shows right-hand prop cleanly!
+            var wsClip = ChibiAnimLibrary.RuntimeFallback.GetClip(ChibiAnimId.WeaponShowcase);
+            Assert.IsNotNull(wsClip);
+            Assert.Greater(wsClip.FrameCount, 0);
+            Assert.IsTrue(wsClip.frames[0].showRightHandProp, "WeaponShowcase idle clip must display right-hand weapon");
+        }
+
+        [Test]
+        public void ChibiArticulatedRig_EquipWeaponHotSwapsPropUpdatesSlashTintAndBindsFloorRef()
+        {
+            var catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(
+                "Assets/_Project/Data/Weapons/CharacterWeaponCatalog_Default.asset");
+            var chu2uPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PF_Unit_Chu2u.prefab");
+            Assert.IsNotNull(catalog);
+            Assert.IsNotNull(chu2uPrefab);
+
+            var inst = Object.Instantiate(chu2uPrefab);
+            try
+            {
+                var rig = inst.GetComponent<ChibiArticulatedRig>();
+                Assert.AreEqual("PlaceholderWand", rig.EquippedRightWeaponId);
+
+                var suzuDef = catalog.GetWeapon("KaguraSuzu");
+                var swapped = rig.EquipWeapon(suzuDef);
+                Assert.IsNotNull(swapped);
+                Assert.AreEqual("KaguraSuzu", rig.EquippedRightWeaponId);
+                Assert.AreEqual("sfx_kagura_bell", rig.WeaponSfxTag);
+                Assert.AreEqual(suzuDef.slashTintColor, rig.WeaponSlashTint);
+
+                var springs = swapped.GetComponentsInChildren<PixelSpringBone>(true);
+                Assert.AreEqual(2, springs.Length);
+                Assert.AreSame(inst.transform, springs[0].FloorReferenceTransform);
+                Assert.AreSame(inst.transform, springs[1].FloorReferenceTransform);
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
     }
 }

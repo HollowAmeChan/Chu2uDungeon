@@ -47,6 +47,7 @@ Shader "Chu2u/PixelToonLit"
         [IntRange] _StencilRef ("Stencil Ref (0=Default 4=FrontHair)", Range(0, 255)) = 0
         [Header(Character Internal Outline Mask)]
         _InternalOutlineMask ("Internal Outline Mask (0=Scene 1=Character)", Range(0, 1)) = 0.0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull Mode (0=Off 2=Back)", Float) = 2
     }
 
     SubShader
@@ -63,7 +64,7 @@ Shader "Chu2u/PixelToonLit"
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
 
-            Cull Back
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
 
@@ -113,13 +114,14 @@ Shader "Chu2u/PixelToonLit"
 
             #include "Chu2u_ShadowGrid.hlsl"
             float _Chu2uPixelRampSteps, _Chu2uShadowSteps;
-            half4 frag(Varyings IN) : SV_Target
+            half4 frag(Varyings IN, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half finalFade = _DitherFade * MaterialSphereFade(IN.positionWS);
                 ApplyBayerDither4x4(IN.positionCS.xy, finalFade);
 
                 float3 normalWS = normalize(IN.normalWS);
+                normalWS = IS_FRONT_VFACE(facing, normalWS, -normalWS);
                 float3 viewDirWS = normalize(GetWorldSpaceViewDir(IN.positionWS));
 
                 // Minecraft / Disgaea crisp uniform-texel planar UV when _UseWorldPixelUV > 0.5!
@@ -273,7 +275,7 @@ Shader "Chu2u/PixelToonLit"
             ZWrite On
             ZTest LEqual
             ColorMask 0
-            Cull Back
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -329,7 +331,7 @@ Shader "Chu2u/PixelToonLit"
 
             ZWrite On
             ColorMask R
-            Cull Back
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma target 3.0
@@ -350,7 +352,7 @@ Shader "Chu2u/PixelToonLit"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
-            Cull Back
+            Cull [_Cull]
             ZWrite On
             HLSLPROGRAM
             #pragma target 3.0
@@ -362,13 +364,14 @@ Shader "Chu2u/PixelToonLit"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "Chu2u_DepthNormals.hlsl"
             float _Chu2uEnablePixelDepthNormals;
-            PixelNormalsOutput Normals(Varyings IN)
+            PixelNormalsOutput Normals(Varyings IN, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
             {
                 clip(_Chu2uEnablePixelDepthNormals - 0.5);
                 UNITY_SETUP_INSTANCE_ID(IN);
                 half finalFade = _DitherFade * MaterialSphereFade(IN.positionWS);
                 ApplyBayerDither4x4(IN.positionCS.xy, finalFade);
-                return EncodePixelNormals(IN.normalWS, _InternalOutlineMask);
+                float3 nWS = IS_FRONT_VFACE(facing, IN.normalWS, -IN.normalWS);
+                return EncodePixelNormals(nWS, _InternalOutlineMask);
             }
             ENDHLSL
         }

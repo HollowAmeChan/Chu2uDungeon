@@ -33,8 +33,8 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
 
-            var clips = new ChibiAnimClip[20];
-            for (int i = 0; i < 20; i++)
+            var clips = new ChibiAnimClip[21];
+            for (int i = 0; i < 21; i++)
             {
                 var id = (ChibiAnimId)i;
                 string clipPath = $"{BaseClipsDir}/Anim_{i:00}_{id}.asset";
@@ -110,6 +110,19 @@ namespace Chu2uDungeon.Editor
                     new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
                 });
 
+            BuildCharacterOverrideSet(
+                "Buxianghuola",
+                new[] { "16 兔耳灵动", "17 铃铛清响", "18 茶点微笑", "19 红脸害羞", "20 巫女祈福", "21 嚼嚼团子", "22 不响嘘嘘", "23 红宝爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 20 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
             EnsurePropMeshes();
             AssetDatabase.SaveAssets();
             return lib;
@@ -123,18 +136,29 @@ namespace Chu2uDungeon.Editor
         public static Mesh GetCharacterWeaponMesh(string charName)
         {
             EnsurePropMeshes();
-            string name = charName switch
+            string signatureObj = charName switch
             {
-                "KomatsuMidori" => "Mesh_Prop_LeafStaff.asset",
-                "Sumire" => "Mesh_Prop_ThornBlade.asset",
-                _ => "Mesh_Prop_StarWand.asset"
+                "KomatsuMidori" => "Weapon_WateringCan.obj",
+                "Sumire" => "Weapon_WisteriaGrimoire.obj",
+                "Diudiu" => "Weapon_GiantSteelSpoon.obj",
+                "Buxianghuola" => "Weapon_GreatGohei_Body.obj",
+                "BuxianghuolaSwimsuit" => "Weapon_KaguraSuzu_Body.obj",
+                _ => null
             };
-            return AssetDatabase.LoadAssetAtPath<Mesh>($"{PropsMeshDir}/{name}");
+            if (!string.IsNullOrEmpty(signatureObj))
+            {
+                Mesh sigMesh = Chu2uSignatureWeaponsBuilder.LoadPrimaryMesh(signatureObj);
+                if (sigMesh != null) return sigMesh;
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Mesh>($"{PropsMeshDir}/Mesh_Prop_StarWand.asset");
         }
 
         public static Mesh GetShieldMesh()
         {
             EnsurePropMeshes();
+            Mesh sigShield = Chu2uSignatureWeaponsBuilder.LoadPrimaryMesh("Weapon_MiniShield.obj");
+            if (sigShield != null) return sigShield;
             return AssetDatabase.LoadAssetAtPath<Mesh>($"{PropsMeshDir}/Mesh_Prop_MiniShield.asset");
         }
 

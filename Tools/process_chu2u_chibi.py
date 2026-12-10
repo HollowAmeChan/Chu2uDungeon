@@ -535,10 +535,13 @@ def append_sock_stripes(local_verts, local_faces, local_pals, leg_pivot, leg_sti
 
 def append_shoeless_sock_column_foot(local_verts, local_faces, local_pals, leg_pivot, cx, cz):
     """
-    Replaces bulky round potato-ball feet with a crisp faceted low-poly SHOELESS SOCK COLUMN + EXTRUDED TOE:
-      1. Tall slim caramel-orange over-the-knee sock column (Y = 0.000 .. 0.212m, W ~ 0.104m)
-         with crisp double white horizontal cuff stripes near the top (Y = 0.165..0.198m);
-      2. Sleek forward-extruded sock toe (Z = cz+0.015 .. cz+0.150m, flat soft caramel underside, ZERO shoe sole!).
+    SOP v3.0 Option-A Plush Chibi Over-the-Knee Sock Column + Soft Rounded Extruded Sock Toe:
+      1. Balanced A-line plush caramel-orange OTK sock column (Y = 0.000 .. 0.216m):
+           - Top cuff (double white stripes): W = 0.116..0.120m (6.2 px @ 53 px/m)
+           - Mid calf:                        W = 0.124m        (6.6 px @ 53 px/m)
+           - Ankle & plump soft foot base:    W = 0.140m        (7.4 px @ 53 px/m)
+      2. Soft rounded forward-extruded shoeless sock toe (D = 0.230m, subtle SockShade floor underside, ZERO shoe sole!).
+      Harmonizes ground anchor weight with booted cast (8.2..8.9 px) while preserving airy shoeless sock identity!
     """
     def add_oriented_face(idxs, pal_idx, ref_pt):
         pts = [np.array(local_verts[k], dtype=np.float32) for k in idxs]
@@ -549,20 +552,20 @@ def append_shoeless_sock_column_foot(local_verts, local_faces, local_pals, leg_p
         local_faces.append(idxs)
         local_pals.append(pal_idx)
 
-    # --- Part A: Tall crisp 10-sided sock column (Y = 0.000 .. 0.212m) ---
+    # --- Part A: Plump 12-sided A-line plush sock column (Y = 0.000 .. 0.216m) ---
     # Each ring: (y, rx, rz, pal_below_to_this_ring)
     rings = [
-        (0.000, 0.052, 0.054, 13),  # ground contact ring
-        (0.014, 0.055, 0.057, 13),  # SockShade soft foot underside shadow
-        (0.066, 0.053, 0.055, 12),  # SockCaramel ankle
-        (0.120, 0.050, 0.051, 12),  # SockCaramel mid calf
-        (0.163, 0.049, 0.049, 12),  # SockCaramel below stripe 1
-        (0.176, 0.0505, 0.0505, 4), # TshirtWhite crisp OTK stripe 1!
-        (0.185, 0.049, 0.049, 12),  # SockCaramel gap
-        (0.198, 0.0505, 0.0505, 4), # TshirtWhite crisp OTK stripe 2!
-        (0.212, 0.0485, 0.0485, 12),# SockCaramel top cuff rim!
+        (0.000, 0.066, 0.069, 13),  # ground contact ring (W=0.132m)
+        (0.015, 0.070, 0.072, 13),  # SockShade soft floor shadow (W=0.140m = 7.4 px)
+        (0.068, 0.066, 0.068, 12),  # SockCaramel plump ankle (W=0.132m)
+        (0.124, 0.062, 0.063, 12),  # SockCaramel mid calf (W=0.124m = 6.6 px)
+        (0.164, 0.058, 0.059, 12),  # SockCaramel below stripe 1 (W=0.116m)
+        (0.177, 0.060, 0.0605, 4),  # TshirtWhite crisp OTK stripe 1!
+        (0.187, 0.058, 0.059, 12),  # SockCaramel gap
+        (0.200, 0.060, 0.0605, 4),  # TshirtWhite crisp OTK stripe 2!
+        (0.216, 0.057, 0.058, 12),  # SockCaramel top cuff rim!
     ]
-    sides = 10
+    sides = 12
     col_ring_bases = []
     for y, rx, rz, _ in rings:
         b = len(local_verts)
@@ -583,11 +586,11 @@ def append_shoeless_sock_column_foot(local_verts, local_faces, local_pals, leg_p
             ni = (i + 1) % sides
             add_oriented_face([b0 + i, b0 + ni, b1 + ni, b1 + i], pal, ref)
 
-    # Bottom cap (Y = 0.000) & top cuff cap (Y = 0.212) -> 100% watertight!
+    # Bottom cap (Y = 0.000) & top cuff cap (Y = 0.216) -> 100% watertight!
     bot_ctr_idx = len(local_verts)
     local_verts.append([cx - leg_pivot[0], 0.0 - leg_pivot[1], cz - leg_pivot[2]])
     top_ctr_idx = len(local_verts)
-    local_verts.append([cx - leg_pivot[0], 0.212 - leg_pivot[1], cz - leg_pivot[2]])
+    local_verts.append([cx - leg_pivot[0], 0.216 - leg_pivot[1], cz - leg_pivot[2]])
     ref_bot = np.array([cx - leg_pivot[0], 0.06 - leg_pivot[1], cz - leg_pivot[2]], dtype=np.float32)
     ref_top = np.array([cx - leg_pivot[0], 0.16 - leg_pivot[1], cz - leg_pivot[2]], dtype=np.float32)
     for i in range(sides):
@@ -595,25 +598,23 @@ def append_shoeless_sock_column_foot(local_verts, local_faces, local_pals, leg_p
         add_oriented_face([bot_ctr_idx, col_ring_bases[0] + ni, col_ring_bases[0] + i], 13, ref_bot)
         add_oriented_face([top_ctr_idx, col_ring_bases[-1] + i, col_ring_bases[-1] + ni], 12, ref_top)
 
-    # --- Part B: Sleek forward-extruded shoeless sock toe (+Z extrusion from lower column!) ---
-    # 8-point flat-bottom / soft-rounded-instep arch cross-section profile (u in [-1..+1], v in [0..1])
+    # --- Part B: Plush rounded forward-extruded shoeless sock toe (+Z extrusion, W=0.140m, D=0.230m!) ---
     arch_uv = [
         (-0.88, 0.00),  # 0 bottom-left
         ( 0.88, 0.00),  # 1 bottom-right
-        ( 1.00, 0.28),  # 2 lower-right side
-        ( 0.80, 0.78),  # 3 upper-right instep
-        ( 0.34, 1.00),  # 4 top-right ridge
-        (-0.34, 1.00),  # 5 top-left ridge
-        (-0.80, 0.78),  # 6 upper-left instep
-        (-1.00, 0.28),  # 7 lower-left side
+        ( 1.00, 0.30),  # 2 lower-right side
+        ( 0.82, 0.80),  # 3 upper-right instep
+        ( 0.35, 1.00),  # 4 top-right ridge
+        (-0.35, 1.00),  # 5 top-left ridge
+        (-0.82, 0.80),  # 6 upper-left instep
+        (-1.00, 0.30),  # 7 lower-left side
     ]
     n_arch = len(arch_uv)
-    # Cross-section slices from inside ankle column forward to rounded sock toe tip!
     toe_slices = [
-        (cz + 0.010, 0.050, 0.068),  # tucked cleanly inside lower column (zero seam)
-        (cz + 0.064, 0.053, 0.061),  # instep emerging forward
-        (cz + 0.110, 0.050, 0.050),  # forefoot
-        (cz + 0.140, 0.037, 0.035),  # rounded soft sock toe front
+        (cz + 0.015, 0.066, 0.076),  # tucked seamlessly inside plump ankle
+        (cz + 0.072, 0.070, 0.068),  # plump instep emerging forward (W=0.140m)
+        (cz + 0.120, 0.064, 0.055),  # rounded forefoot
+        (cz + 0.148, 0.048, 0.038),  # soft rounded sock toe front
     ]
     toe_ring_bases = []
     for z_pos, hw, ht in toe_slices:
@@ -632,14 +633,13 @@ def append_shoeless_sock_column_foot(local_verts, local_faces, local_pals, leg_p
         ref = np.array([cx - leg_pivot[0], hmid - leg_pivot[1], zmid - leg_pivot[2]], dtype=np.float32)
         for i in range(n_arch):
             ni = (i + 1) % n_arch
-            # Flat ground underside (edge 0->1) uses soft deeper caramel SockShade (13); upper sock toe uses SockCaramel (12)
             pal = 13 if i == 0 else 12
             add_oriented_face([b0 + i, b0 + ni, b1 + ni, b1 + i], pal, ref)
 
-    # Rounded front sock toe apex cap (cz + 0.150, y = 0.017) & back internal cap
+    # Rounded front sock toe apex cap (cz + 0.158, y = 0.018)
     tip_idx = len(local_verts)
-    local_verts.append([cx - leg_pivot[0], 0.017 - leg_pivot[1], (cz + 0.150) - leg_pivot[2]])
-    ref_tip = np.array([cx - leg_pivot[0], 0.018 - leg_pivot[1], (cz + 0.110) - leg_pivot[2]], dtype=np.float32)
+    local_verts.append([cx - leg_pivot[0], 0.018 - leg_pivot[1], (cz + 0.158) - leg_pivot[2]])
+    ref_tip = np.array([cx - leg_pivot[0], 0.018 - leg_pivot[1], (cz + 0.115) - leg_pivot[2]], dtype=np.float32)
     for i in range(n_arch):
         ni = (i + 1) % n_arch
         pal = 13 if i == 0 else 12
@@ -711,6 +711,327 @@ def compute_spherical_head_normals(v_arr):
     d[:, 1] *= 0.72
     norms = np.linalg.norm(d, axis=1, keepdims=True)
     return np.where(norms > 1e-8, d / np.maximum(norms, 1e-8), np.array([0.0, 0.0, 1.0], dtype=np.float32))
+
+
+def _append_swept_hair_lock(local_verts, local_faces, local_pals, centers, radii_wh, pal_per_ring):
+    """
+    Appends a watertight faceted 6-sided sculpted low-poly chibi hair lock swept along 3D centerline points.
+    centers: list of (x, y, z) in Head-local space (root -> tip)
+    radii_wh: list of (rx_tangent_width, rz_depth_thick) per ring
+    pal_per_ring: palette index per ring (last ring tapers to a crisp faceted hair tip!).
+    """
+    n_sides = 6
+    ring_bases = []
+    n_pts = len(centers)
+    for k in range(n_pts):
+        c = np.array(centers[k], dtype=np.float32)
+        if k == 0:
+            t = np.array(centers[1], dtype=np.float32) - c
+        elif k == n_pts - 1:
+            t = c - np.array(centers[k - 1], dtype=np.float32)
+        else:
+            t = np.array(centers[k + 1], dtype=np.float32) - np.array(centers[k - 1], dtype=np.float32)
+        tl = float(np.linalg.norm(t))
+        t = t / tl if tl > 1e-6 else np.array([0.0, -1.0, 0.0], dtype=np.float32)
+        # Build stable lateral frame: u along radial X-Z outward, v perpendicular
+        ref = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+        u = np.cross(ref, t)
+        ul = float(np.linalg.norm(u))
+        if ul < 1e-4:
+            u = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+        else:
+            u /= ul
+        v = np.cross(t, u)
+        vl = float(np.linalg.norm(v))
+        v = v / vl if vl > 1e-6 else np.array([0.0, 0.0, 1.0], dtype=np.float32)
+
+        rw, rd = radii_wh[k]
+        b = len(local_verts)
+        ring_bases.append(b)
+        for i in range(n_sides):
+            ang = 2.0 * math.pi * (i / float(n_sides))
+            pt = c + u * (rw * math.cos(ang)) + v * (rd * math.sin(ang))
+            local_verts.append([float(pt[0]), float(pt[1]), float(pt[2])])
+
+    def add_oriented(idxs, pal, ref_pt):
+        pts = [np.array(local_verts[k], dtype=np.float32) for k in idxs]
+        fc = np.mean(pts, axis=0)
+        n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        if float(np.dot(n, fc - ref_pt)) < 0.0:
+            idxs = list(reversed(idxs))
+        local_faces.append(idxs)
+        local_pals.append(pal)
+
+    for k in range(n_pts - 1):
+        b0, b1 = ring_bases[k], ring_bases[k + 1]
+        ref = 0.5 * (np.array(centers[k], dtype=np.float32) + np.array(centers[k + 1], dtype=np.float32))
+        pal = pal_per_ring[k + 1]
+        for i in range(n_sides):
+            ni = (i + 1) % n_sides
+            add_oriented([b0 + i, b0 + ni, b1 + ni, b1 + i], pal, ref)
+
+    # Root cap & crisp tapered anime hair tip cap
+    root_ctr = len(local_verts)
+    local_verts.append([float(x) for x in centers[0]])
+    tip_pt = np.array(centers[-1], dtype=np.float32) + (np.array(centers[-1], dtype=np.float32) - np.array(centers[-2], dtype=np.float32)) * 0.35
+    tip_ctr = len(local_verts)
+    local_verts.append([float(x) for x in tip_pt])
+    ref_root = np.array(centers[1], dtype=np.float32)
+    ref_tip = np.array(centers[-2], dtype=np.float32)
+    for i in range(n_sides):
+        ni = (i + 1) % n_sides
+        add_oriented([root_ctr, ring_bases[0] + ni, ring_bases[0] + i], pal_per_ring[0], ref_root)
+        add_oriented([tip_ctr, ring_bases[-1] + i, ring_bases[-1] + ni], pal_per_ring[-1], ref_tip)
+
+
+def deform_round_bob_crown(verts_list, crown_x_boost=0.130, crown_y_lift=0.016, lower_tuck=0.075):
+    """
+    Reshapes Tripo's pinched triangular upper hair crown into Chu2u's signature round, plush apple/egg bob
+    (plumping the upper temples y=0.28..0.46 while tucking the wide A-frame lower flare softly inward!).
+    Operates in Head-local space (y=0 at chin) so apex hair_top_y stays unchanged for proportion audit!
+    """
+    for p in verts_list:
+        x, y, z = p[0], p[1], p[2]
+        bell_x = math.exp(-((y - 0.375) / 0.108) ** 2)
+        x_scale = 1.0 + crown_x_boost * bell_x
+        z_scale = 1.0 + 0.055 * bell_x
+
+        # Tuck wide lower outer flare slightly inward (y < 0.20) so bob curves like ( ) instead of / \
+        if y < 0.20 and abs(x) > 0.16:
+            low_t = min(1.0, max(0.0, (0.20 - y) / 0.20))
+            outer_t = min(1.0, max(0.0, (abs(x) - 0.16) / 0.14))
+            x_scale -= lower_tuck * low_t * outer_t
+
+        # Lift sloping crown shoulders slightly to form a plump dome (0 lift at x=0 apex!)
+        shoulder_w = math.exp(-((y - 0.40) / 0.095) ** 2) * min(1.0, max(0.0, (abs(x) - 0.04) / 0.18))
+        p[0] = x * x_scale
+        p[1] = y + crown_y_lift * shoulder_w
+        p[2] = z * z_scale
+
+
+def mount_chu2u_sculpted_egg_head(shared_dir, out_dir, z_offset=-0.015):
+    """
+    Option 3A Midpoint (Chu2u & Chu2uAlien ONLY — leaves _Shared/Canonical_Head.obj untouched!):
+    Softens the flat square jaw corners of Canonical_Head halfway into a plump, cute chibi baby-oval chin
+    (retaining cute Q-version cheek fullness without either square boxiness or a pointy V-chin!).
+    """
+    src_p = os.path.join(shared_dir, "Canonical_Head.obj")
+    dst_p = os.path.join(out_dir, "Part_Head.obj")
+    verts, uvs, faces_raw = [], [], []
+    with open(src_p, "r", encoding="utf-8") as sf:
+        for line in sf:
+            if line.startswith("v "):
+                ps = line.split()
+                verts.append([float(ps[1]), float(ps[2]), float(ps[3])])
+            elif line.startswith("vt "):
+                uvs.append(line)
+            elif line.startswith("f "):
+                faces_raw.append(line)
+
+    v_arr = np.array(verts, dtype=np.float32)
+    xc_ref = 0.005
+    for i in range(len(v_arr)):
+        x, y, z = float(v_arr[i, 0]), float(v_arr[i, 1]), float(v_arr[i, 2])
+        dx = x - xc_ref
+        if y < 0.160:
+            t = min(1.0, max(0.0, (0.160 - y) / 0.160))
+            x_scale = 0.985 - 0.135 * (t ** 1.45)
+        else:
+            x_scale = 0.985
+        x_new = xc_ref * 0.45 + dx * x_scale
+
+        y_new = y
+        z_new = z
+        if y < 0.110:
+            jaw_w = ((0.110 - y) / 0.110) ** 1.20
+            nx = min(1.0, abs(dx) / 0.185)
+            # Gentle midpoint corner rounding (halfway between flat canonical & pointy V!)
+            y_new = y + jaw_w * (0.013 * (nx ** 1.60) - 0.0015 * (1.0 - nx ** 1.40))
+            if z > 0.06:
+                z_new = z - 0.007 * jaw_w * (nx ** 1.80)
+
+        v_arr[i, 0] = x_new
+        v_arr[i, 1] = y_new
+        v_arr[i, 2] = z_new + z_offset
+
+    vn_arr = compute_spherical_head_normals(v_arr)
+    out_l = ["# Chu2u Midpoint Baby-Oval Chibi Head (Option 3A, SOP Spherical Normals)\n"]
+    for p in v_arr:
+        out_l.append(f"v {p[0]:.6f} {p[1]:.6f} {p[2]:.6f}\n")
+    out_l.extend(uvs)
+    for n in vn_arr:
+        out_l.append(f"vn {n[0]:.6f} {n[1]:.6f} {n[2]:.6f}\n")
+    tcnt = 0
+    for fl in faces_raw:
+        toks = fl.split()[1:]
+        remapped = []
+        for tk in toks:
+            parts = tk.split("/")
+            vi = parts[0]
+            vti = parts[1] if len(parts) > 1 and parts[1] else "1"
+            remapped.append(f"{vi}/{vti}/{vi}")
+        out_l.append("f " + " ".join(remapped) + "\n")
+        tcnt += len(toks) - 2
+
+    with open(dst_p, "w", encoding="utf-8", newline="\n") as df:
+        df.writelines(out_l)
+    return {"file": "Part_Head.obj", "verts": len(v_arr), "polys": len(faces_raw), "tris": tcnt}
+
+
+def append_plush_cheek_wrapping_sidelocks(local_verts, local_faces, local_pals, z_face_front=0.268, lower_pal=15):
+    """
+    Sculpts lush, airy cheek-framing side-locks (鬓发) into Part_Hair around the midpoint baby-oval chin:
+    keeps eyes & cheeks bright and unpinched while hugging the lower jaw softly inward!
+    """
+    for sign in (-1.0, 1.0):
+        extra_drop = 0.014 if sign > 0 else 0.0
+
+        # 1. Primary Inner Cheek-Framing Side-Lock (stays cleanly outside cheek/eyes, curves gently around lower jaw!)
+        inner_centers = [
+            (sign * 0.204,  0.312, z_face_front - 0.052),
+            (sign * 0.218,  0.212, z_face_front - 0.020),
+            (sign * 0.212,  0.108, z_face_front - 0.012),
+            (sign * 0.184,  0.022, z_face_front - 0.022),
+            (sign * 0.146, -0.030 - extra_drop, z_face_front - 0.040),
+        ]
+        inner_radii = [
+            (0.024, 0.020),
+            (0.029, 0.024),
+            (0.027, 0.022),
+            (0.021, 0.018),
+            (0.010, 0.009),
+        ]
+        inner_pals = [1, 1, 1, 1, lower_pal]
+        _append_swept_hair_lock(local_verts, local_faces, local_pals, inner_centers, inner_radii, inner_pals)
+
+        # 2. Mid Round-Bob Volume Lock (full & fluffy at upper-mid cheek, soft inward curve at jaw!)
+        mid_centers = [
+            (sign * 0.232,  0.322, z_face_front - 0.105),
+            (sign * 0.262,  0.212, z_face_front - 0.088),
+            (sign * 0.252,  0.102, z_face_front - 0.082),
+            (sign * 0.214,  0.018, z_face_front - 0.085),
+            (sign * 0.172, -0.026, z_face_front - 0.095),
+        ]
+        mid_radii = [
+            (0.034, 0.032),
+            (0.042, 0.038),
+            (0.038, 0.034),
+            (0.028, 0.026),
+            (0.012, 0.011),
+        ]
+        mid_pals = [1, 1, 1, 1, 1]
+        _append_swept_hair_lock(local_verts, local_faces, local_pals, mid_centers, mid_radii, mid_pals)
+
+        # 3. Rear-Jaw Ear-Cover Round Lock (rounds out Side profile jawline!)
+        rear_centers = [
+            (sign * 0.228,  0.295, z_face_front - 0.175),
+            (sign * 0.248,  0.178, z_face_front - 0.168),
+            (sign * 0.232,  0.070, z_face_front - 0.158),
+            (sign * 0.194, -0.010, z_face_front - 0.152),
+        ]
+        rear_radii = [
+            (0.036, 0.038),
+            (0.040, 0.042),
+            (0.034, 0.036),
+            (0.014, 0.015),
+        ]
+        rear_pals = [1, 1, 1, 1]
+        _append_swept_hair_lock(local_verts, local_faces, local_pals, rear_centers, rear_radii, rear_pals)
+
+
+def append_chu2u_big_glasses(local_verts, local_faces, local_pals, z_front=0.285):
+    """
+    Sculpts Chu2u's signature TOP-WIDE / BOTTOM-NARROW Wellington/Boston OPEN-LENS glasses into Part_HeadAcc
+    (strictly matching 04_chu2u_face_closeup.png: flat sleek brow bar, gently flared upper-outer corners,
+     distinctly tapered rounded U-bottom, high nose bridge, refined delicate frame thickness, 100% open lenses!).
+    """
+    def add_oriented_quad(idxs, pal, ref_pt):
+        pts = [np.array(local_verts[k], dtype=np.float32) for k in idxs]
+        fc = np.mean(pts, axis=0)
+        n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        if float(np.dot(n, fc - ref_pt)) < 0.0:
+            idxs = list(reversed(idxs))
+        local_faces.append(idxs)
+        local_pals.append(pal)
+
+    def add_box(cx, cy, cz, sx, sy, sz, pal):
+        hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+        b = len(local_verts)
+        corners = [
+            (cx - hx, cy - hy, cz - hz), (cx + hx, cy - hy, cz - hz),
+            (cx + hx, cy + hy, cz - hz), (cx - hx, cy + hy, cz - hz),
+            (cx - hx, cy - hy, cz + hz), (cx + hx, cy - hy, cz + hz),
+            (cx + hx, cy + hy, cz + hz), (cx - hx, cy + hy, cz + hz),
+        ]
+        for p in corners:
+            local_verts.append([p[0], p[1], p[2]])
+        ref = np.array([cx, cy, cz], dtype=np.float32)
+        for quad in (
+            [b+0, b+3, b+2, b+1], [b+4, b+5, b+6, b+7],
+            [b+0, b+1, b+5, b+4], [b+2, b+3, b+7, b+6],
+            [b+0, b+4, b+7, b+3], [b+1, b+2, b+6, b+5],
+        ):
+            add_oriented_quad(quad, pal, ref)
+
+    # 1. Twin TOP-WIDE / BOTTOM-NARROW tapered open rims (20 segs for silky smooth brow + U-bottom!)
+    n_seg = 20
+    rx_in, ry_in = 0.075, 0.068
+    z_back = z_front - 0.014
+    for sign in (-1.0, 1.0):
+        cx = sign * 0.106
+        cy = 0.150
+        rings = []
+        for (is_outer, zz) in (
+            (False, z_front),
+            (True,  z_front),
+            (True,  z_back),
+            (False, z_back),
+        ):
+            b = len(local_verts)
+            rings.append(b)
+            for i in range(n_seg):
+                ang = 2.0 * math.pi * (i / float(n_seg))
+                ca, sa = math.cos(ang), math.sin(ang)
+                # ca > 0 = outer temple side, ca < 0 = inner nose side (mirrored via sign)
+                sx_raw = math.copysign(abs(ca) ** 0.72, ca)
+                if sa >= 0.0:
+                    # Sleek flat top brow bar + subtle outer-top Wellington flare!
+                    sy = sa ** 0.50
+                    taper_x = 1.0 + 0.12 * (sa ** 0.65) + (0.075 * (sa ** 0.60) if ca > 0.0 else 0.0)
+                else:
+                    # Distinctly tapered, softly rounded U-bowl bottom (-26% narrower at chin!)
+                    bb = -sa
+                    sy = -(bb ** 0.80)
+                    taper_x = 1.0 - 0.26 * (bb ** 1.10)
+
+                bar_w = (0.0125 + 0.0032 * max(0.0, sa)) if is_outer else 0.0
+                rx = rx_in + bar_w
+                ry = ry_in + bar_w
+                px = cx + sign * (rx * sx_raw * taper_x)
+                py = cy + ry * sy
+                # Subtle facial curvature recess for outer corners
+                pz = zz - 0.015 * ((px / 0.21) ** 2)
+                local_verts.append([px, py, pz])
+
+        for i in range(n_seg):
+            ni = (i + 1) % n_seg
+            p_mid = 0.25 * (
+                np.array(local_verts[rings[0] + i]) + np.array(local_verts[rings[1] + i]) +
+                np.array(local_verts[rings[2] + i]) + np.array(local_verts[rings[3] + i])
+            )
+            for r0, r1 in ((0, 1), (1, 2), (2, 3), (3, 0)):
+                add_oriented_quad([rings[r0] + i, rings[r0] + ni, rings[r1] + ni, rings[r1] + i], 14, p_mid)
+
+        # High temple arm attached cleanly to upper-outer brow corner + official green (left) / pink (right) hinge tag!
+        arm_x = sign * 0.200
+        arm_y = 0.196
+        arm_z0 = z_front - 0.018
+        add_box(arm_x, arm_y, arm_z0 - 0.074, 0.011, 0.013, 0.150, 14)
+        accent_pal = 6 if sign < 0 else 10
+        add_box(arm_x + sign * 0.004, arm_y, arm_z0 - 0.003, 0.009, 0.017, 0.015, accent_pal)
+
+    # 2. High sleek nose bridge connecting both inner upper rims (at upper ~1/3 just like 04_chu2u_face_closeup!)
+    add_box(0.0, 0.190, z_front - 0.007, 0.050, 0.013, 0.013, 14)
 
 
 def write_palette_png(out_path):
@@ -1048,6 +1369,14 @@ def process_chu2u(
         pts = V[vset]
         return pts.min(axis=0), pts.max(axis=0), pts.mean(axis=0), pts
 
+    # Align Chu2u leg stance cleanly to canonical cast width (+/- 0.088m, matching Diudiu & Chu2uAlien)
+    # so Option-A 0.140m plush sock feet keep a crisp ~2px center gap at 53 px/m!
+    for lkey, target_x in (("LegL", 0.088), ("LegR", -0.088)):
+        l_vs = sorted({vi for fa in part_faces[lkey] for vi in fa})
+        if l_vs:
+            dx_leg = target_x - float(V[l_vs, 0].mean())
+            V[l_vs, 0] += dx_leg
+
     t_min, t_max, _, _ = bounds_of("Torso")
     h_min, _, _, _ = bounds_of("Head")
     al_min, al_max, _, _ = bounds_of("ArmL")
@@ -1112,6 +1441,13 @@ def process_chu2u(
 
         if part_name == "Torso":
             append_conformal_torso_details(local_verts, local_faces, plist, piv, c01_verts_world)
+        elif part_name == "Hair":
+            deform_round_bob_crown(local_verts, crown_x_boost=0.130, crown_y_lift=0.016, lower_tuck=0.075)
+            append_plush_cheek_wrapping_sidelocks(local_verts, local_faces, plist, z_face_front=0.268, lower_pal=15)
+        elif part_name == "HeadAcc":
+            # Move clips/antennas gently with the rounded crown BEFORE appending the glasses!
+            deform_round_bob_crown(local_verts, crown_x_boost=0.130, crown_y_lift=0.016, lower_tuck=0.040)
+            append_chu2u_big_glasses(local_verts, local_faces, plist, z_front=0.285)
         elif part_name == "LegL" and leg_stick_l_world is not None:
             append_sock_stripes(local_verts, local_faces, plist, piv, leg_stick_l_world)
             append_shoeless_sock_column_foot(local_verts, local_faces, plist, piv,
@@ -1204,7 +1540,7 @@ def process_chu2u(
             df.writelines(out_l)
         return {"file": dst_name, "verts": vcnt, "polys": fcnt, "tris": tcnt}
 
-    manifest["parts"]["Head"] = mount_shared_obj("Canonical_Head.obj", "Part_Head.obj", z_offset=-0.015)
+    manifest["parts"]["Head"] = mount_chu2u_sculpted_egg_head(shared_dir, out_dir, z_offset=-0.015)
     manifest["parts"]["FacePlate"] = mount_shared_obj("Canonical_FacePlate.obj", "Part_FacePlate.obj", z_offset=-0.015)
 
     pal_path = os.path.join(out_dir, "Tex_Chu2u_Palette.png")

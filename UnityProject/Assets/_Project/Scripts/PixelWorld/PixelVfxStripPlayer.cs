@@ -16,6 +16,7 @@ namespace Chu2uDungeon.PixelWorld
         private MaterialPropertyBlock _mpb;
         private Camera _cachedWorldCamera;
 
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColsId = Shader.PropertyToID("_Cols");
         private static readonly int RowsId = Shader.PropertyToID("_Rows");
         private static readonly int RowIndexId = Shader.PropertyToID("_RowIndex");
@@ -31,7 +32,7 @@ namespace Chu2uDungeon.PixelWorld
             Hide();
         }
 
-        public void ShowFrame(int rowIndex, int frameIndex, int animTick = 0)
+        public void ShowFrame(int rowIndex, int frameIndex, int animTick = 0, Color? tintOverride = null)
         {
             if (quadRenderer == null) return;
             quadRenderer.enabled = true;
@@ -42,6 +43,10 @@ namespace Chu2uDungeon.PixelWorld
             _mpb.SetFloat(RowIndexId, Mathf.Clamp(rowIndex, 0, rows - 1));
             _mpb.SetFloat(FrameIndexId, Mathf.Clamp(frameIndex, 0, columns - 1));
             _mpb.SetFloat(AnimTickId, animTick);
+            if (tintOverride.HasValue)
+            {
+                _mpb.SetColor(BaseColorId, tintOverride.Value);
+            }
             quadRenderer.SetPropertyBlock(_mpb);
         }
 

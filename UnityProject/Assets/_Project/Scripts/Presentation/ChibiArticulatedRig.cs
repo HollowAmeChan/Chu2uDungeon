@@ -38,7 +38,8 @@ namespace Chu2uDungeon.Presentation
         Walk = 1,
         Happy = 2,
         Battle = 3,
-        Hurt = 4
+        Hurt = 4,
+        WeaponShowcase = 5
     }
 
     /// <summary>
@@ -81,6 +82,13 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Transform groundVfxAnchor;
         [SerializeField] private PixelVfxStripPlayer groundVfxPlayer;
         [SerializeField] private PixelVfxStripPlayer auraVfxPlayer;
+
+        [Header("Signature Weapon Profile (Phase 2 Catalog & Runtime Hot-Swap)")]
+        [SerializeField] private string equippedRightWeaponId = "";
+        [SerializeField] private string equippedLeftWeaponId = "";
+        [SerializeField] private Color weaponSlashTint = Color.white;
+        [SerializeField] private string weaponSfxTag = "";
+        [SerializeField] private bool showRightWeaponDuringVictory = false;
 
         [Header("Procedural & Legacy Compatibility Settings")]
         [SerializeField] private ChibiRigPose defaultPose = ChibiRigPose.Idle;
@@ -145,6 +153,12 @@ namespace Chu2uDungeon.Presentation
         public int ActiveExpressionIndex => (int)_currentExpression;
         public EmotionBubbleType ActiveEmotionBubble => _activeEmotionBubble;
         public SkillCastTargetSide CastTargetSide => _castTargetSide;
+        public string EquippedRightWeaponId => equippedRightWeaponId;
+        public string EquippedLeftWeaponId => equippedLeftWeaponId;
+        public Color WeaponSlashTint => weaponSlashTint;
+        public string WeaponSfxTag => weaponSfxTag;
+        public GameObject RightHandPropRoot => rightHandPropRoot;
+        public GameObject LeftHandPropRoot => leftHandPropRoot;
 
         public void SetClockFps(int fps)
         {
@@ -164,7 +178,7 @@ namespace Chu2uDungeon.Presentation
             }
             else
             {
-                SetPose((ChibiRigPose)Mathf.Clamp(poseIndex, 0, 4));
+                SetPose((ChibiRigPose)Mathf.Clamp(poseIndex, 0, 5));
             }
         }
 
@@ -189,7 +203,7 @@ namespace Chu2uDungeon.Presentation
 
         public void PlayAnimById(int animId, bool loop)
         {
-            var id = (ChibiAnimId)Mathf.Clamp(animId, 0, 19);
+            var id = (ChibiAnimId)Mathf.Clamp(animId, 0, 20);
             PlayAnim(id, loopOverride: loop);
         }
 
@@ -335,6 +349,93 @@ namespace Chu2uDungeon.Presentation
             CacheBaseState();
         }
 
+        public void ConfigureWeaponProfile(
+            string rightWeaponId,
+            string leftWeaponId,
+            Color slashTint,
+            string sfxTag,
+            bool showDuringVictory)
+        {
+            equippedRightWeaponId = rightWeaponId ?? "";
+            equippedLeftWeaponId = leftWeaponId ?? "";
+            weaponSlashTint = slashTint;
+            weaponSfxTag = sfxTag ?? "";
+            showRightWeaponDuringVictory = showDuringVictory;
+        }
+
+        /// <summary>
+        /// Runtime Phase 2 weapon hot-swap: mounts a WeaponDefinition (Prefab with PixelSpringBone chains or fallback Mesh)
+        /// into HandRSocket / HandLSocket, binds all weapon spring-bone floor collision references to this character root,
+        /// and updates per-weapon slash VFX tint & SFX tag cleanly.
+        /// </summary>
+        public GameObject EquipWeapon(WeaponDefinition def, Transform floorRefOverride = null)
+        {
+            if (def == null) return null;
+            bool isRight = def.slot == WeaponEquipSlot.RightHand;
+            Transform socket = isRight ? rightHandSocket : leftHandSocket;
+            if (socket == null) return null;
+
+            GameObject oldProp = isRight ? rightHandPropRoot : leftHandPropRoot;
+            bool wasActive = oldProp != null && oldProp.activeSelf;
+            if (oldProp != null)
+            {
+                if (Application.isPlaying) Destroy(oldProp);
+                else DestroyImmediate(oldProp);
+            }
+
+            GameObject spawned;
+            if (def.weaponPrefab != null)
+            {
+                spawned = Instantiate(def.weaponPrefab, socket, false);
+                spawned.name = isRight ? $"Prop_HandR_{def.weaponId}" : $"Prop_HandL_{def.weaponId}";
+            }
+            else
+            {
+                spawned = new GameObject(isRight ? $"Prop_HandR_{def.weaponId}" : $"Prop_HandL_{def.weaponId}");
+                spawned.transform.SetParent(socket, false);
+                if (def.fallbackMesh != null)
+                {
+                    var mf = spawned.AddComponent<MeshFilter>();
+                    mf.sharedMesh = def.fallbackMesh;
+                    var mr = spawned.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = def.fallbackMaterial;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    mr.receiveShadows = true;
+                }
+            }
+
+            spawned.transform.localPosition = def.localPositionOffset;
+            spawned.transform.localRotation = Quaternion.Euler(def.localEulerOffset);
+            spawned.transform.localScale = def.localScale == Vector3.zero ? Vector3.one : def.localScale;
+
+            Transform floorRef = floorRefOverride != null ? floorRefOverride : transform;
+            var springs = spawned.GetComponentsInChildren<PixelSpringBone>(true);
+            for (int i = 0; i < springs.Length; i++)
+            {
+                if (springs[i] != null)
+                {
+                    springs[i].ConfigureFloorCollision(true, floorRef, springs[i].FloorPlaneY);
+                    springs[i].ResetState();
+                }
+            }
+
+            spawned.SetActive(wasActive);
+            if (isRight)
+            {
+                rightHandPropRoot = spawned;
+                equippedRightWeaponId = def.weaponId ?? "";
+                weaponSlashTint = def.slashTintColor;
+                weaponSfxTag = def.sfxTag ?? "";
+                showRightWeaponDuringVictory = def.showDuringVictory;
+            }
+            else
+            {
+                leftHandPropRoot = spawned;
+                equippedLeftWeaponId = def.weaponId ?? "";
+            }
+            return spawned;
+        }
+
         public void ConfigureGroundAndAuraVfx(
             Transform groundAnchor,
             PixelVfxStripPlayer groundPlayer,
@@ -401,6 +502,7 @@ namespace Chu2uDungeon.Presentation
             ChibiRigPose.Happy => ChibiAnimId.Victory,
             ChibiRigPose.Battle => ChibiAnimId.BattleIdle,
             ChibiRigPose.Hurt => ChibiAnimId.Hurt,
+            ChibiRigPose.WeaponShowcase => ChibiAnimId.WeaponShowcase,
             _ => ChibiAnimId.Idle
         };
 
@@ -410,6 +512,7 @@ namespace Chu2uDungeon.Presentation
             ChibiAnimId.Victory or ChibiAnimId.GetItem or ChibiAnimId.LevelUp => ChibiRigPose.Happy,
             ChibiAnimId.BattleIdle or ChibiAnimId.AttackMelee or ChibiAnimId.SkillCast or ChibiAnimId.Guard => ChibiRigPose.Battle,
             ChibiAnimId.Hurt or ChibiAnimId.Faint or ChibiAnimId.Defeat => ChibiRigPose.Hurt,
+            ChibiAnimId.WeaponShowcase => ChibiRigPose.WeaponShowcase,
             _ => ChibiRigPose.Idle
         };
 
@@ -615,16 +718,24 @@ namespace Chu2uDungeon.Presentation
                 emotionBubble.SetBubble(resolvedBubble);
             }
 
-            // Socket Props visibility
+            // Socket Props visibility (with clean PixelSpringBone reset on activation for ribboned weapons like KaguraSuzu!)
             if (rightHandPropRoot != null)
             {
-                bool showR = _forceRightProp || kf.showRightHandProp;
-                if (rightHandPropRoot.activeSelf != showR) rightHandPropRoot.SetActive(showR);
+                bool showR = _forceRightProp || kf.showRightHandProp || (showRightWeaponDuringVictory && animId == ChibiAnimId.Victory);
+                if (rightHandPropRoot.activeSelf != showR)
+                {
+                    rightHandPropRoot.SetActive(showR);
+                    if (showR) ResetChildSprings(rightHandPropRoot);
+                }
             }
             if (leftHandPropRoot != null)
             {
                 bool showL = _forceLeftProp || kf.showLeftHandProp;
-                if (leftHandPropRoot.activeSelf != showL) leftHandPropRoot.SetActive(showL);
+                if (leftHandPropRoot.activeSelf != showL)
+                {
+                    leftHandPropRoot.SetActive(showL);
+                    if (showL) ResetChildSprings(leftHandPropRoot);
+                }
             }
             if (overheadItemPropRoot != null)
             {
@@ -632,16 +743,16 @@ namespace Chu2uDungeon.Presentation
                 if (overheadItemPropRoot.activeSelf != showItem) overheadItemPropRoot.SetActive(showItem);
             }
 
-            // 12 FPS Combat & Action VFX Strips
+            // 12 FPS Combat & Action VFX Strips (tints SlashArc cleanly to equipped weapon's signature palette!)
             if (slashVfxPlayer != null)
             {
                 if (_forceSlashVfx)
                 {
-                    slashVfxPlayer.ShowFrame(0, Mathf.Abs(resolvedTick) % 6);
+                    slashVfxPlayer.ShowFrame(0, Mathf.Abs(resolvedTick) % 6, resolvedTick, weaponSlashTint);
                 }
                 else if (kf.vfxTrigger == ChibiVfxTrigger.SlashArc)
                 {
-                    slashVfxPlayer.ShowFrame(0, kf.vfxFrame);
+                    slashVfxPlayer.ShowFrame(0, kf.vfxFrame, resolvedTick, weaponSlashTint);
                 }
                 else
                 {
@@ -707,6 +818,16 @@ namespace Chu2uDungeon.Presentation
             {
                 _lastFiredEventTick = resolvedTick;
                 OnAnimEvent?.Invoke(animId, kf.animEvent);
+            }
+        }
+
+        private static void ResetChildSprings(GameObject rootGo)
+        {
+            if (rootGo == null) return;
+            var springs = rootGo.GetComponentsInChildren<PixelSpringBone>(true);
+            for (int i = 0; i < springs.Length; i++)
+            {
+                if (springs[i] != null) springs[i].ResetState();
             }
         }
 

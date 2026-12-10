@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_Buxianghuola
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: Buxianghuola
+  uniqueExpressionLabels:
+  - "16 \u5154\u8033\u7075\u52A8"
+  - "17 \u94C3\u94DB\u6E05\u54CD"
+  - "18 \u8336\u70B9\u5FAE\u7B11"
+  - "19 \u7EA2\u8138\u5BB3\u7F9E"
+  - "20 \u5DEB\u5973\u7948\u798F"
+  - "21 \u56BC\u56BC\u56E2\u5B50"
+  - "22 \u4E0D\u54CD\u5618\u5618"
+  - "23 \u7EA2\u5B9D\u7231\u5FC3"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 5
+    expressionSlot: 17
+  - animId: 9
+    expressionSlot: 20
+  - animId: 4
+    expressionSlot: 19
+  - animId: 19
+    expressionSlot: 17
+  - animId: 18
+    expressionSlot: 23

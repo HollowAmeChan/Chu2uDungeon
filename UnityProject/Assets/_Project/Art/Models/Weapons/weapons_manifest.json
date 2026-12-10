@@ -1,0 +1,129 @@
+{
+  "palette": [
+    "LacquerBlack",
+    "ShrineGold",
+    "GoldDeep",
+    "SilkPurple",
+    "SilkWhite",
+    "SilkCoralRed",
+    "SilkLemonGold",
+    "SilkJadeMint",
+    "GardenSage",
+    "GardenLightMint",
+    "PastelSkyBlue",
+    "BlossomPink",
+    "GrimoirePlum",
+    "SilverMid",
+    "SteelLight",
+    "SteelShadow"
+  ],
+  "great_gohei_chains": {
+    "GoheiShideL": {
+      "pivots_local_unity": [
+        [
+          -0.135,
+          0.76,
+          0.0
+        ],
+        [
+          -0.135,
+          0.51,
+          0.0
+        ]
+      ],
+      "tip_local_unity": [
+        -0.02,
+        -0.25,
+        0.0
+      ]
+    },
+    "GoheiShideR": {
+      "pivots_local_unity": [
+        [
+          0.135,
+          0.76,
+          0.0
+        ],
+        [
+          0.135,
+          0.51,
+          0.0
+        ]
+      ],
+      "tip_local_unity": [
+        0.02,
+        -0.25,
+        0.0
+      ]
+    },
+    "GoheiRibbon": {
+      "pivots_local_unity": [
+        [
+          0.0,
+          0.73,
+          0.032
+        ],
+        [
+          0.0,
+          0.51,
+          0.032
+        ]
+      ],
+      "tip_local_unity": [
+        0.0,
+        -0.22,
+        0.02
+      ]
+    }
+  },
+  "kagura_suzu_chains": {
+    "SuzuRibbonA": {
+      "pivots_local_unity": [
+        [
+          0.0,
+          -0.172,
+          0.007
+        ],
+        [
+          0.0,
+          -0.392,
+          0.007
+        ],
+        [
+          0.0,
+          -0.612,
+          0.007
+        ]
+      ],
+      "tip_local_unity": [
+        0.0,
+        -0.24,
+        0.0
+      ]
+    },
+    "SuzuRibbonB": {
+      "pivots_local_unity": [
+        [
+          0.0,
+          -0.175,
+          -0.018
+        ],
+        [
+          0.0,
+          -0.39,
+          -0.018
+        ],
+        [
+          0.0,
+          -0.605,
+          -0.018
+        ]
+      ],
+      "tip_local_unity": [
+        0.0,
+        -0.24,
+        0.0
+      ]
+    }
+  }
+}

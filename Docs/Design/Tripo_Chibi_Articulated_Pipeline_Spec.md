@@ -1,6 +1,6 @@
-# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v3.0 · 双参考分权 + 两段式高质感低模印象流 + 共享头脸俯视适配 + 精细脸饰独立件）
+# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v3.1 · 双参考分权 + 保原UV限色量化 + 通用弹簧挂件 + 双面渲染）
 
-> **生效状态**：正式生产规范 v3.0（已通过 SP 隐藏角色 **丢丢不丢丢 `Diudiu`** 首个端到端实机验证并锁版固化）  
+> **生效状态**：正式生产规范 v3.1（已由 SP 隐藏角色 **丢丢不丢丢 `Diudiu`** 与 **不响嚯啦 `Buxianghuola`** 全链路实机验证并锁版固化）  
 > **适用范围**：所有主角 / 同期队友 / SP 隐藏角色的 **新建生产（SOP-A）** 与 **后期微调/迭代（SOP-B）**  
 > **核心铁律 · 双参考彻底分权（严禁“画质降维环”！）**：
 > - **上游生图 & Tripo 重建的唯一风格质感母图**：[KomatsuMidori_ClayLowPoly_StyleMaster.jpg](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg)（镜像：`Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg`）。
@@ -23,7 +23,7 @@
 | **全局像素密度** | **`53 px/m`**（`1060×596`，单角色画布高约 `63~68 px`） | `PixelGrid.WorldPixelsPerMeter = 53f`、`PixelResolutionPreset.R1060x596` |
 | **外轮廓描边** | **4 邻域内描边（零外扩变胖）**，`lineDarken = 0.20`（≈ sRGB `0.48`），尖角/1px 细肢 `0.48×` 二次深化 + `18%` 深暖墨锚点 `(0.018, 0.012, 0.024)`；材质 `_OutlineWidth = 0` | `Chu2u_PixelOutlineComposite.shader`、`PixelWorldTypes.cs` |
 | **角色专属内线** | **默认锁定 `柔和内线 (internalLineStrength = 0.65f)`**（深度二阶跃迁 + 深度连续凹折法向），经 `_CameraNormalsTexture.a`（`_InternalOutlineMask = 1`）严格限定在角色像素内部，场景/地板/墙体默认为 `0`（0 外环渗色） | `Chu2u_DepthNormals.hlsl`、`Chu2u_PixelToonLit.shader`、`Chu2u_PixelOutlineComposite.shader` |
-| **光影与阴影** | 4 阶离散 Toon + 阴影吸附；角色 `_ShadowTint = (0.64, 0.68, 0.82)` | `Chu2u_PixelToonLit.shader`、`Chu2uCoreAssetsBuilder.cs` |
+| **光影、阴影与双面渲染（SOP v3.1）** | 4 阶离散 Toon + 阴影吸附；角色 `_ShadowTint = (0.64, 0.68, 0.82)`；关节角色材质（`MakeChibiToon`）默认开启 **`_Cull = 0` 双面渲染**，配合 `ForwardLit` / `DepthNormals` 中的 `FRONT_FACE_SEMANTIC`（`IS_FRONT_VFACE` 背面法线自动翻转），彻底解决倒地/仰视时裙摆内侧、喇叭袖口、单层发片透空问题（WebGL2 GLES3x 零警告） | `Chu2u_PixelToonLit.shader`、`Chu2uCoreAssetsBuilder.cs` |
 | **体态与头身比（终版包围盒锁定）** | **以发顶 `Hair Top = 1.18 m`（不含高帽/呆毛）为统一高度锚点**（含帽最高 `≤ 1.31 m`）；下巴 `Chin Y = 0.675 m`（`[0.63..0.71]`）；头骨 `W×H×D ≈ 0.43×0.44×0.44 m`（`D/W ≈ 1.02` 四向饱满不扁头）；头发外廓宽 **`0.68 m`**（横宽型 **`W/H ≈ 1.22`**，头宽/身宽 **`≈ 1.84×`**）；腿+靴高 **`0.36 m`**、单靴宽 **`0.165 m`**。身体、服装与头发保持 **Faceted 硬面法线**；**面部头骨（`Part_Head.obj`）强制采用球形法线传递（Spherical Normal Transfer）** | `KomatsuMidori_FinalCanonical_4View.png`、`Chibi_Canonical_Proportion_Blueprint.png`、`Tools/audit_character_proportions.py` |
 | **共享标准头脸底座（SOP v2.5 铁律）** | **所有新建人形角色必须直接挂载 `_Shared/Canonical_Head.obj` + `_Shared/Canonical_FacePlate.obj`**（仅把 Tripo 生成的 `Part_Hair` 与 `Part_HeadAcc` 拼到标准头骨上，按需微调 Z 对齐保证 `+4.0 cm` 刘海余量）！永久锁定宽平脸颊坡度、`0.433×0.441×0.443 m` 饱满球形法线头骨、UV Swatch 0 自动随角色变肤色，以及 **绝对毫米 FacePlate 常量（`half_w = 0.192 m`, `y_bot = chin + 0.038 m`, `y_top = chin + 0.260 m`）**，彻底根绝不同角色脸颊斜率不一致、俯视眼睛怼出脸外、眼距/眼高漂移和嘴巴空间不足问题 | `Tools/build_shared_canonical_head.py`、`_Shared/Canonical_*.obj`、`Tools/process_chu2u_chibi.py` |
 | **面部球形法线传递（NPR 铁律）** | **`Part_Head.obj` 禁止使用硬面法线！**直接复用已烘焙球形法线的 `_Shared/Canonical_Head.obj`（或自行按球心 `(0, ymin + 0.42·H, zc - 0.10·D)` 计算平滑椭球法线 `normalize(dx, 0.72·dy, dz)` 并以 `ModelImporterNormals.Import` 导入），彻底消除 3/4 与斜俯视角下的脸颊多边形脏影及脸部误触发折角内线 | `Tools/build_shared_canonical_head.py`、`Tools/process_tripo_chibi.py`、`Tools/process_sumire_chibi.py` |
@@ -103,9 +103,12 @@
 2. **俯视工程适配、共享标准头脸替换与比例审计（SOP v3.0 核心承接层！）**：
    - **为什么在这步调比例**：Stage 0B → Tripo 产出的是自然和谐的 2 头身低模雕塑原胚（网格干净美观）；进引擎后的**俯视适配（头高补偿、宽脸颊眼区放大、脖子微抬防斜俯视角压扁）**全部由本阶段确定性完成，实现“上游颜值最高 + 下游全队体态 100% 统一”！
    - **标准头脸替换**：直接以 `_Shared/Canonical_Head.obj` + `_Shared/Canonical_FacePlate.obj` 替换 Tripo 原始头骨；将 Tripo 拆出的 `Part_Hair.obj` / `Part_HeadAcc.obj` 精准包裹套合到标准头骨上（对齐发顶 `1.18 m`、下巴 `0.675 m`，保证刘海前缘与 FacePlate 留有 `+4.0 cm` 干净呼吸空间），并对颈部/领口施加顺滑抬升避免斜下视角压扁脖子；
-   - **精细脸部饰品与刘海发夹保护（实机必守铁律！）**：
+   - **精细脸部饰品、前发贴额与薄饰件抗内描边保护（SOP v3.1 实机铁律！）**：
+     - **复杂服饰「保原 UV + 分部位限色量化 16 色图集」**：凡角色含跨粗面复杂衣纹（如和风 V 领、胸饰、双面喇叭袖、兔耳渐变内衬），采用 `1024×1024`（Point 采样）混合图集——左侧 `0..127 px` 保留 16 格纯色 Swatch（Swatch 0 仍锁定肤色供 `Canonical_Head` 复用），右侧 `128..1023 px` 保留 Tripo 原始 UV 并按身体部位限制允许色桶逐像素量化；同时将 `mask_bare_skin` 严格限定在颈部/露肩/真实裸肤区，杜绝暖色布料或白袜/白袖被误归类成肉色渗透；
+     - **前发贴额控制（杜绝脸部帽檐阴影！）**：替换 `Canonical_Head` 后，**严禁**将后脑壳的 Z 轴外扩系数套用给前刘海！前刘海前端必须贴合在 `Canonical_FacePlate` 外侧 **`+1.0~2.4 cm`**（约 `Z ∈ [+0.232..+0.256 m]`），既不穿模也不悬空成帽檐，避免斜上方平行光在眼睛与额头上投下大块灰影；
+     - **薄装饰件按 `53 px/m` 内描边逆向加粗**：纸垂（御币）、耳结、细缎带在低像素下会被内描边吞噬，必须在脚本中实体增厚（`≥ 2.0 cm`）并按对称镜像放大，确保 `53 px/m` 实机轮廓清晰醒目；
      - 若角色佩戴立体粗框眼镜（如丢丢的大泪滴眼镜），保留 Tripo 独立眼镜拓扑岛并入 `Part_HeadAcc`（`_StencilRef = 0`），居中对齐眼带并前置 `Canonical_FacePlate` **`+1.8 cm`**，保持镜片 100% 镂空，确保 24 套表情清晰不遮糊；
-     - 清理 Tripo 原始嘴/眉小岛时，**务必排除高饱和发饰/发夹色岛**（如珊瑚粉/鹅黄斜刘海发夹），避免内侧发夹因 `|xc| < 0.12` 被误删，并确保刘海发夹在 `53 px/m` 正视/3/4 视角下完整露在镜框外上方且侧视零悬空；
+     - 清理 Tripo 原始嘴/眉小岛时，**务必排除高饱和发饰/发夹/铃铛/纸垂色岛**（如珊瑚粉/鹅黄斜刘海发夹），避免误删，并确保发夹在 `53 px/m` 下完整露在镜框外上方且侧视零悬空；
    - **自动比例审计（必跑！）**：分件导出后立刻运行 [audit_character_proportions.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/audit_character_proportions.py) 对照小松绿终版 12 项包围盒指标（`python Tools/audit_character_proportions.py <CharName>`），仅对超差项做残差微调直至 12 项核心指标落入绿色容差带！
 3. **产物检查清单**（输出于 `UnityProject/Assets/_Project/Art/Models/Characters/<CharName>/`）：
    - `Part_Head.obj`（纯净肤色、0 烘焙五官、**强制球形法线传递 `spherical_normals=True`** 杜绝脸颊多边形脏影）；
@@ -147,9 +150,12 @@
      - `M_<CharName>_Hair.mat`：同上，仅 **`_StencilRef=4`**（供眼睛前置透刘海）；
      - `M_<CharName>_FacePlate.mat`：`Chu2u/PixelFacePlate`，`_BaseMap=Common`（`_Cols=4, _Rows=4, _CommonCount=16`）、`_UniqueMap=Unique`（`_UniqueCols=4, _UniqueRows=2, _HasUniqueMap=1`）、`_EyeMaskMinY=0.42`、`_OverHairAlpha=0.72`；
    - 按 `rig_manifest.json` 组装关节树：`Visuals (PixelPolicyNode: SnapToCameraGrid + Quantized16Dir)` → `RigRoot` → `TorsoPivot`（含 `HeadPivot`[`Head`/`Hair`/`HeadAcc`/`FacePlate`/`EmotionBubbleSocket`/`TwinTailLPivot`/`TwinTailRPivot`]、`ArmLPivot`[`HandLSocket`]、`ArmRPivot`[`HandRSocket`]、`OverheadItemSocket`、`TailPivot`）+ `LegLPivot` + `LegRPivot`，自动挂载 `ChibiAnimLibrary`、角色 `Override_<Char>Set`、`OverheadEmotionBubble`、`PixelVfxStripPlayer` 与脚底 `FootShadow`，保存为 `Assets/_Project/Prefabs/Characters/PF_Unit_<CharName>.prefab`。
-   - **双马尾/尾巴/长飘带二次物理**：凡分件包含 `Part_TwinTailL/R.obj` 或 `Part_Tail.obj`，在 `rig_manifest.json` 的 `spring_tips_unity_lh` 中写入局部末端向量，构建器自动挂载 [PixelSpringBone.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelSpringBone.cs) 并绑定 `floorReferenceTransform`（默认 `enableFloorCollision = true`, `floorPlaneY = 0.02f`，12 FPS 拍点提交 + 躯干排斥球 + 地板防穿透；后置双马尾材质使用 `_StencilRef=0`）。
+   - **双马尾 / 尾巴 / 长后发 / 兽耳 / 纸垂二次物理（SOP v3.1 通用挂件协议）**：
+     - 凡分件包含 `Part_TwinTailL/R`、`Part_Tail(_0/_1)`、**`Part_EarL/R`** 或 **`Part_ShideL/R`**，在 `rig_manifest.json` 的 `spring_tips_unity_lh` 中写入局部末端向量，构建器自动挂载 [PixelSpringBone.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelSpringBone.cs) 并开启 `enableFloorCollision = true`（`floorPlaneY = 0.02f`，12 FPS 拍点提交 + 躯干排斥球 + 地板防穿透；后置挂件材质使用 `_StencilRef=0`）；
+     - **兽耳（`Part_EarL/R`）**：枢轴藏入耳根铃铛/发冠内，采用低重力直立弹簧（`gravity ≈ 0.04, stiffness ≈ 0.42, maxConeDeg ≈ 14°`）；**白纸垂/长耳饰（`Part_ShideL/R`）**：枢轴藏入耳饰顶部，采用高重力摆锤弹簧（`gravity ≈ 0.92, stiffness ≈ 0.30, maxConeDeg ≈ 24°`）；`EstimateHeadLocalMaxY` 按子层级局部顶高计算确保情绪气泡高于长耳；
+     - **整片长后发（`tailAsBackHair: true`）**：必须挂在 **`HeadPivot`** 下并向 `rig.Configure` 传入 `tail: null` 禁用动物尾巴摇摆；切分线上提至后脑勺弧面下方并向发帽内深藏 `10 cm`、两段间重叠 `7.5 cm` 且枢轴严格居中 `X = 0`，配合 `excludeRoot = false`（`stiffness ≈ 0.34, damping ≈ 0.28, maxConeDeg ≈ 18°`），实现后脑勺以下整片长发顺滑飘动且零断裂露缝。
 3. **在 [PixelStabilityLabBuilder.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/Editor/PixelStabilityLabBuilder.cs) 注册角色**：
-   - `Zone1_Characters`：`Row00_KomatsuMidori`（`z = +2.2`）、`Row01_Chu2u`（`z = -0.4`）、`Row02_Sumire`（`z = -3.0`）、`Row03_Diudiu`（`z = -5.6`，SP隐藏）；每排固定 6 位。
+   - `Zone1_Characters`：`Row00_KomatsuMidori`（`z = +2.2`）、`Row01_Chu2u`（`z = -0.4`）、`Row02_Sumire`（`z = -3.0`）、`Row03_Diudiu`（`z = -5.6`，SP隐藏）、`Row04_Buxianghuola`（`z = -8.2`，SP隐藏）、`Row05_Chu2uAlien`（`z = -10.8`，羽啾外星人外套）、`Row06_BuxianghuolaSwimsuit`（`z = -13.4`，SP隐藏 · 不响嚯啦夏日）；每排固定 6 位。
    - `Zone4_ActionPhysicsTheater`（动作与物理演播台，位于 `(-32, 0, 0)`）：在 `PixelTheaterStageController` 中按分类（`主播 / SP隐藏 / 粉丝`）注册角色槽位（通过可扩展弹出选择框切换），支持点播 20 套动画（单次/循环）、24 表情、8 情绪泡泡、道具/刀光、5 条物理运动测试轨及 `1.0x/0.5x/0.25x` + 逐帧单步调试。
 4. **执行重建**：在 Unity Editor 中依次运行 `Chu2uAnimationAssetsBuilder.BuildAllAnimationAssets()`、`Chu2uCoreAssetsBuilder` 重建 Prefab 与 `PixelStabilityLabBuilder.RebuildLab()`。
 
@@ -214,21 +220,31 @@ Docs/
       Diudiu_FinalCanonical_4View.png                   # 丢丢不丢丢（SP隐藏）终版正交四视图（SOP v3.0 首个全链路验证：大泪滴眼镜/双珊瑚粉发夹/双马尾/USB鼠尾）
       Diudiu_Golden_MultiView_Archive.png               # 丢丢不丢丢 HD + 53 px/m 5向实机黄金多视图归档
       Diudiu_24Expressions_Live_Showcase.png            # 丢丢不丢丢 24 双图集表情实机归档（开放式眼镜片零遮挡）
+      Buxianghuola_FinalCanonical_4View.png             # 不响嚯啦（SP隐藏）终版正交四视图（SOP v3.1标杆：贴额前发/双面渲染/保原UV量化图集/5组弹簧：兔耳+纸垂+全段长后发）
+      Buxianghuola_Golden_MultiView_Archive.png         # 不响嚯啦 HD + 53 px/m 5向实机黄金多视图归档
+      Buxianghuola_24Expressions_Live_Showcase.png      # 不响嚯啦 24 双图集表情实机归档（红宝石哑光渐变眼系 + 8 套巫女女仆 SP 特化表情）
+      BuxianghuolaSwimsuit_FinalCanonical_4View.png     # 不响嚯啦·夏日泳装（SP隐藏）终版正交四视图（夏日荷叶边短裙/暖桃腰腹斜红绳/四瓣白花/樱花水引/花饰木屐/5组弹簧+共用红宝石表情）
+      BuxianghuolaSwimsuit_Golden_MultiView_Archive.png # 不响嚯啦·夏日泳装 HD + 53 px/m 5向实机黄金多视图归档
+      BuxianghuolaSwimsuit_24Expressions_Live_Showcase.png # 不响嚯啦·夏日泳装 24 双图集表情实机归档（共用红宝石双图集与 Override_Buxianghuola）
   References/                                         # 本地参考（.gitignore 排除，严禁入库）
     01_Chu2u_羽啾/                                     # 羽啾官方立绘 + BREAK_URP 3D 渲染参考
     02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg           # 上游哑光低模质感母图原件（与 CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg 一致）
     02_Viridis_小松绿/StyleRef_Komatsu_FinalCanonical_4View.png # 下游引擎终版四视图镜像（仅用于 Stage 2 比例对照，不用于上游生图）
     03_Sumire_枝堇/                                    # 枝堇官方 3 差分立绘 + Q 版 + 小粉螈参考
     SP角色—丢丢不丢丢/                                  # 丢丢不丢丢官方参考 + Stage 0A Clay-LowPoly LookDev 母图
+    SP角色—不响嚯啦/                                    # 不响嚯啦官方参考 + Stage 0A Clay-LowPoly LookDev 母图
 Tools/
   audit_character_proportions.py                      # 12 项黄金包围盒比例自动审计工具（必跑门禁）
   process_tripo_chibi.py                              # Tripo OBJ -> 9 分件 + 16 色板 UV + FacePlate + rig_manifest
   process_diudiu_chibi.py                             # 丢丢不丢丢（SP隐藏）Tripo Smart Mesh P2 -> 15 分件 + 开放式大泪滴眼镜 + 双弹簧链管线
+  process_buxianghuola_chibi.py                       # 不响嚯啦（SP隐藏）Tripo Smart Mesh P2 -> 15 分件 + 保原UV限色量化 + 贴额前发 + 兔耳/纸垂/全段后发5弹簧管线
+  process_buxianghuola_swimsuit_chibi.py              # 不响嚯啦·夏日泳装（SP隐藏）SOP v3.1 15 分件 + 保原UV限色量化 + 贴额前发 + 5弹簧 + 共用原版24表情管线
   face_atlas_common.py                                # 通用 4x4 表情与矢量超采样基础库
   generate_komatsu_face_sheet.py                      # 小松绿双图集（Common 4x4 + Unique 4x2）生成器
   generate_chu2u_face_sheet.py                        # 羽啾双图集生成器
   generate_sumire_face_sheet.py                       # 枝堇双图集生成器
   generate_diudiu_face_sheet.py                       # 丢丢不丢丢双图集生成器（含 8 套 SP 特化表情）
+  generate_buxianghuola_face_sheet.py                 # 不响嚯啦双图集生成器（红宝石哑光渐变眼 + 8 套 SP 特化表情）
   generate_emotion_and_vfx_sheets.py                  # 头顶情绪泡泡（6x8）与刀光/特效条图集生成器
   extract_face_atlas.py                               # 平涂肤底表情排图 -> 透明图集扣底工具
 UnityProject/Assets/_Project/

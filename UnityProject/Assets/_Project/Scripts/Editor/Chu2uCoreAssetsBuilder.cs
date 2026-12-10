@@ -370,6 +370,10 @@ namespace Chu2uDungeon.Editor
             BuildCosmicCatSolidJellyPrefabs(mats.FootShadow);
             BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
             BuildSumireArticulatedPrefab(mats.FootShadow);
+            BuildDiudiuArticulatedPrefab(mats.FootShadow);
+            BuildBuxianghuolaArticulatedPrefab(mats.FootShadow);
+            BuildChu2uAlienArticulatedPrefab(mats.FootShadow);
+            BuildBuxianghuolaSwimsuitArticulatedPrefab(mats.FootShadow);
         }
 
         public static void RebuildCosmicCatPrefabs()
@@ -1503,6 +1507,33 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void RebuildBuxianghuolaPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildBuxianghuolaArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildChu2uAlienPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildChu2uAlienArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildBuxianghuolaSwimsuitPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildBuxianghuolaSwimsuitArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildChu2uArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("Chu2u", shadowMaterial, hasTail: true, rigPhase: 0.0f);
@@ -1523,7 +1554,22 @@ namespace Chu2uDungeon.Editor
             BuildArticulatedChibiPrefab("Diudiu", shadowMaterial, hasTail: true, rigPhase: 0.25f);
         }
 
-        private static void BuildArticulatedChibiPrefab(string charName, Material shadowMaterial, bool hasTail, float rigPhase)
+        private static void BuildBuxianghuolaArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Buxianghuola", shadowMaterial, hasTail: true, rigPhase: 0.55f, tailAsBackHair: true);
+        }
+
+        private static void BuildChu2uAlienArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Chu2uAlien", shadowMaterial, hasTail: true, rigPhase: 0.15f, faceAndOverrideSource: "Chu2u");
+        }
+
+        private static void BuildBuxianghuolaSwimsuitArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("BuxianghuolaSwimsuit", shadowMaterial, hasTail: true, rigPhase: 0.72f, faceAndOverrideSource: "Buxianghuola", tailAsBackHair: true);
+        }
+
+        private static void BuildArticulatedChibiPrefab(string charName, Material shadowMaterial, bool hasTail, float rigPhase, string faceAndOverrideSource = null, bool tailAsBackHair = false)
         {
             string dir = $"{CharacterArtDir}/{charName}";
             string manifestFullPath = Path.GetFullPath(dir + "/rig_manifest.json");
@@ -1531,18 +1577,21 @@ namespace Chu2uDungeon.Editor
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
+            string srcChar = string.IsNullOrEmpty(faceAndOverrideSource) ? charName : faceAndOverrideSource;
+            string srcDir = $"{CharacterArtDir}/{srcChar}";
+
             ChibiAnimLibrary sharedAnimLibrary = Chu2uAnimationAssetsBuilder.BuildAllAnimationAssets();
-            ChibiAnimOverrideSet charOverrides = Chu2uAnimationAssetsBuilder.LoadOverrideSet(charName);
+            ChibiAnimOverrideSet charOverrides = Chu2uAnimationAssetsBuilder.LoadOverrideSet(srcChar);
 
             Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_{charName}_Palette.png", TextureWrapMode.Clamp, false);
 
             // Dual Face Atlas Protocol: Common (4x4 = 0..15) + Character Unique (4x2 = 16..23)
-            string commonFacePath = $"{dir}/Tex_Face_{charName}_Common_Sheet.png";
-            string uniqueFacePath = $"{dir}/Tex_Face_{charName}_Unique_Sheet.png";
+            string commonFacePath = $"{srcDir}/Tex_Face_{srcChar}_Common_Sheet.png";
+            string uniqueFacePath = $"{srcDir}/Tex_Face_{srcChar}_Unique_Sheet.png";
             bool hasDualAtlas = File.Exists(Path.GetFullPath(commonFacePath)) && File.Exists(Path.GetFullPath(uniqueFacePath));
             Texture2D faceCommonTex = hasDualAtlas
                 ? ImportPixelTexture(commonFacePath, TextureWrapMode.Clamp, true)
-                : ImportPixelTexture($"{dir}/Tex_Face_{charName}_Sheet.png", TextureWrapMode.Clamp, true);
+                : ImportPixelTexture($"{srcDir}/Tex_Face_{srcChar}_Sheet.png", TextureWrapMode.Clamp, true);
             Texture2D faceUniqueTex = hasDualAtlas
                 ? ImportPixelTexture(uniqueFacePath, TextureWrapMode.Clamp, true)
                 : null;
@@ -1638,6 +1687,7 @@ namespace Chu2uDungeon.Editor
                 mat.SetFloat("_EnableSphereDither", 0f);
                 if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", stencilRef);
                 if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
+                if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f); // Double-sided rendering for skirts, flared sleeves & hair!
                 EditorUtility.SetDirty(mat);
                 return mat;
             }
@@ -1768,7 +1818,8 @@ namespace Chu2uDungeon.Editor
                 foreach (var mf in headPivot.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
-                    float top = mf.sharedMesh.bounds.max.y;
+                    Vector3 localTop = new Vector3(0f, mf.sharedMesh.bounds.max.y, 0f);
+                    float top = headPivot.InverseTransformPoint(mf.transform.TransformPoint(localTop)).y;
                     if (top > maxY) maxY = top;
                 }
                 return maxY;
@@ -1838,6 +1889,64 @@ namespace Chu2uDungeon.Editor
                 MountPart(headPivot, "HeadAcc", bodyMat, true);
                 Renderer faceRenderer = MountPart(headPivot, "FacePlate", faceMat, castShadows: false);
 
+                var torsoRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.08f, 0f), 0.22f) };
+
+                // Optional spring-rigged upright ears (e.g., Buxianghuola tall bunny ears: perky bounce, minimal gravity droop!)
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_EarL.obj")))
+                {
+                    Vector3 pEarL = ParsePivot("EarL", pHead + new Vector3(-0.24f, 0.41f, 0.01f));
+                    Transform earLPivot = MakePivot("EarLPivot", headPivot, pEarL - pHead);
+                    MountPart(earLPivot, "EarL", bodyMat, true);
+                    Vector3 tipEarL = ParseSpringTip("EarL", new Vector3(-0.08f, 0.38f, 0.06f));
+                    var sbEarL = earLPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbEarL.ConfigureSingleBone(earLPivot, tipEarL,
+                        springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
+                        colliders: null, colliderTipRadius: 0.03f,
+                        breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_EarR.obj")))
+                {
+                    Vector3 pEarR = ParsePivot("EarR", pHead + new Vector3(0.24f, 0.41f, 0.01f));
+                    Transform earRPivot = MakePivot("EarRPivot", headPivot, pEarR - pHead);
+                    MountPart(earRPivot, "EarR", bodyMat, true);
+                    Vector3 tipEarR = ParseSpringTip("EarR", new Vector3(0.08f, 0.38f, 0.06f));
+                    var sbEarR = earRPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbEarR.ConfigureSingleBone(earRPivot, tipEarR,
+                        springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
+                        colliders: null, colliderTipRadius: 0.03f,
+                        breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f + 0.65f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
+                // Optional spring-rigged hanging shide / ribbon charms (anchored cleanly inside ear bells!)
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_ShideL.obj")))
+                {
+                    Vector3 pShideL = ParsePivot("ShideL", pHead + new Vector3(-0.29f, 0.45f, 0f));
+                    Transform shideLPivot = MakePivot("ShideLPivot", headPivot, pShideL - pHead);
+                    MountPart(shideLPivot, "ShideL", bodyMat, true);
+                    Vector3 tipShideL = ParseSpringTip("ShideL", new Vector3(-0.14f, -0.42f, 0.08f));
+                    var sbShideL = shideLPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbShideL.ConfigureSingleBone(shideLPivot, tipShideL,
+                        springStiffness: 0.30f, dampingRatio: 0.21f, gravity: 0.92f, maxConeDeg: 24f,
+                        colliders: torsoRepel, colliderTipRadius: 0.035f,
+                        breezeAmplitude: 0.55f, breezePhase: rigPhase * 2.3f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_ShideR.obj")))
+                {
+                    Vector3 pShideR = ParsePivot("ShideR", pHead + new Vector3(0.29f, 0.45f, 0f));
+                    Transform shideRPivot = MakePivot("ShideRPivot", headPivot, pShideR - pHead);
+                    MountPart(shideRPivot, "ShideR", bodyMat, true);
+                    Vector3 tipShideR = ParseSpringTip("ShideR", new Vector3(0.14f, -0.42f, 0.08f));
+                    var sbShideR = shideRPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbShideR.ConfigureSingleBone(shideRPivot, tipShideR,
+                        springStiffness: 0.30f, dampingRatio: 0.21f, gravity: 0.92f, maxConeDeg: 24f,
+                        colliders: torsoRepel, colliderTipRadius: 0.035f,
+                        breezeAmplitude: 0.55f, breezePhase: rigPhase * 2.3f + 0.85f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
                 float headMaxY = EstimateHeadLocalMaxY(headPivot);
 
                 // EmotionBubbleSocket mounted cleanly above head/hair/hat
@@ -1851,7 +1960,6 @@ namespace Chu2uDungeon.Editor
                 GameObject overheadItemProp = CreatePropMount(overheadItemSocket, "Prop_OverheadItem", Chu2uAnimationAssetsBuilder.GetOverheadItemMesh(), Vector3.one * 1.18f, false);
 
                 // Optional independent TwinTail pivots: supports 3-bone (Chu2u), 2-bone (Diudiu), or single-bone fallback!
-                var torsoRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.08f, 0f), 0.22f) };
                 if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL_0.obj")))
                 {
                     bool hasL2 = File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL_2.obj"));
@@ -1944,19 +2052,49 @@ namespace Chu2uDungeon.Editor
                         floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
                 }
 
+                GameObject MountWeaponDefinition(Transform socket, string propName, WeaponDefinition def, Mesh fallbackMesh)
+                {
+                    GameObject propGo;
+                    if (def != null && def.weaponPrefab != null)
+                    {
+                        propGo = (GameObject)PrefabUtility.InstantiatePrefab(def.weaponPrefab, socket);
+                        propGo.name = $"{propName}_{def.weaponId}";
+                        propGo.transform.localPosition = def.localPositionOffset;
+                        propGo.transform.localRotation = Quaternion.Euler(def.localEulerOffset);
+                        propGo.transform.localScale = def.localScale == Vector3.zero ? Vector3.one : def.localScale;
+                        // Bind every dynamic weapon spring chain (e.g. KaguraSuzu 5-color ribbons!) to character root floor plane!
+                        foreach (var sb in propGo.GetComponentsInChildren<PixelSpringBone>(true))
+                        {
+                            sb.ConfigureFloorCollision(true, root.transform, sb.FloorPlaneY);
+                        }
+                        propGo.SetActive(false);
+                        return propGo;
+                    }
+                    return CreatePropMount(socket, propName, def?.fallbackMesh != null ? def.fallbackMesh : fallbackMesh, Vector3.one, false);
+                }
+
+                CharacterWeaponCatalog weaponCatalog = Chu2uSignatureWeaponsBuilder.LoadOrBuildCatalog();
+                weaponCatalog.TryResolveForCharacter(charName, srcChar, out WeaponDefinition rightWeaponDef, out WeaponDefinition leftWeaponDef);
+
                 Transform armLPivot = MakePivot("ArmLPivot", torsoPivot, pArmL - pTorso);
                 MountPart(armLPivot, "ArmL", bodyMat, true);
-                Vector3 handLOffset = EstimateArmHandCenter(armLPivot, new Vector3(-0.11f, -0.15f, 0.02f));
+                Vector3 handLManifest = ParseVec3InBlock("sockets_local_unity_lh", "HandL", Vector3.zero);
+                Vector3 handLOffset = handLManifest != Vector3.zero
+                    ? handLManifest
+                    : EstimateArmHandCenter(armLPivot, new Vector3(-0.11f, -0.15f, 0.02f));
                 Transform handLSocket = MakePivot("HandLSocket", armLPivot, handLOffset);
                 handLSocket.localRotation = Quaternion.Euler(0f, -16f, 0f);
-                GameObject handLProp = CreatePropMount(handLSocket, "Prop_HandL", Chu2uAnimationAssetsBuilder.GetShieldMesh(), Vector3.one, false);
+                GameObject handLProp = MountWeaponDefinition(handLSocket, "Prop_HandL", leftWeaponDef, Chu2uAnimationAssetsBuilder.GetShieldMesh());
 
                 Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
                 MountPart(armRPivot, "ArmR", bodyMat, true);
-                Vector3 handROffset = EstimateArmHandCenter(armRPivot, new Vector3(0.11f, -0.15f, 0.02f));
+                Vector3 handRManifest = ParseVec3InBlock("sockets_local_unity_lh", "HandR", Vector3.zero);
+                Vector3 handROffset = handRManifest != Vector3.zero
+                    ? handRManifest
+                    : EstimateArmHandCenter(armRPivot, new Vector3(0.11f, -0.15f, 0.02f));
                 Transform handRSocket = MakePivot("HandRSocket", armRPivot, handROffset);
                 handRSocket.localRotation = Quaternion.Euler(68f, 0f, 0f);
-                GameObject handRProp = CreatePropMount(handRSocket, "Prop_HandR", Chu2uAnimationAssetsBuilder.GetCharacterWeaponMesh(charName), Vector3.one, false);
+                GameObject handRProp = MountWeaponDefinition(handRSocket, "Prop_HandR", rightWeaponDef, Chu2uAnimationAssetsBuilder.GetCharacterWeaponMesh(srcChar));
 
                 Transform tailPivot = null;
                 var tailRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.10f, 0.04f), 0.16f) };
@@ -1964,19 +2102,35 @@ namespace Chu2uDungeon.Editor
                 {
                     Vector3 pT0 = ParsePivot("Tail_0", pTail);
                     Vector3 pT1 = ParsePivot("Tail_1", pT0 + new Vector3(-0.12f, -0.08f, -0.18f));
-                    tailPivot = MakePivot("TailPivot", torsoPivot, pT0 - pTorso);
+                    Transform tailParent = tailAsBackHair ? headPivot : torsoPivot;
+                    Vector3 tailParentWorld = tailAsBackHair ? pHead : pTorso;
+                    tailPivot = MakePivot("TailPivot", tailParent, pT0 - tailParentWorld);
                     MountPart(tailPivot, "Tail_0", bodyMat, true);
                     Transform tail1Pivot = MakePivot("TailPivot_1", tailPivot, pT1 - pT0);
                     MountPart(tail1Pivot, "Tail_1", bodyMat, true);
 
                     Vector3 tipT1 = ParseSpringTip("Tail_1", Vector3.zero);
                     var sbTail = tailPivot.gameObject.AddComponent<PixelSpringBone>();
-                    sbTail.ConfigureChain(
-                        new[] { tailPivot, tail1Pivot }, tipT1,
-                        springStiffness: 0.25f, dampingRatio: 0.21f, gravity: 0.12f, maxConeDeg: 40f,
-                        tipScale: 0.46f, excludeRoot: false, colliders: tailRepel, colliderTipRadius: 0.035f,
-                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
-                        breezeAmplitude: 0.90f, breezePhase: rigPhase * 2.5f + 1.3f);
+                    if (tailAsBackHair)
+                    {
+                        // Full flowing back-hair curtain below back-of-skull: BOTH Tail_0 and Tail_1 sway smoothly
+                        // as a unified 2-bone chain (deeply tucked 10cm inside Part_Hair skull cap -> lively swing, ZERO gap!)
+                        sbTail.ConfigureChain(
+                            new[] { tailPivot, tail1Pivot }, tipT1,
+                            springStiffness: 0.34f, dampingRatio: 0.28f, gravity: 0.95f, maxConeDeg: 18f,
+                            tipScale: 0.52f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.055f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.48f, breezePhase: rigPhase * 2.1f);
+                    }
+                    else
+                    {
+                        sbTail.ConfigureChain(
+                            new[] { tailPivot, tail1Pivot }, tipT1,
+                            springStiffness: 0.25f, dampingRatio: 0.21f, gravity: 0.12f, maxConeDeg: 40f,
+                            tipScale: 0.46f, excludeRoot: false, colliders: tailRepel, colliderTipRadius: 0.035f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.90f, breezePhase: rigPhase * 2.5f + 1.3f);
+                    }
                 }
                 else if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail.obj")))
                 {
@@ -2028,13 +2182,22 @@ namespace Chu2uDungeon.Editor
                 auraCylPlayer.Configure(auraMr, cols: 6, rowCount: 3, billboard: false);
 
                 var rig = root.AddComponent<ChibiArticulatedRig>();
-                rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: rigPhase, tail: tailPivot);
+                rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: rigPhase, tail: tailAsBackHair ? null : tailPivot);
                 rig.ConfigureSocketsAndTheater(
                     charName, rigRoot, sharedAnimLibrary, charOverrides,
                     handRSocket, handLSocket, overheadItemSocket, bubbleSocket,
                     handRProp, handLProp, overheadItemProp,
                     emotionBubble, slashPlayer, actionPlayer);
                 rig.ConfigureGroundAndAuraVfx(groundVfxAnchor, groundMagicPlayer, auraCylPlayer);
+                if (rightWeaponDef != null)
+                {
+                    rig.ConfigureWeaponProfile(
+                        rightWeaponDef.weaponId,
+                        leftWeaponDef != null ? leftWeaponDef.weaponId : "",
+                        rightWeaponDef.slashTintColor,
+                        rightWeaponDef.sfxTag,
+                        rightWeaponDef.showDuringVictory);
+                }
 
                 // Soft translucent grounding contact AO quad
                 var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);

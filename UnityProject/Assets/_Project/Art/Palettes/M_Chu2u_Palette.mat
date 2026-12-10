@@ -34,6 +34,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 0.32
+    - _Cull: 0
     - _DitherFade: 1
     - _EnableSphereDither: 0
     - _InternalOutlineMask: 1

@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1b389cb2426d0f4e88cab6c4039fd93, type: 3}
+  m_Name: CharacterWeaponCatalog_Default
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.CharacterWeaponCatalog
+  weapons:
+  - weaponId: PlaceholderWand
+    displayName: "\u901A\u7528\u5360\u4F4D\u624B\u6756"
+    slot: 0
+    weaponPrefab: {fileID: 0}
+    fallbackMesh: {fileID: 4300000, guid: ae2477bf106f23b4c904c63257ba876f, type: 2}
+    fallbackMaterial: {fileID: 2100000, guid: 6571738acb65b904697a30eb3ba2ce04, type: 2}
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    slashTintColor: {r: 0.66, g: 0.96, b: 0.88, a: 1}
+    castAccentColor: {r: 0.55, g: 0.88, b: 1, a: 1}
+    sfxTag: sfx_weapon_swing
+    showDuringVictory: 0
+  - weaponId: WateringCan
+    displayName: "\u767D\u7EFF\u96CF\u83CA\u56ED\u827A\u82B1\u6D12"
+    slot: 0
+    weaponPrefab: {fileID: 475340079322434923, guid: e54a4d72ec68daa43ad0e2987f94270f, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 3ab8c4c97af57c841b4d72b16e942cb3, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: 0.02, y: -0.02, z: 0.04}
+    localEulerOffset: {x: -56, y: 8, z: -10}
+    localScale: {x: 1.04, y: 1.04, z: 1.04}
+    slashTintColor: {r: 0.62, g: 0.96, b: 0.56, a: 1}
+    castAccentColor: {r: 0.56, g: 0.92, b: 0.62, a: 1}
+    sfxTag: sfx_watering_splash
+    showDuringVictory: 0
+  - weaponId: WisteriaGrimoire
+    displayName: "\u7D2B\u85E4\u9B54\u6CD5\u4E66"
+    slot: 0
+    weaponPrefab: {fileID: 2115010845897894177, guid: 664abad55dd9054418a0ad168df155c6, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 90dc8b6557b13eb439044325b8abb550, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: 0.02, y: 0.01, z: 0.03}
+    localEulerOffset: {x: -42, y: -18, z: -12}
+    localScale: {x: 1.06, y: 1.06, z: 1.06}
+    slashTintColor: {r: 0.78, g: 0.54, b: 1, a: 1}
+    castAccentColor: {r: 0.76, g: 0.52, b: 0.98, a: 1}
+    sfxTag: sfx_grimoire_cast
+    showDuringVictory: 0
+  - weaponId: GiantSteelSpoon
+    displayName: "\u5DE8\u5927\u94C1\u996D\u52FA"
+    slot: 0
+    weaponPrefab: {fileID: 6709669041180415249, guid: 7cc89df1f6a95764fb7e18ba5d861f33, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: a9a5e6442437f7c4a960b2f509cda5e1, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: 0.01, y: 0.03, z: 0.02}
+    localEulerOffset: {x: -24, y: 12, z: -8}
+    localScale: {x: 1.08, y: 1.08, z: 1.08}
+    slashTintColor: {r: 0.84, g: 0.92, b: 1, a: 1}
+    castAccentColor: {r: 0.78, g: 0.88, b: 1, a: 1}
+    sfxTag: sfx_spoon_bonk
+    showDuringVictory: 0
+  - weaponId: GreatGohei
+    displayName: "\u5DEB\u5973\u5927\u5FA1\u5E01"
+    slot: 0
+    weaponPrefab: {fileID: 595708002122828962, guid: 4c60a84a948819f4489b2f43d444aa73, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: c072ff674fac6c3428758a1612bf56c8, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: 0.02, y: 0.02, z: 0.02}
+    localEulerOffset: {x: -16, y: 0, z: -6}
+    localScale: {x: 1, y: 1, z: 1}
+    slashTintColor: {r: 1, g: 0.94, b: 0.82, a: 1}
+    castAccentColor: {r: 1, g: 0.88, b: 0.64, a: 1}
+    sfxTag: sfx_gohei_sweep
+    showDuringVictory: 0
+  - weaponId: KaguraSuzu
+    displayName: "\u4E09\u5C42\u91D1\u94C3\u795E\u4E50\u94C3"
+    slot: 0
+    weaponPrefab: {fileID: 4791896194456092432, guid: 1d9e6e331d5987b4eb6137e8853e670b, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 43b81c5fc77d840488e776946c357823, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: 0.01, y: 0.04, z: 0.02}
+    localEulerOffset: {x: -18, y: 0, z: -4}
+    localScale: {x: 1, y: 1, z: 1}
+    slashTintColor: {r: 1, g: 0.86, b: 0.44, a: 1}
+    castAccentColor: {r: 0.92, g: 0.78, b: 1, a: 1}
+    sfxTag: sfx_kagura_bell
+    showDuringVictory: 0
+  - weaponId: MiniShield
+    displayName: "\u901A\u7528\u5FAE\u76FE"
+    slot: 1
+    weaponPrefab: {fileID: 2398988195794646774, guid: d5048736a0c8a4e4d81711ff3582448d, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 59668d02447d0dd44ba5302ad5356026, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: f319a41e53a72d6459cd11026ca2b809, type: 2}
+    localPositionOffset: {x: -0.02, y: 0.01, z: 0.03}
+    localEulerOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    slashTintColor: {r: 1, g: 1, b: 1, a: 1}
+    castAccentColor: {r: 0.68, g: 0.8, b: 1, a: 1}
+    sfxTag: sfx_shield_guard
+    showDuringVictory: 0
+  characterBindings:
+  - characterId: Chu2u
+    defaultRightWeaponId: PlaceholderWand
+    defaultLeftWeaponId: MiniShield
+  - characterId: Chu2uAlien
+    defaultRightWeaponId: PlaceholderWand
+    defaultLeftWeaponId: MiniShield
+  - characterId: KomatsuMidori
+    defaultRightWeaponId: WateringCan
+    defaultLeftWeaponId: MiniShield
+  - characterId: Sumire
+    defaultRightWeaponId: WisteriaGrimoire
+    defaultLeftWeaponId: MiniShield
+  - characterId: Diudiu
+    defaultRightWeaponId: GiantSteelSpoon
+    defaultLeftWeaponId: MiniShield
+  - characterId: Buxianghuola
+    defaultRightWeaponId: GreatGohei
+    defaultLeftWeaponId: MiniShield
+  - characterId: BuxianghuolaSwimsuit
+    defaultRightWeaponId: KaguraSuzu
+    defaultLeftWeaponId: MiniShield

@@ -104,12 +104,17 @@ namespace Chu2uDungeon.Editor
         public static void RebuildLab()
         {
             InstallFeatures();
+            Chu2uSignatureWeaponsBuilder.BuildAllSignatureWeapons();
             Chu2uCoreAssetsBuilder.RebuildCosmicCatPrefabs();
             Chu2uCoreAssetsBuilder.RebuildChlorophyllPrefabs();
             Chu2uCoreAssetsBuilder.RebuildPinkAxolotlPrefabs();
             Chu2uCoreAssetsBuilder.RebuildChu2uPrefab();
             Chu2uCoreAssetsBuilder.RebuildKomatsuMidoriPrefab();
             Chu2uCoreAssetsBuilder.RebuildSumirePrefab();
+            Chu2uCoreAssetsBuilder.RebuildDiudiuPrefab();
+            Chu2uCoreAssetsBuilder.RebuildBuxianghuolaPrefab();
+            Chu2uCoreAssetsBuilder.RebuildChu2uAlienPrefab();
+            Chu2uCoreAssetsBuilder.RebuildBuxianghuolaSwimsuitPrefab();
 
             var existing = SceneManager.GetSceneByPath(ScenePath);
             if (existing.isLoaded && existing.isDirty) throw new BuildFailedException("Save the open lab scene before rebuilding.");
@@ -198,11 +203,14 @@ namespace Chu2uDungeon.Editor
             // ZONE 1: CHARACTERS (0, 0, 0) — Unified neutral studio floor, ZERO walls, 1 character per row!
             // =========================================================================
             var zoneChars = MakeZoneRoot("Zone1_Characters", Vector3.zero);
-            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0f, -0.14f, -1.7f), new Vector3(18f, 0.28f, 17.6f), studioFloorMat);
-            // Subtle hairline lane dividers between character rows (zero bright foot boxes!)
-            AddFloorBox(zoneChars.transform, "RowDivider_0_1", new Vector3(0f, 0.002f,  0.90f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
-            AddFloorBox(zoneChars.transform, "RowDivider_1_2", new Vector3(0f, 0.002f, -1.70f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
-            AddFloorBox(zoneChars.transform, "RowDivider_2_3", new Vector3(0f, 0.002f, -4.30f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0.75f, -0.14f, -5.6f), new Vector3(20.5f, 0.28f, 26.0f), studioFloorMat);
+            // Subtle hairline lane dividers between character rows (7 slots: Raw / Idle / Walk / Happy / Back / 16D / WeaponShowcase!)
+            AddFloorBox(zoneChars.transform, "RowDivider_0_1", new Vector3(0.75f, 0.002f,  0.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_1_2", new Vector3(0.75f, 0.002f, -1.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_2_3", new Vector3(0.75f, 0.002f, -4.30f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_3_4", new Vector3(0.75f, 0.002f, -6.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_4_5", new Vector3(0.75f, 0.002f, -9.50f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_5_6", new Vector3(0.75f, 0.002f, -12.10f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
 
             // --- Row 0 (z = +2.2): Komatsu Midori (小松绿) ---
             var rowKomatsu = new GameObject("Row00_KomatsuMidori").transform;
@@ -255,6 +263,7 @@ namespace Chu2uDungeon.Editor
                 SpawnKomatsu("03_Komatsu_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
                 SpawnKomatsu("04_Komatsu_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
                 SpawnKomatsu("05_Komatsu_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnKomatsu("06_Komatsu_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
             // --- Row 1 (z = -0.4): Chu2u (羽啾) ---
@@ -311,6 +320,7 @@ namespace Chu2uDungeon.Editor
                 SpawnChu2u("03_Chu2u_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
                 SpawnChu2u("04_Chu2u_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
                 SpawnChu2u("05_Chu2u_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnChu2u("06_Chu2u_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
             // --- Row 2 (z = -3.0): Sumire (枝堇) ---
@@ -367,6 +377,7 @@ namespace Chu2uDungeon.Editor
                 SpawnSumire("03_Sumire_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
                 SpawnSumire("04_Sumire_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
                 SpawnSumire("05_Sumire_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnSumire("06_Sumire_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
             // --- Row 3 (z = -5.6): Diudiu (丢丢不丢丢 · SP Hidden Character) ---
@@ -422,6 +433,175 @@ namespace Chu2uDungeon.Editor
                 SpawnDiudiu("03_Diudiu_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
                 SpawnDiudiu("04_Diudiu_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
                 SpawnDiudiu("05_Diudiu_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnDiudiu("06_Diudiu_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 4 (z = -8.2): Buxianghuola (不响嚯啦 · SP Hidden Character) ---
+            var rowBuxianghuola = new GameObject("Row04_Buxianghuola").transform;
+            rowBuxianghuola.SetParent(zoneChars.transform, false);
+            rowBuxianghuola.localPosition = new Vector3(0f, 0f, -8.2f);
+
+            var rawBuxianghuola = BuildOrLoadRawTripoCharacterModel("Buxianghuola");
+            if (rawBuxianghuola != null)
+            {
+                var rawRoot = new GameObject("00_Buxianghuola_RawTripo_1.43m");
+                rawRoot.transform.SetParent(rowBuxianghuola, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawBuxianghuola.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.425f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.425f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawBuxianghuola.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var buxianghuolaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Buxianghuola.prefab");
+            if (buxianghuolaPrefab != null)
+            {
+                void SpawnBuxianghuola(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(buxianghuolaPrefab, rowBuxianghuola);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnBuxianghuola("01_Buxianghuola_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnBuxianghuola("02_Buxianghuola_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnBuxianghuola("03_Buxianghuola_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnBuxianghuola("04_Buxianghuola_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnBuxianghuola("05_Buxianghuola_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnBuxianghuola("06_Buxianghuola_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 5 (z = -10.8): Chu2uAlien (羽啾·外星人机能外套形态) ---
+            var rowChu2uAlien = new GameObject("Row05_Chu2uAlien").transform;
+            rowChu2uAlien.SetParent(zoneChars.transform, false);
+            rowChu2uAlien.localPosition = new Vector3(0f, 0f, -10.8f);
+
+            var rawChu2uAlien = BuildOrLoadRawTripoCharacterModel("Chu2uAlien");
+            if (rawChu2uAlien != null)
+            {
+                var rawRoot = new GameObject("00_Chu2uAlien_RawTripo_1.26m");
+                rawRoot.transform.SetParent(rowChu2uAlien, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawChu2uAlien.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.265f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.265f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawChu2uAlien.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var chu2uAlienPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Chu2uAlien.prefab");
+            if (chu2uAlienPrefab != null)
+            {
+                void SpawnChu2uAlien(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(chu2uAlienPrefab, rowChu2uAlien);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnChu2uAlien("01_Chu2uAlien_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnChu2uAlien("02_Chu2uAlien_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnChu2uAlien("03_Chu2uAlien_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnChu2uAlien("04_Chu2uAlien_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnChu2uAlien("05_Chu2uAlien_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnChu2uAlien("06_Chu2uAlien_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 6 (z = -13.4): BuxianghuolaSwimsuit (SP 隐藏角色 · 不响嚯啦夏日泳装) ---
+            var rowBuxSwim = new GameObject("Row06_BuxianghuolaSwimsuit").transform;
+            rowBuxSwim.SetParent(zoneChars.transform, false);
+            rowBuxSwim.localPosition = new Vector3(0f, 0f, -13.4f);
+
+            var rawBuxSwim = BuildOrLoadRawTripoCharacterModel("BuxianghuolaSwimsuit");
+            if (rawBuxSwim != null)
+            {
+                var rawRoot = new GameObject("00_BuxianghuolaSwimsuit_RawTripo_1.42m");
+                rawRoot.transform.SetParent(rowBuxSwim, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawBuxSwim.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.425f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.425f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawBuxSwim.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var buxSwimPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_BuxianghuolaSwimsuit.prefab");
+            if (buxSwimPrefab != null)
+            {
+                void SpawnBuxSwim(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(buxSwimPrefab, rowBuxSwim);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnBuxSwim("01_BuxianghuolaSwimsuit_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnBuxSwim("02_BuxianghuolaSwimsuit_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnBuxSwim("03_BuxianghuolaSwimsuit_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnBuxSwim("04_BuxianghuolaSwimsuit_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnBuxSwim("05_BuxianghuolaSwimsuit_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnBuxSwim("06_BuxianghuolaSwimsuit_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
             // =========================================================================
@@ -622,7 +802,10 @@ namespace Chu2uDungeon.Editor
                 ("KomatsuMidori", "小松绿",     TheaterCharacterCategory.Streamer, komatsuPrefab, "Theater_00_KomatsuMidori", new Vector3(0.45f, 0.35f,  2.2f)),
                 ("Chu2u",         "羽啾",       TheaterCharacterCategory.Streamer, chu2uPrefab,   "Theater_01_Chu2u",         new Vector3(0.45f, 0.35f, -0.4f)),
                 ("Sumire",        "枝堇",       TheaterCharacterCategory.Streamer, sumirePrefab,  "Theater_02_Sumire",        new Vector3(0.45f, 0.35f, -3.0f)),
-                ("Diudiu",        "丢丢不丢丢", TheaterCharacterCategory.SpHidden, diudiuPrefab,  "Theater_03_Diudiu",        new Vector3(0.45f, 0.35f, -5.6f)),
+                ("Diudiu",        "丢丢不丢丢",     TheaterCharacterCategory.SpHidden, diudiuPrefab,       "Theater_03_Diudiu",       new Vector3(0.45f, 0.35f,  -5.6f)),
+                ("Buxianghuola",         "不响嚯啦",       TheaterCharacterCategory.SpHidden, buxianghuolaPrefab, "Theater_04_Buxianghuola",         new Vector3(0.45f, 0.35f,  -8.2f)),
+                ("Chu2uAlien",           "羽啾(外星人外套)", TheaterCharacterCategory.Streamer, chu2uAlienPrefab,   "Theater_05_Chu2uAlien",           new Vector3(0.45f, 0.35f, -10.8f)),
+                ("BuxianghuolaSwimsuit", "不响嚯啦(夏日)",   TheaterCharacterCategory.SpHidden, buxSwimPrefab,      "Theater_06_BuxianghuolaSwimsuit", new Vector3(0.45f, 0.35f, -13.4f)),
             };
             var theaterActors = new GameObject[theaterSpecs.Length];
             var theaterEntries = new TheaterCharacterEntry[theaterSpecs.Length];

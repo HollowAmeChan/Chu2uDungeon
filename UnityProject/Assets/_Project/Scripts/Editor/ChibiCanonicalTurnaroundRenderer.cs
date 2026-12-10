@@ -32,6 +32,14 @@ namespace Chu2uDungeon.Editor
             Debug.Log("[ChibiCanonicalTurnaroundRenderer] Saved canonical 4-view: " + outPath);
         }
 
+        [MenuItem("Chu2u/Characters/Capture Chu2uAlien Canonical 4-View")]
+        public static void CaptureChu2uAlienCanonical()
+        {
+            string outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Docs/Design/CharacterArchive/Chu2uAlien_FinalCanonical_4View.png"));
+            CapturePrefab4View("Assets/_Project/Prefabs/Characters/PF_Unit_Chu2uAlien.prefab", outPath);
+            Debug.Log("[ChibiCanonicalTurnaroundRenderer] Saved canonical 4-view: " + outPath);
+        }
+
         public static void CapturePrefab4View(string prefabAssetPath, string outputPngPath)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabAssetPath);
