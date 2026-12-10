@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace Chu2uDungeon.PixelWorld
@@ -57,6 +58,21 @@ namespace Chu2uDungeon.PixelWorld
             Shader.SetGlobalFloat("_Chu2uShadowSteps", shadow);
             Shader.SetGlobalFloat("_Chu2uPixelScreenOutlineActive", edge);
             Shader.SetGlobalFloat("_Chu2uEnablePixelDepthNormals", edge);
+        }
+
+        public static void ConfigurePixelUrpCamera(Camera cam)
+        {
+            if (cam == null) return;
+            cam.allowMSAA = false;
+            cam.allowHDR = false;
+            var urpCam = cam.GetUniversalAdditionalCameraData();
+            if (urpCam != null)
+            {
+                urpCam.requiresDepthOption = CameraOverrideOption.On;
+                urpCam.requiresColorOption = CameraOverrideOption.Off;
+                urpCam.renderPostProcessing = false;
+                urpCam.antialiasing = AntialiasingMode.None;
+            }
         }
     }
 

@@ -12,13 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2af5d7bf7dced79479e8e65b05981482, type: 3}
   m_Name: Floor01_SignalAtrium
   m_EditorClassIdentifier: Chu2uDungeon.Dungeon::Chu2uDungeon.Dungeon.DungeonFloorAsset
-  FloorDisplayName: "0F \u7FBD\u557E\u5367\u5BA4 \xB7 1F \u516C\u53F8\u5F02\u5E38\u8D70\u5ECA"
+  FloorDisplayName: "1F \xB7 \u516C\u53F8\u5F02\u5E38\u8D70\u5ECA"
+  IsSafeFloor: 0
+  BiomeTheme: 0
   DangerLevel: 1
   Width: 20
   Height: 20
   StartCoord:
     X: 4
-    Y: 2
+    Y: 4
   StartFacing: 0
   Cells:
   - Floor: 0
@@ -614,8 +616,9 @@ MonoBehaviour:
     EastEdge: 0
     SouthEdge: 0
     WestEdge: 0
-    Prop: 0
-    PropNote: 
+    Prop: 6
+    PropNote: "\u8FD4\u56DE 0F \u7FBD\u557E\u5367\u5BA4\uFF08\u5B89\u5168\u533A \xB7
+      \u89E3\u9501\u7F16\u961F\u4E0E\u878D\u5408\uFF09"
   - Floor: 1
     NorthEdge: 1
     EastEdge: 0

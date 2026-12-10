@@ -25,6 +25,19 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject cosmicCatPurplePrefab;
         [SerializeField] private GameObject cosmicCatRedPrefab;
         [SerializeField] private GameObject cosmicCatYellowPrefab;
+        [SerializeField] private ChibiMorphPrefabBank morphPrefabs = new ChibiMorphPrefabBank();
+
+        public void ConfigureMorphPrefabs(ChibiMorphPrefabBank bank)
+        {
+            if (bank == null) return;
+            morphPrefabs = bank;
+            if (bank.chu2u != null) chu2uPrefab = bank.chu2u;
+            if (bank.cosmicCatGreen != null) cosmicCatGreenPrefab = bank.cosmicCatGreen;
+            if (bank.cosmicCatBlue != null) cosmicCatBluePrefab = bank.cosmicCatBlue;
+            if (bank.cosmicCatPurple != null) cosmicCatPurplePrefab = bank.cosmicCatPurple;
+            if (bank.cosmicCatRed != null) cosmicCatRedPrefab = bank.cosmicCatRed;
+            if (bank.cosmicCatYellow != null) cosmicCatYellowPrefab = bank.cosmicCatYellow;
+        }
 
         [Header("Stage Materials")]
         [SerializeField] private Material floorWarmMat;
@@ -496,13 +509,16 @@ namespace Chu2uDungeon.Presentation
         private static float ActorScale(BattleUnitState unit)
         {
             if (unit.IsBossOrFoe) return 2.15f;
-            if (unit.Species == FanMascotSpecies.Chu2u) return unit.VisualScale * 1.16f;
+            if (unit.Species == FanMascotSpecies.Chu2u ||
+                unit.Species == FanMascotSpecies.KomatsuMidori ||
+                unit.Species == FanMascotSpecies.Sumire)
+                return unit.VisualScale * 1.16f;
             return unit.VisualScale * (unit.Side == BattleSide.Player ? 1.27f : 0.94f);
         }
 
         private void SpawnUnitActor(BattleUnitState unit)
         {
-            GameObject prefab = ResolvePrefab(unit.Species);
+            GameObject prefab = ResolvePrefab(unit);
             var root = new GameObject($"BattleUnit_{unit.UnitId}");
             root.transform.SetParent(_stageRoot.transform, false);
 
@@ -665,6 +681,16 @@ namespace Chu2uDungeon.Presentation
                 }
                 return new Vector3(x, 0.05f, z);
             }
+        }
+
+        private GameObject ResolvePrefab(BattleUnitState unit)
+        {
+            if (morphPrefabs != null)
+            {
+                var resolved = morphPrefabs.ResolvePrefab(unit.MorphVariant, unit.Species);
+                if (resolved != null) return resolved;
+            }
+            return ResolvePrefab(unit.Species);
         }
 
         private GameObject ResolvePrefab(FanMascotSpecies species)

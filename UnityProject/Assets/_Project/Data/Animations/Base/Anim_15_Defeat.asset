@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c2fa3c73b6c6f45af2a620caba0277, type: 3}
+  m_Name: Anim_15_Defeat
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimClip
+  animId: 15
+  displayName: Defeat
+  wrapMode: 2
+  returnFallbackId: 0
+  loopStartFrame: 0
+  frames:
+  - durationTicks: 2
+    rootOffsetLocal: {x: 0, y: 0.0754717, z: -0.1}
+    rootEuler: {x: -34, y: 0, z: -8}
+    torsoBobTexels: 0
+    headOffsetLocal: {x: 0, y: -0.03, z: 0.01}
+    torsoEuler: {x: -4, y: 0, z: 0}
+    headEuler: {x: 10, y: 0, z: 0}
+    armLEuler: {x: -30, y: 0, z: -40}
+    armREuler: {x: -30, y: 0, z: 40}
+    legLEuler: {x: 0, y: 0, z: 0}
+    legREuler: {x: 0, y: 0, z: 0}
+    tailEuler: {x: 0, y: 0, z: 0}
+    expressionOverride: 5
+    allowAutoBlink: 0
+    emotionBubbleOverride: 0
+    showRightHandProp: 0
+    showLeftHandProp: 0
+    showOverheadItem: 0
+    vfxTrigger: 0
+    vfxFrame: 0
+    animEvent: 
+  - durationTicks: 2
+    rootOffsetLocal: {x: 0, y: 0.1509434, z: -0.16}
+    rootEuler: {x: -82, y: 0, z: -6}
+    torsoBobTexels: 0
+    headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
+    torsoEuler: {x: 0, y: 0, z: 0}
+    headEuler: {x: 12, y: 0, z: -4}
+    armLEuler: {x: -14, y: 0, z: -56}
+    armREuler: {x: -14, y: 0, z: 56}
+    legLEuler: {x: 10, y: 0, z: -16}
+    legREuler: {x: 10, y: 0, z: 16}
+    tailEuler: {x: 0, y: 0, z: 0}
+    expressionOverride: 12
+    allowAutoBlink: 0
+    emotionBubbleOverride: 0
+    showRightHandProp: 0
+    showLeftHandProp: 0
+    showOverheadItem: 0
+    vfxTrigger: 2
+    vfxFrame: 0
+    animEvent: Dust
+  - durationTicks: 2
+    rootOffsetLocal: {x: 0, y: 0.16981132, z: -0.16}
+    rootEuler: {x: -80, y: 0, z: -6}
+    torsoBobTexels: 0
+    headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
+    torsoEuler: {x: 0, y: 0, z: 0}
+    headEuler: {x: 12, y: 0, z: -4}
+    armLEuler: {x: -20, y: 0, z: -52}
+    armREuler: {x: -20, y: 0, z: 52}
+    legLEuler: {x: 12, y: 0, z: -16}
+    legREuler: {x: 12, y: 0, z: 16}
+    tailEuler: {x: 0, y: 0, z: 0}
+    expressionOverride: 12
+    allowAutoBlink: 0
+    emotionBubbleOverride: 0
+    showRightHandProp: 0
+    showLeftHandProp: 0
+    showOverheadItem: 0
+    vfxTrigger: 2
+    vfxFrame: 3
+    animEvent: 
+  - durationTicks: 4
+    rootOffsetLocal: {x: 0, y: 0.1509434, z: -0.16}
+    rootEuler: {x: -82, y: 0, z: -6}
+    torsoBobTexels: 0
+    headOffsetLocal: {x: 0, y: -0.042, z: 0.014}
+    torsoEuler: {x: 0, y: 0, z: 0}
+    headEuler: {x: 12, y: 0, z: -4}
+    armLEuler: {x: -16, y: 0, z: -58}
+    armREuler: {x: -16, y: 0, z: 58}
+    legLEuler: {x: 10, y: 0, z: -18}
+    legREuler: {x: 10, y: 0, z: 18}
+    tailEuler: {x: 0, y: 0, z: 0}
+    expressionOverride: 12
+    allowAutoBlink: 0
+    emotionBubbleOverride: 0
+    showRightHandProp: 0
+    showLeftHandProp: 0
+    showOverheadItem: 0
+    vfxTrigger: 0
+    vfxFrame: 0
+    animEvent: 

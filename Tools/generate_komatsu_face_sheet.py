@@ -1,380 +1,188 @@
 #!/usr/bin/env python3
 """
-High-craft Supersampled Vector-to-Pixel 8-Expression Face Atlas Generator for Komatsu Midori.
-Authors each expression on a 256x256 smooth supersampled canvas (1024x512 master row sheet),
-then downsamples & palette-snaps into a crisp 256x128 (64x64 per cell, 4x2) RGBA FacePlate atlas!
+Dual Face Atlas Generator for Komatsu Midori (小松绿).
+Outputs:
+  - Tex_Face_KomatsuMidori_Common_Sheet.png (256x256, 4x4 = slots 0..15)
+  - Tex_Face_KomatsuMidori_Unique_Sheet.png (256x128, 4x2 = slots 16..23)
 
-Expressions (4 cols x 2 rows):
-  Row 0: 0:Idle, 1:Blink, 2:Happy, 3:Battle
-  Row 1: 4:Surprised, 5:Hurt, 6:Sleepy, 7:Smug
+Komatsu Midori Unique Expressions (16..23):
+  16: GentleSmile (温柔花意笑)
+  17: Daydream (天然呆放空)
+  18: BotanistSparkle (发现珍稀植物金星眼)
+  19: Pout (鼓脸小气鼓鼓)
+  20: SneezePollen (花粉喷嚏 >д<)
+  21: HealPrayer (治愈祈愿)
+  22: FlusteredSwirl (慌乱晕乎 ◎ ◎)
+  23: Munching (幸福嚼嚼鼓腮)
 """
 
 import argparse
-import math
 import os
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
+import face_atlas_common as fc
 
-# Cohesive warm anime chibi palette matching Komatsu Midori's reference sheet
-SKIN_BG   = (244, 198, 158)
-LASH      = ( 58,  34,  40, 255)   # deep warm plum-brown lash & brows
-LASH_SOFT = ( 96,  54,  62, 255)   # softer lash transition / lower lid
-IRIS_DARK = (122,  38,  60, 255)   # deep upper pupil/shadow band
-IRIS_TOP  = (156,  52,  78, 255)   # upper crimson-berry
-IRIS_MID  = (198,  78, 106, 255)   # vivid ruby-rose midtone
-IRIS_BOT  = (236, 126, 148, 255)   # luminous lower rose glow
-IRIS_GLOW = (252, 168, 182, 255)   # soft inner lower rim light
-SCLERA    = (252, 246, 240, 255)   # warm off-white sclera
-SCLERA_SH = (226, 206, 202, 255)   # subtle upper sclera lid shadow
-SPARKLE   = (255, 252, 250, 255)   # pure bright catchlight
-BLUSH     = (240, 124, 136, 155)   # soft rosy cheek blush
-BLUSH_HI  = (246, 142, 152, 195)   # blush hatch / inner warmth
-MOUTH_LN  = ( 74,  42,  46, 255)   # delicate warm dark brown mouth line
-MOUTH_IN  = (216,  94, 112, 255)   # warm coral-pink open mouth interior
-MOUTH_TG  = (244, 142, 154, 255)   # cute light pink tongue glow
-TEAR_GL   = (210, 242, 255, 230)   # tiny bright tear-bead glint for Hurt
+KOMATSU_PAL = {
+    "skin_bg": (244, 198, 158),
+    "lash": (58, 34, 40, 255),
+    "lash_soft": (96, 54, 62, 255),
+    "iris_dark": (122, 38, 60, 255),
+    "iris_top": (156, 52, 78, 255),
+    "iris_mid": (198, 78, 106, 255),
+    "iris_bot": (236, 126, 148, 255),
+    "iris_glow": (252, 168, 182, 255),
+    "sclera": (252, 246, 240, 255),
+    "sclera_sh": (226, 206, 202, 255),
+    "blush_rgb": (242, 122, 136),
+    "blush_hatch_rgb": (232, 96, 114),
+    "mouth_ln": (74, 42, 46, 255),
+    "mouth_in": (216, 94, 112, 255),
+    "tear_gl": (210, 242, 255, 235),
+    "tear_pool": (146, 224, 255, 235),
+    "iris_inset_inner": 16,
+    "iris_inset_outer": 2,
+}
 
-
-def draw_thick_curve(draw, pts, width, color):
-    """Draws a smooth rounded-cap polyline with clean circular joints."""
-    if len(pts) < 2:
-        return
-    r = width * 0.5
-    for i in range(len(pts) - 1):
-        x0, y0 = pts[i]
-        x1, y1 = pts[i + 1]
-        steps = max(2, int(math.hypot(x1 - x0, y1 - y0) * 1.5))
-        for s in range(steps + 1):
-            t = s / float(steps)
-            x = x0 + (x1 - x0) * t
-            y = y0 + (y1 - y0) * t
-            draw.ellipse([x - r, y - r, x + r, y + r], fill=color)
+UNIQUE_NAMES = [
+    "16:GentleSmile", "17:Daydream", "18:BotanistSparkle", "19:Pout",
+    "20:SneezePollen", "21:HealPrayer", "22:FlusteredSwirl", "23:Munching",
+]
 
 
-def draw_tapered_curve(draw, pts, w_start, w_mid, w_end, color):
-    """Draws an expressive anime tapered brush stroke (thin -> thick -> thin)."""
-    if len(pts) < 2:
-        return
-    # Flatten to dense arc-length samples
-    dense = []
-    for i in range(len(pts) - 1):
-        x0, y0 = pts[i]
-        x1, y1 = pts[i + 1]
-        steps = max(4, int(math.hypot(x1 - x0, y1 - y0) * 2.0))
-        for s in range(steps):
-            t = s / float(steps)
-            dense.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t))
-    dense.append(pts[-1])
-    n = max(1, len(dense) - 1)
-    for idx, (x, y) in enumerate(dense):
-        u = idx / float(n)
-        if u < 0.5:
-            t = u * 2.0
-            w = w_start + (w_mid - w_start) * math.sin(t * math.pi * 0.5)
-        else:
-            t = (u - 0.5) * 2.0
-            w = w_end + (w_mid - w_end) * math.cos(t * math.pi * 0.5)
-        r = max(1.0, w * 0.5)
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=color)
-
-
-def quad_bezier(p0, p1, p2, n=24):
-    pts = []
-    for i in range(n + 1):
-        t = i / float(n)
-        u = 1.0 - t
-        x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0]
-        y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]
-        pts.append((x, y))
-    return pts
-
-
-def draw_blush_oval(cell_img, cx, cy, rx=22, ry=11, alpha=145, hatches=False):
-    layer = Image.new("RGBA", cell_img.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(242, 122, 136, alpha))
-    layer = layer.filter(ImageFilter.GaussianBlur(radius=4.5))
-    cell_img.alpha_composite(layer)
-    if hatches:
-        hd = ImageDraw.Draw(cell_img)
-        for dx in (-9, 0, 9):
-            draw_thick_curve(hd, [(cx + dx + 3, cy - 4), (cx + dx - 3, cy + 4)], 3.2, (232, 96, 114, 185))
-
-
-def draw_square_chibi_eye(
-    cell_img,
-    side,           # -1 = left eye (viewer-left), +1 = right eye (viewer-right)
-    top_y=64,
-    eye_h=118,
-    lid_drop=0,     # extra upper eyelid drop (e.g. sleepy / smug)
-    lash_tilt=0,    # +tilt = fierce inner dip, -tilt = gentle outer droop
-    sparkle_level=1,# 0=calm ref, 1=soft glow, 2=bright sparkle, 3=starry surprised
-    pupil_scale=1.0,
-):
-    """
-    Renders Komatsu's iconic square-rounded chibi eye with rich multi-band berry-rose gradient,
-    clean sclera + lid shadow, expressive tapered lash bar, and gleaming anime highlights!
-    """
-    draw = ImageDraw.Draw(cell_img)
-    # Eye bounds on 256x256 cell with clean 14px outer margin (zero atlas cell-edge bleed!):
-    # Left eye: x in [24 .. 100] (w=76), Right eye: x in [156 .. 232] (w=76)
-    ex0 = 24 if side < 0 else 156
-    ex1 = ex0 + 76
-    ey0 = top_y + lid_drop
-    ey1 = top_y + eye_h
-
-    # 1. Clean rounded-square sclera base
-    draw.rounded_rectangle([ex0 + 2, ey0 + 10, ex1 - 2, ey1], radius=10, fill=SCLERA)
-    # Subtle soft upper lid shadow on sclera
-    draw.rectangle([ex0 + 2, ey0 + 10, ex1 - 2, min(ey1, ey0 + 26)], fill=SCLERA_SH)
-
-    # 2. Iconic wide boxy crimson-rose iris (slightly inner-aligned so outer white sclera reads cleanly!)
-    if side < 0:
-        ix0, ix1 = ex0 + 16, ex1 - 2
-    else:
-        ix0, ix1 = ex0 + 2, ex1 - 16
-    iy0 = ey0 + 14
-    iy1 = ey1 - 2
-    ih = max(12, iy1 - iy0)
-
-    # Paint clean 4-band vertical crimson-rose gradient inside rounded iris clip!
-    iris_mask = Image.new("L", cell_img.size, 0)
-    md = ImageDraw.Draw(iris_mask)
-    md.rounded_rectangle([ix0, iy0, ix1, iy1], radius=10, fill=255)
-
-    iris_layer = Image.new("RGBA", cell_img.size, (0, 0, 0, 0))
-    idraw = ImageDraw.Draw(iris_layer)
-    b1 = iy0 + int(ih * 0.24)
-    b2 = iy0 + int(ih * 0.56)
-    b3 = iy0 + int(ih * 0.80)
-    idraw.rectangle([ix0, iy0, ix1, b1], fill=IRIS_DARK)
-    idraw.rectangle([ix0, b1, ix1, b2], fill=IRIS_TOP)
-    idraw.rectangle([ix0, b2, ix1, b3], fill=IRIS_MID)
-    idraw.rectangle([ix0, b3, ix1, iy1], fill=IRIS_BOT)
-
-    # Subtle darker central pupil oval for life & depth
-    pcx = (ix0 + ix1) * 0.5
-    pcy = iy0 + ih * 0.44
-    prx = (ix1 - ix0) * 0.24 * pupil_scale
-    pry = ih * 0.20 * pupil_scale
-    idraw.ellipse([pcx - prx, pcy - pry, pcx + prx, pcy + pry], fill=IRIS_DARK)
-
-    # Luminous lower crescent glow inside bottom of iris
-    idraw.ellipse([ix0 + 10, iy1 - int(ih * 0.26), ix1 - 10, iy1 - 2], fill=IRIS_GLOW)
-
-    # Specular catchlights!
-    if sparkle_level >= 1:
-        # Subtle cute upper-outer dot
-        hx = (ix0 + 14) if side < 0 else (ix0 + 14)
-        hy = iy0 + int(ih * 0.18)
-        r_big = 7 if sparkle_level == 1 else (10 if sparkle_level == 2 else 13)
-        idraw.ellipse([hx - r_big, hy - r_big, hx + r_big, hy + r_big], fill=SPARKLE)
-    if sparkle_level >= 2:
-        # Secondary lower-inner twinkle dot
-        hx2 = ix1 - 14
-        hy2 = iy1 - int(ih * 0.22)
-        r_sm = 5 if sparkle_level == 2 else 7
-        idraw.ellipse([hx2 - r_sm, hy2 - r_sm, hx2 + r_sm, hy2 + r_sm], fill=SPARKLE)
-    if sparkle_level >= 3:
-        # Extra tiny sparkle star on surprised eyes
-        hx3 = ix1 - 16
-        hy3 = iy0 + int(ih * 0.22)
-        idraw.ellipse([hx3 - 4, hy3 - 4, hx3 + 4, hy3 + 4], fill=SPARKLE)
-
-    cell_img.paste(iris_layer, (0, 0), iris_mask)
-
-    # 3. Soft thin dark rim along lower edge of eye (grounds eye softly against cheek)
-    draw_thick_curve(draw, [(ix0 + 4, iy1 + 1), (ix1 - 4, iy1 + 1)], 3.5, LASH_SOFT)
-
-    # 4. Expressive dark plum upper eyelash bar with gentle outer curve & cute flick!
-    # Outer corner is ex0 (for left eye) or ex1 (for right eye)
-    inner_x = ex1 + 2 if side < 0 else ex0 - 2
-    outer_x = ex0 - 6 if side < 0 else ex1 + 6
-    y_in = ey0 + 10 + lash_tilt
-    y_mid = ey0 + 6
-    y_out = ey0 + 11 - lash_tilt * 0.5
-
-    # Main thick lash bar
-    lash_pts = quad_bezier((outer_x, y_out), ((outer_x + inner_x) * 0.5, y_mid - 3), (inner_x, y_in), n=20)
-    draw_tapered_curve(draw, lash_pts, 13.0, 22.0, 16.0, LASH)
-
-    # Subtle cute outer lash flick (stays safely inside cell margin)
-    flick_x = outer_x - 4 if side < 0 else outer_x + 4
-    flick_y = y_out + 4
-    draw_tapered_curve(draw, [(outer_x, y_out), (flick_x, flick_y)], 10.0, 6.5, 2.5, LASH)
-
-
-def draw_delicate_u_smile(draw, cx=128, cy=204, half_w=13, depth=8, stroke=5.0):
-    pts = quad_bezier((cx - half_w, cy), (cx, cy + depth * 1.8), (cx + half_w, cy), n=18)
-    draw_tapered_curve(draw, pts, stroke * 0.7, stroke, stroke * 0.7, MOUTH_LN)
-
-
-def render_expression_cell(idx):
+def render_komatsu_unique(idx, pal):
     cell = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     draw = ImageDraw.Draw(cell)
+    lash = pal["lash"]
+    lash_soft = pal["lash_soft"]
+    mouth_ln = pal["mouth_ln"]
+    mouth_in = pal["mouth_in"]
 
     if idx == 0:
-        # 0: IDLE - Iconic NO-HIGHLIGHT calm half-lidded big boxy crimson eyes + delicate natural lower u smile + gentle blush
-        draw_blush_oval(cell, 34, 190, rx=18, ry=9, alpha=90)
-        draw_blush_oval(cell, 222, 190, rx=18, ry=9, alpha=90)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, sparkle_level=0)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, sparkle_level=0)
-        draw_delicate_u_smile(draw, cx=128, cy=202, half_w=12, depth=7, stroke=5.0)
+        # 16: GentleSmile (soft warm closed curved arcs + happy petal mouth + soft cheek warmth)
+        fc.draw_blush_oval(cell, pal, 38, 186, rx=26, ry=13, alpha=170, hatches=True)
+        fc.draw_blush_oval(cell, pal, 218, 186, rx=26, ry=13, alpha=170, hatches=True)
+        for side in (-1, +1):
+            ex0 = 22 if side < 0 else 158
+            ex1 = ex0 + 76
+            mid = (ex0 + ex1) * 0.5
+            fc.draw_tapered_curve(draw, fc.quad_bezier((ex0 + 2, 74), (mid, 58), (ex1 - 2, 74), n=16), 9.0, 14.0, 9.0, lash_soft)
+            fc.draw_tapered_curve(draw, fc.quad_bezier((ex0 - 2, 146), (mid, 104), (ex1 + 2, 146), n=24), 11.0, 20.0, 11.0, lash)
+        # Soft open petal smile
+        draw.ellipse([112, 190, 144, 218], fill=mouth_in, outline=mouth_ln, width=4)
 
     elif idx == 1:
-        # 1: BLINK - Graceful curved resting eyelashes (smooth downward gentle arc + delicate outer flick!)
-        draw_blush_oval(cell, 34, 190, rx=18, ry=9, alpha=95)
-        draw_blush_oval(cell, 222, 190, rx=18, ry=9, alpha=95)
-        for side in (-1, +1):
-            ex0 = 18 if side < 0 else 158
-            ex1 = ex0 + 80
-            outer_x = ex0 - 4 if side < 0 else ex1 + 4
-            inner_x = ex1 - 2 if side < 0 else ex0 + 2
-            mid_x = (outer_x + inner_x) * 0.5
-            pts = quad_bezier((outer_x, 140), (mid_x, 158), (inner_x, 144), n=24)
-            draw_tapered_curve(draw, pts, 7.0, 15.0, 8.0, LASH)
-            # Soft subtle lower crease hint
-            pts_lo = quad_bezier((outer_x + (12 if side < 0 else -12), 156), (mid_x, 166), (inner_x - (10 if side < 0 else -10), 156), n=16)
-            draw_tapered_curve(draw, pts_lo, 2.0, 4.0, 2.0, LASH_SOFT)
-        draw_delicate_u_smile(draw, cx=128, cy=202, half_w=13, depth=7, stroke=5.0)
+        # 17: Daydream (match viridis_chibi_02_28th_set: relaxed dreamy upward-drifting matte eyes + tiny 'o' + nose blush!)
+        fc.draw_blush_oval(cell, pal, 36, 186, rx=24, ry=12, alpha=160, hatches=True)
+        fc.draw_blush_oval(cell, pal, 220, 186, rx=24, ry=12, alpha=160, hatches=True)
+        fc.draw_blush_oval(cell, pal, 128, 174, rx=14, ry=8, alpha=110)
+        fc.draw_chibi_eye(cell, pal, -1, top_y=64, eye_h=116, lid_drop=14, iris_shift_y=-6, pupil_scale=0.85)
+        fc.draw_chibi_eye(cell, pal, +1, top_y=64, eye_h=116, lid_drop=14, iris_shift_y=-6, pupil_scale=0.85)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((30, 56), (62, 46), (94, 56), n=14), 8.0, 13.0, 8.0, lash_soft)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((162, 56), (194, 46), (226, 56), n=14), 8.0, 13.0, 8.0, lash_soft)
+        draw.ellipse([120, 200, 136, 216], fill=mouth_in)
 
     elif idx == 2:
-        # 2: HAPPY - Smooth joyful curved '^ ^' eyes + rosy cheek blush + CLEAN simple bright open 'D' smile!
-        draw_blush_oval(cell, 38, 188, rx=26, ry=13, alpha=165, hatches=True)
-        draw_blush_oval(cell, 218, 188, rx=26, ry=13, alpha=165, hatches=True)
+        # 18: BotanistSparkle (vivid matte rose eyes + bold dark-rimmed golden sparkle stars + thrilled w smile)
+        fc.draw_blush_oval(cell, pal, 38, 190, rx=24, ry=12, alpha=165, hatches=True)
+        fc.draw_blush_oval(cell, pal, 218, 190, rx=24, ry=12, alpha=165, hatches=True)
+        fc.draw_chibi_eye(cell, pal, -1, top_y=64, eye_h=120, pupil_scale=1.0)
+        fc.draw_chibi_eye(cell, pal, +1, top_y=64, eye_h=120, pupil_scale=1.0)
+        fc.draw_stretched_star(draw, 68, 132, rx_out=36, ry_out=42, rx_in=15, ry_in=18, points=4, fill_col=lash)
+        fc.draw_stretched_star(draw, 68, 132, rx_out=26, ry_out=31, rx_in=9, ry_in=11, points=4, fill_col=(255, 228, 72, 255))
+        fc.draw_stretched_star(draw, 188, 132, rx_out=36, ry_out=42, rx_in=15, ry_in=18, points=4, fill_col=lash)
+        fc.draw_stretched_star(draw, 188, 132, rx_out=26, ry_out=31, rx_in=9, ry_in=11, points=4, fill_col=(255, 228, 72, 255))
+        fc.draw_tapered_curve(draw, fc.quad_bezier((24, 44), (62, 26), (100, 44), n=16), 11.0, 17.0, 11.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((156, 44), (194, 26), (232, 44), n=16), 11.0, 17.0, 11.0, lash)
+        fc.draw_cat_w_mouth(draw, pal, cx=128, cy=200, half_w=17, depth=13, stroke=6.5)
+
+    elif idx == 3:
+        # 19: Pout (side-looking grumpy eyes + furrowed brows + rosy puffed cheeks + upturned pout '^')
+        fc.draw_blush_oval(cell, pal, 42, 184, rx=30, ry=16, alpha=190)
+        fc.draw_blush_oval(cell, pal, 214, 184, rx=30, ry=16, alpha=190)
+        fc.draw_chibi_eye(cell, pal, -1, top_y=68, eye_h=112, lash_tilt=6, iris_shift_x=-6)
+        fc.draw_chibi_eye(cell, pal, +1, top_y=68, eye_h=112, lash_tilt=6, iris_shift_x=-6)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((26, 48), (64, 52), (100, 66), n=16), 10.0, 16.0, 12.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((230, 48), (192, 52), (156, 66), n=16), 10.0, 16.0, 12.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((114, 212), (128, 196), (142, 212), n=16), 5.5, 8.0, 5.5, mouth_ln)
+
+    elif idx == 4:
+        # 20: SneezePollen (> д < tightly scrunched sneeze + pink blush + sneeze triangle mouth)
+        fc.draw_blush_oval(cell, pal, 40, 188, rx=28, ry=14, alpha=185, hatches=True)
+        fc.draw_blush_oval(cell, pal, 216, 188, rx=28, ry=14, alpha=185, hatches=True)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((28, 72), (62, 60), (96, 46), n=14), 9.0, 14.0, 9.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((228, 72), (194, 60), (160, 46), n=14), 9.0, 14.0, 9.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((26, 98), (68, 118), (100, 134), n=16), 9.0, 17.0, 13.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((100, 134), (64, 152), (26, 168), n=16), 13.0, 17.0, 9.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((230, 98), (188, 118), (156, 134), n=16), 9.0, 17.0, 13.0, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((156, 134), (192, 152), (230, 168), n=16), 13.0, 17.0, 9.0, lash)
+        draw.polygon([(128, 188), (108, 220), (148, 220)], fill=mouth_in, outline=mouth_ln, width=4)
+
+    elif idx == 5:
+        # 21: HealPrayer (serene peaceful closed lashes + hopeful raised brows + small singing/chanting 'o')
+        fc.draw_blush_oval(cell, pal, 36, 190, rx=24, ry=12, alpha=145)
+        fc.draw_blush_oval(cell, pal, 220, 190, rx=24, ry=12, alpha=145)
+        for side in (-1, +1):
+            ex0 = 20 if side < 0 else 156
+            ex1 = ex0 + 80
+            mid = (ex0 + ex1) * 0.5
+            bpts = fc.quad_bezier((ex0 + 2, 74), (mid, 58), (ex1 - 2, 48), n=14) if side < 0 else fc.quad_bezier((ex0 + 2, 48), (mid, 58), (ex1 - 2, 74), n=14)
+            fc.draw_tapered_curve(draw, bpts, 10.0, 16.0, 10.0, lash)
+            fc.draw_tapered_curve(draw, fc.quad_bezier((ex0 - 2, 128), (mid, 170), (ex1 + 2, 128), n=22), 12.0, 22.0, 12.0, lash)
+        draw.ellipse([115, 194, 141, 222], fill=mouth_in, outline=mouth_ln, width=4)
+
+    elif idx == 6:
+        # 22: FlusteredSwirl (ENLARGED bright pure-white shock ring + crisp thick bold ◎ core, crystal clear at 53 px/m + 34-deg!)
+        fc.draw_blush_oval(cell, pal, 40, 196, rx=34, ry=14, alpha=210, hatches=True)
+        fc.draw_blush_oval(cell, pal, 216, 196, rx=34, ry=14, alpha=210, hatches=True)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((24, 62), (62, 46), (98, 38), n=14), 10.5, 16.5, 10.5, lash)
+        fc.draw_tapered_curve(draw, fc.quad_bezier((232, 62), (194, 46), (158, 38), n=14), 10.5, 16.5, 10.5, lash)
+        # Clean 11px dark outline + wide bright white ring + crisp bold dark-crimson center pupil (zero grey mush!)
+        for side in (-1, +1):
+            cx = 62.0 if side < 0 else 194.0
+            cy = 136.0
+            draw.ellipse([cx - 46, cy - 52, cx + 46, cy + 52], fill=(255, 253, 250, 255), outline=lash, width=11)
+            draw.ellipse([cx - 17, cy - 20, cx + 17, cy + 20], fill=(214, 58, 92, 255), outline=lash, width=7)
+        fc.draw_tapered_curve(draw, [(100, 208), (114, 197), (128, 210), (142, 197), (156, 208)], 7.0, 9.5, 7.0, mouth_ln)
+
+    elif idx == 7:
+        # 23: Munching (happy closed ^ ^ + extra chubby cheek ovals + happy chewing w smile)
+        fc.draw_blush_oval(cell, pal, 38, 182, rx=30, ry=18, alpha=190, hatches=True)
+        fc.draw_blush_oval(cell, pal, 218, 182, rx=30, ry=18, alpha=190, hatches=True)
         for side in (-1, +1):
             ex0 = 24 if side < 0 else 156
             ex1 = ex0 + 76
-            mid_x = (ex0 + ex1) * 0.5
-            pts = quad_bezier((ex0 - 4, 152), (mid_x, 102), (ex1 + 4, 152), n=28)
-            draw_tapered_curve(draw, pts, 8.0, 18.0, 8.0, LASH)
-        # Clean simple flat coral-pink 'D' mouth + crisp top lip line (zero busy inner layers!)
-        draw.chord([110, 178, 146, 222], start=0, end=180, fill=MOUTH_IN)
-        draw_thick_curve(draw, [(110, 200), (146, 200)], 5.5, MOUTH_LN)
-
-    elif idx == 3:
-        # 3: BATTLE / DETERMINED - No-highlight sharp crimson eyes + BOLD THICK angled brows + simple confident line!
-        draw_blush_oval(cell, 34, 192, rx=18, ry=9, alpha=105)
-        draw_blush_oval(cell, 222, 192, rx=18, ry=9, alpha=105)
-        draw_square_chibi_eye(cell, -1, top_y=70, eye_h=112, lash_tilt=8, sparkle_level=0, pupil_scale=0.95)
-        draw_square_chibi_eye(cell, +1, top_y=70, eye_h=112, lash_tilt=8, sparkle_level=0, pupil_scale=0.95)
-        # BOLD thick focused brows (clearly readable through bangs even at 53 px/m!)
-        draw_tapered_curve(draw, quad_bezier((26, 40), (64, 46), (104, 62), n=18), 11.0, 18.0, 13.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((230, 40), (192, 46), (152, 62), n=18), 11.0, 18.0, 13.0, LASH)
-        # Simple crisp confident mouth line
-        draw_thick_curve(draw, [(117, 206), (139, 204)], 6.5, MOUTH_LN)
-
-    elif idx == 4:
-        # 4: SURPRISED - Extra-wide tall no-highlight crimson eyes + BOLD raised brows + clean simple round coral 'o' mouth!
-        draw_blush_oval(cell, 34, 194, rx=20, ry=10, alpha=120)
-        draw_blush_oval(cell, 222, 194, rx=20, ry=10, alpha=120)
-        draw_square_chibi_eye(cell, -1, top_y=58, eye_h=126, sparkle_level=0, pupil_scale=0.68)
-        draw_square_chibi_eye(cell, +1, top_y=58, eye_h=126, sparkle_level=0, pupil_scale=0.68)
-        # BOLD clear raised surprised brows (never disappear through bangs!)
-        draw_tapered_curve(draw, quad_bezier((32, 38), (62, 24), (92, 34), n=16), 10.0, 16.0, 10.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((164, 34), (194, 24), (224, 38), n=16), 10.0, 16.0, 10.0, LASH)
-        # Clean simple flat dark-coral small 'o' dot (reads crisply in 3 screen pixels!)
-        draw.ellipse([117, 197, 139, 221], fill=MOUTH_IN)
-
-    elif idx == 5:
-        # 5: HURT / FLUSTERED - Expressive smooth '> <' curves + bold worried brows + tear glint + simple clean pouty '^' mouth!
-        draw_blush_oval(cell, 40, 188, rx=26, ry=13, alpha=170, hatches=True)
-        draw_blush_oval(cell, 216, 188, rx=26, ry=13, alpha=170, hatches=True)
-        # Bold worried upward-inner brows
-        draw_tapered_curve(draw, quad_bezier((26, 84), (60, 74), (96, 56), n=16), 9.0, 15.0, 10.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((230, 84), (196, 74), (160, 56), n=16), 9.0, 15.0, 10.0, LASH)
-        # Left '>' smooth curved chevron
-        draw_tapered_curve(draw, quad_bezier((26, 104), (66, 120), (98, 136), n=18), 8.0, 16.0, 13.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((98, 136), (62, 152), (26, 168), n=18), 13.0, 16.0, 8.0, LASH)
-        # Right '<' smooth curved chevron
-        draw_tapered_curve(draw, quad_bezier((230, 104), (190, 120), (158, 136), n=18), 8.0, 16.0, 13.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((158, 136), (194, 152), (230, 168), n=18), 13.0, 16.0, 8.0, LASH)
-        # Tiny adorable tear-bead sparkle at outer corners
-        draw.ellipse([14, 156, 32, 172], fill=TEAR_GL)
-        draw.ellipse([224, 156, 242, 172], fill=TEAR_GL)
-        # Simple clean curved pouty '∩' mouth (far cleaner than a complex wave at 53 px/m!)
-        pout = quad_bezier((114, 214), (128, 198), (142, 214), n=16)
-        draw_tapered_curve(draw, pout, 5.0, 7.0, 5.0, MOUTH_LN)
-
-    elif idx == 6:
-        # 6: SLEEPY / DROWSY - Dreamy no-highlight half-closed rosy eyes + bold drowsy brows + simple tiny dot mouth!
-        draw_blush_oval(cell, 38, 192, rx=24, ry=12, alpha=140)
-        draw_blush_oval(cell, 218, 192, rx=24, ry=12, alpha=140)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=0, pupil_scale=0.85)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=38, lash_tilt=-5, sparkle_level=0, pupil_scale=0.85)
-        # Gentle droopy thick brows above sleepy lids
-        draw_tapered_curve(draw, quad_bezier((28, 86), (62, 76), (96, 70), n=16), 9.0, 14.0, 9.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((228, 86), (194, 76), (160, 70), n=16), 9.0, 14.0, 9.0, LASH)
-        # Clean simple tiny round mouth dot
-        draw.ellipse([121, 202, 135, 216], fill=MOUTH_LN)
-
-    elif idx == 7:
-        # 7: SMUG / PLAYFUL - Teasing no-highlight half-lidded eyes + bold cheeky brows + simple crisp compact 'w' cat smile!
-        draw_blush_oval(cell, 38, 190, rx=22, ry=11, alpha=145)
-        draw_blush_oval(cell, 218, 190, rx=22, ry=11, alpha=145)
-        draw_square_chibi_eye(cell, -1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=0, pupil_scale=0.92)
-        draw_square_chibi_eye(cell, +1, top_y=64, eye_h=118, lid_drop=20, lash_tilt=5, sparkle_level=0, pupil_scale=0.92)
-        # Bold playful asymmetrical cheeky brows
-        draw_tapered_curve(draw, quad_bezier((28, 56), (64, 52), (100, 62), n=16), 10.0, 15.0, 10.0, LASH)
-        draw_tapered_curve(draw, quad_bezier((228, 48), (192, 46), (156, 62), n=16), 10.0, 15.0, 10.0, LASH)
-        # Clean compact bold ':3' cat smile (stays crisp in 4 screen pixels!)
-        cat_l = quad_bezier((110, 202), (119, 216), (128, 204), n=12)
-        cat_r = quad_bezier((128, 204), (137, 216), (146, 202), n=12)
-        draw_tapered_curve(draw, cat_l, 5.5, 7.0, 5.5, MOUTH_LN)
-        draw_tapered_curve(draw, cat_r, 5.5, 7.0, 5.5, MOUTH_LN)
+            mid = (ex0 + ex1) * 0.5
+            fc.draw_tapered_curve(draw, fc.quad_bezier((ex0 + 2, 70), (mid, 46), (ex1 - 2, 70), n=16), 10.0, 16.0, 10.0, lash)
+            fc.draw_tapered_curve(draw, fc.quad_bezier((ex0 - 4, 152), (mid, 96), (ex1 + 4, 152), n=24), 13.0, 23.0, 13.0, lash)
+        fc.draw_cat_w_mouth(draw, pal, cx=128, cy=196, half_w=17, depth=13, stroke=6.2)
 
     return cell
 
 
-def build_face_atlas(out_atlas_path, out_preview_path=None, cell_size=64):
-    """
-    Renders 1024x512 master sheet, then downsamples cleanly into a crisp 4x2 RGBA pixel atlas
-    (default 256x128 = 64x64 per expression for silky anime curves even at 53 px/m + HD closeups!).
-    """
-    master = Image.new("RGBA", (256 * 4, 256 * 2), (0, 0, 0, 0))
-    for idx in range(8):
-        cx = idx % 4
-        cy = idx // 4
-        cell = render_expression_cell(idx)
-        master.paste(cell, (cx * 256, cy * 256))
+def main():
+    base_dir = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "UnityProject", "Assets", "_Project", "Art", "Models", "Characters", "KomatsuMidori"
+    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-common", default=os.path.join(base_dir, "Tex_Face_KomatsuMidori_Common_Sheet.png"))
+    parser.add_argument("--out-unique", default=os.path.join(base_dir, "Tex_Face_KomatsuMidori_Unique_Sheet.png"))
+    parser.add_argument("--preview-common", default=None)
+    parser.add_argument("--preview-unique", default=None)
+    parser.add_argument("--cell-size", type=int, default=64)
+    args = parser.parse_args()
 
-    # Downsample cleanly with LANCZOS for crisp anti-aliased shape, then crisp alpha cleanup for PixelFacePlate cutoff!
-    atlas = master.resize((cell_size * 4, cell_size * 2), Image.LANCZOS)
-    arr = np.array(atlas, dtype=np.uint8)
-    # Remove faint stray alpha halos (< 32) while keeping soft blush (alpha ~ 80..180) and crisp opaque strokes!
-    a = arr[:, :, 3]
-    arr[:, :, 3] = np.where(a < 32, 0, np.where(a > 215, 255, a))
-    atlas_clean = Image.fromarray(arr)
-    os.makedirs(os.path.dirname(os.path.abspath(out_atlas_path)), exist_ok=True)
-    atlas_clean.save(out_atlas_path, "PNG", optimize=True)
-
-    if out_preview_path:
-        names = ["0:Idle", "1:Blink", "2:Happy", "3:Battle", "4:Surprised", "5:Hurt", "6:Sleepy", "7:Smug"]
-        # Create side-by-side comparison preview on Komatsu's peach skin tone!
-        w_p, h_p = 1024, 560
-        prev = Image.new("RGBA", (w_p, h_p), (28, 32, 36, 255))
-        skin_bg = Image.new("RGBA", (1024, 512), SKIN_BG + (255,))
-        # Show the actual quantized pixel atlas scaled up 4x NEAREST so we inspect the EXACT runtime pixels!
-        pix_up = atlas_clean.resize((1024, 512), Image.NEAREST)
-        skin_bg.alpha_composite(pix_up)
-        prev.paste(skin_bg, (0, 48))
-        dr = ImageDraw.Draw(prev)
-        dr.text((14, 14), f"Komatsu Midori 8-Expression Pixel Atlas ({cell_size*4}x{cell_size*2}, {cell_size}x{cell_size}/cell) - Supersampled Vector-to-Pixel", fill=(235, 245, 215, 255))
-        for idx, nm in enumerate(names):
-            cx = (idx % 4) * 256
-            cy = 48 + (idx // 4) * 256
-            dr.rectangle([cx, cy, cx + 255, cy + 255], outline=(190, 145, 115, 180), width=1)
-            dr.rectangle([cx + 4, cy + 4, cx + 96, cy + 22], fill=(42, 34, 38, 210))
-            dr.text((cx + 10, cy + 7), nm, fill=(250, 242, 232, 255))
-        prev.convert("RGB").save(out_preview_path, "PNG")
-
-    print(f"FACE_ATLAS_OK -> {out_atlas_path} ({os.path.getsize(out_atlas_path)} bytes, {cell_size*4}x{cell_size*2})")
+    fc.build_dual_face_sheets(
+        "KomatsuMidori",
+        KOMATSU_PAL,
+        render_komatsu_unique,
+        UNIQUE_NAMES,
+        args.out_common,
+        args.out_unique,
+        args.preview_common,
+        args.preview_unique,
+        args.cell_size,
+    )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--preview", default=None)
-    parser.add_argument("--cell-size", type=int, default=64)
-    args = parser.parse_args()
-    build_face_atlas(args.out, args.preview, args.cell_size)
+    main()

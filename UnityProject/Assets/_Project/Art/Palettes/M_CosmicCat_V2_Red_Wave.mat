@@ -32,6 +32,8 @@ Material:
     - _AlphaCutoff: 0.15
     - _Cols: 6
     - _FrameIndex: 0
+    - _RowIndex: 0
+    - _Rows: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 0.7, b: 0.76, a: 1}
   m_BuildTextureStacks: []

@@ -67,7 +67,10 @@ namespace Chu2uDungeon.Battle
         CosmicCatRed = 4,
         CosmicCatYellow = 5,
         ChlorophyllChicken = 6,
-        PinkAxolotl = 7
+        PinkAxolotl = 7,
+        KomatsuMidori = 8,
+        Sumire = 9,
+        CosmicCatGhostWave = 10
     }
 
     [Serializable]

@@ -357,7 +357,15 @@ namespace Chu2uDungeon.Editor
             heroMaterial.SetFloat("_OutlineWidth", 0.008f);
             if (heroMaterial.HasProperty("_InternalOutlineMask")) heroMaterial.SetFloat("_InternalOutlineMask", 1f);
             EditorUtility.SetDirty(heroMaterial);
-            UpdateCharacterPrefab("Characters", "PF_Unit_Chu2u", heroModel, heroMaterial, mats.FootShadow, true, 0f);
+            string chu2uManifest = Path.GetFullPath($"{CharacterArtDir}/Chu2u/rig_manifest.json");
+            if (File.Exists(chu2uManifest))
+            {
+                BuildChu2uArticulatedPrefab(mats.FootShadow);
+            }
+            else
+            {
+                UpdateCharacterPrefab("Characters", "PF_Unit_Chu2u", heroModel, heroMaterial, mats.FootShadow, true, 0f);
+            }
 
             BuildCosmicCatSolidJellyPrefabs(mats.FootShadow);
             BuildKomatsuMidoriArticulatedPrefab(mats.FootShadow);
@@ -562,6 +570,8 @@ namespace Chu2uDungeon.Editor
                 mouthMat.SetColor("_BaseColor", p.MouthInk);
                 mouthMat.SetFloat("_Cols", 4f);
                 mouthMat.SetFloat("_Rows", 2f);
+                mouthMat.SetFloat("_CommonCount", 16f);
+                mouthMat.SetFloat("_HasUniqueMap", 0f);
                 mouthMat.SetFloat("_ExprIndex", (float)p.DefaultMouth);
                 mouthMat.SetFloat("_EyeMaskMinY", 1f);
                 mouthMat.SetFloat("_OverHairAlpha", 0f);
@@ -680,6 +690,15 @@ namespace Chu2uDungeon.Editor
             }
         }
 
+        public static void RebuildChu2uPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildChu2uArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         public static void RebuildKomatsuMidoriPrefab()
         {
             Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
@@ -689,6 +708,783 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Chu2u/Art/Rebuild Chlorophyll Mascot Prefabs")]
+        public static void RebuildChlorophyllPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildChlorophyllPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct ChlorophyllVariantPreset
+        {
+            public readonly string Variant;
+            public readonly bool HasEmoHair;
+            public readonly Color ShadowTint;
+            public readonly ChlorophyllExpression DefaultExpr;
+
+            public ChlorophyllVariantPreset(string variant, bool hasEmoHair, Color shadowTint, ChlorophyllExpression defaultExpr)
+            {
+                Variant = variant;
+                HasEmoHair = hasEmoHair;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildChlorophyllPrefabs(Material shadowMaterial)
+        {
+            string dir = $"{CharacterArtDir}/Chlorophyll";
+            string manifestPath = Path.GetFullPath($"{dir}/rig_manifest.json");
+            if (!File.Exists(manifestPath))
+                throw new System.InvalidOperationException($"Missing Chlorophyll rig_manifest.json: {manifestPath}");
+
+            GameObject ImportPart(string partName)
+            {
+                string partPath = $"{dir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(partPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Chlorophyll part OBJ: {partPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(partPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Chlorophyll part OBJ: {partPath}");
+            }
+
+            GameObject bodyPart   = ImportPart("Body");
+            GameObject wingLPart  = ImportPart("WingL");
+            GameObject wingRPart  = ImportPart("WingR");
+            GameObject emoHairPart = ImportPart("EmoHair");
+            GameObject facePart   = ImportPart("FacePlate");
+            GameObject fxPart     = ImportPart("EmotionFX");
+
+            Texture2D gloomFxTex = ImportPixelTexture($"{dir}/Tex_Chlorophyll_GloomFX.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Chlorophyll shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            // Parse exact Unity LH pivots from rig_manifest.json
+            string json = File.ReadAllText(manifestPath);
+            Vector3 ReadPivot(string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            Vector3 wingLPivotPos = ReadPivot("WingL", new Vector3(-0.18198f, 0.27864f, 0.00811f));
+            Vector3 wingRPivotPos = ReadPivot("WingR", new Vector3( 0.18198f, 0.27864f, 0.00811f));
+            Vector3 fxPivotPos    = ReadPivot("EmotionFX", new Vector3(0f, 0.6016f, 0f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material fxMat = LoadOrCreateMat("M_Chlorophyll_GloomFX", stripShader);
+            fxMat.SetTexture("_BaseMap", gloomFxTex);
+            fxMat.SetColor("_BaseColor", Color.white);
+            fxMat.SetFloat("_Cols", 6f);
+            fxMat.SetFloat("_FrameIndex", 0f);
+            fxMat.SetFloat("_AlphaCutoff", 0.15f);
+            EditorUtility.SetDirty(fxMat);
+
+            var presets = new[]
+            {
+                new ChlorophyllVariantPreset("Standard",     false, new Color(0.68f, 0.72f, 0.80f, 1f), ChlorophyllExpression.GloomyShy),
+                new ChlorophyllVariantPreset("EmoDark",      true,  new Color(0.56f, 0.64f, 0.74f, 1f), ChlorophyllExpression.EmoDeadpan),
+                new ChlorophyllVariantPreset("GoldenSprout", false, new Color(0.72f, 0.68f, 0.74f, 1f), ChlorophyllExpression.Neutral),
+                new ChlorophyllVariantPreset("MossBoss",     false, new Color(0.56f, 0.64f, 0.74f, 1f), ChlorophyllExpression.Battle),
+            };
+
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var p = presets[i];
+                Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_Chlorophyll_{p.Variant}_Palette.png", TextureWrapMode.Clamp, false);
+                Texture2D faceTex    = ImportPixelTexture($"{dir}/Tex_Face_Chlorophyll_{p.Variant}_Sheet.png", TextureWrapMode.Clamp, true);
+
+                // Profile 0.25 (SoftChromaticActor): soft chromatic deeper-hue outer outline + ZERO internal black rings + ZERO floor halo!
+                Material bodyMat = LoadOrCreateMat($"M_Chlorophyll_{p.Variant}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", p.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                EditorUtility.SetDirty(bodyMat);
+
+                // Also maintain a Profile 0.00 (deep-ink outer silhouette, no internal lines) comparison material for Lab verification!
+                if (p.Variant == "Standard")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Chlorophyll_Standard_Outline00", toonShader);
+                    cmpMat.SetTexture("_BaseMap", paletteTex);
+                    cmpMat.SetColor("_BaseColor", Color.white);
+                    cmpMat.SetColor("_ShadowTint", p.ShadowTint);
+                    cmpMat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+                    cmpMat.SetFloat("_OutlineWidth", 0f);
+                    cmpMat.SetFloat("_Visibility", 1f);
+                    cmpMat.SetFloat("_StencilRef", 0f);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                Material faceMat = LoadOrCreateMat($"M_Chlorophyll_{p.Variant}_FacePlate", faceShader);
+                faceMat.SetTexture("_BaseMap", faceTex);
+                faceMat.SetColor("_BaseColor", Color.white);
+                faceMat.SetFloat("_Cols", 4f);
+                faceMat.SetFloat("_Rows", 2f);
+                faceMat.SetFloat("_CommonCount", 16f);
+                faceMat.SetFloat("_HasUniqueMap", 0f);
+                faceMat.SetFloat("_ExprIndex", (float)p.DefaultExpr);
+                faceMat.SetFloat("_EyeMaskMinY", 1f);
+                faceMat.SetFloat("_OverHairAlpha", 0f);
+                faceMat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(faceMat);
+
+                string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_Chlorophyll_{p.Variant}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_Chlorophyll_{p.Variant}");
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.92f, 1f, 1.08f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+                    {
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                        go.name = childName;
+                        go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                        go.transform.localScale = Vector3.one;
+                        Renderer first = null;
+                        foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                        {
+                            var mf = mr.GetComponent<MeshFilter>();
+                            int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                            var slots = new Material[cnt];
+                            for (int s = 0; s < cnt; s++) slots[s] = mat;
+                            mr.sharedMaterials = slots;
+                            mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                            mr.receiveShadows = castShadows;
+                            if (first == null) first = mr;
+                        }
+                        return first;
+                    }
+
+                    MountPart(bodyPart, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                    var wingLPivot = new GameObject("WingLPivot").transform;
+                    wingLPivot.SetParent(visuals, false);
+                    wingLPivot.SetLocalPositionAndRotation(wingLPivotPos, Quaternion.identity);
+                    MountPart(wingLPart, "Part_WingL", wingLPivot, bodyMat, Vector3.zero, true);
+
+                    var wingRPivot = new GameObject("WingRPivot").transform;
+                    wingRPivot.SetParent(visuals, false);
+                    wingRPivot.SetLocalPositionAndRotation(wingRPivotPos, Quaternion.identity);
+                    MountPart(wingRPart, "Part_WingR", wingRPivot, bodyMat, Vector3.zero, true);
+
+                    if (p.HasEmoHair)
+                        MountPart(emoHairPart, "Part_EmoHair", visuals, bodyMat, Vector3.zero, true);
+
+                    Renderer faceR = MountPart(facePart, "Part_FacePlate", visuals, faceMat, Vector3.zero, false);
+                    Renderer fxR   = MountPart(fxPart,   "Part_EmotionFX", visuals, fxMat,   fxPivotPos,   false);
+                    if (fxR != null) fxR.enabled = false;
+
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 2.6f, 0.06f, 0.05f, 3.8f, i * 0.8f);
+                    }
+
+                    var chloroMotion = root.GetComponent<ChlorophyllPixelMotion>() ?? root.AddComponent<ChlorophyllPixelMotion>();
+                    chloroMotion.motion = ChlorophyllPixelMotion.MotionType.ExpressionOnly;
+                    chloroMotion.visualRoot = visuals;
+                    chloroMotion.wingLPivot = wingLPivot;
+                    chloroMotion.wingRPivot = wingRPivot;
+                    chloroMotion.facePlateRenderer = faceR;
+                    chloroMotion.emotionFxRenderer = fxR;
+                    chloroMotion.defaultExpression = p.DefaultExpr;
+                    chloroMotion.autoBlink = true;
+                    chloroMotion.enableGloomFx = false;
+                    chloroMotion.phaseOffset = i * 0.4f;
+
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.56f, 0.48f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Chlorophyll prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
+        [MenuItem("Chu2u/Art/Rebuild PinkAxolotl Mascot Prefabs")]
+        public static void RebuildPinkAxolotlPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildPinkAxolotlPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct PinkAxolotlVariantPreset
+        {
+            public readonly string Variant;
+            public readonly Color ShadowTint;
+            public readonly PinkAxolotlExpression DefaultExpr;
+            public readonly bool BuildBaby;
+            public readonly bool BuildHatchEgg;
+
+            public PinkAxolotlVariantPreset(string variant, Color shadowTint, PinkAxolotlExpression defaultExpr, bool buildBaby, bool buildHatchEgg)
+            {
+                Variant = variant;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+                BuildBaby = buildBaby;
+                BuildHatchEgg = buildHatchEgg;
+            }
+        }
+
+        private static void BuildPinkAxolotlPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/PinkAxolotl";
+            string adultDir = $"{rootDir}/Adult";
+            string babyDir = $"{rootDir}/Baby";
+            string eggDir = $"{rootDir}/Egg";
+
+            string adultManifestPath = Path.GetFullPath($"{adultDir}/rig_manifest.json");
+            string babyManifestPath  = Path.GetFullPath($"{babyDir}/rig_manifest.json");
+            string eggManifestPath   = Path.GetFullPath($"{eggDir}/egg_manifest.json");
+            if (!File.Exists(adultManifestPath) || !File.Exists(babyManifestPath) || !File.Exists(eggManifestPath))
+                throw new System.InvalidOperationException("Missing PinkAxolotl Adult/Baby/Egg manifest JSON.");
+
+            GameObject ImportPart(string assetPath)
+            {
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing PinkAxolotl part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load PinkAxolotl part OBJ: {assetPath}");
+            }
+
+            // Adult parts
+            GameObject adultBody  = ImportPart($"{adultDir}/Part_Body.obj");
+            GameObject adultGillL = ImportPart($"{adultDir}/Part_GillL.obj");
+            GameObject adultGillR = ImportPart($"{adultDir}/Part_GillR.obj");
+            GameObject adultArmL  = ImportPart($"{adultDir}/Part_ArmL.obj");
+            GameObject adultArmR  = ImportPart($"{adultDir}/Part_ArmR.obj");
+            GameObject adultTail  = ImportPart($"{adultDir}/Part_Tail.obj");
+            GameObject adultFace  = ImportPart($"{adultDir}/Part_FacePlate.obj");
+            GameObject adultFx    = ImportPart($"{adultDir}/Part_EmotionFX.obj");
+
+            // Baby parts
+            GameObject babyBody   = ImportPart($"{babyDir}/Part_Body.obj");
+            GameObject babyHead   = ImportPart($"{babyDir}/Part_Head.obj");
+            GameObject babyGillL  = ImportPart($"{babyDir}/Part_GillL.obj");
+            GameObject babyGillR  = ImportPart($"{babyDir}/Part_GillR.obj");
+            GameObject babyTail   = ImportPart($"{babyDir}/Part_Tail.obj");
+            GameObject babyFace   = ImportPart($"{babyDir}/Part_FacePlate.obj");
+            GameObject babyFx     = ImportPart($"{babyDir}/Part_EmotionFX.obj");
+
+            // Egg parts
+            GameObject eggBottom  = ImportPart($"{eggDir}/Part_EggBottom.obj");
+            GameObject eggTopLid  = ImportPart($"{eggDir}/Part_EggTopLid.obj");
+
+            Texture2D heartsFxTex = ImportPixelTexture($"{rootDir}/Tex_PinkAxolotl_HeartsPetalsFX.png", TextureWrapMode.Clamp, true);
+            Texture2D sleepFxTex  = ImportPixelTexture($"{rootDir}/Tex_PinkAxolotl_SleepZzzFX.png", TextureWrapMode.Clamp, true);
+            Texture2D hatchFxTex  = ImportPixelTexture($"{rootDir}/Tex_PinkAxolotl_HatchPopFX.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing PinkAxolotl shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string aJson = File.ReadAllText(adultManifestPath);
+            Vector3 aGillLPos = ReadVec3(aJson, "GillL", new Vector3(-0.16f, 0.46f, 0.0f));
+            Vector3 aGillRPos = ReadVec3(aJson, "GillR", new Vector3( 0.16f, 0.46f, 0.0f));
+            Vector3 aArmLPos  = ReadVec3(aJson, "ArmL",  new Vector3(-0.13f, 0.28f, 0.01f));
+            Vector3 aArmRPos  = ReadVec3(aJson, "ArmR",  new Vector3( 0.13f, 0.28f, 0.01f));
+            Vector3 aTailPos  = ReadVec3(aJson, "Tail",  new Vector3( 0.00f, 0.11f, -0.18f));
+            Vector3 aFxPos    = ReadVec3(aJson, "emotion_fx_anchor_unity_lh", new Vector3(0f, 0.70f, 0f));
+
+            string bJson = File.ReadAllText(babyManifestPath);
+            Vector3 bHeadPos  = ReadVec3(bJson, "Head", new Vector3(0f, 0.15f, 0.0f));
+            Vector3 bGillLRel = ReadVec3(bJson, "GillL_UnderHead", new Vector3(-0.15f, 0.11f, 0.12f));
+            Vector3 bGillRRel = ReadVec3(bJson, "GillR_UnderHead", new Vector3( 0.15f, 0.11f, 0.12f));
+            Vector3 bTailPos  = ReadVec3(bJson, "Tail", new Vector3(0f, 0.09f, -0.18f));
+            Vector3 bFxPos    = ReadVec3(bJson, "emotion_fx_anchor_unity_lh", new Vector3(0f, 0.48f, 0.07f));
+
+            string eJson = File.ReadAllText(eggManifestPath);
+            Vector3 eHingePos = ReadVec3(eJson, "EggTopLid", new Vector3(0f, 0.318f, -0.262f));
+            Vector3 eNestPos  = ReadVec3(eJson, "BabyNestInside", new Vector3(0f, 0.085f, 0.03f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material heartsFxMat = MakeFxMat("M_PinkAxolotl_HeartsPetalsFX", heartsFxTex, new Color(1.00f, 0.72f, 0.88f, 1f));
+            Material sleepFxMat  = MakeFxMat("M_PinkAxolotl_SleepZzzFX",     sleepFxTex,  new Color(0.84f, 0.74f, 1.00f, 1f));
+            Material hatchFxMat  = MakeFxMat("M_PinkAxolotl_HatchPopFX",     hatchFxTex,  new Color(1.00f, 0.90f, 0.74f, 1f));
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            void AttachContactShadow(GameObject root, Transform visuals, Vector3 shadowScale)
+            {
+                foreach (Transform parentT in new[] { root.transform, visuals })
+                {
+                    for (int c = parentT.childCount - 1; c >= 0; c--)
+                    {
+                        var child = parentT.GetChild(c);
+                        if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                            Object.DestroyImmediate(child.gameObject);
+                    }
+                }
+                var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                shadow.name = "ContactShadow";
+                shadow.transform.SetParent(root.transform, false);
+                shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shadow.transform.localScale = shadowScale;
+                Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                var sr = shadow.GetComponent<Renderer>();
+                sr.sharedMaterial = shadowMaterial;
+                sr.shadowCastingMode = ShadowCastingMode.Off;
+                sr.receiveShadows = false;
+            }
+
+            Transform PrepareVisualRoot(GameObject root)
+            {
+                Transform visuals = root.transform.Find("Visuals");
+                if (visuals == null)
+                {
+                    visuals = new GameObject("Visuals").transform;
+                    visuals.SetParent(root.transform, false);
+                }
+                if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                    policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                policy.scaleLevels = new[] { 0.92f, 1f, 1.08f };
+
+                for (int c = visuals.childCount - 1; c >= 0; c--)
+                    Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+                return visuals;
+            }
+
+            var presets = new[]
+            {
+                new PinkAxolotlVariantPreset("SakuraPink",   new Color(0.84f, 0.76f, 0.86f, 1f), PinkAxolotlExpression.Idle,   true,  true),
+                new PinkAxolotlVariantPreset("LavenderCave", new Color(0.76f, 0.72f, 0.88f, 1f), PinkAxolotlExpression.Idle,   true,  false),
+                new PinkAxolotlVariantPreset("InkNight",     new Color(0.56f, 0.56f, 0.74f, 1f), PinkAxolotlExpression.Battle, false, false),
+                new PinkAxolotlVariantPreset("CherryBoss",   new Color(0.80f, 0.68f, 0.80f, 1f), PinkAxolotlExpression.Battle, false, false),
+            };
+
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var p = presets[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_PinkAxolotl_{p.Variant}_Palette.png", TextureWrapMode.Clamp, false);
+                Texture2D faceTex    = ImportPixelTexture($"{rootDir}/Tex_Face_PinkAxolotl_{p.Variant}_Sheet.png", TextureWrapMode.Clamp, true);
+
+                // Profile 0.25 (SoftChromaticActor): gentle plum-pink chromatic outer outline, ZERO internal black rings, ZERO floor halo!
+                Material bodyMat = LoadOrCreateMat($"M_PinkAxolotl_{p.Variant}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", p.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.28f, 0.20f, 0.30f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                EditorUtility.SetDirty(bodyMat);
+
+                if (p.Variant == "SakuraPink")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_PinkAxolotl_SakuraPink_Outline00", toonShader);
+                    cmpMat.SetTexture("_BaseMap", paletteTex);
+                    cmpMat.SetColor("_BaseColor", Color.white);
+                    cmpMat.SetColor("_ShadowTint", p.ShadowTint);
+                    cmpMat.SetColor("_OutlineColor", new Color(0.28f, 0.20f, 0.30f, 1f));
+                    cmpMat.SetFloat("_OutlineWidth", 0f);
+                    cmpMat.SetFloat("_Visibility", 1f);
+                    cmpMat.SetFloat("_StencilRef", 0f);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                Material faceMat = LoadOrCreateMat($"M_PinkAxolotl_{p.Variant}_FacePlate", faceShader);
+                faceMat.SetTexture("_BaseMap", faceTex);
+                faceMat.SetColor("_BaseColor", Color.white);
+                faceMat.SetFloat("_Cols", 4f);
+                faceMat.SetFloat("_Rows", 2f);
+                faceMat.SetFloat("_CommonCount", 16f);
+                faceMat.SetFloat("_HasUniqueMap", 0f);
+                faceMat.SetFloat("_ExprIndex", (float)p.DefaultExpr);
+                faceMat.SetFloat("_EyeMaskMinY", 1f);
+                faceMat.SetFloat("_OverHairAlpha", 0f);
+                faceMat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(faceMat);
+
+                // --- 1. Adult Standing Prefab ---
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_PinkAxolotl_Adult_{p.Variant}.prefab";
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_PinkAxolotl_Adult_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+                        MountPart(adultBody, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                        var gillLPivot = new GameObject("GillLPivot").transform;
+                        gillLPivot.SetParent(visuals, false);
+                        gillLPivot.SetLocalPositionAndRotation(aGillLPos, Quaternion.identity);
+                        MountPart(adultGillL, "Part_GillL", gillLPivot, bodyMat, Vector3.zero, true);
+
+                        var gillRPivot = new GameObject("GillRPivot").transform;
+                        gillRPivot.SetParent(visuals, false);
+                        gillRPivot.SetLocalPositionAndRotation(aGillRPos, Quaternion.identity);
+                        MountPart(adultGillR, "Part_GillR", gillRPivot, bodyMat, Vector3.zero, true);
+
+                        var armLPivot = new GameObject("ArmLPivot").transform;
+                        armLPivot.SetParent(visuals, false);
+                        armLPivot.SetLocalPositionAndRotation(aArmLPos, Quaternion.identity);
+                        MountPart(adultArmL, "Part_ArmL", armLPivot, bodyMat, Vector3.zero, true);
+
+                        var armRPivot = new GameObject("ArmRPivot").transform;
+                        armRPivot.SetParent(visuals, false);
+                        armRPivot.SetLocalPositionAndRotation(aArmRPos, Quaternion.identity);
+                        MountPart(adultArmR, "Part_ArmR", armRPivot, bodyMat, Vector3.zero, true);
+
+                        var tailPivot = new GameObject("TailPivot").transform;
+                        tailPivot.SetParent(visuals, false);
+                        tailPivot.SetLocalPositionAndRotation(aTailPos, Quaternion.identity);
+                        MountPart(adultTail, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                        Renderer faceR = MountPart(adultFace, "Part_FacePlate", visuals, faceMat, Vector3.zero, false);
+                        Renderer fxR   = MountPart(adultFx,   "Part_EmotionFX", visuals, heartsFxMat, aFxPos, false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.18f; fxR.enabled = false; }
+
+                        if (root.GetComponent<ProceduralBounceMotion>() == null)
+                        {
+                            var bounce = root.AddComponent<ProceduralBounceMotion>();
+                            bounce.Configure(visuals, 2.8f, 0.06f, 0.05f, 4.0f, i * 0.7f);
+                        }
+
+                        var pm = root.GetComponent<PinkAxolotlPixelMotion>() ?? root.AddComponent<PinkAxolotlPixelMotion>();
+                        pm.motion = PinkAxolotlPixelMotion.MotionType.ExpressionOnly;
+                        pm.visualRoot = visuals;
+                        pm.headPivot = null;
+                        pm.gillLPivot = gillLPivot;
+                        pm.gillRPivot = gillRPivot;
+                        pm.armLPivot = armLPivot;
+                        pm.armRPivot = armRPivot;
+                        pm.tailPivot = tailPivot;
+                        pm.eggRoot = null;
+                        pm.eggTopLidPivot = null;
+                        pm.babyNestPivot = null;
+                        pm.facePlateRenderer = faceR;
+                        pm.emotionFxRenderer = fxR;
+                        pm.defaultExpression = p.DefaultExpr;
+                        pm.autoBlink = true;
+                        pm.enableEmotionFx = false;
+                        pm.phaseOffset = i * 0.35f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.56f, 0.50f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save PinkAxolotl Adult prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+
+                // --- 2. Baby Prone Prefab ---
+                if (p.BuildBaby)
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_PinkAxolotl_Baby_{p.Variant}.prefab";
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_PinkAxolotl_Baby_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+                        MountPart(babyBody, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                        var headPivot = new GameObject("HeadPivot").transform;
+                        headPivot.SetParent(visuals, false);
+                        headPivot.SetLocalPositionAndRotation(bHeadPos, Quaternion.identity);
+                        MountPart(babyHead, "Part_Head", headPivot, bodyMat, Vector3.zero, true);
+
+                        var gillLPivot = new GameObject("GillLPivot").transform;
+                        gillLPivot.SetParent(headPivot, false);
+                        gillLPivot.SetLocalPositionAndRotation(bGillLRel, Quaternion.identity);
+                        MountPart(babyGillL, "Part_GillL", gillLPivot, bodyMat, Vector3.zero, true);
+
+                        var gillRPivot = new GameObject("GillRPivot").transform;
+                        gillRPivot.SetParent(headPivot, false);
+                        gillRPivot.SetLocalPositionAndRotation(bGillRRel, Quaternion.identity);
+                        MountPart(babyGillR, "Part_GillR", gillRPivot, bodyMat, Vector3.zero, true);
+
+                        Renderer faceR = MountPart(babyFace, "Part_FacePlate", headPivot, faceMat, Vector3.zero, false);
+
+                        var tailPivot = new GameObject("TailPivot").transform;
+                        tailPivot.SetParent(visuals, false);
+                        tailPivot.SetLocalPositionAndRotation(bTailPos, Quaternion.identity);
+                        MountPart(babyTail, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                        Renderer fxR = MountPart(babyFx, "Part_EmotionFX", visuals, sleepFxMat, bFxPos, false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.18f; fxR.enabled = false; }
+
+                        if (root.GetComponent<ProceduralBounceMotion>() == null)
+                        {
+                            var bounce = root.AddComponent<ProceduralBounceMotion>();
+                            bounce.Configure(visuals, 2.4f, 0.04f, 0.04f, 3.2f, i * 0.6f);
+                        }
+
+                        var pm = root.GetComponent<PinkAxolotlPixelMotion>() ?? root.AddComponent<PinkAxolotlPixelMotion>();
+                        pm.motion = PinkAxolotlPixelMotion.MotionType.ExpressionOnly;
+                        pm.visualRoot = visuals;
+                        pm.headPivot = headPivot;
+                        pm.gillLPivot = gillLPivot;
+                        pm.gillRPivot = gillRPivot;
+                        pm.armLPivot = null;
+                        pm.armRPivot = null;
+                        pm.tailPivot = tailPivot;
+                        pm.eggRoot = null;
+                        pm.eggTopLidPivot = null;
+                        pm.babyNestPivot = null;
+                        pm.facePlateRenderer = faceR;
+                        pm.emotionFxRenderer = fxR;
+                        pm.defaultExpression = PinkAxolotlExpression.Idle;
+                        pm.autoBlink = true;
+                        pm.enableEmotionFx = false;
+                        pm.phaseOffset = i * 0.45f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.56f, 0.68f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save PinkAxolotl Baby prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+
+                // --- 3. Hatched Spotted Egg + Baby Nest Prefab (12 FPS HatchingEgg Animation!) ---
+                if (p.BuildHatchEgg)
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_PinkAxolotl_HatchEgg_{p.Variant}.prefab";
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_PinkAxolotl_HatchEgg_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+
+                        var eggRoot = new GameObject("EggRoot").transform;
+                        eggRoot.SetParent(visuals, false);
+                        MountPart(eggBottom, "Part_EggBottom", eggRoot, bodyMat, Vector3.zero, true);
+
+                        var lidPivot = new GameObject("EggTopLidPivot").transform;
+                        lidPivot.SetParent(eggRoot, false);
+                        lidPivot.SetLocalPositionAndRotation(eHingePos, Quaternion.identity);
+                        MountPart(eggTopLid, "Part_EggTopLid", lidPivot, bodyMat, Vector3.zero, true);
+
+                        // Full articulated Baby PinkAxolotl cradled inside the egg shell!
+                        var nestPivot = new GameObject("BabyNestPivot").transform;
+                        nestPivot.SetParent(eggRoot, false);
+                        nestPivot.SetLocalPositionAndRotation(eNestPos, Quaternion.identity);
+                        nestPivot.localScale = Vector3.one * 0.84f;
+
+                        MountPart(babyBody, "Part_Body", nestPivot, bodyMat, Vector3.zero, true);
+
+                        var headPivot = new GameObject("HeadPivot").transform;
+                        headPivot.SetParent(nestPivot, false);
+                        headPivot.SetLocalPositionAndRotation(bHeadPos, Quaternion.identity);
+                        MountPart(babyHead, "Part_Head", headPivot, bodyMat, Vector3.zero, true);
+
+                        var gillLPivot = new GameObject("GillLPivot").transform;
+                        gillLPivot.SetParent(headPivot, false);
+                        gillLPivot.SetLocalPositionAndRotation(bGillLRel, Quaternion.identity);
+                        MountPart(babyGillL, "Part_GillL", gillLPivot, bodyMat, Vector3.zero, true);
+
+                        var gillRPivot = new GameObject("GillRPivot").transform;
+                        gillRPivot.SetParent(headPivot, false);
+                        gillRPivot.SetLocalPositionAndRotation(bGillRRel, Quaternion.identity);
+                        MountPart(babyGillR, "Part_GillR", gillRPivot, bodyMat, Vector3.zero, true);
+
+                        Renderer faceR = MountPart(babyFace, "Part_FacePlate", headPivot, faceMat, Vector3.zero, false);
+
+                        var tailPivot = new GameObject("TailPivot").transform;
+                        tailPivot.SetParent(nestPivot, false);
+                        tailPivot.SetLocalPositionAndRotation(bTailPos, Quaternion.identity);
+                        MountPart(babyTail, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                        Renderer fxR = MountPart(babyFx, "Part_EmotionFX", visuals, hatchFxMat, new Vector3(0f, 0.78f, 0.06f), false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.25f; fxR.enabled = false; }
+
+                        var pm = root.GetComponent<PinkAxolotlPixelMotion>() ?? root.AddComponent<PinkAxolotlPixelMotion>();
+                        pm.motion = PinkAxolotlPixelMotion.MotionType.HatchingEgg;
+                        pm.visualRoot = visuals;
+                        pm.headPivot = headPivot;
+                        pm.gillLPivot = gillLPivot;
+                        pm.gillRPivot = gillRPivot;
+                        pm.armLPivot = null;
+                        pm.armRPivot = null;
+                        pm.tailPivot = tailPivot;
+                        pm.eggRoot = eggRoot;
+                        pm.eggTopLidPivot = lidPivot;
+                        pm.babyNestPivot = nestPivot;
+                        pm.babyNestRestLocalPos = eNestPos;
+                        pm.facePlateRenderer = faceR;
+                        pm.emotionFxRenderer = fxR;
+                        pm.defaultExpression = PinkAxolotlExpression.Happy;
+                        pm.autoBlink = false;
+                        pm.enableEmotionFx = true;
+                        pm.phaseOffset = 0f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.62f, 0.62f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save PinkAxolotl HatchEgg prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+            }
+        }
+
         public static void RebuildSumirePrefab()
         {
             Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
@@ -696,6 +1492,11 @@ namespace Chu2uDungeon.Editor
                 throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
             BuildSumireArticulatedPrefab(shadowMat);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildChu2uArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Chu2u", shadowMaterial, hasTail: true, rigPhase: 0.0f);
         }
 
         private static void BuildKomatsuMidoriArticulatedPrefab(Material shadowMaterial)
@@ -714,13 +1515,69 @@ namespace Chu2uDungeon.Editor
             string manifestFullPath = Path.GetFullPath(dir + "/rig_manifest.json");
             if (!File.Exists(manifestFullPath)) return;
 
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            ChibiAnimLibrary sharedAnimLibrary = Chu2uAnimationAssetsBuilder.BuildAllAnimationAssets();
+            ChibiAnimOverrideSet charOverrides = Chu2uAnimationAssetsBuilder.LoadOverrideSet(charName);
+
             Texture2D paletteTex = ImportPixelTexture($"{dir}/Tex_{charName}_Palette.png", TextureWrapMode.Clamp, false);
-            Texture2D faceTex = ImportPixelTexture($"{dir}/Tex_Face_{charName}_Sheet.png", TextureWrapMode.Clamp, true);
+
+            // Dual Face Atlas Protocol: Common (4x4 = 0..15) + Character Unique (4x2 = 16..23)
+            string commonFacePath = $"{dir}/Tex_Face_{charName}_Common_Sheet.png";
+            string uniqueFacePath = $"{dir}/Tex_Face_{charName}_Unique_Sheet.png";
+            bool hasDualAtlas = File.Exists(Path.GetFullPath(commonFacePath)) && File.Exists(Path.GetFullPath(uniqueFacePath));
+            Texture2D faceCommonTex = hasDualAtlas
+                ? ImportPixelTexture(commonFacePath, TextureWrapMode.Clamp, true)
+                : ImportPixelTexture($"{dir}/Tex_Face_{charName}_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D faceUniqueTex = hasDualAtlas
+                ? ImportPixelTexture(uniqueFacePath, TextureWrapMode.Clamp, true)
+                : null;
 
             Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
             Shader faceShader = Shader.Find("Chu2u/PixelFacePlate");
-            if (toonShader == null || faceShader == null)
-                throw new System.InvalidOperationException($"Missing Chu2u/PixelToonLit or Chu2u/PixelFacePlate shader for {charName} prefab.");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException($"Missing Chu2u shaders for {charName} prefab.");
+
+            Material EnsureSharedStripMaterial(string matName, string texAssetPath, int cols, int rows)
+            {
+                Texture2D tex = ImportPixelTexture(texAssetPath, TextureWrapMode.Clamp, true);
+                string matPath = $"{PaletteMatDir}/{matName}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (mat == null) { mat = new Material(stripShader); AssetDatabase.CreateAsset(mat, matPath); }
+                else { mat.shader = stripShader; }
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetFloat("_Cols", cols);
+                mat.SetFloat("_Rows", rows);
+                mat.SetFloat("_FrameIndex", 0f);
+                mat.SetFloat("_RowIndex", 0f);
+                mat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(mat);
+                return mat;
+            }
+
+            Material bubbleMat = EnsureSharedStripMaterial("M_Chu2u_EmotionBubbles", "Assets/_Project/Art/Textures/VFX/Tex_EmotionBubbles_Sheet.png", 6, 8);
+            Material slashMat  = EnsureSharedStripMaterial("M_Chu2u_VfxSlash", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_Slash_Strip.png", 6, 1);
+            Material actionVfxMat = EnsureSharedStripMaterial("M_Chu2u_VfxAction", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_Action_Strip.png", 6, 3);
+            Material groundMagicMat = EnsureSharedStripMaterial("M_Chu2u_VfxGroundMagic", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_GroundMagic_Strip.png", 6, 3);
+            Material auraCylinderMat = EnsureSharedStripMaterial("M_Chu2u_VfxAuraCylinder", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_AuraCylinder_Strip.png", 6, 3);
+
+            Material propMasterMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
+            if (propMasterMat == null)
+            {
+                GeneratePaletteTexture();
+                Texture2D masterTex = AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexPath);
+                propMasterMat = new Material(toonShader);
+                AssetDatabase.CreateAsset(propMasterMat, $"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
+                propMasterMat.SetTexture("_BaseMap", masterTex);
+                propMasterMat.SetColor("_BaseColor", Color.white);
+                propMasterMat.SetColor("_ShadowTint", Chu2uPalette.CoolShadowTint);
+                propMasterMat.SetFloat("_OutlineWidth", 0f);
+                propMasterMat.SetFloat("_StencilRef", 0f);
+                propMasterMat.SetFloat("_InternalOutlineMask", 0f);
+                EditorUtility.SetDirty(propMasterMat);
+            }
 
             Material MakeChibiToon(string matName, int stencilRef)
             {
@@ -749,27 +1606,35 @@ namespace Chu2uDungeon.Editor
             var faceMat = AssetDatabase.LoadAssetAtPath<Material>(faceMatPath);
             if (faceMat == null) { faceMat = new Material(faceShader); AssetDatabase.CreateAsset(faceMat, faceMatPath); }
             else { faceMat.shader = faceShader; }
-            faceMat.SetTexture("_BaseMap", faceTex);
+            faceMat.SetTexture("_BaseMap", faceCommonTex);
+            faceMat.SetTexture("_UniqueMap", faceUniqueTex);
             faceMat.SetColor("_BaseColor", Color.white);
             faceMat.SetFloat("_Cols", 4f);
-            faceMat.SetFloat("_Rows", 2f);
+            faceMat.SetFloat("_Rows", hasDualAtlas ? 4f : 2f);
+            faceMat.SetFloat("_UniqueCols", 4f);
+            faceMat.SetFloat("_UniqueRows", 2f);
+            faceMat.SetFloat("_CommonCount", 16f);
+            faceMat.SetFloat("_HasUniqueMap", hasDualAtlas ? 1f : 0f);
             faceMat.SetFloat("_ExprIndex", 0f);
             faceMat.SetFloat("_EyeMaskMinY", 0.42f);
             faceMat.SetFloat("_OverHairAlpha", 0.72f);
             faceMat.SetFloat("_AlphaCutoff", 0.15f);
             EditorUtility.SetDirty(faceMat);
 
-            // Parse exact Unity LH pivots from rig_manifest.json (fallback to verified measurements if regex misses)
+            // Parse exact Unity LH pivots and spring tip vectors from rig_manifest.json
             string json = File.ReadAllText(manifestFullPath);
-            Vector3 ParsePivot(string key, Vector3 fallback)
+            Vector3 ParseVec3InBlock(string blockKey, string key, Vector3 fallback)
             {
-                int blockIdx = json.IndexOf("\"pivots_unity_lh\"", System.StringComparison.Ordinal);
+                int blockIdx = json.IndexOf($"\"{blockKey}\"", System.StringComparison.Ordinal);
                 if (blockIdx < 0) return fallback;
-                int keyIdx = json.IndexOf($"\"{key}\"", blockIdx, System.StringComparison.Ordinal);
+                int blockOpen = json.IndexOf('{', blockIdx);
+                int blockClose = blockOpen >= 0 ? json.IndexOf('}', blockOpen) : -1;
+                if (blockOpen < 0 || blockClose < 0) return fallback;
+                int keyIdx = json.IndexOf($"\"{key}\"", blockOpen, blockClose - blockOpen, System.StringComparison.Ordinal);
                 if (keyIdx < 0) return fallback;
                 int open = json.IndexOf('[', keyIdx);
                 int close = open >= 0 ? json.IndexOf(']', open) : -1;
-                if (open < 0 || close < 0) return fallback;
+                if (open < 0 || close < 0 || close > blockClose) return fallback;
                 string[] nums = json.Substring(open + 1, close - open - 1).Split(',');
                 if (nums.Length < 3) return fallback;
                 var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -779,14 +1644,18 @@ namespace Chu2uDungeon.Editor
                     return new Vector3(x, y, z);
                 return fallback;
             }
+            Vector3 ParsePivot(string key, Vector3 fallback) => ParseVec3InBlock("pivots_unity_lh", key, fallback);
+            Vector3 ParseSpringTip(string key, Vector3 fallback) => ParseVec3InBlock("spring_tips_unity_lh", key, fallback);
 
-            Vector3 pTorso = ParsePivot("Torso", new Vector3(0f, 0.333f, 0f));
-            Vector3 pHead  = ParsePivot("Head",  new Vector3(0f, 0.631f, 0f));
-            Vector3 pArmL  = ParsePivot("ArmL",  new Vector3(-0.147f, 0.493f, 0.009f));
-            Vector3 pArmR  = ParsePivot("ArmR",  new Vector3( 0.141f, 0.495f, 0.009f));
-            Vector3 pLegL  = ParsePivot("LegL",  new Vector3(-0.095f, 0.338f, 0.022f));
-            Vector3 pLegR  = ParsePivot("LegR",  new Vector3( 0.073f, 0.343f, 0.022f));
-            Vector3 pTail  = ParsePivot("Tail",  new Vector3(-0.061f, 0.502f, 0.003f));
+            Vector3 pTorso     = ParsePivot("Torso",     new Vector3(0f, 0.333f, 0f));
+            Vector3 pHead      = ParsePivot("Head",      new Vector3(0f, 0.631f, 0f));
+            Vector3 pArmL      = ParsePivot("ArmL",      new Vector3(-0.147f, 0.493f, 0.009f));
+            Vector3 pArmR      = ParsePivot("ArmR",      new Vector3( 0.141f, 0.495f, 0.009f));
+            Vector3 pLegL      = ParsePivot("LegL",      new Vector3(-0.095f, 0.338f, 0.022f));
+            Vector3 pLegR      = ParsePivot("LegR",      new Vector3( 0.073f, 0.343f, 0.022f));
+            Vector3 pTail      = ParsePivot("Tail",      new Vector3(-0.061f, 0.502f, 0.003f));
+            Vector3 pTwinTailL = ParsePivot("TwinTailL", new Vector3(-0.234f, 0.690f, -0.095f));
+            Vector3 pTwinTailR = ParsePivot("TwinTailR", new Vector3( 0.235f, 0.690f, -0.093f));
 
             GameObject ImportPart(string partName)
             {
@@ -829,6 +1698,69 @@ namespace Chu2uDungeon.Editor
                 return first;
             }
 
+            Vector3 EstimateArmHandCenter(Transform armPivot, Vector3 fallback)
+            {
+                var mf = armPivot.GetComponentInChildren<MeshFilter>(true);
+                if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) return fallback;
+                Vector3[] verts = mf.sharedMesh.vertices;
+                if (verts == null || verts.Length == 0) return fallback;
+                float minY = float.MaxValue;
+                for (int i = 0; i < verts.Length; i++) if (verts[i].y < minY) minY = verts[i].y;
+                Vector3 sum = Vector3.zero;
+                int count = 0;
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    if (verts[i].y <= minY + 0.055f)
+                    {
+                        sum += verts[i];
+                        count++;
+                    }
+                }
+                return count > 0 ? (sum / count) : fallback;
+            }
+
+            float EstimateHeadLocalMaxY(Transform headPivot)
+            {
+                float maxY = 0.50f;
+                foreach (var mf in headPivot.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    float top = mf.sharedMesh.bounds.max.y;
+                    if (top > maxY) maxY = top;
+                }
+                return maxY;
+            }
+
+            GameObject CreatePropMount(Transform socket, string propName, Mesh meshAsset, Vector3 localScale, bool defaultActive)
+            {
+                var propGo = new GameObject(propName);
+                propGo.transform.SetParent(socket, false);
+                propGo.transform.localScale = localScale;
+                var mf = propGo.AddComponent<MeshFilter>();
+                mf.sharedMesh = meshAsset;
+                var mr = propGo.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = propMasterMat;
+                mr.shadowCastingMode = ShadowCastingMode.On;
+                mr.receiveShadows = true;
+                propGo.SetActive(defaultActive);
+                return propGo;
+            }
+
+            Renderer CreateStripQuad(Transform socket, string quadName, Material mat, Vector3 localScale, bool startEnabled)
+            {
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = quadName;
+                quad.transform.SetParent(socket, false);
+                quad.transform.localScale = localScale;
+                Object.DestroyImmediate(quad.GetComponent<Collider>());
+                var r = quad.GetComponent<Renderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.enabled = startEnabled;
+                return r;
+            }
+
             string prefabPath = $"{PrefabRootDir}/Characters/PF_Unit_{charName}.prefab";
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
             var root = new GameObject($"PF_Unit_{charName}");
@@ -850,8 +1782,11 @@ namespace Chu2uDungeon.Editor
                     return go.transform;
                 }
 
-                // Articulated Hierarchy: TorsoPivot drives Head/Arms/Tail; LegPivots stay grounded under Visuals!
-                Transform torsoPivot = MakePivot("TorsoPivot", visuals, pTorso);
+                // RigRoot receives 12 FPS clip rootOffsetLocal & rootEuler cleanly without interfering with Visuals' PixelPolicyNode!
+                Transform rigRoot = MakePivot("RigRoot", visuals, Vector3.zero);
+
+                // Articulated Hierarchy: TorsoPivot drives Head/Arms/Tail/Sockets; LegPivots stay under RigRoot!
+                Transform torsoPivot = MakePivot("TorsoPivot", rigRoot, pTorso);
                 MountPart(torsoPivot, "Torso", bodyMat, true);
 
                 Transform headPivot = MakePivot("HeadPivot", torsoPivot, pHead - pTorso);
@@ -860,25 +1795,175 @@ namespace Chu2uDungeon.Editor
                 MountPart(headPivot, "HeadAcc", bodyMat, true);
                 Renderer faceRenderer = MountPart(headPivot, "FacePlate", faceMat, castShadows: false);
 
+                float headMaxY = EstimateHeadLocalMaxY(headPivot);
+
+                // EmotionBubbleSocket mounted cleanly above head/hair/hat
+                Transform bubbleSocket = MakePivot("EmotionBubbleSocket", headPivot, new Vector3(0f, headMaxY + 0.18f, 0.04f));
+                Renderer bubbleQuadR = CreateStripQuad(bubbleSocket, "EmotionBubbleQuad", bubbleMat, new Vector3(0.48f, 0.48f, 1f), false);
+                var emotionBubble = bubbleSocket.gameObject.AddComponent<OverheadEmotionBubble>();
+                emotionBubble.Configure(bubbleQuadR, cols: 6, rowCount: 8, phase: rigPhase);
+
+                // OverheadItemSocket above character's head for GetItem cloth pouch showcase
+                Transform overheadItemSocket = MakePivot("OverheadItemSocket", torsoPivot, new Vector3(0f, (pHead.y - pTorso.y) + headMaxY + 0.14f, 0.08f));
+                GameObject overheadItemProp = CreatePropMount(overheadItemSocket, "Prop_OverheadItem", Chu2uAnimationAssetsBuilder.GetOverheadItemMesh(), Vector3.one * 1.18f, false);
+
+                // Optional independent TwinTail pivots: 3-bone soft chain (if Part_TwinTailL_0/1/2 exist) or single-bone fallback!
+                var torsoRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.08f, 0f), 0.22f) };
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL_0.obj")))
+                {
+                    Vector3 pL0 = ParsePivot("TwinTailL_0", pTwinTailL);
+                    Vector3 pL1 = ParsePivot("TwinTailL_1", pL0 + new Vector3(-0.08f, -0.17f, -0.05f));
+                    Vector3 pL2 = ParsePivot("TwinTailL_2", pL1 + new Vector3(-0.08f, -0.17f, -0.05f));
+                    Transform twinL0 = MakePivot("TwinTailLPivot_0", headPivot, pL0 - pHead);
+                    MountPart(twinL0, "TwinTailL_0", bodyMat, true);
+                    Transform twinL1 = MakePivot("TwinTailLPivot_1", twinL0, pL1 - pL0);
+                    MountPart(twinL1, "TwinTailL_1", bodyMat, true);
+                    Transform twinL2 = MakePivot("TwinTailLPivot_2", twinL1, pL2 - pL1);
+                    MountPart(twinL2, "TwinTailL_2", bodyMat, true);
+
+                    Vector3 tipL2 = ParseSpringTip("TwinTailL_2", new Vector3(-0.03f, -0.13f, -0.01f));
+                    var sbL = twinL0.gameObject.AddComponent<PixelSpringBone>();
+                    sbL.ConfigureChain(
+                        new[] { twinL0, twinL1, twinL2 }, tipL2,
+                        springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
+                        tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                        breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f);
+                }
+                else if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL.obj")))
+                {
+                    Transform twinL = MakePivot("TwinTailLPivot", headPivot, pTwinTailL - pHead);
+                    MountPart(twinL, "TwinTailL", bodyMat, true);
+                    Vector3 tipL = ParseSpringTip("TwinTailL", new Vector3(-0.22f, -0.47f, -0.11f));
+                    var sbL = twinL.gameObject.AddComponent<PixelSpringBone>();
+                    sbL.ConfigureSingleBone(twinL, tipL, springStiffness: 0.34f, dampingRatio: 0.24f, gravity: 0.85f, maxConeDeg: 32f,
+                        colliders: torsoRepel, colliderTipRadius: 0.045f, breezeAmplitude: 0.65f, breezePhase: rigPhase * 2.1f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailR_0.obj")))
+                {
+                    Vector3 pR0 = ParsePivot("TwinTailR_0", pTwinTailR);
+                    Vector3 pR1 = ParsePivot("TwinTailR_1", pR0 + new Vector3(0.08f, -0.17f, -0.05f));
+                    Vector3 pR2 = ParsePivot("TwinTailR_2", pR1 + new Vector3(0.08f, -0.17f, -0.05f));
+                    Transform twinR0 = MakePivot("TwinTailRPivot_0", headPivot, pR0 - pHead);
+                    MountPart(twinR0, "TwinTailR_0", bodyMat, true);
+                    Transform twinR1 = MakePivot("TwinTailRPivot_1", twinR0, pR1 - pR0);
+                    MountPart(twinR1, "TwinTailR_1", bodyMat, true);
+                    Transform twinR2 = MakePivot("TwinTailRPivot_2", twinR1, pR2 - pR1);
+                    MountPart(twinR2, "TwinTailR_2", bodyMat, true);
+
+                    Vector3 tipR2 = ParseSpringTip("TwinTailR_2", new Vector3(0.03f, -0.13f, -0.01f));
+                    var sbR = twinR0.gameObject.AddComponent<PixelSpringBone>();
+                    sbR.ConfigureChain(
+                        new[] { twinR0, twinR1, twinR2 }, tipR2,
+                        springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
+                        tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                        breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f + 0.9f);
+                }
+                else if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailR.obj")))
+                {
+                    Transform twinR = MakePivot("TwinTailRPivot", headPivot, pTwinTailR - pHead);
+                    MountPart(twinR, "TwinTailR", bodyMat, true);
+                    Vector3 tipR = ParseSpringTip("TwinTailR", new Vector3( 0.22f, -0.47f, -0.12f));
+                    var sbR = twinR.gameObject.AddComponent<PixelSpringBone>();
+                    sbR.ConfigureSingleBone(twinR, tipR, springStiffness: 0.34f, dampingRatio: 0.24f, gravity: 0.85f, maxConeDeg: 32f,
+                        colliders: torsoRepel, colliderTipRadius: 0.045f, breezeAmplitude: 0.65f, breezePhase: rigPhase * 2.1f + 0.9f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
                 Transform armLPivot = MakePivot("ArmLPivot", torsoPivot, pArmL - pTorso);
                 MountPart(armLPivot, "ArmL", bodyMat, true);
+                Vector3 handLOffset = EstimateArmHandCenter(armLPivot, new Vector3(-0.11f, -0.15f, 0.02f));
+                Transform handLSocket = MakePivot("HandLSocket", armLPivot, handLOffset);
+                handLSocket.localRotation = Quaternion.Euler(0f, -16f, 0f);
+                GameObject handLProp = CreatePropMount(handLSocket, "Prop_HandL", Chu2uAnimationAssetsBuilder.GetShieldMesh(), Vector3.one, false);
+
                 Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
                 MountPart(armRPivot, "ArmR", bodyMat, true);
+                Vector3 handROffset = EstimateArmHandCenter(armRPivot, new Vector3(0.11f, -0.15f, 0.02f));
+                Transform handRSocket = MakePivot("HandRSocket", armRPivot, handROffset);
+                handRSocket.localRotation = Quaternion.Euler(68f, 0f, 0f);
+                GameObject handRProp = CreatePropMount(handRSocket, "Prop_HandR", Chu2uAnimationAssetsBuilder.GetCharacterWeaponMesh(charName), Vector3.one, false);
 
                 Transform tailPivot = null;
-                if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail.obj")))
+                var tailRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.10f, 0.04f), 0.16f) };
+                if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail_0.obj")))
+                {
+                    Vector3 pT0 = ParsePivot("Tail_0", pTail);
+                    Vector3 pT1 = ParsePivot("Tail_1", pT0 + new Vector3(-0.12f, -0.08f, -0.18f));
+                    tailPivot = MakePivot("TailPivot", torsoPivot, pT0 - pTorso);
+                    MountPart(tailPivot, "Tail_0", bodyMat, true);
+                    Transform tail1Pivot = MakePivot("TailPivot_1", tailPivot, pT1 - pT0);
+                    MountPart(tail1Pivot, "Tail_1", bodyMat, true);
+
+                    Vector3 tipT1 = ParseSpringTip("Tail_1", Vector3.zero);
+                    var sbTail = tailPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbTail.ConfigureChain(
+                        new[] { tailPivot, tail1Pivot }, tipT1,
+                        springStiffness: 0.25f, dampingRatio: 0.21f, gravity: 0.12f, maxConeDeg: 40f,
+                        tipScale: 0.46f, excludeRoot: false, colliders: tailRepel, colliderTipRadius: 0.035f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                        breezeAmplitude: 0.90f, breezePhase: rigPhase * 2.5f + 1.3f);
+                }
+                else if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail.obj")))
                 {
                     tailPivot = MakePivot("TailPivot", torsoPivot, pTail - pTorso);
                     MountPart(tailPivot, "Tail", bodyMat, true);
+                    Vector3 tailTip = ParseSpringTip("Tail", Vector3.zero);
+                    var sbTail = tailPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbTail.ConfigureSingleBone(tailPivot, tailTip, springStiffness: 0.26f, dampingRatio: 0.22f, gravity: 0.10f, maxConeDeg: 40f,
+                        colliders: tailRepel, colliderTipRadius: 0.035f, breezeAmplitude: 0.90f, breezePhase: rigPhase * 2.5f + 1.3f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
                 }
 
-                Transform legLPivot = MakePivot("LegLPivot", visuals, pLegL);
+                Transform legLPivot = MakePivot("LegLPivot", rigRoot, pLegL);
                 MountPart(legLPivot, "LegL", bodyMat, true);
-                Transform legRPivot = MakePivot("LegRPivot", visuals, pLegR);
+                Transform legRPivot = MakePivot("LegRPivot", rigRoot, pLegR);
                 MountPart(legRPivot, "LegR", bodyMat, true);
+
+                // Forward-locked non-billboarded Slash arc aligned strictly to right-to-left diagonal weapon sweep!
+                Transform slashSocket = MakePivot("SlashVfxSocket", rigRoot, new Vector3(0.02f, 0.54f, 0.44f));
+                slashSocket.localRotation = Quaternion.Euler(42f, 0f, 20f);
+                Renderer slashQuadR = CreateStripQuad(slashSocket, "SlashVfxQuad", slashMat, new Vector3(1.16f, 1.16f, 1f), false);
+                var slashPlayer = slashSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
+                slashPlayer.Configure(slashQuadR, cols: 6, rowCount: 1, billboard: false);
+
+                Transform actionVfxSocket = MakePivot("ActionVfxSocket", rigRoot, new Vector3(0f, 0.22f, 0.12f));
+                Renderer actionQuadR = CreateStripQuad(actionVfxSocket, "ActionVfxQuad", actionVfxMat, new Vector3(0.84f, 0.84f, 1f), false);
+                var actionPlayer = actionVfxSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
+                actionPlayer.Configure(actionQuadR, cols: 6, rowCount: 3, billboard: true);
+
+                // Grounded Magic Circle & Surrounding Rising 3D Aura Cylinder (sibling to RigRoot so always planted at floor Y!)
+                Transform groundVfxAnchor = MakePivot("GroundVfxAnchor", visuals, Vector3.zero);
+                Transform groundMagicSocket = MakePivot("GroundMagicSocket", groundVfxAnchor, new Vector3(0f, 0.035f, 0f));
+                Renderer groundMagicQuadR = CreateStripQuad(groundMagicSocket, "GroundMagicQuad", groundMagicMat, new Vector3(1.72f, 1.72f, 1f), false);
+                groundMagicQuadR.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var groundMagicPlayer = groundMagicSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
+                groundMagicPlayer.Configure(groundMagicQuadR, cols: 6, rowCount: 3, billboard: false);
+
+                Transform auraCylSocket = MakePivot("AuraCylinderSocket", groundVfxAnchor, new Vector3(0f, 0.02f, 0f));
+                var auraCylGo = new GameObject("AuraCylinderVfx");
+                auraCylGo.transform.SetParent(auraCylSocket, false);
+                var auraMf = auraCylGo.AddComponent<MeshFilter>();
+                auraMf.sharedMesh = Chu2uAnimationAssetsBuilder.GetAuraCylinderMesh();
+                var auraMr = auraCylGo.AddComponent<MeshRenderer>();
+                auraMr.sharedMaterial = auraCylinderMat;
+                auraMr.shadowCastingMode = ShadowCastingMode.Off;
+                auraMr.receiveShadows = false;
+                auraMr.enabled = false;
+                var auraCylPlayer = auraCylSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
+                auraCylPlayer.Configure(auraMr, cols: 6, rowCount: 3, billboard: false);
 
                 var rig = root.AddComponent<ChibiArticulatedRig>();
                 rig.Configure(torsoPivot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, faceRenderer, phase: rigPhase, tail: tailPivot);
+                rig.ConfigureSocketsAndTheater(
+                    charName, rigRoot, sharedAnimLibrary, charOverrides,
+                    handRSocket, handLSocket, overheadItemSocket, bubbleSocket,
+                    handRProp, handLProp, overheadItemProp,
+                    emotionBubble, slashPlayer, actionPlayer);
+                rig.ConfigureGroundAndAuraVfx(groundVfxAnchor, groundMagicPlayer, auraCylPlayer);
 
                 // Soft translucent grounding contact AO quad
                 var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);

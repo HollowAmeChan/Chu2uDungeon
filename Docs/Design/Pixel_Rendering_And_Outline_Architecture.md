@@ -1,4 +1,4 @@
-# Chu2uDungeon 像素稳定渲染与材质驱动描边架构规范（Architecture Spec v1.0）
+# Chu2uDungeon 像素稳定渲染与材质驱动描边架构规范（Architecture Spec v1.1）
 
 > **生效状态**：核心渲染架构铁律（已通过主线地下城与 `PixelStabilityLab` 全量实机验收 + WebGL2 GLES3x 零报错编译校验）  
 > **适用引擎**：Unity `6000.3.15f1` 原生 URP `17.3.0`（Forward+，Render Graph API，WebGL2 GLES3x 目标）  
@@ -73,8 +73,53 @@ URP Forward+ 的 `_CameraNormalsTexture` 底层格式为 `R8G8B8A8_SNorm`（或 
 
 ---
 
-## 四、关联规范文档
+## 四、轻量 12 FPS 二次物理架构：`PixelSpringBone`（双马尾 / 尾巴 / 触手 / 飘带统一规范）
 
+为了避免引入重型第三方物理插件（Burst/Jobs/PhysX 碰撞体在 WebGL2 单线程 WASM 下负担过重，且 60 FPS 连续插值会破坏项目「两层 12 FPS 离散同步律」产生微蠕动），全项目软体部件统一采用自研零 GC 组件 [PixelSpringBone.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelSpringBone.cs)（`[DefaultExecutionOrder(45)]`）：
+
+### 4.1 核心算法与架构特点
+
+1. **无条件稳定辛欧拉质点弹簧（Symplectic Spring-Damper + 定长约束 + 锥角限位）**：
+   - 内部按帧率无关的子步（`subDt <= 1/60s`）在世界空间积分末端质点 `tipPosWS`，使用无量纲阻尼比 `drag`（$\zeta$：`0.25` 弹润双马尾、`0.35~0.45` 丝滑尾巴、`0.85+` 厚重披风/触手）与角频率 $\omega = \text{stiffness} \times 24$；
+   - 每子步强制执行精确骨长投影（永不拉伸）、相对静止朝向的锥角限位 `maxAngleDeg`（永不反折），以及可选零 PhysX 开销的**球体排斥推离** `repelColliders`（防止双马尾/尾巴穿入躯干肩膀）；
+   - 内置**瞬移保护** `maxTeleportDistance`（进出战斗场地/切换楼层大位移时刚性平移质点并清零冲量，绝不炸飞）。
+2. **严格遵守 12 FPS 统一拍点提交（零 60 FPS 微蠕动）**：
+   - 物理在连续时间平稳积分，但骨骼 `localRotation` 仅在 `ActorAnimationClock`（默认 `12 FPS`）推进新拍点时才提交写入；
+   - 在 `PixelStabilityLab` 中受 HUD 帧率开关统一同步（支持 `60 / 15 / 12 / 10 / 8 FPS` 实时对比）。
+3. **单骨摆锤 & 多骨软体链双模式 + 「只 K 根部」动画叠加**：
+   - **单骨摆锤模式**（默认：`bones` 留空或 1 根，配合 `tipLocalOffset`，留零可自动按子网格最远顶点估算）：适用于轻量单段缎带、呆毛、耳朵；
+   - **多骨链模式**（`bones[]` 或 `autoCollectChildChain = true`，支持 `tipStiffnessScale < 1` 逐节变软）：适用于 3 段双马尾（`TwinTailLPivot_0 -> _1 -> _2`）、2 段软体尾巴（`TailPivot -> TailPivot_1`）、触手、长辫子、围巾、披风；
+   - **只 K 根部工作流**：默认开启 `layerOverAnimation = true`（自动识别并保留 `ChibiArticulatedRig` 或 Unity `Animator` 每帧 K 出的根部旋转，把物理惯性/阻尼拖尾叠加在其上方；多骨链还可勾选 `excludeRootFromSimulation = true` 让根骨 100% 锁死 K 帧、子链全程自动软体跟随！）。
+
+### 4.2 项目推荐参数预设
+
+| 挂件类型 | `stiffness` | `drag` ($\zeta$) | `gravityPower` | `maxAngleDeg` | `tipStiffnessScale` | `breezeAmplitude` | 典型实例 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **3 段 Q 版大双马尾** | `0.31` | `0.23` | `0.85` | `32°` | `0.42` | `0.72` | 羽啾 `TwinTailLPivot_0..2` / `TwinTailRPivot_0..2`（`TorsoPivot` `r=0.22m` 排斥球，S 形波浪甩尾） |
+| **2 段柔韧活力尾巴** | `0.25` | `0.21` | `0.12` | `40°` | `0.46` | `0.90` | 羽啾电线尾 & 枝堇紫叶尾 `TailPivot -> TailPivot_1`（柔顺大幅摆动，零僵硬） |
+| **多节软体触手 / 长尾** | `0.30~0.40` | `0.25~0.42` | `0.40~1.00` | `35°~45°` | `0.45` | `0.50` | 未来触手/长辫/丝带资产（只 K `bones[0]`，`excludeRootFromSimulation=true`） |
+| **厚重披风 / 围巾** | `0.55` | `0.75~0.90` | `2.20` | `24°` | `0.65` | `0.20` | 高阻尼低回弹衣摆/挂饰 |
+
+### 4.3 地面防穿透平面约束（`floorPlaneY`）
+- `PixelSpringBone` 默认开启地面约束：`enableFloorCollision = true`、`floorPlaneY = 0.02f`、`floorReferenceTransform` 默认绑定角色根 `Transform`（若未显式绑定，则回退查找 `IPixelChibiRig` 或 `transform.root`）。
+- 每步积分在长度约束之前先把质点尖端钳制于 `floorY + tipRadius` 以上，并配合球冠最小安全方向高度约束，保证 `Defeat / Faint / Sleep` 倒地或低伏演出时双马尾与尾巴平铺地面而不穿透地板。
+
+### 4.4 12 FPS 数据驱动动作、双图集表情与情绪泡泡规范
+- 全人形角色复用 `ChibiAnimClip`（`ScriptableObject`）/ `ChibiAnimLibrary`（20 套通用动作 `0..19`）/ `ChibiAnimOverrideSet` 单角色覆写表，驱动嵌套于 `Visuals` 下的 `RigRoot` 执行 `rootOffsetLocal`（纵向偏移按 `Texel = 1f / PixelGrid.WorldPixelsPerMeter` 整像素量化）与局部旋转，规避 `PixelPolicyNode` 朝向量化下的万向节锁定并直接向 `PixelSpringBone` 传递惯性冲量。
+- 表情系统由 `Chu2u_PixelFacePlate.shader` 单材质零切换实现：`_ExprIndex < _CommonCount`（16）采样 `_BaseMap`（4×4 通用表），`>= _CommonCount` 自动采样 `_UniqueMap`（4×2 角色特化表），严格保留 Eyes-Through-Hair Stencil `4` 规则与 WebGL2 GLES3x 单 `UnityPerMaterial` 常量缓冲区兼容性。
+- 头顶动态情绪泡泡（`OverheadEmotionBubble`）与战斗刀光/尘土等特效贴片统一采用 `Chu2u/PixelSpriteStripUnlit`（支持多行图集 `_Rows` / `_RowIndex`，不写 `DepthNormals`），并受 `ActorAnimationClock` `12 FPS` 拍点驱动。
+
+### 4.5 UI 内嵌高密度像素 3D 预览规范（`RosterStudioPreviewController`）
+- 选角与角色总览界面的 3D 预览窗**严禁**使用普通高清 MSAA/Bilinear 渲染（会撕裂全作像素美术风格），必须作为高一档像素密度的次级像素相机接入同一渲染管线：
+  - 注册为 `IPixelCameraSource`（`PixelCameraRegistry`），使用正交微俯视相机 + **`FilterMode.Point` 无抗锯齿 `136×152` 低分画布**（等效精度约 `~86~97 px/m`，比主世界 `53 px/m` 高约 `1.6×`）；
+  - 开启完整实验 E 管线（4 阶 Toon + `PixelOutlineMode.DepthAndCrease` + 四档材质描边配置自动生效：人形深墨内线 / 宇宙猫亮白果冻轮廓 / 粉丝柔彩轮廓）与 `12 FPS` 离散量化旋转（详见 [UI_Architecture_And_DebugFallback_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/UI_Architecture_And_DebugFallback_Spec.md)）。
+
+---
+
+## 五、关联规范文档
+
+- 官方术语库（SSOT）：[World_And_System_Glossary.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/World_And_System_Glossary.md)
+- UI 灰框调试优先与像素 3D 预览规范：[UI_Architecture_And_DebugFallback_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/UI_Architecture_And_DebugFallback_Spec.md)
 - 美术总体管线：[ART_PIPELINE.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/ART_PIPELINE.md)
 - 人形角色 SOP：[Tripo_Chibi_Articulated_Pipeline_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Tripo_Chibi_Articulated_Pipeline_Spec.md)
 - 粉丝/怪物 SOP：[Tripo_Monster_Mascot_Pipeline_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Tripo_Monster_Mascot_Pipeline_Spec.md)

@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Chu2uDungeon.Dungeon::Chu2uDungeon.Dungeon.DungeonFloorAsset
   FloorDisplayName: "2A \u5C0F\u677E\u7EFF \xB7 \u690D\u7269\u56ED\u6E29\u5BA4 /
     2B \u5C0F\u677E\u7EFF \xB7 \u7814\u7A76\u751F\u5B9E\u9A8C\u5BA4"
+  IsSafeFloor: 0
+  BiomeTheme: 2
   DangerLevel: 2
   Width: 20
   Height: 20

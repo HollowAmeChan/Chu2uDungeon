@@ -1,0 +1,70 @@
+{
+  "creature": "PinkAxolotl_Baby",
+  "total_height_meters": 0.445,
+  "width_meters": 0.6658,
+  "depth_meters": 0.75,
+  "emotion_fx_anchor_unity_lh": [
+    0.0,
+    0.475,
+    0.0725
+  ],
+  "pivots_unity_lh": {
+    "Head": [
+      -0.0,
+      0.14706,
+      0.00059
+    ],
+    "GillL_UnderHead": [
+      -0.15202,
+      0.10813,
+      0.11933
+    ],
+    "GillR_UnderHead": [
+      0.15202,
+      0.10881,
+      0.11925
+    ],
+    "Tail": [
+      -0.0,
+      0.09339,
+      -0.16723
+    ]
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 646,
+      "tris": 1284
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 760,
+      "tris": 1424
+    },
+    "GillL": {
+      "file": "Part_GillL.obj",
+      "verts": 154,
+      "tris": 270
+    },
+    "GillR": {
+      "file": "Part_GillR.obj",
+      "verts": 157,
+      "tris": 272
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 390,
+      "tris": 768
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 63,
+      "tris": 96
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

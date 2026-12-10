@@ -1,0 +1,29 @@
+{
+  "prop": "PinkAxolotl_HatchEgg",
+  "closed_height_meters": 0.62,
+  "radius_meters": 0.285,
+  "pivots_unity_lh": {
+    "EggTopLid": [
+      -0.0,
+      0.31779,
+      -0.26203
+    ],
+    "BabyNestInside": [
+      0.0,
+      0.085,
+      0.03
+    ]
+  },
+  "parts": {
+    "EggBottom": {
+      "file": "Part_EggBottom.obj",
+      "verts": 202,
+      "tris": 400
+    },
+    "EggTopLid": {
+      "file": "Part_EggTopLid.obj",
+      "verts": 202,
+      "tris": 400
+    }
+  }
+}

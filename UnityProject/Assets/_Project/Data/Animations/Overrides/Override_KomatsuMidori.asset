@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_KomatsuMidori
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: KomatsuMidori
+  uniqueExpressionLabels:
+  - "16 \u6E29\u67D4\u7B11"
+  - "17 \u53D1\u5446"
+  - "18 \u53D1\u73B0\u661F"
+  - "19 \u9F13\u8138"
+  - "20 \u82B1\u7C89\u55B7\u568F"
+  - "21 \u6CBB\u6108\u7948\u7977"
+  - "22 \u6655\u4E4E"
+  - "23 \u56BC\u56BC"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 5
+    expressionSlot: 18
+  - animId: 9
+    expressionSlot: 21
+  - animId: 19
+    expressionSlot: 18
+  - animId: 18
+    expressionSlot: 23

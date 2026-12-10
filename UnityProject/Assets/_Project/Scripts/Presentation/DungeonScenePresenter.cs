@@ -228,7 +228,10 @@ namespace Chu2uDungeon.Presentation
         public DungeonFloorAsset FloorAsset => GetFloorAsset(_activeFloorIndex);
 
         private int _activeFloorIndex;
-        private bool IsViridis => _activeFloorIndex == 1;
+        private bool IsViridis => FloorAsset != null
+            ? FloorAsset.BiomeTheme == DungeonBiomeTheme.ViridisBioWing
+            : _activeFloorIndex == 1;
+        private bool IsBedroomSafe => FloorAsset != null && FloorAsset.BiomeTheme == DungeonBiomeTheme.BedroomSafe;
         private Material ActiveUnexploredFloor => IsViridis && viridisUnexploredFloor != null ? viridisUnexploredFloor : unexploredFloorMat;
         private Material ActiveUnexploredWall => IsViridis && viridisUnexploredWall != null ? viridisUnexploredWall : unexploredWallMat;
 
@@ -441,9 +444,9 @@ namespace Chu2uDungeon.Presentation
                     }
                     else
                     {
-                        bool inBedroom = coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
-                        bool carpetLane = (coord.X >= 8 && coord.X <= 11 && coord.Y >= 2 && coord.Y <= 3)
-                            || (coord.X >= 2 && coord.X <= 4 && coord.Y >= 6 && coord.Y <= 14);
+                        bool inBedroom = IsBedroomSafe && coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
+                        bool carpetLane = !IsBedroomSafe && ((coord.X >= 8 && coord.X <= 11 && coord.Y >= 2 && coord.Y <= 3)
+                            || (coord.X >= 2 && coord.X <= 4 && coord.Y >= 6 && coord.Y <= 14));
                         GameObject floorPrefab = inBedroom ? bedroomFloorPrefab
                             : carpetLane ? officeCarpetPrefab
                             : officeTerrazzoPrefab != null ? officeTerrazzoPrefab : cell.Floor == DungeonFloorKind.MintSignal ? floorMintPrefab : floorWarmPrefab;
@@ -523,6 +526,10 @@ namespace Chu2uDungeon.Presentation
         private void MountStoryDressing(CellVisual cell, GridCoord coord)
         {
             if (cell.Root == null) return;
+
+            bool inBedroomRect = coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
+            if (IsBedroomSafe && !inBedroomRect) return;
+            if (!IsBedroomSafe && inBedroomRect) return;
 
             // Wall-side pockets keep the bedroom doorway, central aisles and interaction tiles clear.
             switch (coord.X, coord.Y)
@@ -826,7 +833,7 @@ namespace Chu2uDungeon.Presentation
             };
             _wallDitherGroups.Add(ditherGroup);
 
-            bool inBedroom = coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
+            bool inBedroom = IsBedroomSafe && coord.X >= 2 && coord.X <= 6 && coord.Y >= 1 && coord.Y <= 4;
             GameObject wallPrefab = edge switch
             {
                 DungeonEdgeKind.Door           => wallDoorPrefab,
@@ -1461,7 +1468,7 @@ namespace Chu2uDungeon.Presentation
                     return labEpoxyPrefab != null ? labEpoxyPrefab : floorWarmPrefab;
                 return gardenPathPrefab != null ? gardenPathPrefab : gardenSoilPrefab != null ? gardenSoilPrefab : floorWarmPrefab;
             }
-            bool inBedroom = sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
+            bool inBedroom = IsBedroomSafe && sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
             if (inBedroom && bedroomFloorPrefab != null) return bedroomFloorPrefab;
             return officeTerrazzoPrefab != null ? officeTerrazzoPrefab : floorWarmPrefab;
         }
@@ -1477,7 +1484,7 @@ namespace Chu2uDungeon.Presentation
                 bool lab = kind == DungeonFloorKind.LabEpoxy || kind == DungeonFloorKind.LabAccent;
                 return (lab ? labWallPrefab : conservatoryWallPrefab) ?? wallStandardPrefab;
             }
-            bool inBedroom = sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
+            bool inBedroom = IsBedroomSafe && sample.X >= 2 && sample.X <= 6 && sample.Y >= 1 && sample.Y <= 4;
             if (inBedroom && bedroomWallPrefab != null) return bedroomWallPrefab;
             return officeWallPrefab != null ? officeWallPrefab : wallStandardPrefab;
         }

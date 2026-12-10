@@ -28,8 +28,9 @@ namespace Chu2uDungeon.Editor
     /// </summary>
     public static class DungeonFloor01Builder
     {
-        private const string FloorAssetPath = "Assets/_Project/Data/Floor01_SignalAtrium.asset";
-        public const string Floor02AssetPath = "Assets/_Project/Data/Floor02_ViridisBioWing.asset";
+        public const string Floor00AssetPath  = "Assets/_Project/Data/Floor00_Chu2uBedroom.asset";
+        private const string FloorAssetPath   = "Assets/_Project/Data/Floor01_SignalAtrium.asset";
+        public const string Floor02AssetPath  = "Assets/_Project/Data/Floor02_ViridisBioWing.asset";
         private const string ScenePath      = "Assets/_Project/Scenes/DungeonFloor01.unity";
         private const string VolumePath     = Chu2uCoreAssetsBuilder.VolumePath;
         private const string MatDir         = "Assets/_Project/Art/Palettes";
@@ -100,19 +101,20 @@ namespace Chu2uDungeon.Editor
             RebuildFloorsAndScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[DungeonFloor01Builder] Built Floor01_SignalAtrium, Floor02_ViridisBioWing and DungeonFloor01.unity.");
+            Debug.Log("[DungeonFloor01Builder] Built Floor00_Chu2uBedroom, Floor01_SignalAtrium, Floor02_ViridisBioWing and DungeonFloor01.unity.");
         }
 
         [MenuItem("Chu2uDungeon/M3/Rebuild Floor 01 Scene (Exploration + Map + Battle)")]
         public static void RebuildSceneFromExistingAsset()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(FloorAssetPath);
-            if (asset == null) asset = CreateOrUpdateFloor01Asset();
+            var bedroom = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor00AssetPath) ?? CreateOrUpdateFloor00Asset();
+            var office = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(FloorAssetPath) ?? CreateOrUpdateFloor01Asset();
             var viridis = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor02AssetPath) ?? CreateOrUpdateFloor02Asset();
             PixelStabilityLabBuilder.InstallFeatures();
             Chu2uCoreAssetsBuilder.BuildCoreAssets();
             Chu2uDungeonModulesBuilder.BuildAll();
-            BuildFloor01Scene(asset, viridis);
+            Chu2uPortraitStudioGenerator.EnsureAllGenerated();
+            BuildFloor01Scene(bedroom, office, viridis);
             AssetDatabase.SaveAssets();
         }
 
@@ -121,11 +123,70 @@ namespace Chu2uDungeon.Editor
             PixelStabilityLabBuilder.InstallFeatures();
             Chu2uCoreAssetsBuilder.BuildCoreAssets();
             Chu2uDungeonModulesBuilder.BuildAll();
+            Chu2uPortraitStudioGenerator.EnsureAllGenerated();
+            var bedroom = CreateOrUpdateFloor00Asset();
             var office = CreateOrUpdateFloor01Asset();
             var viridis = CreateOrUpdateFloor02Asset();
             AssetDatabase.SaveAssets();
-            BuildFloor01Scene(office, viridis);
+            BuildFloor01Scene(bedroom, office, viridis);
             AssetDatabase.SaveAssets();
+        }
+
+        public static DungeonFloorAsset CreateOrUpdateFloor00Asset()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(Floor00AssetPath);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<DungeonFloorAsset>();
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Floor00AssetPath)));
+                AssetDatabase.CreateAsset(asset, Floor00AssetPath);
+            }
+
+            asset.FloorDisplayName = "0F · 羽啾卧室（安全区）";
+            asset.IsSafeFloor = true;
+            asset.BiomeTheme = DungeonBiomeTheme.BedroomSafe;
+            asset.DangerLevel = 0;
+            asset.Width = 20;
+            asset.Height = 20;
+            asset.Cells = new DungeonCellData[20 * 20];
+            asset.StartCoord = new GridCoord(4, 2);
+            asset.StartFacing = CardinalDirection.North;
+
+            for (int y = 1; y <= 4; y++)
+            {
+                for (int x = 2; x <= 6; x++)
+                {
+                    var cell = asset.GetCell(x, y);
+                    cell.Floor = x == 4 ? DungeonFloorKind.MintSignal : DungeonFloorKind.WarmStone;
+                    asset.SetCell(x, y, cell);
+                }
+            }
+
+            for (int x = 2; x <= 6; x++)
+            {
+                asset.SetSymmetricEdge(x, 4, CardinalDirection.North, x == 4 ? DungeonEdgeKind.Door : DungeonEdgeKind.SolidWall);
+                asset.SetSymmetricEdge(x, 1, CardinalDirection.South, DungeonEdgeKind.SolidWall);
+            }
+            for (int y = 1; y <= 4; y++)
+            {
+                asset.SetSymmetricEdge(2, y, CardinalDirection.West, DungeonEdgeKind.SolidWall);
+                asset.SetSymmetricEdge(6, y, CardinalDirection.East, DungeonEdgeKind.SolidWall);
+            }
+
+            var beaconCell = asset.GetCell(5, 3);
+            beaconCell.Prop = DungeonPropKind.SignalBeacon;
+            beaconCell.PropNote = "【安全楼层 · 羽啾卧室】按 [P] 自由调整 4+4 小队、检视全角色并融合粉丝；在北侧出口 (4,4) 按 [F] 外出至 1F！";
+            asset.SetCell(5, 3, beaconCell);
+
+            var exitCell = asset.GetCell(4, 4);
+            exitCell.Prop = DungeonPropKind.StairsDown;
+            exitCell.PropNote = "外出前往 1F 公司异常走廊（将锁定当前 4+4 出战阵容）";
+            asset.SetCell(4, 4, exitCell);
+
+            asset.FoePatrolWaypoints = new List<GridCoord>();
+            asset.InitialWanderingEnemyCoords = new List<GridCoord>();
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         public static DungeonFloorAsset CreateOrUpdateFloor01Asset()
@@ -138,12 +199,14 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.CreateAsset(asset, FloorAssetPath);
             }
 
-            asset.FloorDisplayName = "0F 羽啾卧室 · 1F 公司异常走廊";
+            asset.FloorDisplayName = "1F · 公司异常走廊";
+            asset.IsSafeFloor = false;
+            asset.BiomeTheme = DungeonBiomeTheme.OfficeSignalAtrium;
             asset.DangerLevel = 1; // Lv.1 = ~30 steps/spawn (Lv.0 safe, Lv.5 = ~10 steps/spawn)
             asset.Width = 20;
             asset.Height = 20;
             asset.Cells = new DungeonCellData[20 * 20];
-            asset.StartCoord = new GridCoord(4, 2);
+            asset.StartCoord = new GridCoord(4, 4);
             asset.StartFacing = CardinalDirection.North;
 
             void PaintRect(int x0, int y0, int x1, int y1, DungeonFloorKind kind)
@@ -228,6 +291,7 @@ namespace Chu2uDungeon.Editor
                 asset.SetCell(x, y, c);
             }
 
+            SetProp(4,  4,  DungeonPropKind.StairsUp,      "返回 0F 羽啾卧室（安全区 · 解锁编队与融合）");
             SetProp(4,  5,  DungeonPropKind.SignalBeacon,  "东侧电波裂隙对岸有宝箱闪光！按 [M] 打开悬浮地图标记下来吧。");
             SetProp(0,  10, DungeonPropKind.TreasureChest, "西翼侧室宝箱：获得「荧光薄荷糖 ×3」！");
             SetProp(9,  7,  DungeonPropKind.TreasureChest, "裂隙对岸宝箱：获得「羽啾猫脸麦克风（原型）」！");
@@ -257,6 +321,8 @@ namespace Chu2uDungeon.Editor
             }
 
             asset.FloorDisplayName = "2A 小松绿 · 植物园温室 / 2B 小松绿 · 研究生实验室";
+            asset.IsSafeFloor = false;
+            asset.BiomeTheme = DungeonBiomeTheme.ViridisBioWing;
             asset.DangerLevel = 2;
             asset.Width = 20;
             asset.Height = 20;
@@ -319,14 +385,19 @@ namespace Chu2uDungeon.Editor
             }
         }
 
-        private static void BuildFloor01Scene(DungeonFloorAsset asset, DungeonFloorAsset viridis)
+        private static void BuildFloor01Scene(DungeonFloorAsset bedroom, DungeonFloorAsset office, DungeonFloorAsset viridis)
         {
-            string assetPath = asset != null ? AssetDatabase.GetAssetPath(asset) : FloorAssetPath;
+            string bedroomPath = bedroom != null ? AssetDatabase.GetAssetPath(bedroom) : Floor00AssetPath;
+            string officePath = office != null ? AssetDatabase.GetAssetPath(office) : FloorAssetPath;
+            string viridisPath = viridis != null ? AssetDatabase.GetAssetPath(viridis) : Floor02AssetPath;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            if (!string.IsNullOrEmpty(assetPath))
-            {
-                asset = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(assetPath);
-            }
+            if (!string.IsNullOrEmpty(bedroomPath))
+                bedroom = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(bedroomPath);
+            if (!string.IsNullOrEmpty(officePath))
+                office = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(officePath);
+            if (!string.IsNullOrEmpty(viridisPath))
+                viridis = AssetDatabase.LoadAssetAtPath<DungeonFloorAsset>(viridisPath);
+            DungeonFloorAsset asset = bedroom != null ? bedroom : office;
 
             Material LoadMat(string name) =>
                 AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{name}.mat")
@@ -416,7 +487,7 @@ namespace Chu2uDungeon.Editor
                 "PF_Decal_FloorDirtWear", "PF_Decal_ScatteredPapers", "PF_Decal_WindowCurtain",
                 "PF_Decal_WallPosters", "PF_Decal_WallNoticeBoard"));
             storyDecals.AddRange(LoadPrefabs(Chu2uScenePropsBuilder.F0F1PropDir, "PF_Decal_ClutterMat", "PF_Decal_CautionTape"));
-            presenter.ConfigureFloors(asset, viridis);
+            presenter.ConfigureFloors(bedroom, office, viridis);
             presenter.ConfigureSceneDressing(storyProps.ToArray(), storyDecals.ToArray(),
                 LoadModulePrefab("PF_Tile_F0_BedroomFloor"), LoadModulePrefab("PF_Wall_F0_Bedroom"),
                 LoadModulePrefab("PF_Tile_F1_OfficeTerrazzo"), LoadModulePrefab("PF_Tile_F1_OfficeCarpet"),
@@ -1708,125 +1779,14 @@ namespace Chu2uDungeon.Editor
             battleOverlayGo.SetActive(false);
 
             // =========================================================================
-            // 6. SHARED PARTY & BAG MODAL (Accessible in Exploration & Battle! Uses Full 256x256 Portraits!)
+            // 6. SHARED PARTY, 4+4 FORMATION, ROSTER OVERVIEW, FUSION LAB & BAG MODAL
             // =========================================================================
-            var partyModalDimmer = MakePanel(canvasGo.transform, "SharedPartyBagModal", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.02f, 0.03f, 0.06f, 0.68f));
-            partyModalDimmer.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-
-            var partyWin = MakeBorderedWell(partyModalDimmer, "PartyModalWindow", new Vector2(0.10f, 0.09f), new Vector2(0.90f, 0.91f), Vector2.zero, Vector2.zero, new Color(0.062f, 0.080f, 0.128f, 0.98f), limeColor);
-            SetFixedRect(partyWin, new Vector2(0.5f, 0.5f), new Vector2(1460f, 840f), Vector2.zero);
-            var partyTopBar = MakePanel(partyWin, "PartyTopBar", new Vector2(0f, 0.90f), new Vector2(1f, 1f), new Vector2(3f, 0f), new Vector2(-3f, -3f), limeColor, sprTitlebar);
-            MakeSpriteIcon(partyTopBar, "PartyAlienIcon", sprAlienCat, new Vector2(0.012f, 0.14f), new Vector2(0.055f, 0.86f), Vector2.zero, Vector2.zero, Color.white);
-            MakeLabel(partyTopBar, "PartyTitle", new Vector2(0.062f, 0f), new Vector2(0.45f, 1f), Vector2.zero, Vector2.zero, "CHU2U OS // 队伍编成与行囊整备", 18, inkDark, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-            var modalTabsRow = MakePanel(partyTopBar, "PartyModalTabs", new Vector2(0.56f, 0.12f), new Vector2(0.988f, 0.88f), Vector2.zero, Vector2.zero, Color.clear);
-            var mTabsHl = modalTabsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            mTabsHl.spacing = 8f;
-            mTabsHl.childControlWidth = true; mTabsHl.childControlHeight = true; mTabsHl.childForceExpandWidth = true; mTabsHl.childForceExpandHeight = true;
-            var tabRosterBtn = MakeButton(modalTabsRow, "TabRoster", "队伍与主控", new Color(0.14f, 0.19f, 0.27f, 1f), Chu2uPalette.UiTextLight, 14, 1.15f);
-            var tabBagBtn    = MakeButton(modalTabsRow, "TabBag",    "背包道具",   new Color(0.14f, 0.19f, 0.27f, 1f), Chu2uPalette.UiTextLight, 14, 1.05f);
-            var modalCloseBtn = MakeButton(modalTabsRow, "BtnModalClose", "关闭 (Esc)", new Color(0.36f, 0.17f, 0.22f, 1f), Chu2uPalette.UiTextLight, 14, 0.90f);
-
-            var modalContextLbl  = MakeLabel(partyWin, "ModalContextText",  new Vector2(0.02f, 0.835f), new Vector2(0.98f, 0.892f), Vector2.zero, Vector2.zero, "探索整备 · 切换带队角色", 14, new Color(0.76f, 0.88f, 0.98f, 1f), TextAnchor.MiddleLeft);
-            var modalFeedbackLbl = MakeLabel(partyWin, "ModalFeedbackText", new Vector2(0.02f, 0.015f), new Vector2(0.98f, 0.072f), Vector2.zero, Vector2.zero, string.Empty, 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-            // 6A. Roster Tab (4 Full-Portrait 256x256 Cards + Support Footer)
-            var rosterTabRoot = MakePanel(partyWin, "RosterTabRoot", new Vector2(0.02f, 0.082f), new Vector2(0.98f, 0.830f), Vector2.zero, Vector2.zero, Color.clear);
-            var rosterCardsRow = MakePanel(rosterTabRoot, "RosterCardsRow", new Vector2(0f, 0.12f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, Color.clear);
-            var rHl = rosterCardsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            rHl.spacing = 14f;
-            rHl.childControlWidth = true; rHl.childControlHeight = true; rHl.childForceExpandWidth = true; rHl.childForceExpandHeight = true;
-
-            var rosterFullPorts = new UnityEngine.UI.Image[4];
-            var rosterNames     = new UnityEngine.UI.Text[4];
-            var rosterStats     = new UnityEngine.UI.Text[4];
-            var rosterHpFills   = new UnityEngine.UI.Image[4];
-            var rosterSpFills   = new UnityEngine.UI.Image[4];
-            var rosterLeadBtns  = new UnityEngine.UI.Button[4];
-            var rosterLeadLbls  = new UnityEngine.UI.Text[4];
-            var rosterBorders   = new UnityEngine.UI.Image[4];
-
-            for (int i = 0; i < 4; i++)
-            {
-                var rCardGo = new GameObject($"RosterFullCard_{i}");
-                rCardGo.transform.SetParent(rosterCardsRow, false);
-                rCardGo.AddComponent<RectTransform>();
-                var rLe = rCardGo.AddComponent<UnityEngine.UI.LayoutElement>();
-                rLe.minWidth = 0f; rLe.preferredWidth = 0f; rLe.flexibleWidth = 1f; rLe.flexibleHeight = 1f;
-                var rBg = rCardGo.AddComponent<UnityEngine.UI.Image>();
-                rBg.sprite = sprBadgePill;
-                rBg.type = UnityEngine.UI.Image.Type.Sliced;
-                rBg.color = new Color(0.078f, 0.100f, 0.155f, 0.96f);
-
-                // Large Full (256x256) portrait nested inside bounded upper slot of the fixed-size modal card!
-                var pSlot = MakePanel(rCardGo.transform, "FullPortraitSlot", new Vector2(0.06f, 0.44f), new Vector2(0.94f, 0.96f), Vector2.zero, Vector2.zero, Color.clear);
-                var pFrame = MakeBorderedWell(pSlot, "FullPortraitWell", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0.048f, 0.062f, 0.098f, 0.98f), borderSteel);
-                var fullPortraitAspect = pFrame.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
-                fullPortraitAspect.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
-                fullPortraitAspect.aspectRatio = 1f;
-                rosterFullPorts[i] = MakeSpriteIcon(pFrame, "FullPortrait", fullPortraits[i], new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, Color.white, preserveAspect: true);
-
-                rosterNames[i] = MakeLabel(rCardGo.transform, "RName", new Vector2(0.06f, 0.35f), new Vector2(0.94f, 0.43f), Vector2.zero, Vector2.zero, "羽啾 [前排]", 16, Chu2uPalette.UiTextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-                rosterHpFills[i] = MakeSlantedBar(rCardGo.transform, "RHpBar", new Vector2(0.08f, 0.295f), new Vector2(0.92f, 0.340f), Chu2uPalette.RadarSafeGreen, 1f);
-                rosterSpFills[i] = MakeSlantedBar(rCardGo.transform, "RSpBar", new Vector2(0.08f, 0.245f), new Vector2(0.92f, 0.285f), cyanSpColor, 1f);
-                rosterStats[i] = MakeLabel(rCardGo.transform, "RStats", new Vector2(0.06f, 0.125f), new Vector2(0.94f, 0.240f), Vector2.zero, Vector2.zero, "HP · SP · 攻/防/速", 12, new Color(0.84f, 0.90f, 0.98f, 1f), TextAnchor.MiddleCenter);
-
-                var leadBtnHost = MakePanel(rCardGo.transform, "LeadBtnHost", new Vector2(0.10f, 0.025f), new Vector2(0.90f, 0.115f), Vector2.zero, Vector2.zero, Color.clear);
-                var lbHl = leadBtnHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-                lbHl.childControlWidth = true; lbHl.childControlHeight = true; lbHl.childForceExpandWidth = true; lbHl.childForceExpandHeight = true;
-                rosterLeadBtns[i] = MakeButton(leadBtnHost, $"BtnSetLead_{i}", "设为主控角色", new Color(0.20f, 0.28f, 0.38f, 0.98f), Chu2uPalette.UiTextLight, 13, 1f);
-                rosterLeadLbls[i] = rosterLeadBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
-
-                var rbGo = new GameObject("RosterBorder");
-                rbGo.transform.SetParent(rCardGo.transform, false);
-                var rbRt = rbGo.AddComponent<RectTransform>();
-                rbRt.anchorMin = Vector2.zero; rbRt.anchorMax = Vector2.one;
-                rbRt.offsetMin = Vector2.zero; rbRt.offsetMax = Vector2.zero;
-                rosterBorders[i] = rbGo.AddComponent<UnityEngine.UI.Image>();
-                rosterBorders[i].sprite = sprCardBorder;
-                rosterBorders[i].type = UnityEngine.UI.Image.Type.Sliced;
-                rosterBorders[i].color = borderSteel;
-                rosterBorders[i].raycastTarget = false;
-            }
-
-            var supportFooterWell = MakeBorderedWell(rosterTabRoot, "SupportFooterWell", new Vector2(0f, 0f), new Vector2(1f, 0.095f), Vector2.zero, Vector2.zero, new Color(0.050f, 0.066f, 0.105f, 0.95f), borderSteel);
-            var rosterSupportFooterLbl = MakeLabel(supportFooterWell, "SupportFooterTxt", new Vector2(0.02f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, "隐藏支援位 (2/4)：...", 13, new Color(0.84f, 0.80f, 0.98f, 1f), TextAnchor.MiddleLeft);
-
-            // 6B. Bag Tab (Ally Target Row + 3 Consumable Rows)
-            var bagTabRoot = MakePanel(partyWin, "BagTabRoot", new Vector2(0.02f, 0.082f), new Vector2(0.98f, 0.830f), Vector2.zero, Vector2.zero, Color.clear);
-            MakeLabel(bagTabRoot, "BagTargetTitle", new Vector2(0f, 0.91f), new Vector2(1f, 0.99f), Vector2.zero, Vector2.zero, "1. 选择道具作用目标队友（群体道具对全队生效）：", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var bagTgtRow = MakePanel(bagTabRoot, "BagTargetRow", new Vector2(0f, 0.74f), new Vector2(1f, 0.90f), Vector2.zero, Vector2.zero, Color.clear);
-            var btHl = bagTgtRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            btHl.spacing = 10f;
-            btHl.childControlWidth = true; btHl.childControlHeight = true; btHl.childForceExpandWidth = true; btHl.childForceExpandHeight = true;
-            var bagTgtBtns = new UnityEngine.UI.Button[4];
-            var bagTgtLbls = new UnityEngine.UI.Text[4];
-            for (int i = 0; i < 4; i++)
-            {
-                bagTgtBtns[i] = MakeButton(bagTgtRow, $"BagTgtBtn_{i}", $"队友 {i + 1}", btnDark, Chu2uPalette.UiTextLight, 13, 1f);
-                bagTgtLbls[i] = bagTgtBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
-            }
-
-            MakeLabel(bagTabRoot, "BagItemListTitle", new Vector2(0f, 0.64f), new Vector2(1f, 0.72f), Vector2.zero, Vector2.zero, "2. 点击「使用」消耗背包道具：", 14, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var bagItemNames = new UnityEngine.UI.Text[3];
-            var bagItemDescs = new UnityEngine.UI.Text[3];
-            var bagItemUseBtns = new UnityEngine.UI.Button[3];
-            var bagItemUseLbls = new UnityEngine.UI.Text[3];
-            for (int i = 0; i < 3; i++)
-            {
-                float y1 = 0.62f - i * 0.205f;
-                float y0 = y1 - 0.180f;
-                var rowWell = MakeBorderedWell(bagTabRoot, $"BagItemRow_{i}", new Vector2(0f, y0), new Vector2(1f, y1), Vector2.zero, Vector2.zero, new Color(0.072f, 0.094f, 0.145f, 0.96f), borderSteel);
-                bagItemNames[i] = MakeLabel(rowWell, "ItemName", new Vector2(0.025f, 0.50f), new Vector2(0.76f, 0.94f), Vector2.zero, Vector2.zero, "荧光薄荷糖 ×3", 16, limeColor, TextAnchor.MiddleLeft, FontStyle.Bold);
-                bagItemDescs[i] = MakeLabel(rowWell, "ItemDesc", new Vector2(0.025f, 0.08f), new Vector2(0.76f, 0.50f), Vector2.zero, Vector2.zero, "回复目标队友 45 HP", 13, Chu2uPalette.UiTextLight, TextAnchor.MiddleLeft);
-                var useHost = MakePanel(rowWell, "UseBtnHost", new Vector2(0.79f, 0.18f), new Vector2(0.975f, 0.82f), Vector2.zero, Vector2.zero, Color.clear);
-                var uHl = useHost.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-                uHl.childControlWidth = true; uHl.childControlHeight = true; uHl.childForceExpandWidth = true; uHl.childForceExpandHeight = true;
-                bagItemUseBtns[i] = MakeButton(useHost, $"BtnUseItem_{i}", "使用", new Color(0.28f, 0.46f, 0.24f, 0.98f), Chu2uPalette.UiTextLight, 15, 1f);
-                bagItemUseLbls[i] = bagItemUseBtns[i].GetComponentInChildren<UnityEngine.UI.Text>();
-            }
-            bagTabRoot.gameObject.SetActive(false);
-            partyModalDimmer.gameObject.SetActive(false);
+            var morphBank = PartyMenuUiFactory.LoadFullMorphPrefabBank();
+            var portraitBank = PartyMenuUiFactory.BuildFullPortraitBank(fullPortraits, breakoutPortraits, smallPortraits);
+            var studioPreviewGo = new GameObject("RosterStudioPreview");
+            studioPreviewGo.transform.SetParent(presenterGo.transform, false);
+            var studioPreview = studioPreviewGo.AddComponent<RosterStudioPreviewController>();
+            studioPreview.ConfigurePrefabBank(morphBank);
 
             // Orthographic world camera. The overlay canvas composites its overscanned texture below the HD HUD.
             var pixelCamGo = new GameObject("Main Camera (FixedOriginPixel)");
@@ -1858,8 +1818,10 @@ namespace Chu2uDungeon.Editor
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatYellowPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(KomatsuPrefab)
             );
+            controller.ConfigureMorphPrefabBank(morphBank);
 
             var battleStage = presenterGo.AddComponent<BattleStagePresenter>();
+            battleStage.ConfigureMorphPrefabs(morphBank);
             battleStage.ConfigureAssets(
                 AssetDatabase.LoadAssetAtPath<GameObject>(Chu2uPrefab),
                 AssetDatabase.LoadAssetAtPath<GameObject>(CatGreenPrefab),
@@ -1913,18 +1875,24 @@ namespace Chu2uDungeon.Editor
                 miniRadarTxt
             );
 
-            var partyMenu = canvasGo.AddComponent<PartyMenuController>();
-            partyMenu.Configure(
-                controller, battleFlow,
-                expPartyDock.gameObject, expPartyBtn, expLeadIcon, expLeadName, expBagCnt,
-                partyModalDimmer.gameObject, tabRosterBtn, tabBagBtn, modalCloseBtn, modalContextLbl, modalFeedbackLbl,
-                rosterTabRoot.gameObject, bagTabRoot.gameObject,
-                rosterFullPorts, rosterNames, rosterStats, rosterHpFills, rosterSpFills, rosterLeadBtns, rosterLeadLbls, rosterBorders, rosterSupportFooterLbl,
-                bagTgtBtns, bagTgtLbls, bagItemNames, bagItemDescs, bagItemUseBtns, bagItemUseLbls,
-                fullPortraits, smallPortraits
+            var partyMenu = PartyMenuUiFactory.BuildPartyModalAndWire(
+                canvasGo.transform,
+                uiFont,
+                controller,
+                battleFlow,
+                studioPreview,
+                expPartyDock.gameObject,
+                expPartyBtn,
+                expLeadIcon,
+                expLeadName,
+                expBagCnt,
+                portraitBank,
+                fullPortraits,
+                smallPortraits
             );
 
             var battleHud = canvasGo.AddComponent<BattleHudController>();
+            battleHud.ConfigureExtendedPortraits(portraitBank);
             battleHud.ConfigureModernBattleHud(
                 battleFlow, hud, partyMenu,
                 viewRect, viewBezelGo, rightPanelGo, battleOverlayGo,
@@ -2038,7 +2006,7 @@ namespace Chu2uDungeon.Editor
                          "M_CosmicCat_V2_Purple", "M_CosmicCat_V2_Red", "M_CosmicCat_V2_Yellow", "M_CosmicCat_V2_GhostWave" })
                 CheckMaterial(AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/{characterMaterial}.mat"), characterMaterial);
 
-            Debug.Log($"[BatchBuild] Floors=2 ShaderErrors={shaderErrors.Count} MaterialErrors={materialErrors.Count}");
+            Debug.Log($"[BatchBuild] Floors=3 ShaderErrors={shaderErrors.Count} MaterialErrors={materialErrors.Count}");
             if (shaderErrors.Count > 0 || materialErrors.Count > 0)
                 throw new System.InvalidOperationException($"Build validation failed. Shaders=[{string.Join(", ", shaderErrors)}] Materials=[{string.Join(", ", materialErrors)}]");
 

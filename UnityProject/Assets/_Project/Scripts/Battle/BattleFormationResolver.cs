@@ -15,11 +15,14 @@ namespace Chu2uDungeon.Battle
         public float SupportAttackBonusPct;
         public float SupportMaxHpBonusPct;
         public int ActiveSupportCount;
+        public int OshiResonanceCount;
+        public int TotalPairBonusHp;
+        public int TotalPairBonusAtk;
     }
 
     /// <summary>
-    /// Evaluates active Front/Back party layout + hidden Support slots (Labyrinth of Refrain style)
-    /// to resolve formation bonuses and passive squad amplifications.
+    /// Evaluates active Front/Back party layout + 1-to-1 hidden Support pairing (Labyrinth of Refrain + Oshi Resonance)
+    /// to resolve formation bonuses, directed pair boosts, and resonance summary.
     /// </summary>
     public static class BattleFormationResolver
     {
@@ -30,6 +33,8 @@ namespace Chu2uDungeon.Battle
             int supportCount = 0;
             float supportAtk = 0f;
             float supportHp = 0f;
+            var activeList = new List<BattleUnitState>(4);
+            var supportList = new List<BattleUnitState>(4);
 
             if (playerUnits != null)
             {
@@ -42,13 +47,33 @@ namespace Chu2uDungeon.Battle
                         supportCount++;
                         supportAtk += u.SupportAttackBonusPct;
                         supportHp += u.SupportMaxHpBonusPct;
+                        supportList.Add(u);
                     }
-                    else if (u.IsAlive)
+                    else
                     {
-                        if (u.Slot.Row == BattleRowKind.Front) frontAlive++;
-                        else if (u.Slot.Row == BattleRowKind.Back) backAlive++;
+                        activeList.Add(u);
+                        if (u.IsAlive)
+                        {
+                            if (u.Slot.Row == BattleRowKind.Front) frontAlive++;
+                            else if (u.Slot.Row == BattleRowKind.Back) backAlive++;
+                        }
                     }
                 }
+            }
+
+            int oshiCount = 0;
+            int totalPairHp = 0;
+            int totalPairAtk = 0;
+            for (int s = 0; s < supportList.Count; s++)
+            {
+                var sup = supportList[s];
+                BattleUnitState activeMatch = FindPairedActive(activeList, sup, s);
+                if (activeMatch == null) continue;
+                var pairBonus = OshiResonanceResolver.EvaluateBattleUnitPair(
+                    sup.PairSlotIndex >= 0 ? sup.PairSlotIndex : sup.Slot.Column, activeMatch, sup);
+                if (pairBonus.Tier == OshiResonanceTier.OshiResonance) oshiCount++;
+                totalPairHp += pairBonus.BonusMaxHp;
+                totalPairAtk += pairBonus.BonusAtk;
             }
 
             var result = new FormationSummary
@@ -63,7 +88,10 @@ namespace Chu2uDungeon.Battle
                 BackSpRegenPerTurn = 0,
                 SupportAttackBonusPct = supportAtk,
                 SupportMaxHpBonusPct = supportHp,
-                ActiveSupportCount = supportCount
+                ActiveSupportCount = supportCount,
+                OshiResonanceCount = oshiCount,
+                TotalPairBonusHp = totalPairHp,
+                TotalPairBonusAtk = totalPairAtk
             };
 
             int totalActive = frontAlive + backAlive;
@@ -102,6 +130,28 @@ namespace Chu2uDungeon.Battle
             }
 
             return result;
+        }
+
+        public static BattleUnitState FindPairedActive(IReadOnlyList<BattleUnitState> activeList, BattleUnitState support, int fallbackIndex)
+        {
+            if (activeList == null || activeList.Count == 0 || support == null) return null;
+
+            int targetPair = support.PairSlotIndex >= 0 ? support.PairSlotIndex : support.Slot.Column;
+            for (int i = 0; i < activeList.Count; i++)
+            {
+                if (activeList[i].PairSlotIndex >= 0 && activeList[i].PairSlotIndex == targetPair)
+                    return activeList[i];
+            }
+
+            for (int i = 0; i < activeList.Count; i++)
+            {
+                if (activeList[i].Slot.Column == targetPair)
+                    return activeList[i];
+            }
+
+            if (targetPair >= 0 && targetPair < activeList.Count) return activeList[targetPair];
+            if (fallbackIndex >= 0 && fallbackIndex < activeList.Count) return activeList[fallbackIndex];
+            return activeList[0];
         }
     }
 }

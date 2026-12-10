@@ -107,6 +107,9 @@ namespace Chu2uDungeon.Presentation
             _battleEventsWired = true;
             playerController.OnWanderingEnemyContactTriggered += HandleWanderingEnemyContact;
             playerController.OnFoeContactTriggered += HandleFoeContact;
+            playerController.OnFloorChanged += HandleFloorChanged;
+            playerController.OnQuickLeadSlotRequested += HandleQuickLeadSlot;
+            SyncFloorEnvironmentLock(showNotice: false);
         }
 
         private void UnwireExplorationTriggers()
@@ -115,6 +118,36 @@ namespace Chu2uDungeon.Presentation
             _battleEventsWired = false;
             playerController.OnWanderingEnemyContactTriggered -= HandleWanderingEnemyContact;
             playerController.OnFoeContactTriggered -= HandleFoeContact;
+            playerController.OnFloorChanged -= HandleFloorChanged;
+            playerController.OnQuickLeadSlotRequested -= HandleQuickLeadSlot;
+        }
+
+        private void HandleFloorChanged(int floorIndex)
+        {
+            SyncFloorEnvironmentLock(showNotice: true);
+        }
+
+        private void SyncFloorEnvironmentLock(bool showNotice)
+        {
+            bool safeFloor = playerController != null ? playerController.IsCurrentFloorSafe : true;
+            if (PartyInventory.SyncEnvironmentState(safeFloor, _inBattle, out string notice) && showNotice && !string.IsNullOrEmpty(notice))
+            {
+                playerController?.ShowExternalNotice(notice);
+            }
+        }
+
+        private void HandleQuickLeadSlot(int slotIndex)
+        {
+            if (_inBattle || playerController == null) return;
+            if (PartyInventory.SetLeadHeroBySlot(slotIndex))
+            {
+                var lead = PartyInventory.LeadHero;
+                if (lead != null)
+                {
+                    playerController.SetLeadMorphVariant(lead.MorphVariant, lead.Species);
+                    playerController.ShowExternalNotice($"[{slotIndex + 1}] 切换探索领队 → 【{lead.DisplayName}】");
+                }
+            }
         }
 
         private void HandleWanderingEnemyContact(WanderingEnemyState enemy)
@@ -285,6 +318,7 @@ namespace Chu2uDungeon.Presentation
                 pixelCamera.SetBattleView(true, cameraAnchor, 38f, instant: instantCamera, arenaYawDegrees: battleYaw);
             }
 
+            PartyInventory.SyncEnvironmentState(playerController != null && playerController.IsCurrentFloorSafe, true, out _);
             SyncDefaultSelectionForCurrentActor();
             Refresh3DSlotHighlights();
             OnBattleModeChanged?.Invoke(true);
@@ -296,8 +330,9 @@ namespace Chu2uDungeon.Presentation
         {
             if (!_inBattle) return;
 
+            bool victory = _engine != null && _engine.Outcome == BattleOutcome.Victory;
             bool defeated = _engine != null && _engine.Outcome == BattleOutcome.Defeat;
-            bool wonWanderingBattle = _engine != null && _engine.Outcome == BattleOutcome.Victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
+            bool wonWanderingBattle = victory && !string.IsNullOrEmpty(_activeWanderingEnemyId);
             string clearedId = _activeWanderingEnemyId;
             var clearedReinforcementIds = new List<string>(_pulledReinforcementIds);
             _activeWanderingEnemyId = null;
@@ -314,10 +349,16 @@ namespace Chu2uDungeon.Presentation
             {
                 PartyInventory.RecoverAfterDefeat();
             }
+            else if (victory)
+            {
+                PartyInventory.SyncBackFromBattleResults();
+                PartyInventory.NotifyChanged();
+            }
             else
             {
                 PartyInventory.NotifyChanged();
             }
+            PartyInventory.SyncEnvironmentState(playerController != null && playerController.IsCurrentFloorSafe, false, out _);
 
             stagePresenter?.ClearStage();
             if (dungeonPresenter != null)

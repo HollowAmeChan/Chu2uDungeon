@@ -36,8 +36,10 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject leadCatBluePrefab;
         [SerializeField] private GameObject leadCatYellowPrefab;
         [SerializeField] private GameObject leadKomatsuPrefab;
+        [SerializeField] private ChibiMorphPrefabBank morphPrefabs = new ChibiMorphPrefabBank();
         private GameObject _activeLeadVisualInstance;
         private FanMascotSpecies _activeLeadSpecies = FanMascotSpecies.Chu2u;
+        private FanMorphVariant _activeLeadVariant = FanMorphVariant.StreamerChu2u;
         private bool _usingKomatsuLeadShowcase;
 
         [Header("Movement & Vision Tuning")]
@@ -109,7 +111,10 @@ namespace Chu2uDungeon.Presentation
         public int ActiveFloorIndex { get; private set; }
         public bool CanSwitchFloors => _model != null && presenter != null && presenter.FloorCount > 1;
         public DungeonFloorAsset ActiveFloorAsset => presenter != null ? presenter.FloorAsset : null;
+        public bool IsCurrentFloorSafe => _model != null ? _model.IsSafeFloor : (ActiveFloorAsset != null && ActiveFloorAsset.IsSafeFloor);
+        public ChibiMorphPrefabBank MorphPrefabs => morphPrefabs;
         public event Action<int> OnFloorChanged;
+        public event Action<int> OnQuickLeadSlotRequested;
         public string LastToast => _lastToast;
 
         /// <summary>
@@ -135,6 +140,28 @@ namespace Chu2uDungeon.Presentation
             leadCatBluePrefab = catBlue;
             leadCatYellowPrefab = catYellow;
             if (komatsu != null) leadKomatsuPrefab = komatsu;
+            morphPrefabs ??= new ChibiMorphPrefabBank();
+            if (chu2u != null) morphPrefabs.chu2u = chu2u;
+            if (catGreen != null) morphPrefabs.cosmicCatGreen = catGreen;
+            if (catBlue != null) morphPrefabs.cosmicCatBlue = catBlue;
+            if (catYellow != null) morphPrefabs.cosmicCatYellow = catYellow;
+            if (komatsu != null) morphPrefabs.komatsuMidori = komatsu;
+        }
+
+        public void ConfigureMorphPrefabBank(ChibiMorphPrefabBank bank)
+        {
+            if (bank == null) return;
+            morphPrefabs = bank;
+            if (bank.chu2u != null) leadChu2uPrefab = bank.chu2u;
+            if (bank.cosmicCatGreen != null) leadCatGreenPrefab = bank.cosmicCatGreen;
+            if (bank.cosmicCatBlue != null) leadCatBluePrefab = bank.cosmicCatBlue;
+            if (bank.cosmicCatYellow != null) leadCatYellowPrefab = bank.cosmicCatYellow;
+            if (bank.komatsuMidori != null) leadKomatsuPrefab = bank.komatsuMidori;
+        }
+
+        public void ShowExternalNotice(string notice)
+        {
+            if (!string.IsNullOrEmpty(notice)) NotifyState(notice);
         }
 
         public void ToggleKomatsuLeadShowcase()
@@ -198,24 +225,49 @@ namespace Chu2uDungeon.Presentation
         /// </summary>
         public void SetLeadHeroSpecies(FanMascotSpecies species)
         {
-            if (heroTransform == null) return;
-            GameObject targetPrefab = species switch
+            FanMorphVariant mapped = species switch
             {
-                FanMascotSpecies.CosmicCatGreen  => leadCatGreenPrefab,
-                FanMascotSpecies.CosmicCatBlue   => leadCatBluePrefab,
-                FanMascotSpecies.CosmicCatYellow => leadCatYellowPrefab,
-                _                                => leadChu2uPrefab
+                FanMascotSpecies.Chu2u              => FanMorphVariant.StreamerChu2u,
+                FanMascotSpecies.KomatsuMidori      => FanMorphVariant.StreamerKomatsuMidori,
+                FanMascotSpecies.Sumire             => FanMorphVariant.StreamerSumire,
+                FanMascotSpecies.CosmicCatGreen     => FanMorphVariant.CosmicCatGreen,
+                FanMascotSpecies.CosmicCatBlue      => FanMorphVariant.CosmicCatBlue,
+                FanMascotSpecies.CosmicCatPurple    => FanMorphVariant.CosmicCatPurple,
+                FanMascotSpecies.CosmicCatRed       => FanMorphVariant.CosmicCatRed,
+                FanMascotSpecies.CosmicCatYellow    => FanMorphVariant.CosmicCatYellow,
+                FanMascotSpecies.CosmicCatGhostWave => FanMorphVariant.CosmicCatGhostWave,
+                FanMascotSpecies.ChlorophyllChicken => FanMorphVariant.ChlorophyllStandard,
+                FanMascotSpecies.PinkAxolotl        => FanMorphVariant.PinkAxolotlAdultSakura,
+                _                                   => FanMorphVariant.StreamerChu2u
             };
+            SetLeadMorphVariant(mapped, species);
+        }
+
+        public void SetLeadMorphVariant(FanMorphVariant variant, FanMascotSpecies fallbackSpecies = FanMascotSpecies.Chu2u)
+        {
+            if (heroTransform == null) return;
+            GameObject targetPrefab = morphPrefabs != null ? morphPrefabs.ResolvePrefab(variant, fallbackSpecies) : null;
+            if (targetPrefab == null)
+            {
+                targetPrefab = fallbackSpecies switch
+                {
+                    FanMascotSpecies.CosmicCatGreen  => leadCatGreenPrefab,
+                    FanMascotSpecies.CosmicCatBlue   => leadCatBluePrefab,
+                    FanMascotSpecies.CosmicCatYellow => leadCatYellowPrefab,
+                    FanMascotSpecies.KomatsuMidori   => leadKomatsuPrefab != null ? leadKomatsuPrefab : leadChu2uPrefab,
+                    _                                => leadChu2uPrefab
+                };
+            }
             if (targetPrefab == null) return;
 
-            if (_activeLeadVisualInstance != null && _activeLeadSpecies == species && !_usingKomatsuLeadShowcase) return;
+            if (_activeLeadVisualInstance != null && _activeLeadVariant == variant && _activeLeadSpecies == fallbackSpecies && !_usingKomatsuLeadShowcase) return;
             _usingKomatsuLeadShowcase = false;
 
             // Hide original static child visuals baked into heroTransform when switching away, or destroy prior dynamic swap
             for (int i = heroTransform.childCount - 1; i >= 0; i--)
             {
                 var child = heroTransform.GetChild(i);
-                if (child == null) continue;
+                if (child == null || child.name == "FacingChevron") continue;
                 if (child.gameObject == _activeLeadVisualInstance)
                 {
                     if (Application.isPlaying) Destroy(child.gameObject);
@@ -228,13 +280,16 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
-            _activeLeadSpecies = species;
+            _activeLeadSpecies = fallbackSpecies;
+            _activeLeadVariant = variant;
             _activeLeadVisualInstance = Instantiate(targetPrefab, heroTransform);
-            _activeLeadVisualInstance.name = $"LeadVisual_{species}";
+            _activeLeadVisualInstance.name = $"LeadVisual_{variant}";
             _activeLeadVisualInstance.transform.localPosition = Vector3.zero;
             _activeLeadVisualInstance.transform.localRotation = Quaternion.identity;
-            float scale = species == FanMascotSpecies.Chu2u ? 1f : 1.15f;
-            _activeLeadVisualInstance.transform.localScale = Vector3.one * scale;
+            bool isHumanoid = variant == FanMorphVariant.StreamerChu2u
+                || variant == FanMorphVariant.StreamerKomatsuMidori
+                || variant == FanMorphVariant.StreamerSumire;
+            _activeLeadVisualInstance.transform.localScale = Vector3.one * (isHumanoid ? 1f : 1.15f);
         }
 
         private void Start()
@@ -362,6 +417,13 @@ namespace Chu2uDungeon.Presentation
             if (Keyboard.current?.f9Key.wasPressedThisFrame == true) pixelCamera?.CycleResolution();
             if (Keyboard.current?.f8Key.wasPressedThisFrame == true && !IsInputSuppressed) ToggleKomatsuLeadShowcase();
             if (Keyboard.current?.f7Key.wasPressedThisFrame == true && !IsInputSuppressed) CycleActiveChibiExpression();
+            if (Keyboard.current != null && !IsInputSuppressed)
+            {
+                if (Keyboard.current.digit1Key.wasPressedThisFrame) OnQuickLeadSlotRequested?.Invoke(0);
+                else if (Keyboard.current.digit2Key.wasPressedThisFrame) OnQuickLeadSlotRequested?.Invoke(1);
+                else if (Keyboard.current.digit3Key.wasPressedThisFrame) OnQuickLeadSlotRequested?.Invoke(2);
+                else if (Keyboard.current.digit4Key.wasPressedThisFrame) OnQuickLeadSlotRequested?.Invoke(3);
+            }
             UpdateHeroMotion();
             HandleMouseOrbitAndClickPath();
             HandleInput();

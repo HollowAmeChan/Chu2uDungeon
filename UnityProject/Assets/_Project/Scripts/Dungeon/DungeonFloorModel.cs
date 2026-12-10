@@ -11,6 +11,7 @@ namespace Chu2uDungeon.Dungeon
     {
         public int Width { get; }
         public int Height { get; }
+        public bool IsSafeFloor { get; }
         public GridCoord PlayerCoord { get; private set; }
         public CardinalDirection PlayerFacing { get; private set; }
         public int TurnCount { get; private set; }
@@ -23,10 +24,11 @@ namespace Chu2uDungeon.Dungeon
         private readonly bool[] _propInteracted;
         private readonly HashSet<(GridCoord, CardinalDirection)> _unlockedShortcuts = new HashSet<(GridCoord, CardinalDirection)>();
 
-        public DungeonFloorModel(int width, int height, DungeonCellData[] sourceCells, GridCoord startCoord, CardinalDirection startFacing)
+        public DungeonFloorModel(int width, int height, DungeonCellData[] sourceCells, GridCoord startCoord, CardinalDirection startFacing, bool isSafeFloor = false)
         {
             Width = Math.Max(1, width);
             Height = Math.Max(1, height);
+            IsSafeFloor = isSafeFloor;
             int total = Width * Height;
 
             _cells = new DungeonCellData[total];

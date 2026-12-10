@@ -24,17 +24,25 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 9e64befb405a7204ab58a399106ca9ed, type: 3}
+        m_Texture: {fileID: 2800000, guid: 037a2ac9ec2fb4e40928e60fc6a94a62, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UniqueMap:
+        m_Texture: {fileID: 2800000, guid: 2496ac8f6a0cf024c9f219997a9d7d10, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaCutoff: 0.15
     - _Cols: 4
+    - _CommonCount: 16
     - _ExprIndex: 0
     - _EyeMaskMinY: 0.42
+    - _HasUniqueMap: 1
     - _OverHairAlpha: 0.72
-    - _Rows: 2
+    - _Rows: 4
+    - _UniqueCols: 4
+    - _UniqueRows: 2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

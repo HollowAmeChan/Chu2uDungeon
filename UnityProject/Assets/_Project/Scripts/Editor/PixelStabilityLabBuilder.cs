@@ -58,7 +58,7 @@ namespace Chu2uDungeon.Editor
             }
         }
 
-        internal static void CheckShaders()
+        public static void CheckShaders()
         {
             foreach (string id in AssetDatabase.FindAssets("t:Shader", new[] { Root + "Art/Shaders" }))
             {
@@ -105,6 +105,9 @@ namespace Chu2uDungeon.Editor
         {
             InstallFeatures();
             Chu2uCoreAssetsBuilder.RebuildCosmicCatPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildChlorophyllPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildPinkAxolotlPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildChu2uPrefab();
             Chu2uCoreAssetsBuilder.RebuildKomatsuMidoriPrefab();
             Chu2uCoreAssetsBuilder.RebuildSumirePrefab();
 
@@ -258,20 +261,42 @@ namespace Chu2uDungeon.Editor
             rowChu2u.SetParent(zoneChars.transform, false);
             rowChu2u.localPosition = new Vector3(0f, 0f, -0.4f);
 
+            var rawChu2u = BuildOrLoadRawTripoCharacterModel("Chu2u");
+            if (rawChu2u != null)
+            {
+                var rawRoot = new GameObject("00_Chu2u_RawTripo_1.28m");
+                rawRoot.transform.SetParent(rowChu2u, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawChu2u.model, rawRoot.transform);
+                vis.name = "Visuals";
+                // Raw Tripo OBJ (+X forward, ~1.00m total height) imports to Unity as -X forward; rotate +90 Y to face +Z and scale to 1.268m (Hair Top ~ 1.18m)!
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.268f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.268f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawChu2u.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
             var chu2uPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Chu2u.prefab");
             if (chu2uPrefab != null)
             {
-                void SpawnChu2u(string slotName, float x, float yaw, bool turntable = false)
+                void SpawnChu2u(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
                 {
                     var inst = (GameObject)PrefabUtility.InstantiatePrefab(chu2uPrefab, rowChu2u);
                     inst.name = slotName;
                     inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
-                    // Ensure crisp pixel policy snapping on Chu2u visuals!
-                    var vis = inst.transform.Find("Visuals") ?? inst.transform;
-                    var policy = vis.GetComponent<PixelPolicyNode>() ?? vis.gameObject.AddComponent<PixelPolicyNode>();
-                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
-                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
-                    policy.scaleMode = PixelScaleMode.Fixed;
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
                     if (turntable)
                     {
                         var tt = inst.AddComponent<PixelCharacterTurntable>();
@@ -280,11 +305,11 @@ namespace Chu2uDungeon.Editor
                     }
                 }
 
-                SpawnChu2u("00_Chu2u_Front",       -3.75f, 180f);
-                SpawnChu2u("01_Chu2u_3Q",          -2.25f, 150f);
-                SpawnChu2u("02_Chu2u_Side",        -0.75f,  90f);
-                SpawnChu2u("03_Chu2u_Back",         0.75f,   0f);
-                SpawnChu2u("04_Chu2u_Turntable16D", 2.25f, 180f, turntable: true);
+                SpawnChu2u("01_Chu2u_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnChu2u("02_Chu2u_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnChu2u("03_Chu2u_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnChu2u("04_Chu2u_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnChu2u("05_Chu2u_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
             }
 
             // --- Row 2 (z = -3.0): Sumire (枝堇) ---
@@ -344,10 +369,10 @@ namespace Chu2uDungeon.Editor
             }
 
             // =========================================================================
-            // ZONE 2: FANS & MONSTERS (34, 0, 0) — Tripo Solid-Jelly MatCap Cosmic Cats + Expressions + 12 FPS Radio-Wave!
+            // ZONE 2: FANS & MONSTERS (34, 0, 0) — Cosmic Cats + Chlorophyll + PinkAxolotl (Adult / Baby / HatchEgg)!
             // =========================================================================
             var zoneFans = MakeZoneRoot("Zone2_FansAndMonsters", new Vector3(fansZoneX, 0f, 0f));
-            AddFloorBox(zoneFans.transform, "FansFloor_Unified", new Vector3(0f, -0.14f, 0f), new Vector3(16f, 0.28f, 12f), studioFloorMat);
+            AddFloorBox(zoneFans.transform, "FansFloor_Unified", new Vector3(0f, -0.14f, -5.2f), new Vector3(16f, 0.28f, 24f), studioFloorMat);
             AddFloorBox(zoneFans.transform, "FansMotionTrack_Checker", new Vector3(0f, 0.003f, 3.6f), new Vector3(12f, 0.006f, 2.0f), checkerMat);
 
             // Cleanly retire legacy pre-Tripo stage Cosmic Cats (now replaced by live Tripo Solid-Jelly MatCap prefabs!)
@@ -397,6 +422,119 @@ namespace Chu2uDungeon.Editor
             SpawnShowcaseCat("08_CosmicCat_Ref_MouthFlat",     "Green",     new Vector3( 1.8f, 0.01f, -1.6f), 180f, 1.0f,  CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.FlatDash,  false, 0.0f);
             SpawnShowcaseCat("09_CosmicCat_Ref_MouthW",        "Green",     new Vector3( 3.2f, 0.01f, -1.6f), 180f, 1.0f,  CosmicCatPixelMotion.MotionType.IdleSquashBreath,  CosmicCatExpression.CatSmileW, false, 0.0f);
 
+            // Chlorophyll (叶绿素 · 绿色忧郁肥鸡) Showcase Rows (Row 2 & Row 3 in Zone 2)
+            var chloroOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Chlorophyll_Standard_Outline00.mat");
+            void SpawnShowcaseChlorophyll(
+                string slotName, string variant, Vector3 localPos, float yaw, float scaleMul,
+                ChlorophyllPixelMotion.MotionType motionType, ChlorophyllExpression expr,
+                bool gloomFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/PF_Mascot_Chlorophyll_{variant}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var cm = inst.GetComponent<ChlorophyllPixelMotion>();
+                if (cm != null)
+                {
+                    cm.motion = motionType;
+                    cm.defaultExpression = expr;
+                    cm.enableGloomFx = gloomFx;
+                    cm.autoBlink = autoBlink;
+                    cm.baseYaw = 0f;
+                    cm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (cm != null && (mr == cm.facePlateRenderer || mr == cm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 2 (z = -4.6): Core Variants (Standard / EmoDark+EmoHair / GoldenSprout / 16-Dir Turntable / Back View / Outline 0.00 Compare)
+            SpawnShowcaseChlorophyll("10_Chlorophyll_Standard_GloomSigh", "Standard",     new Vector3(-4.4f, 0.01f, -4.6f), 180f, 1.0f, ChlorophyllPixelMotion.MotionType.GloomSigh,        ChlorophyllExpression.GloomyShy,  true,  true,  0.0f);
+            SpawnShowcaseChlorophyll("11_Chlorophyll_EmoDark_Sigh",       "EmoDark",      new Vector3(-2.6f, 0.01f, -4.6f), 180f, 1.0f, ChlorophyllPixelMotion.MotionType.GloomSigh,        ChlorophyllExpression.EmoDeadpan, true,  true,  0.35f);
+            SpawnShowcaseChlorophyll("12_Chlorophyll_Golden_Waddle",      "GoldenSprout", new Vector3(-0.8f, 0.01f, -4.6f), 180f, 1.0f, ChlorophyllPixelMotion.MotionType.PatrolWaddle,     ChlorophyllExpression.Happy,      false, true,  0.6f);
+            SpawnShowcaseChlorophyll("13_Chlorophyll_Standard_Turn16D",   "Standard",     new Vector3( 1.0f, 0.01f, -4.6f), 180f, 1.0f, ChlorophyllPixelMotion.MotionType.TurntableSpin,    ChlorophyllExpression.GloomyShy,  false, true,  0.2f);
+            SpawnShowcaseChlorophyll("14_Chlorophyll_Standard_Back",      "Standard",     new Vector3( 2.8f, 0.01f, -4.6f),   0f, 1.0f, ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.GloomyShy,  false, true,  0.0f);
+            SpawnShowcaseChlorophyll("15_Chlorophyll_Outline00_Compare",  "Standard",     new Vector3( 4.6f, 0.01f, -4.6f), 180f, 1.0f, ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.GloomyShy,  false, true,  0.5f, chloroOutline00Mat);
+
+            // Row 3 (z = -7.6): Giant 1.60x MossBoss + Expression Reference Quartet (GloomyShy / Neutral / Hurt / Happy)
+            SpawnShowcaseChlorophyll("16_Chlorophyll_MossBoss_160x",      "MossBoss",     new Vector3(-3.4f, 0.01f, -7.6f), 180f, 1.60f, ChlorophyllPixelMotion.MotionType.GiantBossStomp,  ChlorophyllExpression.Battle,     false, true,  0.0f);
+            SpawnShowcaseChlorophyll("17_Chlorophyll_Ref_GloomyShy",      "Standard",     new Vector3(-0.8f, 0.01f, -7.6f), 180f, 1.0f,  ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.GloomyShy,  false, true,  0.0f);
+            SpawnShowcaseChlorophyll("18_Chlorophyll_Ref_Neutral",        "Standard",     new Vector3( 0.8f, 0.01f, -7.6f), 180f, 1.0f,  ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.Neutral,    false, true,  0.25f);
+            SpawnShowcaseChlorophyll("19_Chlorophyll_Ref_Hurt",           "Standard",     new Vector3( 2.4f, 0.01f, -7.6f), 180f, 1.0f,  ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.Hurt,       false, false, 0.0f);
+            SpawnShowcaseChlorophyll("20_Chlorophyll_Ref_Happy",          "Standard",     new Vector3( 4.0f, 0.01f, -7.6f), 180f, 1.0f,  ChlorophyllPixelMotion.MotionType.IdleSquashBreath, ChlorophyllExpression.Happy,      false, false, 0.0f);
+
+            // PinkAxolotl (小粉螈 · 枝堇标志性粉丝/软萌美西螈) Showcase Rows (Row 4 & Row 5 in Zone 2)
+            var axoOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_PinkAxolotl_SakuraPink_Outline00.mat");
+            void SpawnShowcasePinkAxolotl(
+                string slotName, string prefabStem, Vector3 localPos, float yaw, float scaleMul,
+                PinkAxolotlPixelMotion.MotionType motionType, PinkAxolotlExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/PF_Mascot_PinkAxolotl_{prefabStem}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var pm = inst.GetComponent<PinkAxolotlPixelMotion>();
+                if (pm != null)
+                {
+                    pm.motion = motionType;
+                    pm.defaultExpression = expr;
+                    pm.enableEmotionFx = emotionFx;
+                    pm.autoBlink = autoBlink;
+                    pm.baseYaw = 0f;
+                    pm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (pm != null && (mr == pm.facePlateRenderer || mr == pm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 4 (z = -10.8): PinkAxolotl Adult Variants (Sakura Wave + Hearts/Petals / Lavender Waddle / InkNight Battle / 16D Turntable / Back / Outline 0.00 Compare)
+            SpawnShowcasePinkAxolotl("21_PinkAxolotl_Adult_Sakura_Wave",      "Adult_SakuraPink",   new Vector3(-4.5f, 0.01f, -10.8f), 180f, 1.0f, PinkAxolotlPixelMotion.MotionType.HappyWaveAndWag,  PinkAxolotlExpression.Idle,   true,  true,  0.0f);
+            SpawnShowcasePinkAxolotl("22_PinkAxolotl_Adult_Lavender_Waddle",  "Adult_LavenderCave", new Vector3(-2.7f, 0.01f, -10.8f), 180f, 1.0f, PinkAxolotlPixelMotion.MotionType.PatrolWaddle,     PinkAxolotlExpression.Happy,  false, true,  0.35f);
+            SpawnShowcasePinkAxolotl("23_PinkAxolotl_Adult_InkNight_Battle",  "Adult_InkNight",     new Vector3(-0.9f, 0.01f, -10.8f), 180f, 1.0f, PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.Battle, false, true,  0.5f);
+            SpawnShowcasePinkAxolotl("24_PinkAxolotl_Adult_Sakura_Turn16D",   "Adult_SakuraPink",   new Vector3( 0.9f, 0.01f, -10.8f), 180f, 1.0f, PinkAxolotlPixelMotion.MotionType.TurntableSpin,    PinkAxolotlExpression.Idle,   false, true,  0.2f);
+            SpawnShowcasePinkAxolotl("25_PinkAxolotl_Adult_Sakura_Back",      "Adult_SakuraPink",   new Vector3( 2.7f, 0.01f, -10.8f),   0f, 1.0f, PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.Idle,   false, true,  0.0f);
+            SpawnShowcasePinkAxolotl("26_PinkAxolotl_Adult_Outline00_Cmp",    "Adult_SakuraPink",   new Vector3( 4.5f, 0.01f, -10.8f), 180f, 1.0f, PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.Idle,   false, true,  0.4f, axoOutline00Mat);
+
+            // Row 5 (z = -13.8): 1.60x CherryBoss + Live 12 FPS Hatching Egg + Baby Prone Sleep Zzz / Turntable + Iconic BigGrin & Shy Showcase!
+            SpawnShowcasePinkAxolotl("27_PinkAxolotl_CherryBoss_160x",        "Adult_CherryBoss",   new Vector3(-4.2f, 0.01f, -13.8f), 180f, 1.60f, PinkAxolotlPixelMotion.MotionType.GiantBossBounce,  PinkAxolotlExpression.Battle,  false, true,  0.0f);
+            SpawnShowcasePinkAxolotl("28_PinkAxolotl_HatchEgg_Live",          "HatchEgg_SakuraPink",new Vector3(-1.8f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.HatchingEgg,      PinkAxolotlExpression.Happy,   true,  false, 0.0f);
+            SpawnShowcasePinkAxolotl("29_PinkAxolotl_Baby_Sakura_SleepZzz",   "Baby_SakuraPink",    new Vector3( 0.0f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.SleepySnooze,     PinkAxolotlExpression.Sleepy,  true,  false, 0.0f);
+            SpawnShowcasePinkAxolotl("30_PinkAxolotl_Baby_Sakura_Turn16D",    "Baby_SakuraPink",    new Vector3( 1.8f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.TurntableSpin,    PinkAxolotlExpression.Idle,    false, true,  0.25f);
+            SpawnShowcasePinkAxolotl("31_PinkAxolotl_Adult_Ref_BigGrin",      "Adult_SakuraPink",   new Vector3( 3.4f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.BigGrin, false, false, 0.0f);
+            SpawnShowcasePinkAxolotl("32_PinkAxolotl_Adult_Ref_Shy",          "Adult_SakuraPink",   new Vector3( 4.8f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.Shy,     false, false, 0.0f);
+
             // Remove legacy single Chu2u from old stage center (now cleanly hosted as Row 1 in Zone 1!)
             var oldChu2u = stage.transform.Find("PF_Unit_Chu2u");
             if (oldChu2u != null) UnityEngine.Object.DestroyImmediate(oldChu2u.gameObject);
@@ -415,15 +553,63 @@ namespace Chu2uDungeon.Editor
             }
 
             // =========================================================================
-            // Wire HUD & Camera Director to the 3 Clean Zones!
+            // ZONE 4: ACTION & PHYSICS THEATER (-32, 0, 0) — 20 Clips, Dual Expressions, Sockets & Spring Track!
+            // =========================================================================
+            const float theaterZoneX = -32f;
+            var zoneTheater = MakeZoneRoot("Zone4_ActionPhysicsTheater", new Vector3(theaterZoneX, 0f, 0f));
+            AddFloorBox(zoneTheater.transform, "TheaterFloor_Unified", new Vector3(0f, -0.14f, 0f), new Vector3(14f, 0.28f, 12f), studioFloorMat);
+            AddFloorBox(zoneTheater.transform, "TheaterTrack_Checker", new Vector3(0f, 0.003f, 0f), new Vector3(10f, 0.006f, 2.6f), checkerMat);
+
+            var theaterCtrl = zoneTheater.AddComponent<PixelTheaterStageController>();
+            var theaterSpecs = new (string Id, string DisplayName, TheaterCharacterCategory Category, GameObject Prefab, string ObjName, Vector3 Zone1Focus)[]
+            {
+                ("KomatsuMidori", "小松绿", TheaterCharacterCategory.Streamer, komatsuPrefab, "Theater_00_KomatsuMidori", new Vector3(0.45f, 0.35f,  2.2f)),
+                ("Chu2u",         "羽啾",   TheaterCharacterCategory.Streamer, chu2uPrefab,   "Theater_01_Chu2u",         new Vector3(0.45f, 0.35f, -0.4f)),
+                ("Sumire",        "枝堇",   TheaterCharacterCategory.Streamer, sumirePrefab,  "Theater_02_Sumire",        new Vector3(0.45f, 0.35f, -3.0f)),
+            };
+            var theaterActors = new GameObject[theaterSpecs.Length];
+            var theaterEntries = new TheaterCharacterEntry[theaterSpecs.Length];
+            for (int t = 0; t < theaterSpecs.Length; t++)
+            {
+                var spec = theaterSpecs[t];
+                GameObject inst = null;
+                if (spec.Prefab != null)
+                {
+                    inst = (GameObject)PrefabUtility.InstantiatePrefab(spec.Prefab, zoneTheater.transform);
+                    inst.name = spec.ObjName;
+                    inst.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 180f, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(ChibiRigPose.Idle, ChibiExpression.Idle, detectWalk: false);
+                    inst.SetActive(t == 1); // Default active: Chu2u (twin-tails + tail)
+                }
+                theaterActors[t] = inst;
+                theaterEntries[t] = new TheaterCharacterEntry
+                {
+                    id = spec.Id,
+                    displayName = spec.DisplayName,
+                    category = spec.Category,
+                    actor = inst,
+                    zone1FocusPosition = spec.Zone1Focus,
+                    hasZone1Focus = true
+                };
+            }
+            theaterCtrl.characterEntries = theaterEntries;
+            theaterCtrl.characterActors = theaterActors;
+            theaterCtrl.activeCharacterIndex = 1;
+            theaterCtrl.trackMode = TheaterPhysicsTrackMode.Stationary;
+
+            // =========================================================================
+            // Wire HUD & Camera Director to the 4 Clean Zones!
             // =========================================================================
             var hud = stage.GetComponentInChildren<PixelStabilityLabHud>(true);
             if (hud != null)
             {
                 hud.characterZoneFocus = new Vector3(0.95f, 0.25f, 0.35f);
                 hud.characterCloseupFocus = new Vector3(-1.35f, 0.45f, 1.15f);
-                hud.fansZoneFocus = new Vector3(fansZoneX + 0.8f, 0.25f, 0.1f);
+                hud.fansZoneFocus = new Vector3(fansZoneX + 0.4f, 0.25f, -3.2f);
                 hud.envZoneFocus = new Vector3(envZoneX + 0.8f, 0.25f, 0.0f);
+                hud.theaterZoneFocus = new Vector3(theaterZoneX, 0.35f, 0.0f);
+                hud.theaterController = theaterCtrl;
                 hud.cats = scene.GetRootGameObjects()
                     .SelectMany(r => r.GetComponentsInChildren<CosmicCatPixelMotion>(true))
                     .ToArray();

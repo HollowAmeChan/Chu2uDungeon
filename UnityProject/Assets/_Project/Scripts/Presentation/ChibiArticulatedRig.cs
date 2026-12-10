@@ -1,3 +1,4 @@
+using System;
 using Chu2uDungeon.PixelWorld;
 using UnityEngine;
 
@@ -12,7 +13,23 @@ namespace Chu2uDungeon.Presentation
         Surprised = 4,
         Hurt = 5,
         Sleepy = 6,
-        Smug = 7
+        Smug = 7,
+        SweatPanic = 8,
+        Angry = 9,
+        Cry = 10,
+        Dizzy = 11,
+        DefeatKO = 12,
+        ShyBlush = 13,
+        Starry = 14,
+        Blank = 15,
+        Unique0 = 16,
+        Unique1 = 17,
+        Unique2 = 18,
+        Unique3 = 19,
+        Unique4 = 20,
+        Unique5 = 21,
+        Unique6 = 22,
+        Unique7 = 23
     }
 
     public enum ChibiRigPose
@@ -25,14 +42,15 @@ namespace Chu2uDungeon.Presentation
     }
 
     /// <summary>
-    /// Procedural 12 FPS Articulated Chibi Rig Animator strictly honoring Chu2uDungeon's Two-Layer 12 FPS Iron Law:
-    /// - Layer 1 (Root locomotion): smooth XZ world translation is driven externally; this component NEVER moves root position!
-    /// - Layer 2 (Articulated Joints + FacePlate): Torso, Head, Stick Arms, Stick Legs, and Expression Atlas
-    ///   all step in strict lockstep on the unified 12 FPS ActorAnimationClock with crisp quantized angles!
+    /// Data-driven 12 FPS Articulated Chibi Rig Animator strictly honoring Chu2uDungeon's Two-Layer 12 FPS Iron Law:
+    /// - Layer 1 (Root locomotion): smooth XZ world translation is driven externally; this component NEVER moves root transform.position!
+    /// - Layer 2 (Articulated Joints + RigRoot Offset + Dual-Atlas FacePlate + Emotion Bubble + Socket Props/VFX):
+    ///   All step in strict lockstep on the unified 12 FPS ActorAnimationClock with integer-texel vertical steps!
     /// </summary>
-    public sealed class ChibiArticulatedRig : MonoBehaviour, IPixelChibiRig
+    public sealed class ChibiArticulatedRig : MonoBehaviour, IPixelTheaterRig
     {
         [Header("Articulated Joint Pivots")]
+        [SerializeField] private Transform rigRoot;
         [SerializeField] private Transform torsoPivot;
         [SerializeField] private Transform headPivot;
         [SerializeField] private Transform armLPivot;
@@ -41,10 +59,30 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Transform legRPivot;
         [SerializeField] private Transform tailPivot;
 
-        [Header("Independent Face Expression Plate")]
+        [Header("Independent Face Expression Plate (Dual Atlas 0..23)")]
         [SerializeField] private Renderer facePlateRenderer;
 
-        [Header("Procedural Animation Settings")]
+        [Header("Animation Library & Character Overrides")]
+        [SerializeField] private string characterId = "Chibi";
+        [SerializeField] private ChibiAnimLibrary animLibrary;
+        [SerializeField] private ChibiAnimOverrideSet animOverrides;
+
+        [Header("Sockets, Props & 12 FPS VFX")]
+        [SerializeField] private Transform rightHandSocket;
+        [SerializeField] private Transform leftHandSocket;
+        [SerializeField] private Transform overheadItemSocket;
+        [SerializeField] private Transform emotionBubbleSocket;
+        [SerializeField] private GameObject rightHandPropRoot;
+        [SerializeField] private GameObject leftHandPropRoot;
+        [SerializeField] private GameObject overheadItemPropRoot;
+        [SerializeField] private OverheadEmotionBubble emotionBubble;
+        [SerializeField] private PixelVfxStripPlayer slashVfxPlayer;
+        [SerializeField] private PixelVfxStripPlayer actionVfxPlayer;
+        [SerializeField] private Transform groundVfxAnchor;
+        [SerializeField] private PixelVfxStripPlayer groundVfxPlayer;
+        [SerializeField] private PixelVfxStripPlayer auraVfxPlayer;
+
+        [Header("Procedural & Legacy Compatibility Settings")]
         [SerializeField] private ChibiRigPose defaultPose = ChibiRigPose.Idle;
         [SerializeField] private ChibiExpression baseExpression = ChibiExpression.Idle;
         [SerializeField] private bool autoDetectWalk = true;
@@ -55,41 +93,168 @@ namespace Chu2uDungeon.Presentation
         private MaterialPropertyBlock _faceMpb;
         private static readonly int ExprIndexId = Shader.PropertyToID("_ExprIndex");
 
+        private Vector3 _rigRootBaseLocalPos;
         private Vector3 _torsoBaseLocalPos;
+        private Vector3 _headBaseLocalPos;
+        private Vector3 _groundAnchorBaseLocalPos;
         private Vector3 _lastWorldPos;
         private bool _initialized;
         private int _lastSampledFrame = int.MinValue;
         private float _walkGraceTimer;
+
         private ChibiRigPose _activePose;
         private ChibiExpression _currentExpression;
         private ChibiRigPose _showcaseDefaultPose;
         private ChibiExpression _showcaseDefaultExpression;
         private bool _hasShowcaseDefaults;
 
+        private ChibiAnimId _activeAnimId = ChibiAnimId.Idle;
+        private ChibiAnimId _defaultAnimId = ChibiAnimId.Idle;
+        private bool _hasExplicitAnim;
+        private bool _forceLoop;
+        private bool _isPaused;
+        private float _playbackSpeed = 1f;
+        private float _scaledTime;
+        private int _localTickCounter;
+        private int _lastResolvedFrameIndex;
+        private int _lastResolvedTotalFrames = 1;
+        private int _lastFiredEventTick = int.MinValue;
+        private int _manualExprOverride = -1;
+        private int _manualBubbleOverride = -1;
+        private bool _forceRightProp;
+        private bool _forceLeftProp;
+        private bool _forceOverheadItem;
+        private bool _forceSlashVfx;
+        private EmotionBubbleType _activeEmotionBubble = EmotionBubbleType.None;
+        private SkillCastTargetSide _castTargetSide = SkillCastTargetSide.AllyBuffBlue;
+
+        public event Action<ChibiAnimId, string> OnAnimEvent;
+
         public ChibiExpression BaseExpression => baseExpression;
         public ChibiExpression CurrentExpression => _currentExpression;
         public ChibiRigPose ActivePose => _activePose;
+
+        // IPixelTheaterRig properties
+        public string CharacterId => characterId;
+        public int ActiveAnimId => (int)_activeAnimId;
+        public int CurrentAnimFrame => _lastResolvedFrameIndex;
+        public int CurrentAnimFrameCount => _lastResolvedTotalFrames;
+        public bool IsPlaybackPaused => _isPaused;
+        public float PlaybackSpeed => _playbackSpeed;
+        public bool LoopPlayback => _forceLoop;
+        public int ActiveExpressionIndex => (int)_currentExpression;
+        public EmotionBubbleType ActiveEmotionBubble => _activeEmotionBubble;
+        public SkillCastTargetSide CastTargetSide => _castTargetSide;
 
         public void SetClockFps(int fps)
         {
             _clock.fps = fps;
             _clock.timeMode = fps >= 60 ? PixelTimeMode.Continuous : PixelTimeMode.SampleHold;
             _lastSampledFrame = int.MinValue;
+            if (emotionBubble != null) emotionBubble.SetClockFps(fps);
         }
 
         public void SetPoseOverride(int poseIndex)
         {
             EnsureShowcaseDefaults();
-            SetPose(poseIndex < 0 ? _showcaseDefaultPose : (ChibiRigPose)Mathf.Clamp(poseIndex, 0, 4));
+            if (poseIndex < 0)
+            {
+                _hasExplicitAnim = false;
+                SetPose(_showcaseDefaultPose);
+            }
+            else
+            {
+                SetPose((ChibiRigPose)Mathf.Clamp(poseIndex, 0, 4));
+            }
         }
 
         public void SetExpressionOverride(int exprIndex)
         {
             EnsureShowcaseDefaults();
-            SetExpression(exprIndex < 0 ? _showcaseDefaultExpression : (ChibiExpression)Mathf.Clamp(exprIndex, 0, 7));
+            if (exprIndex < 0)
+            {
+                _manualExprOverride = -1;
+                SetExpression(_showcaseDefaultExpression);
+            }
+            else
+            {
+                int clamped = Mathf.Clamp(exprIndex, 0, 23);
+                _manualExprOverride = clamped;
+                baseExpression = (ChibiExpression)clamped;
+                ApplyExpression(clamped);
+            }
         }
 
         public int CycleExpressionIndex() => (int)CycleExpression();
+
+        public void PlayAnimById(int animId, bool loop)
+        {
+            var id = (ChibiAnimId)Mathf.Clamp(animId, 0, 19);
+            PlayAnim(id, loopOverride: loop);
+        }
+
+        public void SetLoopMode(bool loop)
+        {
+            _forceLoop = loop;
+            _lastSampledFrame = int.MinValue;
+        }
+
+        public void SetPlaybackPaused(bool paused)
+        {
+            _isPaused = paused;
+            if (emotionBubble != null) emotionBubble.SetPlaybackControl(_isPaused, _playbackSpeed);
+        }
+
+        public void SetPlaybackSpeed(float speed)
+        {
+            _playbackSpeed = Mathf.Clamp(speed, 0.05f, 4f);
+            if (emotionBubble != null) emotionBubble.SetPlaybackControl(_isPaused, _playbackSpeed);
+        }
+
+        public void StepSingleFrame(int delta)
+        {
+            if (!_initialized) CacheBaseState();
+            _isPaused = true;
+            var clip = ResolveActiveClip(_activeAnimId);
+            int total = Mathf.Max(1, clip != null ? clip.TotalTicks : 1);
+            int next = _localTickCounter + delta;
+            if (next < 0) next = ((next % total) + total) % total;
+            else next %= total;
+            _localTickCounter = next;
+            EvaluateClipAtTick(_activeAnimId, _localTickCounter, forceLoop: true, emitEvents: true);
+            if (emotionBubble != null)
+            {
+                emotionBubble.SetPlaybackControl(true, _playbackSpeed, _localTickCounter);
+            }
+        }
+
+        public void SetEmotionBubbleOverride(int bubbleId)
+        {
+            _manualBubbleOverride = bubbleId < 0 ? -1 : Mathf.Clamp(bubbleId, 0, 8);
+            EvaluateClipAtTick(_activeAnimId, _localTickCounter, forceLoop: _forceLoop, emitEvents: false);
+        }
+
+        public void SetPropLoadoutOverride(bool showRightHandProp, bool showLeftHandProp, bool showOverheadItem, bool forceSlashFx)
+        {
+            _forceRightProp = showRightHandProp;
+            _forceLeftProp = showLeftHandProp;
+            _forceOverheadItem = showOverheadItem;
+            _forceSlashVfx = forceSlashFx;
+            EvaluateClipAtTick(_activeAnimId, _localTickCounter, forceLoop: _forceLoop, emitEvents: false);
+        }
+
+        public void SetSkillCastTargetSide(SkillCastTargetSide side)
+        {
+            _castTargetSide = side;
+            EvaluateClipAtTick(_activeAnimId, _lastResolvedFrameIndex, forceLoop: _forceLoop, emitEvents: false);
+        }
+
+        public string[] GetUniqueExpressionLabels()
+        {
+            if (animOverrides != null && animOverrides.uniqueExpressionLabels != null && animOverrides.uniqueExpressionLabels.Length == 8)
+                return animOverrides.uniqueExpressionLabels;
+            return new[] { "16 特化1", "17 特化2", "18 特化3", "19 特化4", "20 特化5", "21 特化6", "22 特化7", "23 特化8" };
+        }
 
         public void SetShowcaseDefaults(ChibiRigPose pose, ChibiExpression expr, bool detectWalk = false)
         {
@@ -100,9 +265,14 @@ namespace Chu2uDungeon.Presentation
             defaultPose = pose;
             baseExpression = expr;
             _activePose = pose;
+            _defaultAnimId = PoseToAnimId(pose);
+            _activeAnimId = _defaultAnimId;
+            _hasExplicitAnim = false;
+            _forceLoop = true;
+            _manualExprOverride = -1;
             _currentExpression = expr;
             _lastSampledFrame = int.MinValue;
-            ApplyExpression(expr);
+            ApplyExpression((int)expr);
         }
 
         private void EnsureShowcaseDefaults()
@@ -131,15 +301,70 @@ namespace Chu2uDungeon.Presentation
             CacheBaseState();
         }
 
+        public void ConfigureSocketsAndTheater(
+            string charId,
+            Transform rootForOffsets,
+            ChibiAnimLibrary library,
+            ChibiAnimOverrideSet overrides,
+            Transform handRSocket,
+            Transform handLSocket,
+            Transform overheadSocket,
+            Transform bubbleSocket,
+            GameObject handRProp,
+            GameObject handLProp,
+            GameObject overheadProp,
+            OverheadEmotionBubble bubble,
+            PixelVfxStripPlayer slashPlayer,
+            PixelVfxStripPlayer actionPlayer)
+        {
+            characterId = charId;
+            rigRoot = rootForOffsets;
+            animLibrary = library;
+            animOverrides = overrides;
+            rightHandSocket = handRSocket;
+            leftHandSocket = handLSocket;
+            overheadItemSocket = overheadSocket;
+            emotionBubbleSocket = bubbleSocket;
+            rightHandPropRoot = handRProp;
+            leftHandPropRoot = handLProp;
+            overheadItemPropRoot = overheadProp;
+            emotionBubble = bubble;
+            slashVfxPlayer = slashPlayer;
+            actionVfxPlayer = actionPlayer;
+            _initialized = false;
+            CacheBaseState();
+        }
+
+        public void ConfigureGroundAndAuraVfx(
+            Transform groundAnchor,
+            PixelVfxStripPlayer groundPlayer,
+            PixelVfxStripPlayer auraPlayer)
+        {
+            groundVfxAnchor = groundAnchor;
+            groundVfxPlayer = groundPlayer;
+            auraVfxPlayer = auraPlayer;
+            if (groundVfxAnchor != null) _groundAnchorBaseLocalPos = groundVfxAnchor.localPosition;
+        }
+
+        public void SetAnimLibrary(ChibiAnimLibrary library, ChibiAnimOverrideSet overrides = null)
+        {
+            animLibrary = library;
+            if (overrides != null) animOverrides = overrides;
+            _lastSampledFrame = int.MinValue;
+        }
+
         public void SetExpression(ChibiExpression expr)
         {
             baseExpression = expr;
-            ApplyExpression(expr);
+            _manualExprOverride = -1;
+            ApplyExpression((int)expr);
         }
 
         public ChibiExpression CycleExpression()
         {
-            var next = (ChibiExpression)(((int)baseExpression + 1) % 8);
+            int cur = _manualExprOverride >= 0 ? _manualExprOverride : (int)baseExpression;
+            int nextIdx = (cur + 1) % 24;
+            var next = (ChibiExpression)nextIdx;
             SetExpression(next);
             return next;
         }
@@ -148,8 +373,45 @@ namespace Chu2uDungeon.Presentation
         {
             defaultPose = pose;
             _activePose = pose;
+            _defaultAnimId = PoseToAnimId(pose);
+            _activeAnimId = _defaultAnimId;
+            _hasExplicitAnim = false;
+            _forceLoop = true;
+            _localTickCounter = 0;
             _lastSampledFrame = int.MinValue;
         }
+
+        public void PlayAnim(ChibiAnimId animId, bool? loopOverride = null)
+        {
+            if (!_initialized) CacheBaseState();
+            _activeAnimId = animId;
+            _hasExplicitAnim = true;
+            var clip = ResolveActiveClip(animId);
+            _forceLoop = loopOverride ?? (clip == null || clip.wrapMode == ChibiAnimWrapMode.Loop);
+            _localTickCounter = 0;
+            _lastFiredEventTick = int.MinValue;
+            _lastSampledFrame = int.MinValue;
+            _activePose = AnimIdToLegacyPose(animId);
+            EvaluateClipAtTick(_activeAnimId, 0, _forceLoop, emitEvents: true);
+        }
+
+        public static ChibiAnimId PoseToAnimId(ChibiRigPose pose) => pose switch
+        {
+            ChibiRigPose.Walk => ChibiAnimId.Walk,
+            ChibiRigPose.Happy => ChibiAnimId.Victory,
+            ChibiRigPose.Battle => ChibiAnimId.BattleIdle,
+            ChibiRigPose.Hurt => ChibiAnimId.Hurt,
+            _ => ChibiAnimId.Idle
+        };
+
+        public static ChibiRigPose AnimIdToLegacyPose(ChibiAnimId id) => id switch
+        {
+            ChibiAnimId.Walk or ChibiAnimId.Dash => ChibiRigPose.Walk,
+            ChibiAnimId.Victory or ChibiAnimId.GetItem or ChibiAnimId.LevelUp => ChibiRigPose.Happy,
+            ChibiAnimId.BattleIdle or ChibiAnimId.AttackMelee or ChibiAnimId.SkillCast or ChibiAnimId.Guard => ChibiRigPose.Battle,
+            ChibiAnimId.Hurt or ChibiAnimId.Faint or ChibiAnimId.Defeat => ChibiRigPose.Hurt,
+            _ => ChibiRigPose.Idle
+        };
 
         private void Awake()
         {
@@ -160,23 +422,38 @@ namespace Chu2uDungeon.Presentation
         {
             CacheBaseState();
             _lastSampledFrame = int.MinValue;
+            _scaledTime = Time.time;
             SampleAtTime(Time.time);
         }
 
         private void CacheBaseState()
         {
             if (_initialized) return;
+            if (rigRoot != null) _rigRootBaseLocalPos = rigRoot.localPosition;
             if (torsoPivot != null) _torsoBaseLocalPos = torsoPivot.localPosition;
+            if (headPivot != null) _headBaseLocalPos = headPivot.localPosition;
+            if (groundVfxAnchor != null) _groundAnchorBaseLocalPos = groundVfxAnchor.localPosition;
             _lastWorldPos = transform.position;
             _activePose = defaultPose;
+            _defaultAnimId = PoseToAnimId(defaultPose);
+            if (!_hasExplicitAnim) _activeAnimId = _defaultAnimId;
             _currentExpression = baseExpression;
             _initialized = true;
-            ApplyExpression(baseExpression);
+            ApplyExpression((int)baseExpression);
         }
 
         private void Update()
         {
-            SampleAtTime(Time.time);
+            if (_isPaused) return;
+            if (Mathf.Approximately(_playbackSpeed, 1f))
+            {
+                _scaledTime = Time.time;
+            }
+            else
+            {
+                _scaledTime += Time.deltaTime * _playbackSpeed;
+            }
+            SampleAtTime(_scaledTime);
         }
 
         public void SampleAtTime(float time)
@@ -198,166 +475,249 @@ namespace Chu2uDungeon.Presentation
                 }
             }
 
-            float dt = _clock.Advance(time);
+            _clock.Advance(time);
             int frame = _clock.FrameIndex;
             if (frame == _lastSampledFrame) return;
             _lastSampledFrame = frame;
 
-            // Strict discrete pixel-art keyframe discipline:
-            // - All vertical offsets are EXACT integer multiples of 1 world texel (1/40m = 0.025m) -> ZERO sub-pixel crawl!
-            // - Head stays rock-steady (0 deg) in Idle/Walk/Battle so eyes & spiky bangs NEVER shimmer!
-            const float Texel = 1f / PixelGrid.WorldPixelsPerMeter; // 0.025m = 1 exact pixel!
             int phaseFrames = Mathf.RoundToInt(phaseOffset * Mathf.Max(1, _clock.fps));
-            int f = Mathf.Abs(frame + phaseFrames);
-            ChibiRigPose pose = (autoDetectWalk && _walkGraceTimer > 0f) ? ChibiRigPose.Walk : defaultPose;
-            _activePose = pose;
+            int globalBeat = Mathf.Abs(frame + phaseFrames);
 
-            float torsoBobY = 0f;
-            float torsoPitch = 0f;
-            Vector3 headEuler = Vector3.zero;
-            Vector3 armLEuler = Vector3.zero;
-            Vector3 armREuler = Vector3.zero;
-            Vector3 legLEuler = Vector3.zero;
-            Vector3 legREuler = Vector3.zero;
-            Vector3 tailEuler = Vector3.zero;
-
-            switch (pose)
+            // Auto-walk only switches when idle/walking (never interrupts explicit OneShot / Theater animations)
+            if (autoDetectWalk && !_hasExplicitAnim)
             {
-                case ChibiRigPose.Walk:
+                ChibiAnimId walkOrDefault = _walkGraceTimer > 0f ? ChibiAnimId.Walk : _defaultAnimId;
+                _activeAnimId = walkOrDefault;
+                _activePose = AnimIdToLegacyPose(walkOrDefault);
+            }
+
+            var clip = ResolveActiveClip(_activeAnimId);
+            bool syncToGlobalBeat = !_hasExplicitAnim && (clip == null || clip.wrapMode == ChibiAnimWrapMode.Loop);
+
+            int evalTick = syncToGlobalBeat ? globalBeat : _localTickCounter;
+            EvaluateClipAtTick(_activeAnimId, evalTick, _forceLoop, emitEvents: true, globalBeatForBlink: globalBeat);
+
+            if (!syncToGlobalBeat)
+            {
+                _localTickCounter++;
+            }
+        }
+
+        private ChibiAnimClip ResolveActiveClip(ChibiAnimId id)
+        {
+            var lib = animLibrary != null ? animLibrary : ChibiAnimLibrary.RuntimeFallback;
+            return lib.ResolveClip(id, animOverrides);
+        }
+
+        private void EvaluateClipAtTick(ChibiAnimId animId, int tick, bool forceLoop, bool emitEvents, int globalBeatForBlink = -1)
+        {
+            const float Texel = 1f / PixelGrid.WorldPixelsPerMeter;
+            var clip = ResolveActiveClip(animId);
+            if (clip == null) return;
+
+            var kf = clip.GetFrameByTick(tick, forceLoop, out int resolvedTick, out int frameIndex, out bool completedOneShot);
+            if (completedOneShot && !forceLoop)
+            {
+                ChibiAnimId fallback = clip.returnFallbackId;
+                _activeAnimId = fallback;
+                _defaultAnimId = fallback;
+                _hasExplicitAnim = false;
+                var fbClip = ResolveActiveClip(fallback);
+                _forceLoop = fbClip == null || fbClip.wrapMode == ChibiAnimWrapMode.Loop;
+                _localTickCounter = 0;
+                _activePose = AnimIdToLegacyPose(fallback);
+                if (fbClip != null)
                 {
-                    // Crisp 6-frame hand-stepped pixel march (Contact-L -> Mid-L -> Pass-L -> Contact-R -> Mid-R -> Pass-R)
-                    int step = f % 6;
-                    switch (step)
-                    {
-                        case 0: // Contact-L
-                            torsoBobY = 0f; torsoPitch = 6f;
-                            armLEuler = new Vector3(-28f, 0f, 6f); armREuler = new Vector3( 28f, 0f, -6f);
-                            legLEuler = new Vector3( 32f, 0f, 0f); legREuler = new Vector3(-32f, 0f, 0f);
-                            tailEuler = new Vector3(4f, 10f, 4f);
-                            break;
-                        case 1: // Recoil-L (+1 exact pixel)
-                            torsoBobY = Texel; torsoPitch = 3f;
-                            armLEuler = new Vector3(-14f, 0f, 6f); armREuler = new Vector3( 14f, 0f, -6f);
-                            legLEuler = new Vector3( 16f, 0f, 0f); legREuler = new Vector3(-16f, 0f, 0f);
-                            tailEuler = new Vector3(2f, 5f, 2f);
-                            break;
-                        case 2: // Passing-L (+2 exact pixels)
-                            torsoBobY = Texel * 2f; torsoPitch = 0f;
-                            armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
-                            tailEuler = new Vector3(0f, 0f, 0f);
-                            break;
-                        case 3: // Contact-R
-                            torsoBobY = 0f; torsoPitch = 6f;
-                            armLEuler = new Vector3( 28f, 0f, 6f); armREuler = new Vector3(-28f, 0f, -6f);
-                            legLEuler = new Vector3(-32f, 0f, 0f); legREuler = new Vector3( 32f, 0f, 0f);
-                            tailEuler = new Vector3(4f, -10f, -4f);
-                            break;
-                        case 4: // Recoil-R (+1 exact pixel)
-                            torsoBobY = Texel; torsoPitch = 3f;
-                            armLEuler = new Vector3( 14f, 0f, 6f); armREuler = new Vector3(-14f, 0f, -6f);
-                            legLEuler = new Vector3(-16f, 0f, 0f); legREuler = new Vector3( 16f, 0f, 0f);
-                            tailEuler = new Vector3(2f, -5f, -2f);
-                            break;
-                        default: // Passing-R (+2 exact pixels)
-                            torsoBobY = Texel * 2f; torsoPitch = 0f;
-                            armLEuler = new Vector3(0f, 0f, 6f); armREuler = new Vector3(0f, 0f, -6f);
-                            tailEuler = new Vector3(0f, 0f, 0f);
-                            break;
-                    }
-                    break;
-                }
-                case ChibiRigPose.Happy:
-                {
-                    // Crisp 4-pose discrete cheer jump (holds 2 ticks per pose at 12 FPS = 6 poses/sec)
-                    int step = (f / 2) % 4;
-                    if (step == 1 || step == 3)
-                    {
-                        torsoBobY = Texel * 2f;
-                        headEuler = new Vector3(0f, 0f, step == 1 ? 6f : -6f);
-                        armLEuler = new Vector3(-60f, 0f, 24f);
-                        armREuler = new Vector3(-60f, 0f, -24f);
-                        legLEuler = new Vector3(step == 1 ? -12f : 12f, 0f, 0f);
-                        legREuler = new Vector3(step == 1 ?  12f : -12f, 0f, 0f);
-                        tailEuler = new Vector3(8f, step == 1 ? 14f : -14f, step == 1 ? 6f : -6f);
-                    }
-                    else
-                    {
-                        torsoBobY = 0f;
-                        armLEuler = new Vector3(-36f, 0f, 16f);
-                        armREuler = new Vector3(-36f, 0f, -16f);
-                        tailEuler = new Vector3(2f, 0f, 0f);
-                    }
-                    break;
-                }
-                case ChibiRigPose.Battle:
-                {
-                    // Crisp 2-pose battle ready stance (holds 4 ticks = 0.33s per pose, exact 1px bob!)
-                    int beat = (f / 4) % 2;
-                    torsoBobY = beat == 1 ? Texel : 0f;
-                    torsoPitch = 6f;
-                    armLEuler = new Vector3(beat == 1 ? -18f : -26f, 0f, 12f);
-                    armREuler = new Vector3(beat == 1 ? -24f : -32f, 0f, -12f);
-                    legLEuler = new Vector3(12f, 0f, 0f);
-                    legREuler = new Vector3(-12f, 0f, 0f);
-                    tailEuler = new Vector3(6f, beat == 1 ? 10f : -6f, beat == 1 ? 4f : -2f);
-                    break;
-                }
-                case ChibiRigPose.Hurt:
-                {
-                    torsoPitch = -12f;
-                    headEuler = new Vector3(-6f, 0f, 6f);
-                    armLEuler = new Vector3(-36f, 0f, 24f);
-                    armREuler = new Vector3(-36f, 0f, -24f);
-                    tailEuler = new Vector3(-10f, -8f, 0f);
-                    break;
-                }
-                default: // Idle: crisp 2-pose retro JRPG hold (4 ticks = 0.33s per pose, exact 0px / +1px, ZERO head wobble!)
-                {
-                    int beat = (f / 4) % 2;
-                    int tailBeat = (f / 4) % 4;
-                    torsoBobY = beat == 1 ? Texel : 0f;
-                    armLEuler = new Vector3(beat == 1 ? 6f : 0f, 0f, beat == 1 ? 10f : 6f);
-                    armREuler = new Vector3(beat == 1 ? -6f : 0f, 0f, beat == 1 ? -10f : -6f);
-                    tailEuler = tailBeat == 1
-                        ? new Vector3(3f, 8f, 3f)
-                        : (tailBeat == 3 ? new Vector3(-3f, -8f, -3f) : Vector3.zero);
-                    break;
+                    kf = fbClip.GetFrameByTick(0, _forceLoop, out resolvedTick, out frameIndex, out _);
+                    clip = fbClip;
+                    animId = fallback;
                 }
             }
 
+            _lastResolvedFrameIndex = resolvedTick;
+            _lastResolvedTotalFrames = Mathf.Max(1, clip.TotalTicks);
+
+            // Strict integer-texel vertical quantization (zero sub-pixel crawl!)
+            float rootQuantizedY = Mathf.Round(kf.rootOffsetLocal.y / Texel) * Texel;
+            Vector3 quantizedRootOffset = new Vector3(kf.rootOffsetLocal.x, rootQuantizedY, kf.rootOffsetLocal.z);
+            float torsoBobY = kf.torsoBobTexels * Texel;
+
+            if (rigRoot != null)
+            {
+                rigRoot.localPosition = _rigRootBaseLocalPos + quantizedRootOffset;
+                rigRoot.localRotation = Quaternion.Euler(kf.rootEuler);
+            }
             if (torsoPivot != null)
             {
-                torsoPivot.localPosition = _torsoBaseLocalPos + new Vector3(0f, torsoBobY, 0f);
-                torsoPivot.localRotation = Quaternion.Euler(torsoPitch, 0f, 0f);
+                Vector3 extraOffset = rigRoot == null ? quantizedRootOffset : Vector3.zero;
+                torsoPivot.localPosition = _torsoBaseLocalPos + new Vector3(extraOffset.x, torsoBobY + extraOffset.y, extraOffset.z);
+                torsoPivot.localRotation = rigRoot == null && kf.rootEuler != Vector3.zero
+                    ? Quaternion.Euler(kf.rootEuler) * Quaternion.Euler(kf.torsoEuler)
+                    : Quaternion.Euler(kf.torsoEuler);
             }
-            if (headPivot != null) headPivot.localRotation = Quaternion.Euler(headEuler);
-            if (armLPivot != null) armLPivot.localRotation = Quaternion.Euler(armLEuler);
-            if (armRPivot != null) armRPivot.localRotation = Quaternion.Euler(armREuler);
-            if (legLPivot != null) legLPivot.localRotation = Quaternion.Euler(legLEuler);
-            if (legRPivot != null) legRPivot.localRotation = Quaternion.Euler(legREuler);
-            if (tailPivot != null) tailPivot.localRotation = Quaternion.Euler(tailEuler);
-
-            // Crisp frame-locked eye blink (2 ticks closed every 42 ticks = 3.5s at 12 FPS!)
-            ChibiExpression shown = baseExpression;
-            if (autoBlink && (baseExpression == ChibiExpression.Idle || baseExpression == ChibiExpression.Battle || baseExpression == ChibiExpression.Smug))
+            if (headPivot != null)
             {
-                if ((f % 42) >= 40) shown = ChibiExpression.Blink;
+                headPivot.localPosition = _headBaseLocalPos + kf.headOffsetLocal;
+                headPivot.localRotation = Quaternion.Euler(kf.headEuler);
             }
-            ApplyExpression(shown);
+            if (groundVfxAnchor != null)
+            {
+                // Keep ground magic circle & rising cylinder anchored cleanly on floor Y while tracking XZ step!
+                groundVfxAnchor.localPosition = _groundAnchorBaseLocalPos + new Vector3(quantizedRootOffset.x, 0f, quantizedRootOffset.z);
+            }
+            if (armLPivot != null) armLPivot.localRotation = Quaternion.Euler(kf.armLEuler);
+            if (armRPivot != null) armRPivot.localRotation = Quaternion.Euler(kf.armREuler);
+            if (legLPivot != null) legLPivot.localRotation = Quaternion.Euler(kf.legLEuler);
+            if (legRPivot != null) legRPivot.localRotation = Quaternion.Euler(kf.legREuler);
+            if (tailPivot != null) tailPivot.localRotation = Quaternion.Euler(kf.tailEuler);
+
+            // Expression resolution: Manual Theater override > Character Override > Clip Frame > BaseExpression + AutoBlink
+            int exprSlot;
+            bool allowBlink = false;
+            if (_manualExprOverride >= 0)
+            {
+                exprSlot = _manualExprOverride;
+            }
+            else if (kf.expressionOverride >= 0)
+            {
+                if (animOverrides != null && kf.expressionOverride != (int)ChibiExpression.Blink &&
+                    animOverrides.TryGetExpressionOverride(animId, out int remappedSlot))
+                {
+                    exprSlot = remappedSlot;
+                }
+                else
+                {
+                    exprSlot = kf.expressionOverride;
+                }
+                allowBlink = kf.allowAutoBlink;
+            }
+            else
+            {
+                exprSlot = (int)baseExpression;
+                allowBlink = kf.allowAutoBlink;
+            }
+
+            if (autoBlink && allowBlink && _manualExprOverride < 0 &&
+                (exprSlot == (int)ChibiExpression.Idle || exprSlot == (int)ChibiExpression.Battle || exprSlot == (int)ChibiExpression.Smug))
+            {
+                int blinkClock = globalBeatForBlink >= 0 ? globalBeatForBlink : resolvedTick;
+                if ((blinkClock % 42) >= 40) exprSlot = (int)ChibiExpression.Blink;
+            }
+            ApplyExpression(exprSlot);
+
+            // Overhead Emotion Bubble resolution
+            EmotionBubbleType resolvedBubble = _manualBubbleOverride >= 0
+                ? (EmotionBubbleType)_manualBubbleOverride
+                : (EmotionBubbleType)Mathf.Clamp(kf.emotionBubbleOverride, 0, 8);
+            _activeEmotionBubble = resolvedBubble;
+            if (emotionBubble != null)
+            {
+                emotionBubble.SetBubble(resolvedBubble);
+            }
+
+            // Socket Props visibility
+            if (rightHandPropRoot != null)
+            {
+                bool showR = _forceRightProp || kf.showRightHandProp;
+                if (rightHandPropRoot.activeSelf != showR) rightHandPropRoot.SetActive(showR);
+            }
+            if (leftHandPropRoot != null)
+            {
+                bool showL = _forceLeftProp || kf.showLeftHandProp;
+                if (leftHandPropRoot.activeSelf != showL) leftHandPropRoot.SetActive(showL);
+            }
+            if (overheadItemPropRoot != null)
+            {
+                bool showItem = _forceOverheadItem || kf.showOverheadItem;
+                if (overheadItemPropRoot.activeSelf != showItem) overheadItemPropRoot.SetActive(showItem);
+            }
+
+            // 12 FPS Combat & Action VFX Strips
+            if (slashVfxPlayer != null)
+            {
+                if (_forceSlashVfx)
+                {
+                    slashVfxPlayer.ShowFrame(0, Mathf.Abs(resolvedTick) % 6);
+                }
+                else if (kf.vfxTrigger == ChibiVfxTrigger.SlashArc)
+                {
+                    slashVfxPlayer.ShowFrame(0, kf.vfxFrame);
+                }
+                else
+                {
+                    slashVfxPlayer.Hide();
+                }
+            }
+
+            if (actionVfxPlayer != null)
+            {
+                switch (kf.vfxTrigger)
+                {
+                    case ChibiVfxTrigger.LandingDust:
+                        actionVfxPlayer.ShowFrame(0, kf.vfxFrame);
+                        break;
+                    case ChibiVfxTrigger.HitSpark:
+                        actionVfxPlayer.ShowFrame(1, kf.vfxFrame);
+                        break;
+                    case ChibiVfxTrigger.CastAura:
+                    case ChibiVfxTrigger.LevelUpBurst:
+                        // Replaced by grounded magic circle & encircling rising 3D cylinder when wired; fallback only if missing
+                        if (groundVfxPlayer == null && auraVfxPlayer == null)
+                            actionVfxPlayer.ShowFrame(2, kf.vfxFrame);
+                        else
+                            actionVfxPlayer.Hide();
+                        break;
+                    default:
+                        actionVfxPlayer.Hide();
+                        break;
+                }
+            }
+
+            if (groundVfxPlayer != null || auraVfxPlayer != null)
+            {
+                if (kf.vfxTrigger == ChibiVfxTrigger.LevelUpBurst)
+                {
+                    if (groundVfxPlayer != null)
+                    {
+                        // Child GroundMagicQuad is already rotated +90X; rotate socket strictly around Y!
+                        groundVfxPlayer.transform.localRotation = Quaternion.Euler(0f, resolvedTick * 15f, 0f);
+                        groundVfxPlayer.ShowFrame(0, kf.vfxFrame);
+                    }
+                    auraVfxPlayer?.ShowFrame(0, kf.vfxFrame);
+                }
+                else if (kf.vfxTrigger == ChibiVfxTrigger.CastAura)
+                {
+                    int castRow = (animId != ChibiAnimId.Revive && _castTargetSide == SkillCastTargetSide.EnemyAttackRed) ? 2 : 1;
+                    if (groundVfxPlayer != null)
+                    {
+                        groundVfxPlayer.transform.localRotation = Quaternion.identity;
+                        groundVfxPlayer.ShowFrame(castRow, kf.vfxFrame);
+                    }
+                    auraVfxPlayer?.ShowFrame(castRow, kf.vfxFrame);
+                }
+                else
+                {
+                    groundVfxPlayer?.Hide();
+                    auraVfxPlayer?.Hide();
+                }
+            }
+
+            // Fire animation events cleanly once per entered tick
+            if (emitEvents && !string.IsNullOrEmpty(kf.animEvent) && _lastFiredEventTick != resolvedTick)
+            {
+                _lastFiredEventTick = resolvedTick;
+                OnAnimEvent?.Invoke(animId, kf.animEvent);
+            }
         }
 
-        private void ApplyExpression(ChibiExpression expr)
+        private void ApplyExpression(int exprSlot)
         {
-            _currentExpression = expr;
+            int clamped = Mathf.Clamp(exprSlot, 0, 23);
+            _currentExpression = (ChibiExpression)clamped;
             if (facePlateRenderer == null) return;
-            if (_faceMpb == null) _faceMpb = new MaterialPropertyBlock();
-            _faceMpb.SetFloat(ExprIndexId, (int)expr);
+            _faceMpb ??= new MaterialPropertyBlock();
+            _faceMpb.SetFloat(ExprIndexId, clamped);
             facePlateRenderer.SetPropertyBlock(_faceMpb);
-        }
-
-        private static float Quantize(float angle, float step)
-        {
-            return Mathf.Round(angle / step) * step;
         }
     }
 }

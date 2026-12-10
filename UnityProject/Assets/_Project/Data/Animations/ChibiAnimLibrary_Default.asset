@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40cb1907c5420c445ba94004f8bdacb5, type: 3}
+  m_Name: ChibiAnimLibrary_Default
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimLibrary
+  clips:
+  - {fileID: 11400000, guid: 751ec6c7faf5ed94d8b7dd8df47dfa26, type: 2}
+  - {fileID: 11400000, guid: c32202ba027b31943995301559ad1c4e, type: 2}
+  - {fileID: 11400000, guid: ce5042e2a7d56884ebab8242adc34f95, type: 2}
+  - {fileID: 11400000, guid: 20f9ec999df9d64478f6db8139ccc13c, type: 2}
+  - {fileID: 11400000, guid: d70d7240bdfe9b145b9076a85c473003, type: 2}
+  - {fileID: 11400000, guid: ae31f30b697ebac42a10d6fe08580646, type: 2}
+  - {fileID: 11400000, guid: 3806d5b4f5fa2b646afb2a3f25d2df99, type: 2}
+  - {fileID: 11400000, guid: 19def41dae6ce94439df730cf07d6587, type: 2}
+  - {fileID: 11400000, guid: 28ee0a3e195d4484dac0d762c833b975, type: 2}
+  - {fileID: 11400000, guid: 962c606b3801337468223501821d0ad4, type: 2}
+  - {fileID: 11400000, guid: bc953880e62dc824c9ef32b60bd847ff, type: 2}
+  - {fileID: 11400000, guid: 27e373b2e21c7d546b2f8bc77e6733e4, type: 2}
+  - {fileID: 11400000, guid: c1025153475aa7d42a6d043b5f1e9da8, type: 2}
+  - {fileID: 11400000, guid: f1a1fd0e9c784834cbb59384c00bd5c8, type: 2}
+  - {fileID: 11400000, guid: a73cea213f51ae14f9f6058ee75a22f8, type: 2}
+  - {fileID: 11400000, guid: 15438462716155b4c89ca7657c65041d, type: 2}
+  - {fileID: 11400000, guid: 4d3d9ca7523ccd546917aafa0d4e4875, type: 2}
+  - {fileID: 11400000, guid: 6522fcbbba4c84140802b1a117824c24, type: 2}
+  - {fileID: 11400000, guid: 43897a55fb261b643af68b715029e50b, type: 2}
+  - {fileID: 11400000, guid: 44db403790d4bcb4bb45e008e9132ba0, type: 2}

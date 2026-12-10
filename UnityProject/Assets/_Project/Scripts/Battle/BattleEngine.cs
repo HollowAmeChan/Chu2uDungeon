@@ -87,36 +87,27 @@ namespace Chu2uDungeon.Battle
             }
             TotalWaves = hasNextWave ? 2 : 1;
 
-            // Apply Labyrinth of Refrain hidden Support passive HP boosts + granted Support skills!
+            // Apply Labyrinth of Refrain 1-to-1 directed Support pairing + Oshi Resonance boosts!
             ActiveFormation = BattleFormationResolver.Evaluate(_playerUnits);
-            var grantedSupportSkills = new List<BattleSkillData>();
-            for (int i = 0; i < _playerUnits.Count; i++)
-            {
-                var u = _playerUnits[i];
-                if (u.IsHiddenSupport && u.SupportGrantedSkill != null)
-                {
-                    grantedSupportSkills.Add(u.SupportGrantedSkill);
-                }
-            }
-
+            var activePlayerList = new List<BattleUnitState>(4);
+            var supportPlayerList = new List<BattleUnitState>(4);
             for (int i = 0; i < _playerUnits.Count; i++)
             {
                 var u = _playerUnits[i];
                 u.ActionGauge = 0f;
-                if (!u.IsActiveOnField) continue;
-                u.ApplySupportMaxHpBoost(ActiveFormation.SupportMaxHpBonusPct);
+                if (u.Side != BattleSide.Player) continue;
+                if (u.IsHiddenSupport) supportPlayerList.Add(u);
+                else if (u.IsActiveOnField) activePlayerList.Add(u);
+            }
 
-                // Leader (or Chu2u) receives unlocked Support Covenant skills!
-                if (u.Species == FanMascotSpecies.Chu2u)
-                {
-                    for (int s = 0; s < grantedSupportSkills.Count; s++)
-                    {
-                        if (!u.Skills.Contains(grantedSupportSkills[s]))
-                        {
-                            u.Skills.Add(grantedSupportSkills[s]);
-                        }
-                    }
-                }
+            for (int s = 0; s < supportPlayerList.Count; s++)
+            {
+                var sup = supportPlayerList[s];
+                var pairedActive = BattleFormationResolver.FindPairedActive(activePlayerList, sup, s);
+                if (pairedActive == null) continue;
+                int pairIdx = sup.PairSlotIndex >= 0 ? sup.PairSlotIndex : sup.Slot.Column;
+                var pairBonus = OshiResonanceResolver.EvaluateBattleUnitPair(pairIdx, pairedActive, sup);
+                pairedActive.ApplyDirectedSupportPair(pairBonus);
             }
 
             for (int i = 0; i < _enemyUnits.Count; i++)
@@ -444,7 +435,7 @@ namespace Chu2uDungeon.Battle
                     int totalHealed = 0;
                     for (int i = 0; i < targets.Count; i++)
                     {
-                        int healAmt = (int)Math.Round(actor.BaseAttack * skill.PowerMultiplier) + skill.FlatBonus;
+                        int healAmt = (int)Math.Round(actor.EffectiveAttack * skill.PowerMultiplier) + skill.FlatBonus;
                         int actual = targets[i].Heal(healAmt);
                         record.AffectedUnits.Add(targets[i]);
                         record.Amounts.Add(actual);
@@ -534,20 +525,21 @@ namespace Chu2uDungeon.Battle
 
         private int ComputeDamage(BattleUnitState actor, BattleUnitState target, BattleSkillData skill, bool playerHasFront, bool enemyHasFront)
         {
-            float atk = actor.BaseAttack * actor.AttackBuffMultiplier;
-            float def = target.BaseDefense * target.DefenseBuffMultiplier;
+            float atk = actor.EffectiveAttack * actor.AttackBuffMultiplier;
+            float def = target.EffectiveDefense * target.DefenseBuffMultiplier;
 
             if (actor.Side == BattleSide.Player)
             {
                 if (skill.EffectKind == SkillEffectKind.PhysicalDamage)
                 {
-                    atk *= ActiveFormation.PhysicalAttackMult;
+                    atk *= ActiveFormation.PhysicalAttackMult * (1f + actor.PairAttackBonusPct);
                 }
                 else if (skill.EffectKind == SkillEffectKind.SignalDamage)
                 {
-                    atk *= actor.Slot.Row == BattleRowKind.Back
+                    float baseSignal = actor.Slot.Row == BattleRowKind.Back
                         ? ActiveFormation.BackSignalAttackMult
                         : (1f + ActiveFormation.SupportAttackBonusPct);
+                    atk *= baseSignal * (1f + actor.PairSignalAttackBonusPct);
                 }
             }
 
@@ -725,9 +717,21 @@ namespace Chu2uDungeon.Battle
 
             winner.ActionGauge = CtbThreshold;
             winner.TickTurnStart();
-            if (winner.Side == BattleSide.Player && winner.Slot.Row == BattleRowKind.Back && ActiveFormation.BackSpRegenPerTurn > 0)
+            if (winner.Side == BattleSide.Player)
             {
-                winner.RecoverSp(ActiveFormation.BackSpRegenPerTurn);
+                if (winner.Slot.Row == BattleRowKind.Back && ActiveFormation.BackSpRegenPerTurn > 0)
+                {
+                    winner.RecoverSp(ActiveFormation.BackSpRegenPerTurn);
+                }
+                if (winner.PairSpRegenPerTurn > 0)
+                {
+                    winner.RecoverSp(winner.PairSpRegenPerTurn);
+                }
+                if (winner.PairHpRegenPctPerTurn > 0f && winner.IsAlive)
+                {
+                    int regenHp = Math.Max(1, (int)Math.Round(winner.MaxHp * winner.PairHpRegenPctPerTurn));
+                    winner.Heal(regenHp);
+                }
             }
 
             CurrentActor = winner;

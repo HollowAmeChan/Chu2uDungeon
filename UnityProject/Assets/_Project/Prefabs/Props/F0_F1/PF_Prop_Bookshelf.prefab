@@ -31,7 +31,7 @@ Transform:
   m_LocalScale: {x: 1.12, y: 1.52, z: 0.36}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 711718968590872304}
+  m_Father: {fileID: 1799958722207483366}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5600437516314597892
 MeshFilter:
@@ -119,10 +119,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 711718968590872304}
+  - {fileID: 1799958722207483366}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5789462492829429563
+--- !u!1 &4876790417698489176
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -130,7 +130,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 711718968590872304}
+  - component: {fileID: 1799958722207483366}
   m_Layer: 0
   m_Name: Visuals
   m_TagString: Untagged
@@ -138,13 +138,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &711718968590872304
+--- !u!4 &1799958722207483366
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5789462492829429563}
+  m_GameObject: {fileID: 4876790417698489176}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -187,7 +187,7 @@ Transform:
   m_LocalScale: {x: 1.1, y: 1.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 711718968590872304}
+  m_Father: {fileID: 1799958722207483366}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &803095076812499739
 MeshFilter:
@@ -252,7 +252,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 711718968590872304}
+    m_TransformParent: {fileID: 1799958722207483366}
     m_Modifications:
     - target: {fileID: 1178145939054317154, guid: 39f8c504750509a4fa3166a355fdfc66, type: 3}
       propertyPath: m_Name

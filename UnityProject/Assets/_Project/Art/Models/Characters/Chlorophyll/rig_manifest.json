@@ -1,0 +1,67 @@
+{
+  "creature": "Chlorophyll",
+  "height_meters": 0.64,
+  "width_meters": 0.6314,
+  "depth_meters": 0.5172,
+  "beak_center_y": 0.305,
+  "faceplate_bounds_obj": {
+    "half_w": 0.188,
+    "y_bot": 0.27,
+    "y_top": 0.488
+  },
+  "baked_eyebrow_bounds_obj": {
+    "x_min": -0.125,
+    "x_max": 0.1247,
+    "y_min": 0.3324,
+    "y_max": 0.4635
+  },
+  "pivots_unity_lh": {
+    "WingL": [
+      -0.18198,
+      0.27864,
+      0.00811
+    ],
+    "WingR": [
+      0.18198,
+      0.27864,
+      0.00811
+    ],
+    "EmotionFX": [
+      0.0,
+      0.6016,
+      0.0
+    ]
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 2752,
+      "tris": 5427
+    },
+    "WingL": {
+      "file": "Part_WingL.obj",
+      "verts": 82,
+      "tris": 160
+    },
+    "WingR": {
+      "file": "Part_WingR.obj",
+      "verts": 82,
+      "tris": 160
+    },
+    "EmoHair": {
+      "file": "Part_EmoHair.obj",
+      "verts": 257,
+      "tris": 480
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 117,
+      "tris": 192
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

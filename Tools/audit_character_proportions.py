@@ -38,7 +38,7 @@ def load_obj_verts(path):
     return np.array(vs, dtype=np.float32) if vs else np.zeros((0, 3), dtype=np.float32)
 
 
-def audit_character(char_dir):
+def audit_character(char_dir, shoeless=False):
     mpath = os.path.join(char_dir, "rig_manifest.json")
     if not os.path.exists(mpath):
         return None
@@ -89,6 +89,8 @@ def audit_character(char_dir):
     print(f"\n================ PROPORTION AUDIT: {name} ================")
     fails = 0
     for key, (target, lo, hi, unit, desc) in CANONICAL.items():
+        if key == "boot_w" and shoeless:
+            target, lo, hi, desc = 0.108, 0.095, 0.145, "Single Shoeless Sock Column Width (--shoeless)"
         val = metrics[key]
         ok = lo <= val <= hi
         status = "PASS" if ok else "FAIL"
@@ -113,14 +115,17 @@ def main():
     parser = argparse.ArgumentParser(description="Audit character proportions against Komatsu Midori Canonical Box.")
     parser.add_argument("characters", nargs="*", help="Character folder names under Characters/ (default: audit all)")
     parser.add_argument("--root", default=r"UnityProject/Assets/_Project/Art/Models/Characters")
+    parser.add_argument("--shoeless", action="store_true", help="Use shoeless tall sock-column width band [0.095..0.145m] instead of chunky boot band")
     args = parser.parse_args()
 
     targets = args.characters if args.characters else sorted(os.listdir(args.root))
     total_fails = 0
     for c in targets:
+        if c.startswith("_"):
+            continue
         cdir = os.path.join(args.root, c)
         if os.path.isdir(cdir) and os.path.exists(os.path.join(cdir, "rig_manifest.json")):
-            res = audit_character(cdir)
+            res = audit_character(cdir, shoeless=args.shoeless)
             if res is not None:
                 total_fails += res
     sys.exit(0 if total_fails == 0 else 1)

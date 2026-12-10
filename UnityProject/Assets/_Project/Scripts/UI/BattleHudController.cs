@@ -118,6 +118,9 @@ namespace Chu2uDungeon.UI
         [SerializeField] private Sprite smallCatYellow;
         [SerializeField] private Sprite smallCatPurple;
         [SerializeField] private Sprite smallCatRed;
+        [SerializeField] private RosterPortraitBank extendedPortraits;
+
+        public void ConfigureExtendedPortraits(RosterPortraitBank bank) => extendedPortraits = bank;
 
         private struct FadingLogEntry
         {
@@ -414,7 +417,7 @@ namespace Chu2uDungeon.UI
 
                 if (ctbChipPortraitImages != null && i < ctbChipPortraitImages.Length && ctbChipPortraitImages[i] != null)
                 {
-                    ctbChipPortraitImages[i].sprite = ResolveSmallPortrait(u.Species);
+                    ctbChipPortraitImages[i].sprite = ResolveUnitSmallPortrait(u);
                 }
                 if (ctbChipRimImages != null && i < ctbChipRimImages.Length && ctbChipRimImages[i] != null)
                 {
@@ -695,7 +698,8 @@ namespace Chu2uDungeon.UI
             if (hiddenSupportSummaryLabel != null)
             {
                 string sup = supportNames.Count > 0 ? string.Join(" · ", supportNames) : "无";
-                hiddenSupportSummaryLabel.text = $"隐藏支援 {form.ActiveSupportCount}/4（同获EXP）：{sup}";
+                string resStr = form.OshiResonanceCount > 0 ? $" · 推活共鸣×{form.OshiResonanceCount}" : string.Empty;
+                hiddenSupportSummaryLabel.text = $"隐藏助战 {form.ActiveSupportCount}/4{resStr}（全额EXP）：{sup}";
             }
             if (enemyWaveSummaryLabel != null)
             {
@@ -781,7 +785,7 @@ namespace Chu2uDungeon.UI
 
                     if (allyPortraitImages != null && i < allyPortraitImages.Length && allyPortraitImages[i] != null)
                     {
-                        allyPortraitImages[i].sprite = ResolveBreakoutPortrait(ally.Species);
+                        allyPortraitImages[i].sprite = ResolveUnitBreakoutPortrait(ally);
                         allyPortraitImages[i].color = ally.IsAlive ? Color.white : new Color(0.42f, 0.44f, 0.50f, 1f);
                     }
 
@@ -847,7 +851,7 @@ namespace Chu2uDungeon.UI
             // 4. Refresh On-Demand Action Bar
             if (showActionBar && actor != null)
             {
-                if (actionActorSmallPortrait != null) actionActorSmallPortrait.sprite = ResolveSmallPortrait(actor.Species);
+                if (actionActorSmallPortrait != null) actionActorSmallPortrait.sprite = ResolveUnitSmallPortrait(actor);
                 if (actorPromptLabel != null)
                 {
                     actorPromptLabel.text = $"【{actor.DisplayName}】行动指令";
@@ -951,6 +955,26 @@ namespace Chu2uDungeon.UI
                 case FanMascotSpecies.CosmicCatRed:    return breakoutCatRed;
                 default:                               return breakoutCatGreen;
             }
+        }
+
+        private Sprite ResolveUnitBreakoutPortrait(BattleUnitState unit)
+        {
+            if (unit != null && extendedPortraits != null)
+            {
+                var p = extendedPortraits.ResolveBreakout(unit.MorphVariant, unit.Species);
+                if (p != null) return p;
+            }
+            return ResolveBreakoutPortrait(unit != null ? unit.Species : FanMascotSpecies.Chu2u);
+        }
+
+        private Sprite ResolveUnitSmallPortrait(BattleUnitState unit)
+        {
+            if (unit != null && extendedPortraits != null)
+            {
+                var p = extendedPortraits.ResolveSmall(unit.MorphVariant, unit.Species);
+                if (p != null) return p;
+            }
+            return ResolveSmallPortrait(unit != null ? unit.Species : FanMascotSpecies.Chu2u);
         }
 
         private Sprite ResolveSmallPortrait(FanMascotSpecies species)

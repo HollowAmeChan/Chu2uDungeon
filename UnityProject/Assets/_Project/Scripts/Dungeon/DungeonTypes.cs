@@ -55,6 +55,15 @@ namespace Chu2uDungeon.Dungeon
         StairsUp = 6
     }
 
+    public enum DungeonBiomeTheme
+    {
+        OfficeSignalAtrium = 0,
+        BedroomSafe = 1,
+        ViridisBioWing = 2,
+        CavernSanctum = 3,
+        RelayLounge = 4
+    }
+
     public static class CardinalDirectionExtensions
     {
         public static CardinalDirection TurnLeft(this CardinalDirection dir) => (CardinalDirection)(((int)dir + 3) & 3);

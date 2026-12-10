@@ -27,14 +27,22 @@ Material:
         m_Texture: {fileID: 2800000, guid: e047c6781dc900e4096e40c391758e1d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _UniqueMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaCutoff: 0.2
     - _Cols: 4
+    - _CommonCount: 16
     - _ExprIndex: 2
     - _EyeMaskMinY: 1
+    - _HasUniqueMap: 0
     - _OverHairAlpha: 0
     - _Rows: 2
+    - _UniqueCols: 4
+    - _UniqueRows: 2
     m_Colors:
     - _BaseColor: {r: 0.24, g: 0.12, b: 0.36, a: 1}
   m_BuildTextureStacks: []

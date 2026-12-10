@@ -5,17 +5,29 @@ namespace Chu2uDungeon.Battle
 {
     /// <summary>
     /// Pure C# runtime combatant state for active units, hidden support fans, and queued next-wave enemies.
+    /// Supports Labyrinth-of-Refrain 1-to-1 directed support pairing and Oshi Resonance boosts.
     /// </summary>
     public class BattleUnitState
     {
         public string UnitId { get; }
-        public string DisplayName { get; }
+        public string DisplayName { get; set; }
         public BattleSide Side { get; }
         public FanMascotSpecies Species { get; }
         public BattleSlotCoord Slot { get; set; }
         public bool IsBossOrFoe { get; }
         public float VisualScale { get; }
 
+        // Roster & 1-to-1 Pairing Metadata
+        public string SourceInstanceUid { get; set; }
+        public CharacterCategory Category { get; set; } = CharacterCategory.Fan;
+        public StreamerFaction Faction { get; set; } = StreamerFaction.Chu2u;
+        public StreamerFaction? SecondaryFaction { get; set; }
+        public FanMorphVariant MorphVariant { get; set; }
+        public int PairSlotIndex { get; set; } = -1;
+        public int OshiAffinity { get; set; }
+        public float OshiResonanceBonusPct { get; set; }
+
+        public int BaseMaxHpRaw { get; }
         public int MaxHp { get; private set; }
         public int Hp { get; private set; }
         public int MaxSp { get; private set; }
@@ -25,10 +37,29 @@ namespace Chu2uDungeon.Battle
         public int BaseSpeed { get; }
         public int ExpReward { get; }
 
-        // Hidden Support passive bonuses (only active when Slot.Row == SupportHidden)
+        // Hidden Support passive bonuses (when Slot.Row == SupportHidden)
         public float SupportAttackBonusPct { get; set; }
         public float SupportMaxHpBonusPct { get; set; }
+        public float SupportDefenseBonusPct { get; set; }
+        public float SupportSpeedBonusPct { get; set; }
         public BattleSkillData SupportGrantedSkill { get; set; }
+
+        // Directed 1-to-1 Paired Support Combat Injections (applied on active unit at battle start)
+        public int PairedBonusMaxHp { get; private set; }
+        public int PairedBonusAtk { get; private set; }
+        public int PairedBonusDef { get; private set; }
+        public int PairedBonusSpd { get; private set; }
+        public float PairAttackBonusPct { get; set; }
+        public float PairSignalAttackBonusPct { get; set; }
+        public int PairSpRegenPerTurn { get; set; }
+        public float PairHpRegenPctPerTurn { get; set; }
+        public OshiResonanceTier ActiveResonanceTier { get; private set; } = OshiResonanceTier.None;
+        public string ActiveOshiResonanceLabel { get; private set; } = string.Empty;
+        public float ActiveOshiResonanceMult { get; private set; } = 1f;
+
+        public int EffectiveAttack => BaseAttack + PairedBonusAtk;
+        public int EffectiveDefense => BaseDefense + PairedBonusDef;
+        public int EffectiveSpeedBase => BaseSpeed + PairedBonusSpd;
 
         // Transient in-battle buffs, CTB Action Gauge & EXP gain tracking
         public float ActionGauge { get; set; }
@@ -43,6 +74,7 @@ namespace Chu2uDungeon.Battle
         public int TotalExp { get; private set; }
         public int LastBattleExpGained { get; private set; }
         private bool _supportHpBoostApplied;
+        private bool _directedPairApplied;
 
         public List<BattleSkillData> Skills { get; } = new List<BattleSkillData>();
 
@@ -71,7 +103,8 @@ namespace Chu2uDungeon.Battle
             Side = side;
             Species = species;
             Slot = slot;
-            MaxHp = Math.Max(1, maxHp);
+            BaseMaxHpRaw = Math.Max(1, maxHp);
+            MaxHp = BaseMaxHpRaw;
             Hp = MaxHp;
             MaxSp = Math.Max(0, maxSp);
             Sp = MaxSp;
@@ -81,13 +114,60 @@ namespace Chu2uDungeon.Battle
             VisualScale = visualScale;
             IsBossOrFoe = isBossOrFoe;
             ExpReward = expReward;
+            MorphVariant = DefaultMorphForSpecies(species);
+        }
+
+        private static FanMorphVariant DefaultMorphForSpecies(FanMascotSpecies s)
+        {
+            switch (s)
+            {
+                case FanMascotSpecies.Chu2u:              return FanMorphVariant.StreamerChu2u;
+                case FanMascotSpecies.KomatsuMidori:      return FanMorphVariant.StreamerKomatsuMidori;
+                case FanMascotSpecies.Sumire:             return FanMorphVariant.StreamerSumire;
+                case FanMascotSpecies.CosmicCatGreen:     return FanMorphVariant.CosmicCatGreen;
+                case FanMascotSpecies.CosmicCatBlue:      return FanMorphVariant.CosmicCatBlue;
+                case FanMascotSpecies.CosmicCatPurple:    return FanMorphVariant.CosmicCatPurple;
+                case FanMascotSpecies.CosmicCatRed:       return FanMorphVariant.CosmicCatRed;
+                case FanMascotSpecies.CosmicCatYellow:    return FanMorphVariant.CosmicCatYellow;
+                case FanMascotSpecies.CosmicCatGhostWave: return FanMorphVariant.CosmicCatGhostWave;
+                case FanMascotSpecies.ChlorophyllChicken: return FanMorphVariant.ChlorophyllStandard;
+                case FanMascotSpecies.PinkAxolotl:        return FanMorphVariant.PinkAxolotlAdultSakura;
+                default:                                  return FanMorphVariant.CosmicCatGreen;
+            }
+        }
+
+        public void ApplyDirectedSupportPair(UnitPairCombatBonus bonus)
+        {
+            if (_directedPairApplied || bonus.Tier == OshiResonanceTier.None) return;
+            _directedPairApplied = true;
+            PairedBonusMaxHp = Math.Max(0, bonus.BonusMaxHp);
+            PairedBonusAtk = Math.Max(0, bonus.BonusAtk);
+            PairedBonusDef = Math.Max(0, bonus.BonusDef);
+            PairedBonusSpd = Math.Max(0, bonus.BonusSpd);
+            PairAttackBonusPct += bonus.ExtraPhysicalAttackPct;
+            PairSignalAttackBonusPct += bonus.ExtraSignalAttackPct;
+            PairSpRegenPerTurn += bonus.PerTurnSpRegen;
+            PairHpRegenPctPerTurn += bonus.PerTurnHpRegenPct;
+            ActiveResonanceTier = bonus.Tier;
+            ActiveOshiResonanceLabel = bonus.ResonanceLabel ?? string.Empty;
+            ActiveOshiResonanceMult = bonus.ResonanceMultiplier;
+
+            if (PairedBonusMaxHp > 0)
+            {
+                MaxHp += PairedBonusMaxHp;
+                Hp += PairedBonusMaxHp;
+            }
+            if (bonus.GrantedSkill != null && !Skills.Contains(bonus.GrantedSkill))
+            {
+                Skills.Add(bonus.GrantedSkill);
+            }
         }
 
         public void ApplySupportMaxHpBoost(float pct)
         {
             if (pct <= 0f || _supportHpBoostApplied) return;
             _supportHpBoostApplied = true;
-            int bonus = Math.Max(1, (int)Math.Round(MaxHp * pct));
+            int bonus = Math.Max(1, (int)Math.Round(BaseMaxHpRaw * pct));
             MaxHp += bonus;
             Hp += bonus;
         }
@@ -95,7 +175,7 @@ namespace Chu2uDungeon.Battle
         public float GetEffectiveSpeed(float formationSpeedMult)
         {
             float sideMult = Side == BattleSide.Player ? formationSpeedMult : 1f;
-            return Math.Max(1f, BaseSpeed * SpeedBuffMultiplier * sideMult);
+            return Math.Max(1f, EffectiveSpeedBase * SpeedBuffMultiplier * sideMult);
         }
 
         public void PrepareForNewBattle()
@@ -110,6 +190,22 @@ namespace Chu2uDungeon.Battle
             SpeedBuffMultiplier = 1f;
             SpeedBuffTurns = 0;
             LastBattleExpGained = 0;
+
+            if (_directedPairApplied || _supportHpBoostApplied)
+            {
+                _directedPairApplied = false;
+                _supportHpBoostApplied = false;
+                PairedBonusMaxHp = 0;
+                PairedBonusAtk = 0;
+                PairedBonusDef = 0;
+                PairedBonusSpd = 0;
+                ActiveResonanceTier = OshiResonanceTier.None;
+                ActiveOshiResonanceLabel = string.Empty;
+                ActiveOshiResonanceMult = 1f;
+                MaxHp = BaseMaxHpRaw;
+                Hp = Math.Min(Hp, MaxHp);
+            }
+
             if (IsActiveOnField && Hp <= 0)
             {
                 Hp = Math.Max(1, MaxHp / 2);
@@ -118,9 +214,9 @@ namespace Chu2uDungeon.Battle
 
         public void RestoreFull()
         {
+            PrepareForNewBattle();
             Hp = MaxHp;
             Sp = MaxSp;
-            PrepareForNewBattle();
         }
 
         public int TakeDamage(int rawDamage)

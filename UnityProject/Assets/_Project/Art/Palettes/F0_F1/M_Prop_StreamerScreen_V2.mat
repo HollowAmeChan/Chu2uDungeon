@@ -36,6 +36,7 @@ Material:
     - _AmbientStrength: 0.32
     - _DitherFade: 1
     - _EnableSphereDither: 0
+    - _InternalOutlineMask: 0
     - _MacroStrength: 0
     - _MacroTileScale: 0.125
     - _OutlineWidth: 0

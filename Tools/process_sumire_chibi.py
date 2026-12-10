@@ -27,6 +27,7 @@ import tempfile
 import zlib
 from collections import defaultdict, deque
 import numpy as np
+import mesh_slicer_common as msc
 
 try:
     from PIL import Image
@@ -398,11 +399,11 @@ def classify_sumire_faces(V, UV, faces, face_uvs, comps, vert_to_comp, tex):
                         hem_col = int(math.floor(abs_ang / 22.5)) % 2
                         face_pal[fi] = 2 if hem_col == 0 else 15
                     elif 0.468 <= fc[1] < 0.514:
-                        # High-waisted Corset Belt / Sash! Rich vine-plum waistband around all 360 deg
-                        face_pal[fi] = 15
+                        # Authentic dark charcoal gothic corset waist (NO glaring bright purple horizontal stripe!)
+                        face_pal[fi] = 4
                     elif 0.514 <= fc[1] < 0.535:
-                        # Upper corset trim rim
-                        face_pal[fi] = 7
+                        # Subtle deep-plum upper corset seam
+                        face_pal[fi] = 5
                     elif 0.416 <= fc[1] < 0.468:
                         # UPPER SKIRT TIER: staggered offset (+1) vs lower tier -> crisp symmetric 2-tier gothic checker grid!
                         face_pal[fi] = 4 if ((sym_col + 1) % 2 == 0) else 5
@@ -428,9 +429,11 @@ def build_conformal_faceplate(V, skull_verts_idx, head_pivot, face_ymin=None, fa
     h_width = float(head_verts[:, 0].max() - head_verts[:, 0].min())
     h_zfront = float(head_verts[:, 2].max())
 
-    half_w = h_width * 0.445
-    y_bot = h_ymin + h_height * 0.03
-    y_top = h_ymin + h_height * 0.80
+    # LOCKED 1:1 Shared Canonical FacePlate Constants (+0.012m Y mouth-clearance lift for 34-deg top-down pitch!):
+    #   half_w = 0.192m (W=0.384m), y_bot = chin + 0.038m, y_top = chin + 0.260m (H=0.222m, W/H=1.73!)
+    half_w = 0.192
+    y_bot = h_ymin + 0.038
+    y_top = h_ymin + 0.260
 
     front_pts = head_verts[head_verts[:, 2] > (h_zfront - 0.12)]
     nx, ny = 8, 4
@@ -552,10 +555,8 @@ def append_conformal_skirt_motifs(local_verts, local_faces, local_pals, torso_pi
             add_diamond(wy, ang_deg, size * 0.48, size * 1.05, 11, offset=0.0045, tilt_deg=p_ang)
         add_diamond(wy, ang_deg, size * 0.36, size * 0.36, 14, offset=0.0068, tilt_deg=45.0)
 
-    # 1. Front High-Waist Corset Center Silver X-Clasp / Lacing Accent (ang=0, y=0.490)
-    add_diamond(0.492, 0.0, 0.018, 0.018, 14, offset=0.0055, tilt_deg=0.0)
-    add_diamond(0.492, -16.0, 0.011, 0.011, 14, offset=0.0050, tilt_deg=0.0)
-    add_diamond(0.492, +16.0, 0.011, 0.011, 14, offset=0.0050, tilt_deg=0.0)
+    # 1. Subtle low-contrast dark-slate corset lacing detail (no glaring horizontal belt!)
+    add_diamond(0.492, 0.0, 0.011, 0.011, 7, offset=0.0045, tilt_deg=0.0)
 
     # 2. Left & Right Skirt Side Gothic Floral + Silver Diamond + Vine Sprig Embroidery (ang=+-80 deg)
     for sign in (-1.0, 1.0):
@@ -638,11 +639,12 @@ def process_sumire(
     raw_obj,
     raw_tex,
     out_dir,
-    target_height=1.18,
+    target_height=1.158,
     head_scale_x=1.00,
-    head_scale_y=1.00,
-    head_scale_z=1.00,
-    head_lift_y=0.00,
+    head_scale_y=1.03,
+    head_scale_z=1.12,
+    head_lift_y=0.022,
+    hair_plump_xz=1.07,
 ):
     os.makedirs(out_dir, exist_ok=True)
     V_raw, UV, faces, face_uvs = load_obj(raw_obj)
@@ -705,12 +707,24 @@ def process_sumire(
                 if info["ymin"] >= 0.54 and abs(info["xc"]) < 0.04 and info["nverts"] <= 40:
                     n_ymin = float(V[info["verts"], 1].min())
                     for vi in info["verts"]:
-                        if V[vi, 1] > n_ymin + 0.015:
-                            V[vi, 1] += head_lift_y + 0.012
+                        if V[vi, 1] > n_ymin + 0.012:
+                            V[vi, 1] += head_lift_y + 0.015
+
+    # Plump Hair & HeadAcc horizontally/front-to-back (keeping FULL canonical head height untouched!)
+    if abs(hair_plump_xz - 1.0) > 1e-4:
+        hair_acc_verts = sorted({
+            vi
+            for part_name in ("Hair", "HeadAcc")
+            for fa in part_faces[part_name]
+            for vi in fa
+        })
+        for vi in hair_acc_verts:
+            V[vi, 0] = head_center_x + (V[vi, 0] - head_center_x) * hair_plump_xz
+            V[vi, 2] = head_center_z + (V[vi, 2] - head_center_z) * hair_plump_xz
 
     # Restore full rounded hidden inner skull cap inside Hair (Tripo truncates the hidden top of C06 under bangs at ~1.015m)
     # Taper lifted cap inward (0.82x X/Z) so it stays 100% buried inside C00 Hair with ZERO forehead poke-through!
-    if orig_skull_ymax - orig_skull_ymin < 0.40:
+    if orig_skull_ymax - orig_skull_ymin < 0.38:
         cap_lift = (orig_skull_ymin + 0.420) - orig_skull_ymax
         for vi in skull_verts_set:
             if V[vi, 1] > orig_skull_ymin + 0.275:
@@ -817,13 +831,14 @@ def process_sumire(
         "height_meters": round(float(V[:, 1].max() - V[:, 1].min()), 4),
         "pivots_obj_rh": {k: [round(x, 5) for x in v] for k, v in pivots.items()},
         "pivots_unity_lh": {k: [round(-v[0], 5), round(v[1], 5), round(v[2], 5)] for k, v in pivots.items()},
+        "spring_tips_unity_lh": {},
         "parts": {},
     }
 
     # Gather C03 skirt outer vertices in world space for conformal 360-deg floral/lace embroidery!
     c03_verts = V[comps[3]] if len(comps) > 3 else V
 
-    for part_name in ["Torso", "Head", "Hair", "HeadAcc", "ArmL", "ArmR", "LegL", "LegR", "Tail"]:
+    for part_name in ["Torso", "Head", "Hair", "HeadAcc", "ArmL", "ArmR", "LegL", "LegR"]:
         flist = part_faces[part_name]
         plist = list(part_face_pals[part_name])
         old_to_new = {}
@@ -849,6 +864,34 @@ def process_sumire(
             "polys": len(local_faces),
             "tris": sum(len(fa) - 2 for fa in local_faces),
         }
+
+    # Slice Sumire's S-curved vine tail into 2 articulated segments cleanly before the 4 violet leaves!
+    tail_flist = part_faces["Tail"]
+    tail_plist = list(part_face_pals["Tail"])
+    tail_root_arr = np.array(pivots["Tail"], dtype=np.float32)
+    tail_rel = np.array([V[vi] - tail_root_arr for fa in tail_flist for vi in fa], dtype=np.float32)
+    t_dists = np.linalg.norm(tail_rel, axis=1)
+    t_tip = tail_rel[t_dists >= np.percentile(t_dists, 88)].mean(axis=0)
+    t_axis = t_tip / max(1e-6, float(np.linalg.norm(t_tip)))
+    d_cut = float(np.dot(tail_root_arr, t_axis)) + 0.150
+    tail_segs = msc.slice_part_into_chain(V, tail_flist, tail_plist, tail_root_arr, [(t_axis, d_cut)], overlap_depth=0.026)
+    for seg_idx, seg in enumerate(tail_segs):
+        seg_key = f"Tail_{seg_idx}"
+        manifest["pivots_obj_rh"][seg_key] = [round(float(x), 5) for x in seg["pivot_rh"]]
+        manifest["pivots_unity_lh"][seg_key] = [round(float(-seg["pivot_rh"][0]), 5), round(float(seg["pivot_rh"][1]), 5), round(float(seg["pivot_rh"][2]), 5)]
+        tip_rh = seg["tip_rh"]
+        manifest["spring_tips_unity_lh"][seg_key] = [round(float(-tip_rh[0]), 5), round(float(tip_rh[1]), 5), round(float(tip_rh[2]), 5)]
+        obj_file = os.path.join(out_dir, f"Part_{seg_key}.obj")
+        write_part_obj(obj_file, seg["verts"], seg["faces"], face_pal_indices=seg["pals"], flat_normals=True, spherical_normals=False)
+        manifest["parts"][seg_key] = {
+            "file": f"Part_{seg_key}.obj",
+            "verts": len(seg["verts"]),
+            "polys": len(seg["faces"]),
+            "tris": sum(len(fa) - 2 for fa in seg["faces"]),
+        }
+    stale_tail = os.path.join(out_dir, "Part_Tail.obj")
+    if os.path.exists(stale_tail):
+        os.remove(stale_tail)
 
     # Build conformal FacePlate using skull_verts_set ONLY (excludes ears) and original face bounds!
     fp_verts, fp_uvs, fp_faces = build_conformal_faceplate(
@@ -883,10 +926,11 @@ if __name__ == "__main__":
     parser.add_argument("--obj", required=True)
     parser.add_argument("--tex", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--height", type=float, default=1.18)
+    parser.add_argument("--height", type=float, default=1.158)
     parser.add_argument("--head-scale-x", type=float, default=1.00)
-    parser.add_argument("--head-scale-y", type=float, default=1.00)
-    parser.add_argument("--head-scale-z", type=float, default=1.00)
-    parser.add_argument("--head-lift", type=float, default=0.00)
+    parser.add_argument("--head-scale-y", type=float, default=1.03)
+    parser.add_argument("--head-scale-z", type=float, default=1.12)
+    parser.add_argument("--head-lift", type=float, default=0.022)
+    parser.add_argument("--hair-plump", type=float, default=1.07)
     args = parser.parse_args()
-    process_sumire(args.obj, args.tex, args.out, args.height, args.head_scale_x, args.head_scale_y, args.head_scale_z, args.head_lift)
+    process_sumire(args.obj, args.tex, args.out, args.height, args.head_scale_x, args.head_scale_y, args.head_scale_z, args.head_lift, args.hair_plump)

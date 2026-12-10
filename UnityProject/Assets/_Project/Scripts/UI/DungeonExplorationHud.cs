@@ -659,8 +659,12 @@ namespace Chu2uDungeon.UI
             int dangerLv = radar != null ? radar.DangerLevel : 1;
             string gridTag = FormatRulerCoord(m.PlayerCoord, m.Height);
 
-            string floorName = playerController.ActiveFloorIndex == 1 ? "2A 温室/2B 实验室" : "0F 卧室 / 1F 公司";
-            string floorTitle = $"{floorName} · Lv.{dangerLv}";
+            var asset = playerController.ActiveFloorAsset;
+            string floorName = asset != null && !string.IsNullOrEmpty(asset.FloorDisplayName)
+                ? asset.FloorDisplayName
+                : (playerController.ActiveFloorIndex == 1 ? "2A 温室/2B 实验室" : "0F 卧室 / 1F 公司");
+            string safeTag = playerController.IsCurrentFloorSafe ? "安全·自由编队" : $"Lv.{dangerLv} 锁阵";
+            string floorTitle = $"{floorName} [{safeTag}]";
             if (headerLabel != null) headerLabel.text = floorTitle;
             if (minimapFloorLabel != null) minimapFloorLabel.text = floorTitle;
             bool canSwitch = playerController.CanSwitchFloors && !playerController.IsInputSuppressed && !_suppressedForBattle;
@@ -755,8 +759,9 @@ namespace Chu2uDungeon.UI
             }
             if (floatingToastLabel != null)
             {
+                string modeSuffix = playerController.IsCurrentFloorSafe ? "0F 安全区 · [P] 4+4编队/融合" : "迷宫探索 · [1~4] 切领队 · [P] 队伍";
                 floatingToastLabel.text = string.IsNullOrEmpty(toast)
-                    ? $"{gridTag} · {m.PlayerFacing.ToShortLabel()} · 按 [M] 展开手绘地图"
+                    ? $"{gridTag} · {m.PlayerFacing.ToShortLabel()} · {modeSuffix} · [M] 地图"
                     : toast;
             }
         }

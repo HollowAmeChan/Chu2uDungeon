@@ -7,6 +7,9 @@ namespace Chu2uDungeon.Dungeon
     public class DungeonFloorAsset : ScriptableObject
     {
         public string FloorDisplayName = "1F · 异常信号中庭";
+        [Header("Safe Floor & Biome Theme")]
+        public bool IsSafeFloor = false;
+        public DungeonBiomeTheme BiomeTheme = DungeonBiomeTheme.OfficeSignalAtrium;
         [Range(0, 5)] public int DangerLevel = 1; // 0=Safe(0), 1=~30 steps, 5=~10 steps
         public int Width = 12;
         public int Height = 12;
@@ -99,7 +102,7 @@ namespace Chu2uDungeon.Dungeon
         public DungeonFloorModel CreateRuntimeModel()
         {
             EnsureSize(Width, Height);
-            var model = new DungeonFloorModel(Width, Height, Cells, StartCoord, StartFacing);
+            var model = new DungeonFloorModel(Width, Height, Cells, StartCoord, StartFacing, IsSafeFloor);
             DungeonFovCalculator.RecomputeVisibility(model);
             return model;
         }
