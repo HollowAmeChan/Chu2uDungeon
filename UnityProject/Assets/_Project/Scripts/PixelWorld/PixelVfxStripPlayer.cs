@@ -20,6 +20,7 @@ namespace Chu2uDungeon.PixelWorld
         private static readonly int RowsId = Shader.PropertyToID("_Rows");
         private static readonly int RowIndexId = Shader.PropertyToID("_RowIndex");
         private static readonly int FrameIndexId = Shader.PropertyToID("_FrameIndex");
+        private static readonly int AnimTickId = Shader.PropertyToID("_AnimTick");
 
         public void Configure(Renderer targetRenderer, int cols, int rowCount, bool billboard = true)
         {
@@ -30,7 +31,7 @@ namespace Chu2uDungeon.PixelWorld
             Hide();
         }
 
-        public void ShowFrame(int rowIndex, int frameIndex)
+        public void ShowFrame(int rowIndex, int frameIndex, int animTick = 0)
         {
             if (quadRenderer == null) return;
             quadRenderer.enabled = true;
@@ -40,6 +41,7 @@ namespace Chu2uDungeon.PixelWorld
             _mpb.SetFloat(RowsId, rows);
             _mpb.SetFloat(RowIndexId, Mathf.Clamp(rowIndex, 0, rows - 1));
             _mpb.SetFloat(FrameIndexId, Mathf.Clamp(frameIndex, 0, columns - 1));
+            _mpb.SetFloat(AnimTickId, animTick);
             quadRenderer.SetPropertyBlock(_mpb);
         }
 

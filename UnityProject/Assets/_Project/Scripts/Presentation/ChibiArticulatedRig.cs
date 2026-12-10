@@ -681,9 +681,9 @@ namespace Chu2uDungeon.Presentation
                     {
                         // Child GroundMagicQuad is already rotated +90X; rotate socket strictly around Y!
                         groundVfxPlayer.transform.localRotation = Quaternion.Euler(0f, resolvedTick * 15f, 0f);
-                        groundVfxPlayer.ShowFrame(0, kf.vfxFrame);
+                        groundVfxPlayer.ShowFrame(0, kf.vfxFrame, resolvedTick);
                     }
-                    auraVfxPlayer?.ShowFrame(0, kf.vfxFrame);
+                    auraVfxPlayer?.ShowFrame(0, kf.vfxFrame, resolvedTick);
                 }
                 else if (kf.vfxTrigger == ChibiVfxTrigger.CastAura)
                 {
@@ -691,9 +691,9 @@ namespace Chu2uDungeon.Presentation
                     if (groundVfxPlayer != null)
                     {
                         groundVfxPlayer.transform.localRotation = Quaternion.identity;
-                        groundVfxPlayer.ShowFrame(castRow, kf.vfxFrame);
+                        groundVfxPlayer.ShowFrame(castRow, kf.vfxFrame, resolvedTick);
                     }
-                    auraVfxPlayer?.ShowFrame(castRow, kf.vfxFrame);
+                    auraVfxPlayer?.ShowFrame(castRow, kf.vfxFrame, resolvedTick);
                 }
                 else
                 {

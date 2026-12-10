@@ -1494,6 +1494,15 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void RebuildDiudiuPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildDiudiuArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildChu2uArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("Chu2u", shadowMaterial, hasTail: true, rigPhase: 0.0f);
@@ -1507,6 +1516,11 @@ namespace Chu2uDungeon.Editor
         private static void BuildSumireArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("Sumire", shadowMaterial, hasTail: true, rigPhase: 0.7f);
+        }
+
+        private static void BuildDiudiuArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Diudiu", shadowMaterial, hasTail: true, rigPhase: 0.25f);
         }
 
         private static void BuildArticulatedChibiPrefab(string charName, Material shadowMaterial, bool hasTail, float rigPhase)
@@ -1561,7 +1575,36 @@ namespace Chu2uDungeon.Editor
             Material slashMat  = EnsureSharedStripMaterial("M_Chu2u_VfxSlash", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_Slash_Strip.png", 6, 1);
             Material actionVfxMat = EnsureSharedStripMaterial("M_Chu2u_VfxAction", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_Action_Strip.png", 6, 3);
             Material groundMagicMat = EnsureSharedStripMaterial("M_Chu2u_VfxGroundMagic", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_GroundMagic_Strip.png", 6, 3);
-            Material auraCylinderMat = EnsureSharedStripMaterial("M_Chu2u_VfxAuraCylinder", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_AuraCylinder_Strip.png", 6, 3);
+            groundMagicMat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.84f));
+            EditorUtility.SetDirty(groundMagicMat);
+
+            // Dedicated 2-pass procedural translucent pixel-noise flame & staggered light-pillar shader for Aura Cylinder
+            Shader auraNoiseShader = Shader.Find("Chu2u/PixelAuraNoiseVfx");
+            Material auraCylinderMat;
+            if (auraNoiseShader != null)
+            {
+                string auraMatPath = $"{PaletteMatDir}/M_Chu2u_VfxAuraCylinder.mat";
+                auraCylinderMat = AssetDatabase.LoadAssetAtPath<Material>(auraMatPath);
+                if (auraCylinderMat == null) { auraCylinderMat = new Material(auraNoiseShader); AssetDatabase.CreateAsset(auraCylinderMat, auraMatPath); }
+                else { auraCylinderMat.shader = auraNoiseShader; }
+                auraCylinderMat.SetColor("_BaseColor", Color.white);
+                auraCylinderMat.SetFloat("_Cols", 6f);
+                auraCylinderMat.SetFloat("_Rows", 3f);
+                auraCylinderMat.SetFloat("_FrameIndex", 0f);
+                auraCylinderMat.SetFloat("_RowIndex", 0f);
+                auraCylinderMat.SetFloat("_AnimTick", 0f);
+                auraCylinderMat.SetFloat("_PixelGridU", 96f);
+                auraCylinderMat.SetFloat("_PixelGridV", 72f);
+                auraCylinderMat.SetFloat("_PillarAlpha", 0.62f);
+                auraCylinderMat.SetFloat("_FlameAlpha", 0.64f);
+                auraCylinderMat.SetFloat("_FrontAlphaScale", 0.72f);
+                auraCylinderMat.SetFloat("_GlowLift", 0.22f);
+                EditorUtility.SetDirty(auraCylinderMat);
+            }
+            else
+            {
+                auraCylinderMat = EnsureSharedStripMaterial("M_Chu2u_VfxAuraCylinder", "Assets/_Project/Art/Textures/VFX/Tex_Vfx_AuraCylinder_Strip.png", 6, 3);
+            }
 
             Material propMasterMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
             if (propMasterMat == null)
@@ -1807,28 +1850,42 @@ namespace Chu2uDungeon.Editor
                 Transform overheadItemSocket = MakePivot("OverheadItemSocket", torsoPivot, new Vector3(0f, (pHead.y - pTorso.y) + headMaxY + 0.14f, 0.08f));
                 GameObject overheadItemProp = CreatePropMount(overheadItemSocket, "Prop_OverheadItem", Chu2uAnimationAssetsBuilder.GetOverheadItemMesh(), Vector3.one * 1.18f, false);
 
-                // Optional independent TwinTail pivots: 3-bone soft chain (if Part_TwinTailL_0/1/2 exist) or single-bone fallback!
+                // Optional independent TwinTail pivots: supports 3-bone (Chu2u), 2-bone (Diudiu), or single-bone fallback!
                 var torsoRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.08f, 0f), 0.22f) };
                 if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL_0.obj")))
                 {
+                    bool hasL2 = File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL_2.obj"));
                     Vector3 pL0 = ParsePivot("TwinTailL_0", pTwinTailL);
-                    Vector3 pL1 = ParsePivot("TwinTailL_1", pL0 + new Vector3(-0.08f, -0.17f, -0.05f));
-                    Vector3 pL2 = ParsePivot("TwinTailL_2", pL1 + new Vector3(-0.08f, -0.17f, -0.05f));
+                    Vector3 pL1 = ParsePivot("TwinTailL_1", pL0 + new Vector3(-0.08f, -0.15f, -0.05f));
                     Transform twinL0 = MakePivot("TwinTailLPivot_0", headPivot, pL0 - pHead);
                     MountPart(twinL0, "TwinTailL_0", bodyMat, true);
                     Transform twinL1 = MakePivot("TwinTailLPivot_1", twinL0, pL1 - pL0);
                     MountPart(twinL1, "TwinTailL_1", bodyMat, true);
-                    Transform twinL2 = MakePivot("TwinTailLPivot_2", twinL1, pL2 - pL1);
-                    MountPart(twinL2, "TwinTailL_2", bodyMat, true);
 
-                    Vector3 tipL2 = ParseSpringTip("TwinTailL_2", new Vector3(-0.03f, -0.13f, -0.01f));
                     var sbL = twinL0.gameObject.AddComponent<PixelSpringBone>();
-                    sbL.ConfigureChain(
-                        new[] { twinL0, twinL1, twinL2 }, tipL2,
-                        springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
-                        tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
-                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
-                        breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f);
+                    if (hasL2)
+                    {
+                        Vector3 pL2 = ParsePivot("TwinTailL_2", pL1 + new Vector3(-0.08f, -0.17f, -0.05f));
+                        Transform twinL2 = MakePivot("TwinTailLPivot_2", twinL1, pL2 - pL1);
+                        MountPart(twinL2, "TwinTailL_2", bodyMat, true);
+                        Vector3 tipL2 = ParseSpringTip("TwinTailL_2", new Vector3(-0.03f, -0.13f, -0.01f));
+                        sbL.ConfigureChain(
+                            new[] { twinL0, twinL1, twinL2 }, tipL2,
+                            springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
+                            tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f);
+                    }
+                    else
+                    {
+                        Vector3 tipL1 = ParseSpringTip("TwinTailL_1", new Vector3(-0.05f, -0.14f, -0.02f));
+                        sbL.ConfigureChain(
+                            new[] { twinL0, twinL1 }, tipL1,
+                            springStiffness: 0.34f, dampingRatio: 0.24f, gravity: 0.80f, maxConeDeg: 28f,
+                            tipScale: 0.48f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.60f, breezePhase: rigPhase * 2.1f);
+                    }
                 }
                 else if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailL.obj")))
                 {
@@ -1843,24 +1900,38 @@ namespace Chu2uDungeon.Editor
 
                 if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailR_0.obj")))
                 {
+                    bool hasR2 = File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailR_2.obj"));
                     Vector3 pR0 = ParsePivot("TwinTailR_0", pTwinTailR);
-                    Vector3 pR1 = ParsePivot("TwinTailR_1", pR0 + new Vector3(0.08f, -0.17f, -0.05f));
-                    Vector3 pR2 = ParsePivot("TwinTailR_2", pR1 + new Vector3(0.08f, -0.17f, -0.05f));
+                    Vector3 pR1 = ParsePivot("TwinTailR_1", pR0 + new Vector3(0.08f, -0.15f, -0.05f));
                     Transform twinR0 = MakePivot("TwinTailRPivot_0", headPivot, pR0 - pHead);
                     MountPart(twinR0, "TwinTailR_0", bodyMat, true);
                     Transform twinR1 = MakePivot("TwinTailRPivot_1", twinR0, pR1 - pR0);
                     MountPart(twinR1, "TwinTailR_1", bodyMat, true);
-                    Transform twinR2 = MakePivot("TwinTailRPivot_2", twinR1, pR2 - pR1);
-                    MountPart(twinR2, "TwinTailR_2", bodyMat, true);
 
-                    Vector3 tipR2 = ParseSpringTip("TwinTailR_2", new Vector3(0.03f, -0.13f, -0.01f));
                     var sbR = twinR0.gameObject.AddComponent<PixelSpringBone>();
-                    sbR.ConfigureChain(
-                        new[] { twinR0, twinR1, twinR2 }, tipR2,
-                        springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
-                        tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
-                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
-                        breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f + 0.9f);
+                    if (hasR2)
+                    {
+                        Vector3 pR2 = ParsePivot("TwinTailR_2", pR1 + new Vector3(0.08f, -0.17f, -0.05f));
+                        Transform twinR2 = MakePivot("TwinTailRPivot_2", twinR1, pR2 - pR1);
+                        MountPart(twinR2, "TwinTailR_2", bodyMat, true);
+                        Vector3 tipR2 = ParseSpringTip("TwinTailR_2", new Vector3(0.03f, -0.13f, -0.01f));
+                        sbR.ConfigureChain(
+                            new[] { twinR0, twinR1, twinR2 }, tipR2,
+                            springStiffness: 0.31f, dampingRatio: 0.23f, gravity: 0.85f, maxConeDeg: 32f,
+                            tipScale: 0.42f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.72f, breezePhase: rigPhase * 2.1f + 0.9f);
+                    }
+                    else
+                    {
+                        Vector3 tipR1 = ParseSpringTip("TwinTailR_1", new Vector3(0.05f, -0.14f, -0.02f));
+                        sbR.ConfigureChain(
+                            new[] { twinR0, twinR1 }, tipR1,
+                            springStiffness: 0.34f, dampingRatio: 0.24f, gravity: 0.80f, maxConeDeg: 28f,
+                            tipScale: 0.48f, excludeRoot: false, colliders: torsoRepel, colliderTipRadius: 0.045f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.60f, breezePhase: rigPhase * 2.1f + 0.9f);
+                    }
                 }
                 else if (File.Exists(Path.GetFullPath($"{dir}/Part_TwinTailR.obj")))
                 {
@@ -1938,7 +2009,7 @@ namespace Chu2uDungeon.Editor
                 // Grounded Magic Circle & Surrounding Rising 3D Aura Cylinder (sibling to RigRoot so always planted at floor Y!)
                 Transform groundVfxAnchor = MakePivot("GroundVfxAnchor", visuals, Vector3.zero);
                 Transform groundMagicSocket = MakePivot("GroundMagicSocket", groundVfxAnchor, new Vector3(0f, 0.035f, 0f));
-                Renderer groundMagicQuadR = CreateStripQuad(groundMagicSocket, "GroundMagicQuad", groundMagicMat, new Vector3(1.72f, 1.72f, 1f), false);
+                Renderer groundMagicQuadR = CreateStripQuad(groundMagicSocket, "GroundMagicQuad", groundMagicMat, new Vector3(2.04f, 2.04f, 1f), false);
                 groundMagicQuadR.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 var groundMagicPlayer = groundMagicSocket.gameObject.AddComponent<PixelVfxStripPlayer>();
                 groundMagicPlayer.Configure(groundMagicQuadR, cols: 6, rowCount: 3, billboard: false);

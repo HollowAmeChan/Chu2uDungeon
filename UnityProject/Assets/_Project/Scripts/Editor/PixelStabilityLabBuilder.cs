@@ -198,10 +198,11 @@ namespace Chu2uDungeon.Editor
             // ZONE 1: CHARACTERS (0, 0, 0) — Unified neutral studio floor, ZERO walls, 1 character per row!
             // =========================================================================
             var zoneChars = MakeZoneRoot("Zone1_Characters", Vector3.zero);
-            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0f, -0.14f, -0.4f), new Vector3(18f, 0.28f, 14f), studioFloorMat);
+            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0f, -0.14f, -1.7f), new Vector3(18f, 0.28f, 17.6f), studioFloorMat);
             // Subtle hairline lane dividers between character rows (zero bright foot boxes!)
             AddFloorBox(zoneChars.transform, "RowDivider_0_1", new Vector3(0f, 0.002f,  0.90f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_1_2", new Vector3(0f, 0.002f, -1.70f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_2_3", new Vector3(0f, 0.002f, -4.30f), new Vector3(13.5f, 0.004f, 0.03f), dividerLineMat);
 
             // --- Row 0 (z = +2.2): Komatsu Midori (小松绿) ---
             var rowKomatsu = new GameObject("Row00_KomatsuMidori").transform;
@@ -366,6 +367,61 @@ namespace Chu2uDungeon.Editor
                 SpawnSumire("03_Sumire_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
                 SpawnSumire("04_Sumire_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
                 SpawnSumire("05_Sumire_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+            }
+
+            // --- Row 3 (z = -5.6): Diudiu (丢丢不丢丢 · SP Hidden Character) ---
+            var rowDiudiu = new GameObject("Row03_Diudiu").transform;
+            rowDiudiu.SetParent(zoneChars.transform, false);
+            rowDiudiu.localPosition = new Vector3(0f, 0f, -5.6f);
+
+            var rawDiudiu = BuildOrLoadRawTripoCharacterModel("Diudiu");
+            if (rawDiudiu != null)
+            {
+                var rawRoot = new GameObject("00_Diudiu_RawTripo_1.26m");
+                rawRoot.transform.SetParent(rowDiudiu, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawDiudiu.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.26f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.26f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawDiudiu.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var diudiuPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Diudiu.prefab");
+            if (diudiuPrefab != null)
+            {
+                void SpawnDiudiu(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(diudiuPrefab, rowDiudiu);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnDiudiu("01_Diudiu_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnDiudiu("02_Diudiu_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnDiudiu("03_Diudiu_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnDiudiu("04_Diudiu_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnDiudiu("05_Diudiu_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
             }
 
             // =========================================================================
@@ -563,9 +619,10 @@ namespace Chu2uDungeon.Editor
             var theaterCtrl = zoneTheater.AddComponent<PixelTheaterStageController>();
             var theaterSpecs = new (string Id, string DisplayName, TheaterCharacterCategory Category, GameObject Prefab, string ObjName, Vector3 Zone1Focus)[]
             {
-                ("KomatsuMidori", "小松绿", TheaterCharacterCategory.Streamer, komatsuPrefab, "Theater_00_KomatsuMidori", new Vector3(0.45f, 0.35f,  2.2f)),
-                ("Chu2u",         "羽啾",   TheaterCharacterCategory.Streamer, chu2uPrefab,   "Theater_01_Chu2u",         new Vector3(0.45f, 0.35f, -0.4f)),
-                ("Sumire",        "枝堇",   TheaterCharacterCategory.Streamer, sumirePrefab,  "Theater_02_Sumire",        new Vector3(0.45f, 0.35f, -3.0f)),
+                ("KomatsuMidori", "小松绿",     TheaterCharacterCategory.Streamer, komatsuPrefab, "Theater_00_KomatsuMidori", new Vector3(0.45f, 0.35f,  2.2f)),
+                ("Chu2u",         "羽啾",       TheaterCharacterCategory.Streamer, chu2uPrefab,   "Theater_01_Chu2u",         new Vector3(0.45f, 0.35f, -0.4f)),
+                ("Sumire",        "枝堇",       TheaterCharacterCategory.Streamer, sumirePrefab,  "Theater_02_Sumire",        new Vector3(0.45f, 0.35f, -3.0f)),
+                ("Diudiu",        "丢丢不丢丢", TheaterCharacterCategory.SpHidden, diudiuPrefab,  "Theater_03_Diudiu",        new Vector3(0.45f, 0.35f, -5.6f)),
             };
             var theaterActors = new GameObject[theaterSpecs.Length];
             var theaterEntries = new TheaterCharacterEntry[theaterSpecs.Length];

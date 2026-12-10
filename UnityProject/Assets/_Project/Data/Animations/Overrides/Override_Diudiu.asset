@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_Diudiu
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: Diudiu
+  uniqueExpressionLabels:
+  - "16 \u9F20\u54AA\u5634"
+  - "17 \u63A8\u955C\u5149"
+  - "18 \u6B7B\u9C7C\u773C"
+  - "19 \u53D1\u82BD\u661F"
+  - "20 \u56BC\u5976\u916A"
+  - "21 \u5BB3\u7F9E\u8E6D"
+  - "22 \u6F0F\u7535\u9707"
+  - "23 \u84DD\u7D2B\u5FC3"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 9
+    expressionSlot: 17
+  - animId: 13
+    expressionSlot: 18
+  - animId: 19
+    expressionSlot: 19
+  - animId: 5
+    expressionSlot: 20
+  - animId: 4
+    expressionSlot: 22
+  - animId: 18
+    expressionSlot: 23

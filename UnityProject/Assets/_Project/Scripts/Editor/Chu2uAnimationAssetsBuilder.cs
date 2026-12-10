@@ -96,6 +96,20 @@ namespace Chu2uDungeon.Editor
                     new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 16 },
                 });
 
+            BuildCharacterOverrideSet(
+                "Diudiu",
+                new[] { "16 鼠咪嘴", "17 推镜光", "18 死鱼眼", "19 发芽星", "20 嚼奶酪", "21 害羞蹭", "22 漏电震", "23 蓝紫心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 20 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
             EnsurePropMeshes();
             AssetDatabase.SaveAssets();
             return lib;
@@ -234,7 +248,8 @@ namespace Chu2uDungeon.Editor
                 mesh = new Mesh { name = Path.GetFileNameWithoutExtension(assetFileName) };
                 created = true;
             }
-            BuildAuraCylinderMesh(mesh, sides: 14, radiusBottom: 0.48f, radiusTop: 0.56f, height: 1.32f);
+            // Slightly taller gently-flared 18-sided seamless cylinder so staggered LevelUp pillars tower cleanly over character
+            BuildAuraCylinderMesh(mesh, sides: 18, radiusBottom: 0.50f, radiusTop: 0.64f, height: 1.68f);
             if (created) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
         }

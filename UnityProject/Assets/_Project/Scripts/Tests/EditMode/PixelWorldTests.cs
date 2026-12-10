@@ -800,5 +800,20 @@ namespace Chu2uDungeon.Tests.EditMode
                 Object.DestroyImmediate(root);
             }
         }
+
+        [Test]
+        public void AuraNoiseVfx_MaterialUsesTranslucentNoiseShaderAndCompilesCleanly()
+        {
+            var shader = Shader.Find("Chu2u/PixelAuraNoiseVfx");
+            Assert.IsNotNull(shader, "Chu2u/PixelAuraNoiseVfx shader must exist for translucent noise flames & staggered pillars");
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(shader), "Chu2u/PixelAuraNoiseVfx must compile with zero errors");
+
+            var mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Chu2u_VfxAuraCylinder.mat");
+            Assert.IsNotNull(mat);
+            Assert.AreSame(shader, mat.shader);
+            Assert.Less(mat.GetFloat("_PillarAlpha"), 0.75f, "LevelUp pillars must stay genuinely translucent over the character");
+            Assert.Less(mat.GetFloat("_FlameAlpha"), 0.80f, "SkillCast noise flames must stay semi-transparent");
+            Assert.Less(mat.GetFloat("_FrontAlphaScale"), 0.88f, "Front cylinder wall must stay softer than back wall for readability");
+        }
     }
 }

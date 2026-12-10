@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Chu2u_VfxAuraCylinder
-  m_Shader: {fileID: 4800000, guid: 0b24861756881ce43b3008787254b075, type: 3}
+  m_Shader: {fileID: 4800000, guid: dca13f211af5d31429f8f717d16226e3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -30,8 +30,15 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaCutoff: 0.15
+    - _AnimTick: 0
     - _Cols: 6
+    - _FlameAlpha: 0.64
     - _FrameIndex: 0
+    - _FrontAlphaScale: 0.72
+    - _GlowLift: 0.22
+    - _PillarAlpha: 0.62
+    - _PixelGridU: 96
+    - _PixelGridV: 72
     - _RowIndex: 0
     - _Rows: 3
     m_Colors:

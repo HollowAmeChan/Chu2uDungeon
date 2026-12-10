@@ -1,6 +1,6 @@
 # Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v3.0 · 双参考分权 + 两段式高质感低模印象流 + 共享头脸俯视适配 + 精细脸饰独立件）
 
-> **生效状态**：正式生产规范 v3.0（汲取「小松绿 / 枝堇 / 羽啾」实机经验与「丢丢」Stage 0 教训全面升级）  
+> **生效状态**：正式生产规范 v3.0（已通过 SP 隐藏角色 **丢丢不丢丢 `Diudiu`** 首个端到端实机验证并锁版固化）  
 > **适用范围**：所有主角 / 同期队友 / SP 隐藏角色的 **新建生产（SOP-A）** 与 **后期微调/迭代（SOP-B）**  
 > **核心铁律 · 双参考彻底分权（严禁“画质降维环”！）**：
 > - **上游生图 & Tripo 重建的唯一风格质感母图**：[KomatsuMidori_ClayLowPoly_StyleMaster.jpg](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg)（镜像：`Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg`）。
@@ -57,31 +57,30 @@
 
 ### Stage 0B：过审 0A 印象图 → Tripo 专用高质感低模四视图（Turnaround · ⛔ 强制审核门禁）
 
-1. **输入锚点（锁定两张图，各司其职）**：
-   - **外观/人设/配色锁定**：Stage 0A 用户选定的单人印象图；
-   - **4 视图构图 + 棚拍软 AO 雕塑质感锁定**：[KomatsuMidori_ClayLowPoly_StyleMaster.jpg](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg)。
-2. **四视图工程化要求（面向 Tripo Smart Mesh P2 优化）**：
-   - 横向并排 4 视图（**正视图 / 3/4 微斜前视图 / 背面正视图 / 正侧面视图**），深灰纯色背景 `#3A353A`，脚底对齐同一水平基线，正交无透视畸变；
+1. **首选直出方案（已由「丢丢」实机锁版！）**：
+   - 将过审的 **Stage 0A 单人粘土低模印象图** 上传后，直接调用 Tripo MCP 的 **`tripo_generate_multiview_images`** 生成严格对齐的 **4 向正交视图（Front / Right / Back / Left）**！
+   - 该路线 100% 忠实于 0A 印象图的材质光影与轮廓比例，避免手工重绘四视图时的五官/配件走形，且天然匹配 Tripo Smart Mesh P2 的空间视角预期。
+   - 若特殊造型需要手工/多图微调四视图，仍以 **Stage 0A（人设/配色锁定）+ [KomatsuMidori_ClayLowPoly_StyleMaster.jpg](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg)（棚拍软 AO 质感锁定）** 双锚点产出。
+2. **四视图工程化核对要求（面向 Tripo Smart Mesh P2 优化）**：
+   - 四视图保持干净纯色背景、脚底基线一致、正交无明显透视畸变；
    - **保留柔和棚拍光影与块面缝隙软 AO**（给 Tripo 清晰的法线、厚度与层级信号），同时避免细碎杂点贴图；
-   - **四向严格自洽**：正/3/4/背/侧的不对称发夹、马尾/尾巴、衣领背带、鞋底厚度严格一致；发块外轮廓饱满（侧视图后脑圆润不扁头），四肢保持等粗极细铁丝棍 + 放大圆手大鞋；
-   - **精细镂空脸部饰品（如眼镜、细长吊坠）分离策略（重要！）**：
-     - 凡角色戴有**眼镜 / 细框耳环 / 精致垂坠脸饰**，0A 印象图完整绘制定颜值；
-     - 0B 喂给 Tripo 的版本建议输出 **「摘镜净脸四视图」**（或明确标定在 Stage 2 剥离），防止 Tripo 把细黑框融进脸颊/刘海并破坏脸部曲面；进 Stage 2 挂载 `_Shared/Canonical_Head.obj` 与 `FacePlate` 后，再单独用脚本构建**对称、厚实、像素可读的独立低模件（如 `Part_Glasses.obj`）**装回 `HeadPivot` 前方，必要时给垂坠件挂 `PixelSpringBone`！
-3. **⛔ 门禁 0B（MANDATORY GATE — 未通过严禁调 Tripo！）**：
-   - 逐项核对 **质感是否保持了小松绿原图的软 AO 立体块面（0 扁平退化）**、**正/背/侧四向是否自洽**、**是否维持极细铁丝棍四肢 + 放大圆鼓手 + 宽厚大鞋（0 人手人脚）**、**是否已妥善处理眼镜等极细饰品**；
-   - 提交用户审定批准后，方可进入 Stage 1 调用 Tripo MCP。
+   - **四向严格自洽**：正/右/背/左的不对称发夹、马尾/尾巴、衣领背带、鞋底厚度严格一致；发块外轮廓饱满（侧视图后脑圆润不扁头），四肢保持等粗极细铁丝棍 + 放大圆手大鞋；
+   - **大框眼镜 / 块面脸饰处理策略（SOP v3.0 实机定案）**：
+     - 凡眼镜框/脸饰在 0A 中已做成**粗厚立体粘土低模块面**（如丢丢的大泪滴粗框眼镜），0B 直接带镜生成即可——Tripo Smart Mesh P2 可稳定将其拆成独立水密拓扑岛，Stage 2 直接保留并前置 `Canonical_FacePlate` **`+1.8 cm`**（100% 镂空无遮挡镜片）；
+     - 仅当角色佩戴极细金属丝镜框或易融进脸颊的纤细耳坠时，才采用「0B 摘镜净脸 + Stage 2 脚本手建独立 `Part_Glasses.obj`」兜底方案。
+3. **⛔ 门禁 0B（MANDATORY GATE — 未通过严禁调 Tripo 建模！）**：
+   - 将 `tripo_generate_multiview_images` 输出拼板提交用户审定；
+   - 逐项核对 **质感是否保持软 AO 立体块面（0 扁平退化）**、**正/背/左/右四向是否自洽**、**是否维持极细铁丝棍四肢 + 放大圆鼓手 + 宽厚大鞋（0 人手人脚）**、**眼镜/头饰/尾巴是否干净立体**；
+   - 获用户确认批准后，方可进入 Stage 1 调用 Tripo Smart Mesh P2。
 
 ---
 
-### Stage 1：裁切标准三视图 + Tripo Smart Mesh P2 建模
+### Stage 1：等基线四视图裁切 + Tripo Smart Mesh P2 建模
 
-1. **等基线正方形裁切**：
-   - 从过审的四视图中裁切 3 张等身高基线的正方形参考图（纯深灰背景）：
-     - `front.png`（正视图）
-     - `back.png`（背面正视图）
-     - `left.png`（**角色自身左侧**视图，即人物朝向画面左侧）
+1. **等基线正方形裁切与统一白底留白**：
+   - 从过审的 0B 四视图分别导出 4 张等脚底基线、统一留白边距的 `1024×1024` 正方形参考图：`front.png`、`back.png`、`left.png`、`right.png`（确认左/右朝向严格匹配 Tripo 语义）。
 2. **上传并调用 Tripo MCP**：
-   - 使用 `tripo_create_image_upload_grant` 上传三视图；
+   - 使用 `tripo_create_image_upload_grant` 获取上传凭证（Windows 环境使用 `curl.exe --disable --silent --show-error -X PUT` 上传，勿带 `--http2`）；
    - 调用 `tripo_multiview_to_model`：
      - `family = "smart_mesh"`
      - `model_version = "Nexus-v2.0-20260801"`（P2）
@@ -104,7 +103,9 @@
 2. **俯视工程适配、共享标准头脸替换与比例审计（SOP v3.0 核心承接层！）**：
    - **为什么在这步调比例**：Stage 0B → Tripo 产出的是自然和谐的 2 头身低模雕塑原胚（网格干净美观）；进引擎后的**俯视适配（头高补偿、宽脸颊眼区放大、脖子微抬防斜俯视角压扁）**全部由本阶段确定性完成，实现“上游颜值最高 + 下游全队体态 100% 统一”！
    - **标准头脸替换**：直接以 `_Shared/Canonical_Head.obj` + `_Shared/Canonical_FacePlate.obj` 替换 Tripo 原始头骨；将 Tripo 拆出的 `Part_Hair.obj` / `Part_HeadAcc.obj` 精准包裹套合到标准头骨上（对齐发顶 `1.18 m`、下巴 `0.675 m`，保证刘海前缘与 FacePlate 留有 `+4.0 cm` 干净呼吸空间），并对颈部/领口施加顺滑抬升避免斜下视角压扁脖子；
-   - **精细脸部饰品独立装配**：若角色佩戴眼镜（如丢丢的大泪滴眼镜）或精细脸饰，在贴合完 `Canonical_Head + FacePlate` 后独立构建对称低模 `Part_Glasses.obj` 挂于 `HeadPivot`，实机在 `53 px/m` 下微调粗细与高度，确保 24 套表情清晰不被遮糊；
+   - **精细脸部饰品与刘海发夹保护（实机必守铁律！）**：
+     - 若角色佩戴立体粗框眼镜（如丢丢的大泪滴眼镜），保留 Tripo 独立眼镜拓扑岛并入 `Part_HeadAcc`（`_StencilRef = 0`），居中对齐眼带并前置 `Canonical_FacePlate` **`+1.8 cm`**，保持镜片 100% 镂空，确保 24 套表情清晰不遮糊；
+     - 清理 Tripo 原始嘴/眉小岛时，**务必排除高饱和发饰/发夹色岛**（如珊瑚粉/鹅黄斜刘海发夹），避免内侧发夹因 `|xc| < 0.12` 被误删，并确保刘海发夹在 `53 px/m` 正视/3/4 视角下完整露在镜框外上方且侧视零悬空；
    - **自动比例审计（必跑！）**：分件导出后立刻运行 [audit_character_proportions.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/audit_character_proportions.py) 对照小松绿终版 12 项包围盒指标（`python Tools/audit_character_proportions.py <CharName>`），仅对超差项做残差微调直至 12 项核心指标落入绿色容差带！
 3. **产物检查清单**（输出于 `UnityProject/Assets/_Project/Art/Models/Characters/<CharName>/`）：
    - `Part_Head.obj`（纯净肤色、0 烘焙五官、**强制球形法线传递 `spherical_normals=True`** 杜绝脸颊多边形脏影）；
@@ -148,8 +149,8 @@
    - 按 `rig_manifest.json` 组装关节树：`Visuals (PixelPolicyNode: SnapToCameraGrid + Quantized16Dir)` → `RigRoot` → `TorsoPivot`（含 `HeadPivot`[`Head`/`Hair`/`HeadAcc`/`FacePlate`/`EmotionBubbleSocket`/`TwinTailLPivot`/`TwinTailRPivot`]、`ArmLPivot`[`HandLSocket`]、`ArmRPivot`[`HandRSocket`]、`OverheadItemSocket`、`TailPivot`）+ `LegLPivot` + `LegRPivot`，自动挂载 `ChibiAnimLibrary`、角色 `Override_<Char>Set`、`OverheadEmotionBubble`、`PixelVfxStripPlayer` 与脚底 `FootShadow`，保存为 `Assets/_Project/Prefabs/Characters/PF_Unit_<CharName>.prefab`。
    - **双马尾/尾巴/长飘带二次物理**：凡分件包含 `Part_TwinTailL/R.obj` 或 `Part_Tail.obj`，在 `rig_manifest.json` 的 `spring_tips_unity_lh` 中写入局部末端向量，构建器自动挂载 [PixelSpringBone.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelSpringBone.cs) 并绑定 `floorReferenceTransform`（默认 `enableFloorCollision = true`, `floorPlaneY = 0.02f`，12 FPS 拍点提交 + 躯干排斥球 + 地板防穿透；后置双马尾材质使用 `_StencilRef=0`）。
 3. **在 [PixelStabilityLabBuilder.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/Editor/PixelStabilityLabBuilder.cs) 注册角色**：
-   - `Zone1_Characters`：`Row00_KomatsuMidori`（`z = +2.2`）、`Row01_Chu2u`（`z = -0.4`）、`Row02_Sumire`（`z = -3.0`）；每排固定 6 位。
-   - `Zone4_ActionPhysicsTheater`（动作与物理演播台，位于 `(-32, 0, 0)`）：在 `PixelTheaterStageController` 中注册角色槽位，支持一键切换角色、点播 20 套动画（单次/循环）、24 表情、8 情绪泡泡、道具/刀光、5 条物理运动测试轨及 `1.0x/0.5x/0.25x` + 逐帧单步调试。
+   - `Zone1_Characters`：`Row00_KomatsuMidori`（`z = +2.2`）、`Row01_Chu2u`（`z = -0.4`）、`Row02_Sumire`（`z = -3.0`）、`Row03_Diudiu`（`z = -5.6`，SP隐藏）；每排固定 6 位。
+   - `Zone4_ActionPhysicsTheater`（动作与物理演播台，位于 `(-32, 0, 0)`）：在 `PixelTheaterStageController` 中按分类（`主播 / SP隐藏 / 粉丝`）注册角色槽位（通过可扩展弹出选择框切换），支持点播 20 套动画（单次/循环）、24 表情、8 情绪泡泡、道具/刀光、5 条物理运动测试轨及 `1.0x/0.5x/0.25x` + 逐帧单步调试。
 4. **执行重建**：在 Unity Editor 中依次运行 `Chu2uAnimationAssetsBuilder.BuildAllAnimationAssets()`、`Chu2uCoreAssetsBuilder` 重建 Prefab 与 `PixelStabilityLabBuilder.RebuildLab()`。
 
 ---
@@ -168,7 +169,7 @@
 - [ ] **20 套通用动画、12 FPS 零蠕动与地板防穿透验收**：20 套动作与 5 条物理运动轨均严格按 `1/53 m` 整像素与 12 FPS 拍点步进；在 `Sleep / Faint / Defeat` 倒地及急停冲刺下，双马尾与尾巴真实甩动且 **0 穿透地板**；
 - [ ] **归档与回归**：
   - 输出并保存 `Docs/Design/CharacterArchive/<CharName>_Golden_MultiView_Archive.png` 与 `<CharName>_8Expressions_Live_Showcase.png`；
-  - 确认 WebGL2 GLES3x 下 0 Shader 编译错误（`CheckShaders()`）、0 Console 报错、Play Mode 已退出、全部 EditMode 单元测试通过（`69/69` PASS，含 `PixelSpringBone` 地面防穿透与 `ChibiAnimLibrary` 测试）、UTF-8 校验 `UTF8_BAD=0` 后提交。
+  - 确认 WebGL2 GLES3x 下 0 Shader 编译错误（`CheckShaders()`）、0 Console 报错、Play Mode 已退出、全部 EditMode 单元测试通过（`73/73` PASS，含 `PixelSpringBone` 地面防穿透、`ChibiAnimLibrary` 与 `AuraNoiseVfx` 着色器编译测试）、UTF-8 校验 `UTF8_BAD=0` 后提交。
 
 ---
 
@@ -210,18 +211,24 @@ Docs/
       Sumire_Golden_MultiView_Archive.png               # 枝堇 HD + 53 px/m 5向实机黄金多视图归档
       Sumire_24Expressions_Live_Showcase.png            # 枝堇 24 双图集表情实机归档
       Sumire_8Expressions_Live_Showcase.png             # 枝堇核心 8 表情实机归档（兼容快照，同步刷新）
+      Diudiu_FinalCanonical_4View.png                   # 丢丢不丢丢（SP隐藏）终版正交四视图（SOP v3.0 首个全链路验证：大泪滴眼镜/双珊瑚粉发夹/双马尾/USB鼠尾）
+      Diudiu_Golden_MultiView_Archive.png               # 丢丢不丢丢 HD + 53 px/m 5向实机黄金多视图归档
+      Diudiu_24Expressions_Live_Showcase.png            # 丢丢不丢丢 24 双图集表情实机归档（开放式眼镜片零遮挡）
   References/                                         # 本地参考（.gitignore 排除，严禁入库）
     01_Chu2u_羽啾/                                     # 羽啾官方立绘 + BREAK_URP 3D 渲染参考
     02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg           # 上游哑光低模质感母图原件（与 CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg 一致）
     02_Viridis_小松绿/StyleRef_Komatsu_FinalCanonical_4View.png # 下游引擎终版四视图镜像（仅用于 Stage 2 比例对照，不用于上游生图）
     03_Sumire_枝堇/                                    # 枝堇官方 3 差分立绘 + Q 版 + 小粉螈参考
+    SP角色—丢丢不丢丢/                                  # 丢丢不丢丢官方参考 + Stage 0A Clay-LowPoly LookDev 母图
 Tools/
   audit_character_proportions.py                      # 12 项黄金包围盒比例自动审计工具（必跑门禁）
   process_tripo_chibi.py                              # Tripo OBJ -> 9 分件 + 16 色板 UV + FacePlate + rig_manifest
+  process_diudiu_chibi.py                             # 丢丢不丢丢（SP隐藏）Tripo Smart Mesh P2 -> 15 分件 + 开放式大泪滴眼镜 + 双弹簧链管线
   face_atlas_common.py                                # 通用 4x4 表情与矢量超采样基础库
   generate_komatsu_face_sheet.py                      # 小松绿双图集（Common 4x4 + Unique 4x2）生成器
   generate_chu2u_face_sheet.py                        # 羽啾双图集生成器
   generate_sumire_face_sheet.py                       # 枝堇双图集生成器
+  generate_diudiu_face_sheet.py                       # 丢丢不丢丢双图集生成器（含 8 套 SP 特化表情）
   generate_emotion_and_vfx_sheets.py                  # 头顶情绪泡泡（6x8）与刀光/特效条图集生成器
   extract_face_atlas.py                               # 平涂肤底表情排图 -> 透明图集扣底工具
 UnityProject/Assets/_Project/
