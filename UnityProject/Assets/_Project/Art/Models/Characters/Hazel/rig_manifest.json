@@ -1,0 +1,229 @@
+{
+  "character": "Hazel",
+  "height_meters": 1.2757,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.33139,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "ArmL": [
+      0.12349,
+      0.57775,
+      0.00891
+    ],
+    "ArmR": [
+      -0.12578,
+      0.57191,
+      0.01206
+    ],
+    "LegL": [
+      0.09895,
+      0.35619,
+      0.0198
+    ],
+    "LegR": [
+      -0.09889,
+      0.35619,
+      0.01985
+    ],
+    "TwinTailL": [
+      0.28752,
+      0.79847,
+      -0.20866
+    ],
+    "WaistRibbon": [
+      0.08985,
+      0.47037,
+      0.13795
+    ],
+    "TwinTailL_0": [
+      0.28752,
+      0.79847,
+      -0.20866
+    ],
+    "TwinTailL_1": [
+      0.33404,
+      0.63706,
+      -0.23268
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.33139,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "ArmL": [
+      -0.12349,
+      0.57775,
+      0.00891
+    ],
+    "ArmR": [
+      0.12578,
+      0.57191,
+      0.01206
+    ],
+    "LegL": [
+      -0.09895,
+      0.35619,
+      0.0198
+    ],
+    "LegR": [
+      0.09889,
+      0.35619,
+      0.01985
+    ],
+    "TwinTailL": [
+      -0.28752,
+      0.79847,
+      -0.20866
+    ],
+    "WaistRibbon": [
+      -0.08985,
+      0.47037,
+      0.13795
+    ],
+    "TwinTailL_0": [
+      -0.28752,
+      0.79847,
+      -0.20866
+    ],
+    "TwinTailL_1": [
+      -0.33404,
+      0.63706,
+      -0.23268
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "WaistRibbon": [
+      0.00855,
+      -0.09342,
+      0.02759
+    ],
+    "TwinTailL_0": [
+      -0.04652,
+      -0.16142,
+      -0.02402
+    ],
+    "TwinTailL_1": [
+      0.00632,
+      -0.18021,
+      0.03283
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 1053,
+      "polys": 1182,
+      "tris": 1939
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 808,
+      "polys": 809,
+      "tris": 1411
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 614,
+      "polys": 610,
+      "tris": 1050
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 319,
+      "polys": 365,
+      "tris": 607
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 246,
+      "polys": 282,
+      "tris": 470
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 186,
+      "polys": 207,
+      "tris": 345
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 185,
+      "polys": 205,
+      "tris": 343
+    },
+    "WaistRibbon": {
+      "file": "Part_WaistRibbon.obj",
+      "verts": 77,
+      "polys": 84,
+      "tris": 142
+    },
+    "TwinTailL_0": {
+      "file": "Part_TwinTailL_0.obj",
+      "verts": 151,
+      "polys": 174,
+      "tris": 294
+    },
+    "TwinTailL_1": {
+      "file": "Part_TwinTailL_1.obj",
+      "verts": 206,
+      "polys": 239,
+      "tris": 406
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}
