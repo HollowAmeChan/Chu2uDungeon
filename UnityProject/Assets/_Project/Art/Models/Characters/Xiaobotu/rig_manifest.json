@@ -1,0 +1,133 @@
+{
+  "creature": "Xiaobotu",
+  "ear_tip_height_meters": 0.58,
+  "crown_height_meters": 0.4774,
+  "doccap_total_height_meters": 0.58,
+  "witch_total_height_meters": 0.6873,
+  "width_meters": 0.3834,
+  "depth_meters": 0.2955,
+  "pivots_unity_lh": {
+    "EarL": [
+      -0.08556,
+      0.43698,
+      -0.00578
+    ],
+    "EarR": [
+      0.08552,
+      0.43698,
+      -0.00578
+    ],
+    "ArmL": [
+      -0.12973,
+      0.20414,
+      0.00903
+    ],
+    "ArmR": [
+      0.12973,
+      0.20414,
+      0.00903
+    ],
+    "Tail": [
+      -0.0,
+      0.11988,
+      -0.12148
+    ],
+    "Hat": [
+      -0.0,
+      0.46543,
+      0.005
+    ],
+    "Tassel_UnderHat": [
+      -0.0888,
+      0.02202,
+      0.08063
+    ],
+    "WitchTip0_UnderHat": [
+      -0.024,
+      0.12,
+      -0.017
+    ],
+    "WitchTip1_UnderTip0": [
+      -0.032,
+      0.052,
+      -0.014
+    ],
+    "EmotionFX_DocCap": [
+      0.0,
+      0.62,
+      0.0
+    ],
+    "EmotionFX_Witch": [
+      0.0,
+      0.7273,
+      0.0
+    ]
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 758,
+      "tris": 1512
+    },
+    "EarL": {
+      "file": "Part_EarL.obj",
+      "verts": 109,
+      "tris": 214
+    },
+    "EarR": {
+      "file": "Part_EarR.obj",
+      "verts": 109,
+      "tris": 214
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 123,
+      "tris": 231
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 123,
+      "tris": 231
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 66,
+      "tris": 114
+    },
+    "Cap_Doctor": {
+      "file": "Part_Cap_Doctor.obj",
+      "verts": 276,
+      "tris": 495
+    },
+    "CapTassel": {
+      "file": "Part_CapTassel.obj",
+      "verts": 325,
+      "tris": 623
+    },
+    "Cap_Witch": {
+      "file": "Part_Cap_Witch.obj",
+      "verts": 218,
+      "tris": 428
+    },
+    "WitchHatTip0": {
+      "file": "Part_WitchHatTip_0.obj",
+      "verts": 56,
+      "tris": 108
+    },
+    "WitchHatTip1": {
+      "file": "Part_WitchHatTip_1.obj",
+      "verts": 56,
+      "tris": 108
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 88,
+      "tris": 140
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}
