@@ -265,9 +265,13 @@ namespace Chu2uDungeon.Editor
                 new CharacterWeaponBinding { characterId = "BuxianghuolaSwimsuit", defaultRightWeaponId = "KaguraSuzu",      defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "Hazel",                defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "HazelSchool",          defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "HazelChef",            defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "HazelWhiteDress",      defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "Izayoi",               defaultRightWeaponId = "IzayoiKatana",    defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "Liko",                 defaultRightWeaponId = "LikoAlienPistol", defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "Mizuki",               defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "MizukiWitch",          defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "MizukiJirai",          defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
             };
 
             EditorUtility.SetDirty(catalog);
@@ -279,7 +283,7 @@ namespace Chu2uDungeon.Editor
         {
             var cat = AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(DefaultCatalogPath);
             if (cat != null && cat.weapons != null && cat.weapons.Length >= 11 &&
-                cat.characterBindings != null && cat.characterBindings.Length >= 12 &&
+                cat.characterBindings != null && cat.characterBindings.Length >= 16 &&
                 cat.GetWeapon("CosmicCatPillow")?.weaponPrefab != null &&
                 cat.GetWeapon("GreatGohei")?.weaponPrefab != null &&
                 cat.GetWeapon("KaguraSuzu")?.weaponPrefab != null &&

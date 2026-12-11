@@ -1,0 +1,258 @@
+{
+  "character": "MizukiWitch",
+  "height_meters": 1.4383,
+  "floating_ears": false,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.3621,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "EarL": [
+      0.29451,
+      0.95724,
+      -0.01435
+    ],
+    "EarR": [
+      -0.27552,
+      0.91642,
+      -0.02574
+    ],
+    "ArmL": [
+      0.15979,
+      0.51702,
+      0.0061
+    ],
+    "ArmR": [
+      -0.13296,
+      0.51946,
+      0.00462
+    ],
+    "LegL": [
+      0.08857,
+      0.34706,
+      0.01134
+    ],
+    "LegR": [
+      -0.08871,
+      0.34706,
+      0.01041
+    ],
+    "Tail": [
+      0.0,
+      0.91351,
+      -0.11496
+    ],
+    "Tail_0": [
+      0.0,
+      0.91351,
+      -0.11496
+    ],
+    "Tail_1": [
+      0.0,
+      0.69741,
+      -0.16838
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.3621,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "EarL": [
+      -0.29451,
+      0.95724,
+      -0.01435
+    ],
+    "EarR": [
+      0.27552,
+      0.91642,
+      -0.02574
+    ],
+    "ArmL": [
+      -0.15979,
+      0.51702,
+      0.0061
+    ],
+    "ArmR": [
+      0.13296,
+      0.51946,
+      0.00462
+    ],
+    "LegL": [
+      -0.08857,
+      0.34706,
+      0.01134
+    ],
+    "LegR": [
+      0.08871,
+      0.34706,
+      0.01041
+    ],
+    "Tail": [
+      -0.0,
+      0.91351,
+      -0.11496
+    ],
+    "Tail_0": [
+      -0.0,
+      0.91351,
+      -0.11496
+    ],
+    "Tail_1": [
+      -0.0,
+      0.69741,
+      -0.16838
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "EarL": [
+      -0.12049,
+      -0.12695,
+      -0.02524
+    ],
+    "EarR": [
+      0.09054,
+      -0.0904,
+      -0.01171
+    ],
+    "Tail_1": [
+      -0.0,
+      -0.19928,
+      -0.08515
+    ]
+  },
+  "sockets_local_unity_lh": {
+    "HandL": [
+      -0.1155,
+      -0.10505,
+      -0.00828
+    ],
+    "HandR": [
+      0.11605,
+      -0.10695,
+      -0.00821
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 812,
+      "polys": 819,
+      "tris": 1246
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 609,
+      "polys": 728,
+      "tris": 1130
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 574,
+      "polys": 624,
+      "tris": 993
+    },
+    "EarL": {
+      "file": "Part_EarL.obj",
+      "verts": 158,
+      "polys": 171,
+      "tris": 277
+    },
+    "EarR": {
+      "file": "Part_EarR.obj",
+      "verts": 143,
+      "polys": 160,
+      "tris": 247
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 256,
+      "polys": 320,
+      "tris": 497
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 256,
+      "polys": 334,
+      "tris": 511
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 295,
+      "polys": 303,
+      "tris": 533
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 321,
+      "polys": 326,
+      "tris": 582
+    },
+    "Tail_0": {
+      "file": "Part_Tail_0.obj",
+      "verts": 195,
+      "polys": 194,
+      "tris": 312
+    },
+    "Tail_1": {
+      "file": "Part_Tail_1.obj",
+      "verts": 438,
+      "polys": 494,
+      "tris": 862
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

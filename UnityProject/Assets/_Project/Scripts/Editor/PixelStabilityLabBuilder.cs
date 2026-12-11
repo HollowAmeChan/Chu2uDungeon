@@ -122,6 +122,8 @@ namespace Chu2uDungeon.Editor
             Chu2uCoreAssetsBuilder.RebuildBuxianghuolaSwimsuitPrefab();
             Chu2uCoreAssetsBuilder.RebuildIzayoiPrefab();
             Chu2uCoreAssetsBuilder.RebuildMizukiPrefab();
+            Chu2uCoreAssetsBuilder.RebuildMizukiWitchPrefab();
+            Chu2uCoreAssetsBuilder.RebuildMizukiJiraiPrefab();
             Chu2uCoreAssetsBuilder.RebuildLikoPrefab();
 
             var existing = SceneManager.GetSceneByPath(ScenePath);
@@ -211,7 +213,7 @@ namespace Chu2uDungeon.Editor
             // ZONE 1: CHARACTERS (0, 0, 0) — Unified neutral studio floor, ZERO walls, 1 character per row!
             // =========================================================================
             var zoneChars = MakeZoneRoot("Zone1_Characters", Vector3.zero);
-            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0.75f, -0.14f, -16.0f), new Vector3(20.5f, 0.28f, 48.0f), studioFloorMat);
+            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0.75f, -0.14f, -22.0f), new Vector3(20.5f, 0.28f, 62.0f), studioFloorMat);
             // Subtle hairline lane dividers between character rows (7 slots: Raw / Idle / Walk / Happy / Back / 16D / WeaponShowcase!)
             AddFloorBox(zoneChars.transform, "RowDivider_0_1", new Vector3(0.75f, 0.002f,  0.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_1_2", new Vector3(0.75f, 0.002f, -1.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
@@ -227,6 +229,10 @@ namespace Chu2uDungeon.Editor
             AddFloorBox(zoneChars.transform, "RowDivider_11_12", new Vector3(0.75f, 0.002f, -27.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_12_13", new Vector3(0.75f, 0.002f, -30.30f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_13_14", new Vector3(0.75f, 0.002f, -32.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_14_15", new Vector3(0.75f, 0.002f, -35.50f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_15_16", new Vector3(0.75f, 0.002f, -38.10f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_16_17", new Vector3(0.75f, 0.002f, -40.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_17_18", new Vector3(0.75f, 0.002f, -43.30f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
 
             // --- Row 0 (z = +2.2): Komatsu Midori (小松绿) ---
             var rowKomatsu = new GameObject("Row00_KomatsuMidori").transform;
@@ -1116,6 +1122,266 @@ namespace Chu2uDungeon.Editor
                 SpawnXiaoRei("06_XiaoRei_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
+            // --- Row 15 (z = -36.8): MizukiWitch (弥月 · 魔女服) ---
+            var rowMizukiWitch = new GameObject("Row15_MizukiWitch").transform;
+            rowMizukiWitch.SetParent(zoneChars.transform, false);
+            rowMizukiWitch.localPosition = new Vector3(0f, 0f, -36.8f);
+
+            var rawMizukiWitch = BuildOrLoadRawTripoCharacterModel("MizukiWitch");
+            if (rawMizukiWitch != null)
+            {
+                var rawRoot = new GameObject("00_MizukiWitch_RawTripo_1.39m");
+                rawRoot.transform.SetParent(rowMizukiWitch, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawMizukiWitch.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.393f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawMizukiWitch.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var mizukiWitchPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_MizukiWitch.prefab");
+            if (mizukiWitchPrefab != null)
+            {
+                void SpawnMizukiWitch(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(mizukiWitchPrefab, rowMizukiWitch);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnMizukiWitch("01_MizukiWitch_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizukiWitch("02_MizukiWitch_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnMizukiWitch("03_MizukiWitch_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnMizukiWitch("04_MizukiWitch_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizukiWitch("05_MizukiWitch_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnMizukiWitch("06_MizukiWitch_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 16 (z = -39.4): MizukiJirai (弥月 · 地雷服) ---
+            var rowMizukiJirai = new GameObject("Row16_MizukiJirai").transform;
+            rowMizukiJirai.SetParent(zoneChars.transform, false);
+            rowMizukiJirai.localPosition = new Vector3(0f, 0f, -39.4f);
+
+            var rawMizukiJirai = BuildOrLoadRawTripoCharacterModel("MizukiJirai");
+            if (rawMizukiJirai != null)
+            {
+                var rawRoot = new GameObject("00_MizukiJirai_RawTripo_1.45m");
+                rawRoot.transform.SetParent(rowMizukiJirai, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawMizukiJirai.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.450f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawMizukiJirai.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var mizukiJiraiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_MizukiJirai.prefab");
+            if (mizukiJiraiPrefab != null)
+            {
+                void SpawnMizukiJirai(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(mizukiJiraiPrefab, rowMizukiJirai);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnMizukiJirai("01_MizukiJirai_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizukiJirai("02_MizukiJirai_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnMizukiJirai("03_MizukiJirai_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnMizukiJirai("04_MizukiJirai_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizukiJirai("05_MizukiJirai_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnMizukiJirai("06_MizukiJirai_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 17 (z = -42.0): HazelChef (灰泽满 · 厨娘服) ---
+            var rowHazelChef = new GameObject("Row17_HazelChef").transform;
+            rowHazelChef.SetParent(zoneChars.transform, false);
+            rowHazelChef.localPosition = new Vector3(0f, 0f, -42.0f);
+
+            var rawHazelChef = BuildOrLoadRawTripoCharacterModel("HazelChef");
+            if (rawHazelChef != null)
+            {
+                var rawRoot = new GameObject("00_HazelChef_RawTripo_1.24m");
+                rawRoot.transform.SetParent(rowHazelChef, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawHazelChef.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.24f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawHazelChef.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var hazelChefPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_HazelChef.prefab");
+            if (hazelChefPrefab != null)
+            {
+                void SpawnHazelChef(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(hazelChefPrefab, rowHazelChef);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnHazelChef("01_HazelChef_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelChef("02_HazelChef_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnHazelChef("03_HazelChef_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnHazelChef("04_HazelChef_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelChef("05_HazelChef_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnHazelChef("06_HazelChef_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 18 (z = -44.6): HazelWhiteDress (灰泽满 · 白连衣裙) ---
+            var rowHazelWhiteDress = new GameObject("Row18_HazelWhiteDress").transform;
+            rowHazelWhiteDress.SetParent(zoneChars.transform, false);
+            rowHazelWhiteDress.localPosition = new Vector3(0f, 0f, -44.6f);
+
+            var rawHazelWhiteDress = BuildOrLoadRawTripoCharacterModel("HazelWhiteDress");
+            if (rawHazelWhiteDress != null)
+            {
+                var rawRoot = new GameObject("00_HazelWhiteDress_RawTripo_1.18m");
+                rawRoot.transform.SetParent(rowHazelWhiteDress, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawHazelWhiteDress.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.182f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawHazelWhiteDress.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var hazelWhiteDressPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_HazelWhiteDress.prefab");
+            if (hazelWhiteDressPrefab != null)
+            {
+                void SpawnHazelWhiteDress(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(hazelWhiteDressPrefab, rowHazelWhiteDress);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnHazelWhiteDress("01_HazelWhiteDress_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelWhiteDress("02_HazelWhiteDress_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnHazelWhiteDress("03_HazelWhiteDress_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnHazelWhiteDress("04_HazelWhiteDress_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelWhiteDress("05_HazelWhiteDress_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnHazelWhiteDress("06_HazelWhiteDress_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
             // =========================================================================
             // ZONE 2: FANS & MONSTERS (34, 0, 0) — Cosmic Cats + Chlorophyll + PinkAxolotl (Adult / Baby / HatchEgg)!
             // =========================================================================
@@ -1678,6 +1944,10 @@ namespace Chu2uDungeon.Editor
                 ("Kloa",                 "克罗雅",           TheaterCharacterCategory.Streamer, kloaPrefab,         "Theater_12_Kloa",                 new Vector3(0.45f, 0.35f, -29.0f)),
                 ("KuonRei",              "久远澪",           TheaterCharacterCategory.SpHidden, kuonReiPrefab,      "Theater_13_KuonRei",              new Vector3(0.45f, 0.35f, -31.6f)),
                 ("XiaoRei",              "小澪",             TheaterCharacterCategory.SpHidden, xiaoReiPrefab,      "Theater_14_XiaoRei",              new Vector3(0.45f, 0.35f, -34.2f)),
+                ("MizukiWitch",          "弥月(魔女服)",     TheaterCharacterCategory.Streamer, mizukiWitchPrefab,  "Theater_15_MizukiWitch",          new Vector3(0.45f, 0.35f, -36.8f)),
+                ("MizukiJirai",          "弥月(地雷服)",     TheaterCharacterCategory.Streamer, mizukiJiraiPrefab,  "Theater_16_MizukiJirai",          new Vector3(0.45f, 0.35f, -39.4f)),
+                ("HazelChef",            "灰泽满(厨娘服)",   TheaterCharacterCategory.Streamer, hazelChefPrefab,    "Theater_17_HazelChef",            new Vector3(0.45f, 0.35f, -42.0f)),
+                ("HazelWhiteDress",      "灰泽满(白连衣裙)", TheaterCharacterCategory.Streamer, hazelWhiteDressPrefab, "Theater_18_HazelWhiteDress",   new Vector3(0.45f, 0.35f, -44.6f)),
             };
             var theaterActors = new GameObject[theaterSpecs.Length];
             var theaterEntries = new TheaterCharacterEntry[theaterSpecs.Length];

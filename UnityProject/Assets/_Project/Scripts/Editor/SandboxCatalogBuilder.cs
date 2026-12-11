@@ -68,6 +68,18 @@ namespace Chu2uDungeon.Editor
                 speciesGroupId = "Hazel", footprintRadius = 0.36f, pickHeight = 1.30f,
                 extraCaps = SandboxCapabilityFlags.VariantGroup
             },
+            ["HazelChef"] = new ActorMetaPreset
+            {
+                displayName = "灰泽满(厨娘服)", category = SandboxActorCategory.Streamer,
+                speciesGroupId = "Hazel", footprintRadius = 0.36f, pickHeight = 1.30f,
+                extraCaps = SandboxCapabilityFlags.VariantGroup
+            },
+            ["HazelWhiteDress"] = new ActorMetaPreset
+            {
+                displayName = "灰泽满(白连衣裙)", category = SandboxActorCategory.Streamer,
+                speciesGroupId = "Hazel", footprintRadius = 0.36f, pickHeight = 1.30f,
+                extraCaps = SandboxCapabilityFlags.VariantGroup
+            },
             ["Izayoi"] = new ActorMetaPreset
             {
                 displayName = "十六萤", category = SandboxActorCategory.Streamer,
@@ -76,7 +88,20 @@ namespace Chu2uDungeon.Editor
             ["Mizuki"] = new ActorMetaPreset
             {
                 displayName = "弥月", category = SandboxActorCategory.Streamer,
-                speciesGroupId = "Mizuki", footprintRadius = 0.36f, pickHeight = 1.32f
+                speciesGroupId = "Mizuki", footprintRadius = 0.36f, pickHeight = 1.32f,
+                extraCaps = SandboxCapabilityFlags.VariantGroup
+            },
+            ["MizukiWitch"] = new ActorMetaPreset
+            {
+                displayName = "弥月(魔女服)", category = SandboxActorCategory.Streamer,
+                speciesGroupId = "Mizuki", footprintRadius = 0.36f, pickHeight = 1.44f,
+                extraCaps = SandboxCapabilityFlags.VariantGroup
+            },
+            ["MizukiJirai"] = new ActorMetaPreset
+            {
+                displayName = "弥月(地雷服)", category = SandboxActorCategory.Streamer,
+                speciesGroupId = "Mizuki", footprintRadius = 0.36f, pickHeight = 1.45f,
+                extraCaps = SandboxCapabilityFlags.VariantGroup
             },
             ["Diudiu"] = new ActorMetaPreset
             {

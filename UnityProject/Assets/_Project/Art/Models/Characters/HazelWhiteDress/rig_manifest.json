@@ -1,0 +1,385 @@
+{
+  "character": "HazelWhiteDress",
+  "source_raw_obj": "Mesh_HazelWhiteDress_RawTripo.obj",
+  "pipeline_version": "SOP_v3.2_SculptedWhiteDress_16Color_RomanCurl",
+  "total_height_m": 1.196,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.33184,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.692,
+      0.0
+    ],
+    "TwinTailL_0": [
+      0.18162,
+      0.67174,
+      0.13999
+    ],
+    "TwinTailL_1": [
+      0.14626,
+      0.59568,
+      0.1645
+    ],
+    "ArmL": [
+      0.06564,
+      0.59742,
+      0.01907
+    ],
+    "ArmR": [
+      -0.06565,
+      0.59742,
+      0.01907
+    ],
+    "LegL": [
+      0.09363,
+      0.35459,
+      0.02482
+    ],
+    "LegR": [
+      -0.09347,
+      0.35459,
+      0.02503
+    ],
+    "FacePlate": [
+      0.0,
+      0.692,
+      0.0
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.33184,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.692,
+      0.0
+    ],
+    "TwinTailL_0": [
+      -0.18162,
+      0.67174,
+      0.13999
+    ],
+    "TwinTailL_1": [
+      -0.14626,
+      0.59568,
+      0.1645
+    ],
+    "ArmL": [
+      -0.06564,
+      0.59742,
+      0.01907
+    ],
+    "ArmR": [
+      0.06565,
+      0.59742,
+      0.01907
+    ],
+    "LegL": [
+      -0.09363,
+      0.35459,
+      0.02482
+    ],
+    "LegR": [
+      0.09347,
+      0.35459,
+      0.02503
+    ],
+    "FacePlate": [
+      -0.0,
+      0.692,
+      0.0
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "TwinTailL_1": [
+      0.00079,
+      -0.08498,
+      -0.00251
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "verts": 706,
+      "faces": 859,
+      "tris": 1295,
+      "pivot_unity": [
+        -0.0,
+        0.33184,
+        0.0
+      ]
+    },
+    "Hair": {
+      "verts": 1160,
+      "faces": 1293,
+      "tris": 2260,
+      "pivot_unity": [
+        -0.0,
+        0.692,
+        0.0
+      ]
+    },
+    "HeadAcc": {
+      "verts": 70,
+      "faces": 76,
+      "tris": 128,
+      "pivot_unity": [
+        -0.0,
+        0.692,
+        0.0
+      ]
+    },
+    "TwinTailL_0": {
+      "verts": 175,
+      "faces": 213,
+      "tris": 338,
+      "pivot_unity": [
+        -0.18162,
+        0.67174,
+        0.13999
+      ]
+    },
+    "TwinTailL_1": {
+      "verts": 245,
+      "faces": 287,
+      "tris": 486,
+      "pivot_unity": [
+        -0.14626,
+        0.59568,
+        0.1645
+      ]
+    },
+    "ArmL": {
+      "verts": 89,
+      "faces": 102,
+      "tris": 174,
+      "pivot_unity": [
+        -0.06564,
+        0.59742,
+        0.01907
+      ]
+    },
+    "ArmR": {
+      "verts": 87,
+      "faces": 98,
+      "tris": 170,
+      "pivot_unity": [
+        0.06565,
+        0.59742,
+        0.01907
+      ]
+    },
+    "LegL": {
+      "verts": 276,
+      "faces": 297,
+      "tris": 542,
+      "pivot_unity": [
+        -0.09363,
+        0.35459,
+        0.02482
+      ]
+    },
+    "LegR": {
+      "verts": 276,
+      "faces": 298,
+      "tris": 542,
+      "pivot_unity": [
+        0.09347,
+        0.35459,
+        0.02503
+      ]
+    },
+    "Head": {
+      "verts": 146,
+      "faces": 144,
+      "tris": 286,
+      "pivot_unity": [
+        0.0,
+        0.692,
+        0.0
+      ]
+    },
+    "FacePlate": {
+      "verts": 45,
+      "faces": 32,
+      "tris": 64,
+      "pivot_unity": [
+        0.0,
+        0.692,
+        0.0
+      ]
+    }
+  },
+  "palette": [
+    {
+      "index": 0,
+      "name": "SkinIvory",
+      "rgb": [
+        252,
+        226,
+        212
+      ]
+    },
+    {
+      "index": 1,
+      "name": "HairSilver",
+      "rgb": [
+        206,
+        210,
+        216
+      ]
+    },
+    {
+      "index": 2,
+      "name": "HairSilverShade",
+      "rgb": [
+        166,
+        172,
+        182
+      ]
+    },
+    {
+      "index": 3,
+      "name": "HairMintSoft",
+      "rgb": [
+        152,
+        200,
+        184
+      ]
+    },
+    {
+      "index": 4,
+      "name": "DressWhite",
+      "rgb": [
+        248,
+        250,
+        255
+      ]
+    },
+    {
+      "index": 5,
+      "name": "DressIceTint",
+      "rgb": [
+        220,
+        226,
+        242
+      ]
+    },
+    {
+      "index": 6,
+      "name": "DressCoolShadow",
+      "rgb": [
+        188,
+        198,
+        222
+      ]
+    },
+    {
+      "index": 7,
+      "name": "CherryRed",
+      "rgb": [
+        210,
+        42,
+        54
+      ]
+    },
+    {
+      "index": 8,
+      "name": "CherryRedDark",
+      "rgb": [
+        154,
+        30,
+        42
+      ]
+    },
+    {
+      "index": 9,
+      "name": "CherryLeaf",
+      "rgb": [
+        96,
+        158,
+        92
+      ]
+    },
+    {
+      "index": 10,
+      "name": "RibbonCharcoal",
+      "rgb": [
+        52,
+        56,
+        70
+      ]
+    },
+    {
+      "index": 11,
+      "name": "RibbonDark",
+      "rgb": [
+        34,
+        38,
+        48
+      ]
+    },
+    {
+      "index": 12,
+      "name": "LoaferUpper",
+      "rgb": [
+        58,
+        62,
+        78
+      ]
+    },
+    {
+      "index": 13,
+      "name": "LoaferSole",
+      "rgb": [
+        36,
+        40,
+        52
+      ]
+    },
+    {
+      "index": 14,
+      "name": "StudGold",
+      "rgb": [
+        236,
+        196,
+        96
+      ]
+    },
+    {
+      "index": 15,
+      "name": "SockRim",
+      "rgb": [
+        204,
+        212,
+        228
+      ]
+    }
+  ]
+}

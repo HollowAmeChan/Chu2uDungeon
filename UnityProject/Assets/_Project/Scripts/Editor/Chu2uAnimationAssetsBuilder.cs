@@ -247,9 +247,13 @@ namespace Chu2uDungeon.Editor
                 "BuxianghuolaSwimsuit" => "Weapon_KaguraSuzu_Body.obj",
                 "Hazel" => "Weapon_Megaphone.obj",
                 "HazelSchool" => "Weapon_Megaphone.obj",
+                "HazelChef" => "Weapon_Megaphone.obj",
+                "HazelWhiteDress" => "Weapon_Megaphone.obj",
                 "Izayoi" => "Weapon_IzayoiKatana.obj",
                 "Liko" => "Weapon_LikoAlienPistol.obj",
                 "Mizuki" => "Weapon_PrimogemCrystal.obj",
+                "MizukiWitch" => "Weapon_PrimogemCrystal.obj",
+                "MizukiJirai" => "Weapon_PrimogemCrystal.obj",
                 _ => null
             };
             if (!string.IsNullOrEmpty(signatureObj))

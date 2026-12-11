@@ -184,6 +184,12 @@ MonoBehaviour:
   - characterId: HazelSchool
     defaultRightWeaponId: Megaphone
     defaultLeftWeaponId: 
+  - characterId: HazelChef
+    defaultRightWeaponId: Megaphone
+    defaultLeftWeaponId: 
+  - characterId: HazelWhiteDress
+    defaultRightWeaponId: Megaphone
+    defaultLeftWeaponId: 
   - characterId: Izayoi
     defaultRightWeaponId: IzayoiKatana
     defaultLeftWeaponId: 
@@ -191,5 +197,11 @@ MonoBehaviour:
     defaultRightWeaponId: LikoAlienPistol
     defaultLeftWeaponId: 
   - characterId: Mizuki
+    defaultRightWeaponId: PrimogemCrystal
+    defaultLeftWeaponId: 
+  - characterId: MizukiWitch
+    defaultRightWeaponId: PrimogemCrystal
+    defaultLeftWeaponId: 
+  - characterId: MizukiJirai
     defaultRightWeaponId: PrimogemCrystal
     defaultLeftWeaponId: 

@@ -376,8 +376,12 @@ namespace Chu2uDungeon.Editor
             BuildBuxianghuolaSwimsuitArticulatedPrefab(mats.FootShadow);
             BuildHazelArticulatedPrefab(mats.FootShadow);
             BuildHazelSchoolArticulatedPrefab(mats.FootShadow);
+            BuildHazelChefArticulatedPrefab(mats.FootShadow);
+            BuildHazelWhiteDressArticulatedPrefab(mats.FootShadow);
             BuildIzayoiArticulatedPrefab(mats.FootShadow);
             BuildMizukiArticulatedPrefab(mats.FootShadow);
+            BuildMizukiWitchArticulatedPrefab(mats.FootShadow);
+            BuildMizukiJiraiArticulatedPrefab(mats.FootShadow);
             BuildLikoArticulatedPrefab(mats.FootShadow);
             BuildKloaArticulatedPrefab(mats.FootShadow);
             BuildKuonReiArticulatedPrefab(mats.FootShadow);
@@ -3989,12 +3993,48 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void RebuildMizukiWitchPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildMizukiWitchArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildMizukiJiraiPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildMizukiJiraiArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         public static void RebuildHazelSchoolPrefab()
         {
             Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
             if (shadowMat == null)
                 throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
             BuildHazelSchoolArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildHazelChefPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildHazelChefArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildHazelWhiteDressPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildHazelWhiteDressArticulatedPrefab(shadowMat);
             AssetDatabase.SaveAssets();
         }
 
@@ -4084,9 +4124,29 @@ namespace Chu2uDungeon.Editor
             BuildArticulatedChibiPrefab("Mizuki", shadowMaterial, hasTail: false, rigPhase: 0.48f);
         }
 
+        private static void BuildMizukiWitchArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("MizukiWitch", shadowMaterial, hasTail: true, rigPhase: 0.56f, faceAndOverrideSource: "Mizuki", tailAsBackHair: true);
+        }
+
+        private static void BuildMizukiJiraiArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("MizukiJirai", shadowMaterial, hasTail: false, rigPhase: 0.64f, faceAndOverrideSource: "Mizuki");
+        }
+
         private static void BuildHazelSchoolArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("HazelSchool", shadowMaterial, hasTail: false, rigPhase: 0.44f, faceAndOverrideSource: "Hazel");
+        }
+
+        private static void BuildHazelChefArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("HazelChef", shadowMaterial, hasTail: false, rigPhase: 0.22f, faceAndOverrideSource: "Hazel");
+        }
+
+        private static void BuildHazelWhiteDressArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("HazelWhiteDress", shadowMaterial, hasTail: false, rigPhase: 0.78f, faceAndOverrideSource: "Hazel");
         }
 
         private static void BuildLikoArticulatedPrefab(Material shadowMaterial)

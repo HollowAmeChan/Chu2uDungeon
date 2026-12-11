@@ -44,12 +44,32 @@ MonoBehaviour:
     pickHeight: 1.3
     defaultScale: 1
     capabilities: 1013
+  - actorId: HazelChef
+    displayName: "\u7070\u6CFD\u6EE1(\u53A8\u5A18\u670D)"
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 6963124557948462579, guid: dd39f94ac28ddfd4bb572c7286dc00e0, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
   - actorId: HazelSchool
     displayName: "\u7070\u6CFD\u6EE1(\u6821\u670D)"
     category: 0
     speciesGroupId: Hazel
     affiliatedStreamerId: 
     prefab: {fileID: 70692898624561080, guid: 202286b81bc02de4c8bbecea688f042d, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: HazelWhiteDress
+    displayName: "\u7070\u6CFD\u6EE1(\u767D\u8FDE\u8863\u88D9)"
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 3093061133151527574, guid: 49528fd230c929d419ce39af88461005, type: 3}
     footprintRadius: 0.36
     pickHeight: 1.3
     defaultScale: 1
@@ -103,7 +123,27 @@ MonoBehaviour:
     footprintRadius: 0.36
     pickHeight: 1.32
     defaultScale: 1
-    capabilities: 757
+    capabilities: 1013
+  - actorId: MizukiJirai
+    displayName: "\u5F25\u6708(\u5730\u96F7\u670D)"
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 8400630746952955425, guid: 7cc78232f05ba20478186a224b413d30, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.45
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: MizukiWitch
+    displayName: "\u5F25\u6708(\u9B54\u5973\u670D)"
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 956887004063686509, guid: ec088426f1bda4242b1d13b05f81eb8e, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.44
+    defaultScale: 1
+    capabilities: 1013
   - actorId: Sumire
     displayName: "\u679D\u5807"
     category: 0
