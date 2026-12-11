@@ -532,22 +532,35 @@ def build_witch_hat_assembly(crown_y, ear_x_abs, scale):
             wv.append(p)
         brim_idx.append(row)
 
-    # Connect consecutive annular rings cleanly with verified outward normals
+    # Connect consecutive annular rings with 100% tilt-exact outward normals (zero backface flipping on tilted rear brim!)
     ring_pair_slots = [IDX_WITCH_MAIN, IDX_WITCH_MAIN, IDX_WITCH_SHADE, IDX_WITCH_SHADE, IDX_WITCH_SHADE, IDX_WITCH_SHADE]
-    annulus_mid_r = 0.5 * (r_in_x + r_out_x)
+    # Exact brim local +Y up vector after rotating by (brim_tilt_x, brim_tilt_z)
+    up_x0 = 0.0
+    up_y1 = math.cos(brim_tilt_x)
+    up_z1 = math.sin(brim_tilt_x)
+    brim_up = np.array([-up_y1 * math.sin(brim_tilt_z), up_y1 * math.cos(brim_tilt_z), up_z1], dtype=np.float32)
+    brim_center = np.array([0.0, brim_y - 0.5 * brim_thick, hat_cz], dtype=np.float32)
+
     for k in range(len(brim_rings)):
         k2 = (k + 1) % len(brim_rings)
         sl = ring_pair_slots[k]
         for i in range(n_seg):
             i2 = (i + 1) % n_seg
             a, b, c, d = brim_idx[k][i], brim_idx[k][i2], brim_idx[k2][i2], brim_idx[k2][i]
-            # Expected outward vector from brim mid-torus core
-            th = (2.0 * math.pi * (i + 0.5)) / float(n_seg)
-            core = np.array([annulus_mid_r * math.cos(th), brim_y - 0.5 * brim_thick, hat_cz + annulus_mid_r * math.sin(th)], dtype=np.float32)
-            p0, p1, p2 = np.array(wv[a]), np.array(wv[b]), np.array(wv[d])
-            fn = np.cross(p1 - p0, p2 - p0)
-            out_dir = ((p0 + p1 + p2) / 3.0) - core
-            if float(np.dot(fn, out_dir)) >= 0.0:
+            p0, p1, p2, p3 = np.array(wv[a]), np.array(wv[b]), np.array(wv[c]), np.array(wv[d])
+            fn = np.cross(p1 - p0, p3 - p0)
+            fc = 0.25 * (p0 + p1 + p2 + p3)
+            rad_xz = fc - brim_center
+            rad_xz[1] = 0.0
+            if k in (0, 1):
+                expected = brim_up          # Top surface of brim -> always points along tilted +Up!
+            elif k == 2:
+                expected = rad_xz           # Outer brim edge -> always points radially outward!
+            elif k in (3, 4):
+                expected = -brim_up         # Bottom underside of brim -> always points along tilted -Up!
+            else:
+                expected = -rad_xz          # Inner collar inside head -> always points radially inward!
+            if float(np.dot(fn, expected)) >= 0.0:
                 wf.append([a, b, c, d])
             else:
                 wf.append([a, d, c, b])
