@@ -2,12 +2,18 @@
 
 <p align="center">
   <a href="https://hollowamechan.github.io/Chu2uDungeon/">
-    <img src="https://img.shields.io/badge/%F0%9F%8E%AE_%E7%BD%91%E9%A1%B5%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-Play_in_Browser_(10.2MB)-7CE875?style=for-the-badge" alt="网页在线试玩" />
+    <img src="https://img.shields.io/badge/%F0%9F%8E%AE_%E7%BD%91%E9%A1%B5%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-Play_in_Browser-7CE875?style=for-the-badge" alt="网页在线试玩" />
+  </a>
+  &nbsp;
+  <a href="https://hollowamechan.github.io/Chu2uDungeon/lab/">
+    <img src="https://img.shields.io/badge/%F0%9F%A7%AA_Pixel_Lab_%E8%AF%95%E9%AA%8C%E5%9C%BA-Character_%26_Sandbox_Lab-7CC4F8?style=for-the-badge" alt="Pixel Lab 试验场" />
   </a>
 </p>
 
 <p align="center">
-  <strong>▶ <a href="https://hollowamechan.github.io/Chu2uDungeon/">点击这里直接打开网页版即点即玩（免下载 · WebGL）</a></strong>
+  <strong>▶ <a href="https://hollowamechan.github.io/Chu2uDungeon/">点击打开主线迷宫网页版（免下载 · WebGL）</a></strong>
+  &nbsp;｜&nbsp;
+  <strong>🧪 <a href="https://hollowamechan.github.io/Chu2uDungeon/lab/">点击直接进入 Pixel Lab 角色/粉丝试验场与自由区</a></strong>
 </p>
 
 > **非商用同人声明**：本项目为 VirtuaReal 28 期生 **羽啾（Chu2u）** 主角的**非官方、完全免费粉丝同人 DRPG**，仅用于学习与同好交流，不包含任何提取自官方的立绘、Live2D、模型或音频资源。
@@ -30,12 +36,19 @@
 
 ## 网页版一键发布流程
 
-1. 在 Unity 菜单点击 **`Chu2uDungeon > M4 > Build WebGL Player`**（产物输出至 `Builds/WebGL`，整包约 `10.2 MB`）。
+1. 构建主线迷宫：在 Unity 菜单点击 **`Chu2uDungeon > M4 > Build WebGL Player`**（输出至 `Builds/WebGL`）；
+   构建 Lab 试验场：在 Unity 菜单点击 **`Chu2u > Pixel World > Build lab WebGL`**（输出至 `Builds/PixelLabWebGL`）。
 2. 在仓库根目录执行：
    ```powershell
-   .\Tools\publish_webgl_pages.ps1
+   # 仅更新 /lab/ 试验场（自动保留远端主线迷宫）
+   .\Tools\publish_webgl_pages.ps1 -Target Lab
+
+   # 或同时发布主线迷宫 (/) 与试验场 (/lab/)
+   .\Tools\publish_webgl_pages.ps1 -Target All
    ```
-   脚本会自动套用暗色 16:9 网页模板并将构建产物推送到独立的 `gh-pages` 分支（保持 `main` 纯净源代码），触发 GitHub Pages 自动部署至 `https://hollowamechan.github.io/Chu2uDungeon/`。
+   脚本会自动推送至独立的 `gh-pages` 分支（保持 `main` 纯净源代码），触发 GitHub Pages 自动部署至：
+   - 主线迷宫：`https://hollowamechan.github.io/Chu2uDungeon/`
+   - Lab 试验场：`https://hollowamechan.github.io/Chu2uDungeon/lab/`
 
 ## 工程结构
 
