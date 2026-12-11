@@ -1,6 +1,6 @@
-# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v3.1 · 双参考分权 + 保原UV限色量化 + 通用弹簧挂件 + 双面渲染）
+# Chu2uDungeon 角色资产创建与修改标准作业规范（SOP v3.2 · 15 角色量产沉淀版）
 
-> **生效状态**：正式生产规范 v3.1（已由 SP 隐藏角色 **丢丢不丢丢 `Diudiu`** 与 **不响嚯啦 `Buxianghuola`** 全链路实机验证并锁版固化）  
+> **生效状态**：正式生产规范 v3.2（已在 **15 套可操作角色与皮肤**全链路实机验证并固化：`KomatsuMidori / Chu2u / Chu2uAlien / Sumire / Diudiu / Buxianghuola / BuxianghuolaSwimsuit / Hazel / HazelSchool / Izayoi / Mizuki / Liko / Kloa / KuonRei / XiaoRei`）  
 > **适用范围**：所有主角 / 同期队友 / SP 隐藏角色的 **新建生产（SOP-A）** 与 **后期微调/迭代（SOP-B）**  
 > **核心铁律 · 双参考彻底分权（严禁“画质降维环”！）**：
 > - **上游生图 & Tripo 重建的唯一风格质感母图**：[KomatsuMidori_ClayLowPoly_StyleMaster.jpg](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/CharacterArchive/KomatsuMidori_ClayLowPoly_StyleMaster.jpg)（镜像：`Docs/References/02_Viridis_小松绿/StyleRef_LowPolyChibi_4View.jpg`）。
@@ -24,7 +24,7 @@
 | **外轮廓描边** | **4 邻域内描边（零外扩变胖）**，`lineDarken = 0.20`（≈ sRGB `0.48`），尖角/1px 细肢 `0.48×` 二次深化 + `18%` 深暖墨锚点 `(0.018, 0.012, 0.024)`；材质 `_OutlineWidth = 0` | `Chu2u_PixelOutlineComposite.shader`、`PixelWorldTypes.cs` |
 | **角色专属内线** | **默认锁定 `柔和内线 (internalLineStrength = 0.65f)`**（深度二阶跃迁 + 深度连续凹折法向），经 `_CameraNormalsTexture.a`（`_InternalOutlineMask = 1`）严格限定在角色像素内部，场景/地板/墙体默认为 `0`（0 外环渗色） | `Chu2u_DepthNormals.hlsl`、`Chu2u_PixelToonLit.shader`、`Chu2u_PixelOutlineComposite.shader` |
 | **光影、阴影与双面渲染（SOP v3.1）** | 4 阶离散 Toon + 阴影吸附；角色 `_ShadowTint = (0.64, 0.68, 0.82)`；关节角色材质（`MakeChibiToon`）默认开启 **`_Cull = 0` 双面渲染**，配合 `ForwardLit` / `DepthNormals` 中的 `FRONT_FACE_SEMANTIC`（`IS_FRONT_VFACE` 背面法线自动翻转），彻底解决倒地/仰视时裙摆内侧、喇叭袖口、单层发片透空问题（WebGL2 GLES3x 零警告） | `Chu2u_PixelToonLit.shader`、`Chu2uCoreAssetsBuilder.cs` |
-| **体态与头身比（终版包围盒锁定）** | **以发顶 `Hair Top = 1.18 m`（不含高帽/呆毛）为统一高度锚点**（含帽最高 `≤ 1.31 m`）；下巴 `Chin Y = 0.675 m`（`[0.63..0.71]`）；头骨 `W×H×D ≈ 0.43×0.44×0.44 m`（`D/W ≈ 1.02` 四向饱满不扁头）；头发外廓宽 **`0.68 m`**（横宽型 **`W/H ≈ 1.22`**，头宽/身宽 **`≈ 1.84×`**）；腿+靴高 **`0.36 m`**、单靴宽 **`0.165 m`**。身体、服装与头发保持 **Faceted 硬面法线**；**面部头骨（`Part_Head.obj`）强制采用球形法线传递（Spherical Normal Transfer）** | `KomatsuMidori_FinalCanonical_4View.png`、`Chibi_Canonical_Proportion_Blueprint.png`、`Tools/audit_character_proportions.py` |
+| **体态与头身比（终版包围盒 + 净颈高锁定，SOP v3.2）** | **以发顶 `Hair Top = 1.18 m`（不含高帽/呆毛；幼态独立角色如 `XiaoRei` 允许 `~1.12 m`）为高度锚点**（含帽最高 `≤ 1.31 m`）；下巴 `Chin Y = 0.675~0.696 m`（幼态 `~0.665 m`）；**外肩/衣领顶 `Shoulder Top = 0.610~0.635 m`**、**臂枢轴 `Arm Pivot Y = 0.51~0.55 m`**、**净颈高 `Chin Y - Shoulder Top = +4.5 ~ +6.6 cm`（严禁肩膀/领口顶进下巴吃掉脖子！）**；独立纯净 `SkinIvory` 圆柱颈半径 `3.1~3.8 cm` 并向上深插头骨至 `~0.730 m`；头骨 `W×H×D ≈ 0.43×0.44×0.44 m`（`D/W ≈ 1.02` 四向饱满不扁头）；头发外廓宽 **`0.68 m`**（横宽型 **`W/H ≈ 1.22`**，头宽/身宽 **`≈ 1.84×`**）；腿+靴高 **`0.36 m`**、单靴宽 **`0.165 m`**。身体、服装与头发保持 **Faceted 硬面法线**；**面部头骨（`Part_Head.obj`）强制采用球形法线传递（Spherical Normal Transfer）** | `KomatsuMidori_FinalCanonical_4View.png`、`Chibi_Canonical_Proportion_Blueprint.png`、`Tools/audit_character_proportions.py` |
 | **共享标准头脸底座（SOP v2.5 铁律）** | **所有新建人形角色必须直接挂载 `_Shared/Canonical_Head.obj` + `_Shared/Canonical_FacePlate.obj`**（仅把 Tripo 生成的 `Part_Hair` 与 `Part_HeadAcc` 拼到标准头骨上，按需微调 Z 对齐保证 `+4.0 cm` 刘海余量）！永久锁定宽平脸颊坡度、`0.433×0.441×0.443 m` 饱满球形法线头骨、UV Swatch 0 自动随角色变肤色，以及 **绝对毫米 FacePlate 常量（`half_w = 0.192 m`, `y_bot = chin + 0.038 m`, `y_top = chin + 0.260 m`）**，彻底根绝不同角色脸颊斜率不一致、俯视眼睛怼出脸外、眼距/眼高漂移和嘴巴空间不足问题 | `Tools/build_shared_canonical_head.py`、`_Shared/Canonical_*.obj`、`Tools/process_chu2u_chibi.py` |
 | **面部球形法线传递（NPR 铁律）** | **`Part_Head.obj` 禁止使用硬面法线！**直接复用已烘焙球形法线的 `_Shared/Canonical_Head.obj`（或自行按球心 `(0, ymin + 0.42·H, zc - 0.10·D)` 计算平滑椭球法线 `normalize(dx, 0.72·dy, dz)` 并以 `ModelImporterNormals.Import` 导入），彻底消除 3/4 与斜俯视角下的脸颊多边形脏影及脸部误触发折角内线 | `Tools/build_shared_canonical_head.py`、`Tools/process_tripo_chibi.py`、`Tools/process_sumire_chibi.py` |
 | **无鞋长袜角色脚部规范（SOP v2.5）** | 对不穿鞋的长袜角色（如羽啾），**严禁**做成扁鸭掌或圆滚滚大球！必须做成**高筒袜柱（`Y = 0..0.212 m`、`W ≈ 0.100~0.110 m`，顶带清晰横条袜口，高度对齐全队 `0.21 m` 底盘锚点）+ 底端沿 `+Z` 顺滑前挤的软袜脚尖**，上方保留短萌裸肤铁丝大腿段；审计时传 `--shoeless` 参数 | `Tools/process_chu2u_chibi.py`、`Tools/audit_character_proportions.py` |
@@ -133,9 +133,11 @@
 - **路线 A（代码超采样转像素，最稳可控）**：继承 [face_atlas_common.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/face_atlas_common.py)，编写 `Tools/generate_<char>_face_sheet.py`，分别在 `1024×1024` / `1024×512` 超采样绘制后 LANCZOS 下采样并清理半透杂边，输出 `Tex_Face_<CharName>_Common_Sheet.png`（`256×256`）与 `Tex_Face_<CharName>_Unique_Sheet.png`（`256×128`）。
 - **路线 B（平涂肤底排图自动扣底提取）**：若手绘/生成了均匀肤色背景的 `4×4` / `4×2` 表情排图，运行 [extract_face_atlas.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/extract_face_atlas.py) 提取为标准透明图集。
 - **头顶情绪泡泡与刀光特效图集**：由 [generate_emotion_and_vfx_sheets.py](file:///d:/Unity_ProjectGame/Chu2uDungeon/Tools/generate_emotion_and_vfx_sheets.py) 统一输出 `Tex_EmotionBubbles_Sheet.png`（`384×512`, `6×8` 格）及 `Tex_Vfx_Slash_Strip.png`、`Tex_Vfx_Action_Strip.png`。
-- **实机踩坑铁律（表情图集必守）**：
+- **实机踩坑铁律（表情图集必守，SOP v3.2 增补）**：
   1. **Premultiplied Alpha 下采样防黑边**：超采样下采样与腮红高斯模糊必须先以目标 RGB + `A=0` 铺底，并执行预乘 Alpha（`RGB *= A`）缩图再反除 `A`，杜绝透明边缘产生暗灰黑环；
-  2. **符号眼严禁深色底框**：`Starry` 星星眼、`CosmicLove` 爱心眼、`CyberHype` 十字星眼等特殊符号眼一律直接画在透明肤底上（带细轮廓线、无深色方底、无写实圆点高光），否则在 `53 px/m` 下会发黑发脏。
+  2. **符号眼严禁深色底框**：`Starry` 星星眼、`CosmicLove` 爱心眼、`CyberHype` 十字星眼等特殊符号眼一律直接画在透明肤底上（带细轮廓线、无深色方底、无写实圆点高光），否则在 `53 px/m` 下会发黑发脏；
+  3. **异色瞳角色的特殊符号眼必须左右同色（`Mizuki` 实机定案）**：正常虹膜严格保留左右异色（如左淡紫 / 右玫瑰粉），但爱心眼、星星眼、数据扫描符等特殊符号眼**严禁画成异色**，必须左右统一同色（如经典爱心眼统一亮樱粉色 `RGB(244, 110, 168)`、扫描光符统一冰青白），否则观感割裂；
+  4. **豆豆眉 / 短眉必须高对比加粗加深（`Izayoi` 实机定案）**：`53 px/m` 透刘海后浅色细豆豆眉极易消失导致表情木讷，必须使用深可可/睫毛主墨色加宽加厚，并按情绪拉开倾斜角与高低（如气鼓鼓陡斜、委屈八字、惊喜高抬）；可爱系角色（如 `Izayoi`）的 `Idle / Battle / Angry` 保持柔和弧睫与嘟嘴，避免画凶。
 
 ---
 
@@ -174,8 +176,9 @@
 - [ ] **24 套双图集表情与情绪泡泡全检**：切入演播台 `[T]` 逐格检查通用 `0..15` 与角色特化 `16..23`（含 `Dizzy / DefeatKO / Starry / Blank` 几何眼）及 8 种 12 FPS 情绪泡泡，确认无高光质感统一、粗眉不丢失、嘴巴干净；
 - [ ] **20 套通用动画、12 FPS 零蠕动与地板防穿透验收**：20 套动作与 5 条物理运动轨均严格按 `1/53 m` 整像素与 12 FPS 拍点步进；在 `Sleep / Faint / Defeat` 倒地及急停冲刺下，双马尾与尾巴真实甩动且 **0 穿透地板**；
 - [ ] **归档与回归**：
-  - 输出并保存 `Docs/Design/CharacterArchive/<CharName>_Golden_MultiView_Archive.png` 与 `<CharName>_8Expressions_Live_Showcase.png`；
-  - 确认 WebGL2 GLES3x 下 0 Shader 编译错误（`CheckShaders()`）、0 Console 报错、Play Mode 已退出、全部 EditMode 单元测试通过（`73/73` PASS，含 `PixelSpringBone` 地面防穿透、`ChibiAnimLibrary` 与 `AuraNoiseVfx` 着色器编译测试）、UTF-8 校验 `UTF8_BAD=0` 后提交。
+  - 输出并保存 `Docs/Design/CharacterArchive/<CharName>_FinalCanonical_4View.png`、`<CharName>_Golden_MultiView_Archive.png` 与 `<CharName>_24Expressions_Live_Showcase.png`；
+  - **新增颈肩与切缝专项核验（SOP v3.2 强制！）**：在正/3/4/侧/背四视图与 `WeaponShowcase` / `Victory` 极限抬臂帧中，逐一确认①净颈高 `Chin Y - Shoulder Top ∈ [+4.5, +6.6] cm` 清晰露颈；②肩袖连接处 `0` 错位台阶、`0` 裂口、`0` 重叠三角；③前发贴额无悬空/无被头骨吞没、侧发贴颊零穿模；④所有 `53 px/m` 悬浮/头顶/背挂件在 `34°` 斜俯视角下饱满醒目；
+  - 确认 WebGL2 GLES3x 下 0 Shader 编译错误（`CheckShaders()`）、0 Console 报错、Play Mode 已退出、全部 EditMode 单元测试通过（含 `PixelSpringBone`、`PixelFloatingFollowNode`、`ChibiAnimLibrary` 与 `SandboxCatalog` 回归测试）、UTF-8 校验 `UTF8_BAD=0` 后提交。
 
 ---
 
@@ -266,10 +269,68 @@ UnityProject/Assets/_Project/
 
 ---
 
-## 九、专武、无重力软体与防御力场协同约束（联动 `Character_Signature_Weapon_And_Prop_Spec.md` v1.5）
+## 九、专武、无重力软体与防御力场协同约束（联动 `Character_Signature_Weapon_And_Prop_Spec.md` v1.6）
 
 新增角色、新皮肤或新武器接入本管线时，须同步遵守 [Character_Signature_Weapon_And_Prop_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Character_Signature_Weapon_And_Prop_Spec.md) 中的实战定案：
-1. **无专武不硬造**：尚未定案专武的新角色默认回退 `PlaceholderWand`，待确定后再热绑定至 `CharacterWeaponCatalog`。
+1. **无专武不硬造**：尚未定案专武的新角色默认回退 `PlaceholderWand`，待确定后再热绑定至 `CharacterWeaponCatalog`；非战斗向生活道具（如记录夹）不强塞作专武，同角色换装优先共用标志性战斗专武（如 `HazelSchool` 与 `Hazel` 共用 `Megaphone`）。
 2. **防御统一用前向力场护盾，不挂实体左盾**：`Guard` 为空手双手交叉护身 + `GuardBarrierSocket` 投射 `Chu2u/PixelGuardBarrierVfx` 半透六边形弧面力场，`HandLSocket` 默认保持空置以保护角色剪影与大袖/双马尾观感。
-3. **软体曲面道具用光滑解析法线 + 充棉刚度区间**：布艺/抱枕类曲面武器使用光滑法线 + 点滤 UV 印花避免 `InnerCrease` 竖线；无重力软枕按充棉手感控制刚度与限角（`gravity = 0, zeroGravityFloat = true, stiffness ≈ 0.50, maxCone ≈ 11~12°`），体积守恒挤伸仅挂视觉叶节点且严格锁步 12 FPS。
+3. **软体曲面道具与急跟随悬浮宝石**：布艺/抱枕类曲面武器使用光滑法线 + 点滤 UV 印花与充棉刚度（`stiffness ≈ 0.50, maxCone ≈ 11~12°`）；宝石/能量体专武（如 `Mizuki` 的 `PrimogemCrystal`）采用 **`PixelFloatingGemMotion`** 世界空间高响应急跟随 + 俯视朝向解耦 + `_InternalOutlineMask = 0.25` 柔彩轮廓。
 4. **专武与庆祝动作分离**：`Victory` 不持械，专武集中于 `20 WeaponShowcase`（Lab Zone 1 第 7 列）与战斗动作验收，并注意为宽袖/眼镜/长发留足持握外移与离地余量。
+
+---
+
+## 十、15 角色量产实战避坑与硬性几何法则（SOP v3.2 血泪沉淀）
+
+以下 8 条铁律全部沉淀自 `Hazel / HazelSchool / Izayoi / Mizuki / Liko / Kloa / KuonRei / XiaoRei` 集中量产阶段的真实用户实机审校与返工根因，**后续所有新角色必须自 Stage 0A / Stage 2 起默认执行，禁止重复踩坑**：
+
+### 1. 🚨 头号系统性避坑：净颈高（Net Neck Clearance）防吞脖与自然削肩铁律
+- **踩坑根因**：`audit_character_proportions.py` 原 12 项中的 `body_h` 测量的是包含隐藏颈柱在内的躯干最高点（`~0.73 m`），不会拦截“衣领与肩线一路顶到下巴底把脖子吃没”的缺陷（导致 6 个新角色 `12/12 PASS` 却全员无脖/耸肩！）。
+- **强制几何标准**：
+  - 锚定裙摆/裤脚与腿高不动，将躯干上部与衣领压缩下沉至 **`shoulder_top_y ≈ 0.610~0.635 m`**（臂枢轴 `arm_pivot_y ≈ 0.51~0.55 m`），下巴锚定 `chin_y ≈ 0.675~0.696 m`（幼态 `XiaoRei` `~0.665 m`），确保**可见净颈高 `chin_y - shoulder_top_y = +4.5 ~ +6.6 cm`**；
+  - 在 `Part_Torso` 顶部居中塑出干净纤细的 `SkinIvory` 圆柱颈（半径 `3.1~3.8 cm`，上沿深插入 `Canonical_Head` `+4 cm` 至 `~0.730 m` 防点头露缝）；若角色戴项圈（如 `KuonRei` / `Izayoi`），居中环套于颈柱中段并确保项圈上下均露肤色颈段；
+  - 腰线以上采用 **A 字柔和收窄削肩**（肩宽缩放 `sx ≈ 0.72~0.77`，外肩峰自然下斜 `-1.2~2.6 cm`）使 `headw_over_bodyw` 回归黄金值 `~1.82~1.93×`，同时把齐耳短发下沿微提至下颌线附近以在四视角清爽露颈。
+
+### 2. 🚨 二号系统性避坑：降肩/削肩必须统一走单一 $C^0$ 连续形变场（防肩袖断口与重叠）
+- **踩坑根因**：调整溜肩与窄肩时，若仅对 `Torso` 套用非线性内收/下斜函数，而 `ArmL/ArmR` 仍沿用刚性缩放/单点平移（甚至重复叠加额外 `-2 cm` 下移），必然在肩袖切口环处撕出 `1~2 cm` 台阶断口或袖口重叠三角（`Hazel / Liko / KuonRei / XiaoRei` 均触发返工）。
+- **强制几何标准**：
+  - `Part_Torso`、`Part_ArmL`、`Part_ArmR` 及肩切面中心必须 **100% 通过同一个 $C^0$ 连续共享函数 `xform_body_shared(p)` 映射**，保证 360° 切口边界顶点逐点 `0.000 mm` 严丝合缝；
+  - 若需保护球形大团手不被非等比压扁，仅在肩切面外侧的臂段过渡恢复纵向比例；
+  - 露肩衬衫等服饰切面应外移至袖口自然边界（保留完整露肩肤色在 `Torso` 上），大萌袖/振袖内嵌肩球封盖加深至 **`3.4~6.6 cm`** 防止极限抬臂裂口。
+
+### 3. 前发贴额、收合 M 缝与侧发内收包颊铁律
+- **防前发被吞（`Hazel`）**：对齐 `Canonical_Head` 时，前刘海表面必须落在 `Canonical_FacePlate` 外侧 **`+0.5~2.4 cm`**（`Z ∈ [+0.232..+0.256 m]`），严禁收进头骨内部把中央 V 形刘海埋掉，也严禁远超 `+3 cm` 形成 3/4 视悬空帽檐影（`Mizuki`）。
+- **收合额前 M 缝 + 侧发包颊（`Kloa / Mizuki`）**：若额前中刘海偏窄露出大片额头空白并让脸盘显宽，将中刘海横向展宽并下压齐眉；同时解除 `clear_radii` 对前颊侧发的向外推挤，顺脸颊向前内收包覆双颊外缘，使双眼自然填满横向面宽。
+
+### 4. 俯视 `34°` 主视角迎角补偿与悬浮配件组件（`PixelFloatingFollowNode`）
+- **主视角决定体量与朝向**：游戏主观察视角为 `34°` 斜俯视！头顶悬浮机械耳（`Mizuki`）、头顶恶魔光环与恶魔角（`Kloa`）、背挂刀鞘与和伞（`Izayoi`）在 `34°` 俯视下极易透视压扁，必须主动放大 **`1.2~1.35×` + 加厚块面**，并对悬浮耳/光环/背饰施加**迎向主相机的微仰倾角（如绕 X 轴微仰 `~26°`）**。
+- **通用悬浮软跟随组件**：所有浮空头饰/耳饰/光环统一挂载零 GC、锁步 `12 FPS` 的 [PixelFloatingFollowNode.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelFloatingFollowNode.cs)（世界空间弹簧滞后软跟随 + 错相磁悬浮呼吸 + 惯性微倾 + 地板防穿 + 瞬移保护），与实机几何间保留 **`2.5~3.5 cm`** 清晰浮空缝隙。
+
+### 5. `53 px/m` 服装碎细节狠心简化与防杂色隔离法则
+- **坚决砍掉 `< 1 px` 碎物（`Mizuki / Kloa`）**：袖口刻度盘、迷你工牌、细金属链、多支细药剂管、小铆钉在 `53 px/m` 下只会变成脏噪点；一律合并为大色块贴图或砍除，全身收敛为 **4~5 大纯净主色块**，必要时对保原 UV 量化贴图施加 `MedianFilter` 去噪（同时把纯色衣裙/头巾/裸肤上臂硬锁至目标 Swatch 杜绝 UV 邻岛渗色）。
+- **螺旋挑染发丝禁用粗面整面填色（`Hazel`）**：细长螺旋挑染改用保原 UV 平面切分（`clip_uv_mesh_by_plane_with_caps`）+ 独立低饱和柔雾挑染色桶（如 `HairMintSoft`），避免锯齿噪块与高饱和刺眼溢色。
+
+### 6. 特殊结构（宽振袖 / 超大立体尾 / 双层长头巾）的防穿防裂定案
+- **宽振袖连臂 + 下摆物理（`Izayoi`）**：Tripo 易把宽振袖下摆生在后背成脱节飘片；须移除脱节飘片，在 `ArmL/R` 直接包裹上段宽袖口，下挂独立 `Part_SleeveL/R` 至 `ArmLPivot/ArmRPivot` 并绑 `PixelSpringBone`（配躯干排斥与地板碰撞）。
+- **超大粗尾防断裂：色环错径嵌套球窝 + 锥角收敛（`Izayoi`）**：粗大尾巴（半径 `~0.21 m`）严禁在段间双侧收尖成“双香肠”，否则弹簧一弯立刻拉裂露黑缝！关节必须落在色环天然交界，改为**错径同心球窝**（父段以 `0.945→0.48` 圆球冠深埋入子段，子段以 `0.935` 内套领藏入父段，重叠 `≥ 10 cm`），单节 `maxConeDeg` 收敛至 **`≤ 14°`**（外缘位移 `<` 重叠深度），并采用「根部 `12 FPS` 主动动画 + 中末端 `PixelSpringBone` (`excludeRoot=true`)」双驱。
+- **双层双色长头巾/披风零穿模（`Kloa`）**：通过 `shell_two_tone_veil` 生成 `~12 mm` 真双色双面壳，底摆内衬上收 `+1.6 cm` / 前收 `+1.4 cm` 杜绝底摆背穿白点，外层披肩整体抬升 `+1.6 cm` 隔离底黑披风，两侧头巾通道为侧发外扩 `+2.6 cm` 缓冲；后垂披风拆 2 段居中弹簧链并配双躯干排斥球。
+
+### 7. Stage 0A/0B 选版、命名与腿型底线检查
+- **先核观众最熟经典原设再开工（`HazelSchool`）**：若角色有多套立绘/差分，先确认观众认知度最高的核心辨识特征（如灰泽满原设的**左肩大罗马侧卷 + 红色「风纪」袖章**），**原设主体在 UI/演播台不加括号命名**（如 `灰泽满`），其余换装才加括号（如 `灰泽满(海军风纪)`）。
+- **Stage 0A/0B 即锁死铁丝棍细腿（`KuonRei`）**：即便原画是过膝袜/光腿，在 Stage 0A/0B 阶段就必须落实「极细裸肤铁丝大腿 + 阶梯高筒袜柱 + 前挤出软袜脚尖」，不要拖到 Stage 2 强行硬拉。
+- **幼态独立角色高度分层（`XiaoRei`）**：保持标准 `SharedCanonicalHead` 保证全队脸型统一，发顶温和微收至 `~1.12 m`（含帽 `~1.24 m`）即可在同框时自然呈现幼态反差。
+
+### 8. 多对话共享 Unity Editor 并行协作守则
+- 多对话并发改脚本引发 Domain Reload 时，偶发 `TestRunner` 卡在 `status: running` 占住单槽 IPC 队列；**严禁强杀 Unity Editor**，应先查 `editor status` / `test status`，必要时用 `test cancel` 释放队列并等待并行 Play Mode 结束；
+- 单角色/粉丝的独占资产与脚本可独立精准提交，但包含其他并行会话未合入改动的共享文件（`Chu2uCoreAssetsBuilder.cs`、`PixelStabilityLabBuilder.cs`、`SandboxCatalogBuilder.cs`、`PixelStabilityLab.unity`）严禁夹带提交，由主对话统一收口验证。
+
+### 9. 🚨 `RawTripo` 初始原模坐标朝向铁律与环境雕像/玩偶复用规范
+- **根因查明（`Mizuki / Liko / Kloa` 在 Lab Zone 1 摆反 180° 事故）**：
+  - Tripo Smart Mesh P2 直出的所有 `RawBaseline/Mesh_*_RawTripo.obj`（除最早手工转正的 `KomatsuMidori` 朝 `+Z` 外）在右手 OBJ 坐标下**统一朝 `+X` 为正面、`Y ∈ [0, 1.0]`**；
+  - Unity 导入 OBJ 时会对 X 轴取反转换至左手系（`(x, y, z) -> (-x, y, z)`），因此原模进 Unity 后正面固定变为 **`-X`**；
+  - 在 Unity 左手系中，把 `-X` 转正到标准角色正前方 **`+Z`** 的唯一正确旋转是 **`Quaternion.Euler(0f, +90f, 0f)`**（使外层父节点按 `180°` 面向镜头 `-Z` 与正式 `PF_Unit_*` 严格一致）。误写成 `-90f` 会直接把原模摆成背对镜头的 `180°` 反面！
+- **禁止破坏既有脚本 + 封装统一入口**：
+  - **严禁直接覆写已有 `RawBaseline/Mesh_*_RawTripo.obj` 的顶点朝向**（全队 `Tools/process_*_chibi.py` 均按 `+X` 正面做 `transform_raw_to_unity` 刚体旋转，改原文件会造成二次旋转）；
+  - 在 `PixelStabilityLabBuilder.cs` 中统一收口到单一辅助方法放置 RawTripo 对照位（默认子视觉旋转 `+90° Y`，仅 `KomatsuMidori` 为 `0°`），杜绝手工复制粘贴写错正负号。
+- **二次复用为环境雕像 / 玩偶 / 石像摆件（联动 [Scene_Asset_And_LevelDressing_Guide.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/Scene_Asset_And_LevelDressing_Guide.md) 第五节）**：
+  - `RawTripo` 原模保留了与终版角色「相近但比例与细节略有差异」的天然雕塑手办感，非常适合作为安全屋手办、迷宫石像、纪念雕像、房间抱枕/玩偶等环境装饰；
+  - 封装为场景摆件 Prefab（`PF_Prop_Statue_<Char>.prefab`）时，必须在**根节点将脚底中心归零、子网格一次性固定 `+90° Y` 转正至标准 Unity `+Z` 正面**，使地编摆放时直接沿用标准朝向零心智负担！

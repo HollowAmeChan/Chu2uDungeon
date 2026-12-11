@@ -1,4 +1,4 @@
-# Chu2uDungeon 像素稳定渲染与材质驱动描边架构规范（Architecture Spec v1.1）
+# Chu2uDungeon 像素稳定渲染与材质驱动描边架构规范（Architecture Spec v1.2）
 
 > **生效状态**：核心渲染架构铁律（已通过主线地下城与 `PixelStabilityLab` 全量实机验收 + WebGL2 GLES3x 零报错编译校验）  
 > **适用引擎**：Unity `6000.3.15f1` 原生 URP `17.3.0`（Forward+，Render Graph API，WebGL2 GLES3x 目标）  
@@ -39,8 +39,8 @@ URP Forward+ 的 `_CameraNormalsTexture` 底层格式为 `R8G8B8A8_SNorm`（或 
 | 材质属性 `_InternalOutlineMask` | Composite 解码区间 | 语义档位名 | Layer 1 外轮廓（4 邻域内收 1px） | Layer 2 内部深度跳变/凹法向内线 | Layer 3 凸折角高光 | `isActor` 地板防渗色屏蔽 | 典型适用资产 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`0.00`** | `< 0.125` | `Scene`（默认） | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **关闭** | 开启（远离角色处） | `0`（被 Actor 保护） | 地板、墙体、场景家具、静态道具 |
-| **`0.25`** | `[0.125, 0.375)` | `SoftChromaticActor` | **柔和同色系浅加深外轮廓**（`color * 0.58`，无纯黑锚点，亮暗地板均清晰） | **关闭** | **关闭** | **`1`**（零地板外环） | 浅色光滑/毛绒/圆润小怪（防纯白地板融边时可选） |
-| **`0.50`** | `[0.375, 0.750)` | `LuminousWhiteActor` | **高明度奶白/微同色亮白外轮廓**（`lerp(color*1.15, white, 0.86~0.94)`） | **关闭**（绝不勾中间黑圈） | **关闭** | **`1`**（零地板外环） | **宇宙猫（实心果冻）、幽灵、电波/荧光/能量体生物** |
+| **`0.25`** | `[0.125, 0.375)` | `SoftChromaticActor` | **柔和同色系浅加深外轮廓**（`color * 0.58`，无纯黑锚点，亮暗地板均清晰） | **关闭** | **关闭** | **`1`**（零地板外环） | **毛绒/纯白/深炭黑圆润粉丝与小怪**（叶绿素、小粉螈、满区、小博兔、胡萝卜、雅团子、澪拒离、绿冻头顶蛋糕）+ **多切面水晶宝石专武**（弥月 `PrimogemCrystal`，防黑线割裂宝石切面） |
+| **`0.50`** | `[0.375, 0.750)` | `LuminousWhiteActor` | **高明度奶白/微同色亮白外轮廓**（`lerp(color*1.15, white, 0.86~0.94)`） | **关闭**（绝不勾中间黑圈） | **关闭** | **`1`**（零地板外环） | **宇宙猫（图案实心果冻 `CosmicCatSolidJelly`）、绿冻（无渐变多层菲涅尔果冻 `LvdongSolidJelly`）、发光圣光背环（克罗雅 `M_Kloa_BackHalo`，环宽 ≥ 6 cm 约 3.5 px 包住金渐层核心，禁误设 `0.00` 黑边）、幽灵/电波/能量体** |
 | **`1.00`** | `>= 0.750` | `ArticulatedCharacter` | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **开启**（项目锁定 `柔和内线 0.65`） | 开启 | **`1`**（零地板外环） | **所有 Q 版人形角色**（羽啾、小松绿、枝堇） |
 
 ### 2.3 三层合成与防渗色保护规则
@@ -113,6 +113,12 @@ URP Forward+ 的 `_CameraNormalsTexture` 底层格式为 `R8G8B8A8_SNorm`（或 
 - 选角与角色总览界面的 3D 预览窗**严禁**使用普通高清 MSAA/Bilinear 渲染（会撕裂全作像素美术风格），必须作为高一档像素密度的次级像素相机接入同一渲染管线：
   - 注册为 `IPixelCameraSource`（`PixelCameraRegistry`），使用正交微俯视相机 + **`FilterMode.Point` 无抗锯齿 `136×152` 低分画布**（等效精度约 `~86~97 px/m`，比主世界 `53 px/m` 高约 `1.6×`）；
   - 开启完整实验 E 管线（4 阶 Toon + `PixelOutlineMode.DepthAndCrease` + 四档材质描边配置自动生效：人形深墨内线 / 宇宙猫亮白果冻轮廓 / 粉丝柔彩轮廓）与 `12 FPS` 离散量化旋转（详见 [UI_Architecture_And_DebugFallback_Spec.md](file:///d:/Unity_ProjectGame/Chu2uDungeon/Docs/Design/UI_Architecture_And_DebugFallback_Spec.md)）。
+
+### 4.6 12 FPS 悬浮软跟随动力学全家桶（`PixelFloatingFollowNode` & `PixelFloatingGemMotion`，v1.2 新增）
+除铰链摆动型的 `PixelSpringBone` 外，项目已扩展两套零 GC、锁步 `ActorAnimationClock` `12 FPS` 的悬浮组件（WebGL2 原生满速，内置瞬移保护与地面防穿透）：
+- **`PixelFloatingFollowNode.cs`**（悬浮头饰 / 机械兔耳 / 恶魔光环 / 浮空随行件）：世界空间平移弹簧滞后跟随目标锚点 + 错相磁悬浮上下呼吸 + 速度惯性微倾（应用于 `Mizuki` 悬浮机械兔耳、`Yatuanzi` 哥特悬浮光环、`Kloa` 头顶悬浮光环与头后光环特效）；
+- **`PixelFloatingGemMotion.cs`**（急跟随悬浮宝石/浮游炮专武）：高响应急跟随（`stiffness = 24, damping = 0.78`）+ 解除手腕剧烈旋转、自动朝向俯视像素相机微仰 `-26°` + 副晶粒同平面 12 FPS 环绕（应用于 `Mizuki` 原石星晶 `PrimogemCrystal`）；
+- **超大粗尾防断缝规范**：对于半径 `~0.20 m+` 的粗大 3 段软尾（如 `Izayoi` 浣熊尾），必须配合**色环交界错径嵌套球窝**（重叠 `≥ 10 cm`）并将单节 `maxAngleDeg` 收敛至 `≤ 14°`，避免外缘拉伸超重叠深度拉裂露黑缝。
 
 ---
 
