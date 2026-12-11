@@ -44,30 +44,39 @@ function Apply-MinimalLabWrapper([string]$TargetDir) {
     $wasmFile = (Get-ChildItem (Join-Path $TargetDir "Build") -Filter "*.wasm*").Name | Select-Object -First 1
     $ldrFile  = (Get-ChildItem (Join-Path $TargetDir "Build") -Filter "*.loader.js").Name | Select-Object -First 1
 
-    # Pure full-viewport canvas matching Unity Play Mode 1:1 (only loading bar + disabled right-click menu)
+    # Pure full-viewport canvas matching Unity Play Mode 1:1 on desktop and native touch gestures on mobile
     $html = @"
 <!DOCTYPE html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Chu2uDungeon — Pixel Stability Lab</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body {
         width: 100%;
         height: 100%;
+        height: 100dvh;
         overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
         background: #0c1018;
         color: #f4f7fa;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
         user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       #unity-canvas {
-        width: 100vw;
-        height: 100vh;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         display: block;
         outline: none;
+        touch-action: none;
         background: #0c1018;
       }
       #loading-overlay {
@@ -113,6 +122,21 @@ function Apply-MinimalLabWrapper([string]$TargetDir) {
     <script>
       const canvas = document.querySelector("#unity-canvas");
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+      document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+
+      function syncViewportSize() {
+        const vv = window.visualViewport;
+        const w = vv ? Math.round(vv.width) : window.innerWidth;
+        const h = vv ? Math.round(vv.height) : window.innerHeight;
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+      }
+      syncViewportSize();
+      window.addEventListener("resize", syncViewportSize);
+      window.addEventListener("orientationchange", () => setTimeout(syncViewportSize, 120));
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewportSize);
+
       const progressFill = document.querySelector("#progress-fill");
       const loadingText = document.querySelector("#loading-text");
       const loadingOverlay = document.querySelector("#loading-overlay");
@@ -127,13 +151,15 @@ function Apply-MinimalLabWrapper([string]$TargetDir) {
           streamingAssetsUrl: "StreamingAssets",
           companyName: "Chu2uFanProject",
           productName: "Chu2uDungeon PixelLab",
-          productVersion: "1.0.0"
+          productVersion: "1.0.0",
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
         }, (progress) => {
           const pct = Math.round(progress * 100);
           progressFill.style.width = pct + "%";
           loadingText.textContent = pct + "%";
         }).then(() => {
           loadingOverlay.style.display = "none";
+          syncViewportSize();
           canvas.focus();
         }).catch((err) => {
           loadingText.style.color = "#f06a78";

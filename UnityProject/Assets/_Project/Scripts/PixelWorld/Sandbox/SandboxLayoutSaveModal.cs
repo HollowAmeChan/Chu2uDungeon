@@ -15,6 +15,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
         private readonly Font _font;
 
         private RectTransform _overlay;
+        private RectTransform _modalCard;
         private RectTransform _slotsContent;
         private UnityEngine.UI.InputField _nameInput;
         private UnityEngine.UI.InputField _portableJsonInput;
@@ -48,6 +49,21 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
                 _overlay.gameObject.SetActive(false);
         }
 
+        public void ApplyResponsiveLayout(PixelResponsiveLayoutMode mode, Vector2 canvasSize, float topInset, float bottomInset)
+        {
+            if (_modalCard == null) return;
+            if (mode == PixelResponsiveLayoutMode.Desktop)
+            {
+                _modalCard.sizeDelta = new Vector2(460f, 520f);
+            }
+            else
+            {
+                float maxW = Mathf.Max(260f, canvasSize.x - 20f);
+                float maxH = Mathf.Max(220f, canvasSize.y - topInset - bottomInset - 20f);
+                _modalCard.sizeDelta = new Vector2(Mathf.Min(460f, maxW), Mathf.Min(520f, maxH));
+            }
+        }
+
         private void Build(RectTransform canvasRect)
         {
             _overlay = SandboxUiStyle.CreateRect("SandboxSaveModalOverlay", canvasRect);
@@ -62,6 +78,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             backdropBtn.onClick.AddListener(Close);
 
             var modal = SandboxUiStyle.CreateRect("SaveModalCard", _overlay);
+            _modalCard = modal;
             modal.anchorMin = modal.anchorMax = modal.pivot = new Vector2(0.5f, 0.5f);
             modal.sizeDelta = new Vector2(460f, 520f);
             modal.anchoredPosition = Vector2.zero;

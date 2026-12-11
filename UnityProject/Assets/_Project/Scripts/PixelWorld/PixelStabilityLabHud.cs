@@ -42,20 +42,36 @@ namespace Chu2uDungeon.PixelWorld
         readonly List<PixelSpringBone> springBones = new List<PixelSpringBone>();
         readonly List<GameObject> labStandardSections = new List<GameObject>();
         readonly List<GameObject> theaterRightSections = new List<GameObject>();
+        readonly List<GameObject> desktopZoneNavObjects = new List<GameObject>();
+        readonly List<(RectTransform rt, float desktopHeight)> scalableRows = new List<(RectTransform, float)>();
         readonly List<int> pickerFilteredIndices = new List<int>();
         readonly Text[] uniqueExprButtonTexts = new Text[8];
 
+        CanvasScaler canvasScaler;
         RectTransform panel, theaterLeftPanel, canvasRect;
-        RectTransform characterPickerOverlay, characterPickerContent;
+        RectTransform desktopTopBar, mobileTopBar, mobileTopHeaderRow, mobileTopZoneRow;
+        RectTransform drawerShell, drawerContent, mobileTheaterTabRow;
+        ScrollRect drawerScrollRect;
+        RectTransform mobileBottomBar, mobileQuickCharRow, mobileQuickExploreRow, mobileQuickTheaterRow, mobileQuickSandboxRow;
+        RectTransform characterPickerOverlay, characterPickerCard, characterPickerContent;
         SandboxDebugUiView sandboxUiView;
-        Text telemetry, theaterFrameLabel;
+        Text telemetry, mobileTelemetry, theaterFrameLabel;
+        Text desktopHideBtnLabel, mobileDrawerBtnLabel;
         Text theaterCharPickerTriggerLabel, zone1CharFocusTriggerLabel, characterPickerTitleLabel;
+        Text mobileZone1CharLabel, mobileTheaterCharLabel, mobileExploreAngleLabel;
         bool buildTheaterSections;
         bool hudVisible = true;
+        bool mobileDrawerOpen;
+        int mobileTheaterTab; // 0=动作库, 1=表情/挂件/物理
         bool characterPickerOpen;
         bool characterPickerForZone1;
         int characterPickerCategoryFilter = -1; // -1=全部, 0=主播, 1=SP隐藏, 2=粉丝
         int zone1FocusedCharIndex = -1; // -1=全员总览
+
+        PixelLayoutModePreference layoutPreference = PixelLayoutModePreference.Auto;
+        PixelResponsiveLayoutMode layoutMode = PixelResponsiveLayoutMode.Desktop;
+        int lastLayoutScreenW = -1, lastLayoutScreenH = -1;
+        bool lastLayoutHadTouch;
 
         int preset, fps = 12, zoneIndex, densityIndex = 3, poseOverride = -1, exprOverride = -1, inkPreset, internalMode = 1;
         int catMouthOverride = -1, catWaveOverride = -1;
@@ -79,17 +95,27 @@ namespace Chu2uDungeon.PixelWorld
         static readonly Color Inactive = new Color(.15f, .19f, .23f);
 
         public int ZoneIndex => zoneIndex;
+        public PixelResponsiveLayoutMode LayoutMode => layoutMode;
+        public bool IsMobileLayout => PixelResponsiveLayoutDetector.IsMobile(layoutMode);
+
+        public void SetLayoutModePreference(PixelLayoutModePreference pref)
+        {
+            layoutPreference = pref;
+            UpdateResponsiveLayout(force: true);
+        }
 
         void Awake()
         {
+            ParseUrlLayoutPreference();
+
             var canvas = new GameObject("Native HD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.transform.SetParent(transform, false);
             canvasRect = (RectTransform)canvas.transform;
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720);
-            scaler.matchWidthOrHeight = 1;
+            canvasScaler = canvas.GetComponent<CanvasScaler>();
+            canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            canvasScaler.referenceResolution = new Vector2(1280, 720);
+            canvasScaler.matchWidthOrHeight = 1;
 
             var screen = new GameObject("Presentation camera", typeof(Camera));
             screen.transform.SetParent(transform, false);
@@ -113,25 +139,31 @@ namespace Chu2uDungeon.PixelWorld
                 events.transform.SetParent(transform, false);
             }
 
-            var bar = Rect("Telemetry", canvasRect);
-            bar.anchorMin = new Vector2(0, 1); bar.anchorMax = Vector2.one;
-            bar.pivot = Vector2.up; bar.sizeDelta = new Vector2(0, 30);
-            bar.gameObject.AddComponent<Image>().color = Panel;
-            telemetry = Label(bar, "", 15);
+            // Desktop Top Telemetry Bar (100% original visual look + clickable [收起 H] button on far right)
+            desktopTopBar = Rect("Telemetry", canvasRect);
+            desktopTopBar.anchorMin = new Vector2(0, 1); desktopTopBar.anchorMax = Vector2.one;
+            desktopTopBar.pivot = Vector2.up; desktopTopBar.sizeDelta = new Vector2(0, 30);
+            desktopTopBar.gameObject.AddComponent<Image>().color = Panel;
+            telemetry = Label(desktopTopBar, "", 15);
+            var hideBtnRt = Rect("HideHudBtn", desktopTopBar);
+            hideBtnRt.anchorMin = hideBtnRt.anchorMax = hideBtnRt.pivot = new Vector2(1f, 0.5f);
+            hideBtnRt.anchoredPosition = new Vector2(-6f, 0f);
+            hideBtnRt.sizeDelta = new Vector2(56f, 22f);
+            var hideBtnImg = hideBtnRt.gameObject.AddComponent<UnityEngine.UI.Image>();
+            hideBtnImg.color = Inactive;
+            var hideBtn = hideBtnRt.gameObject.AddComponent<UnityEngine.UI.Button>();
+            hideBtn.targetGraphic = hideBtnImg;
+            hideBtn.onClick.AddListener(ToggleDesktopHudVisible);
+            desktopHideBtnLabel = Label(hideBtnRt, "收起[H]", 10);
 
-            panel = Rect("Controls", canvasRect);
-            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one;
-            panel.anchoredPosition = new Vector2(-8, -34);
-            panel.sizeDelta = new Vector2(316, 0);
-            panel.gameObject.AddComponent<Image>().color = Panel;
-            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(6, 6, 4, 5);
-            layout.spacing = 2; layout.childControlHeight = false; layout.childForceExpandHeight = false;
-            panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Scrollable Drawer Shell (Desktop top-right 316px | MobilePortrait bottom 45% sheet | MobileLandscape right 330px sheet)
+            BuildDrawerShell();
 
-            // Always-visible top Zone Navigation
-            Group("导航 [V]角 [B]特 [C]粉 [N]景 [T]演 [F]自 [H]隐", trackVisibility: false);
+            // Always-visible Desktop Zone Navigation inside panel (hidden in Mobile where dedicated Top Bar takes over)
+            var navTitle = GroupReturn("导航 [V]角 [B]特 [C]粉 [N]景 [T]演 [F]自 [H]隐", trackVisibility: false);
+            desktopZoneNavObjects.Add(navTitle);
             var zoneRow = Row(panel, trackVisibility: false);
+            desktopZoneNavObjects.Add(zoneRow.gameObject);
             Button(zoneRow, "角色[V]", () => FocusZone(0), () => zoneIndex == 0, fontSize: 10);
             Button(zoneRow, "特写[B]", () => FocusZone(1), () => zoneIndex == 1, fontSize: 10);
             Button(zoneRow, "粉丝[C]", () => FocusZone(2), () => zoneIndex == 2, fontSize: 10);
@@ -148,13 +180,359 @@ namespace Chu2uDungeon.PixelWorld
             BuildTheaterSections();
             buildTheaterSections = false;
 
+            // Mobile Dedicated Compact Top Nav & Bottom Thumb Bar
+            BuildMobileTopBar();
+            BuildMobileBottomBar();
+
             // Scalable Popup Character Picker Modal (shared by Theater & Zone 1 Character Focus)
             BuildCharacterPickerPopup();
             EnsureSandboxUiInitialized();
 
+            if (director != null)
+                director.OnResetViewRequested += ResetCurrentZoneCamera;
+
             DiscoverSceneActors();
             ApplyPreset(5);
             FocusZone(0);
+            UpdateResponsiveLayout(force: true);
+        }
+
+        void OnDestroy()
+        {
+            if (director != null)
+                director.OnResetViewRequested -= ResetCurrentZoneCamera;
+        }
+
+        void ParseUrlLayoutPreference()
+        {
+            string url = Application.absoluteURL;
+            if (string.IsNullOrEmpty(url)) return;
+            if (url.IndexOf("mobile=1", StringComparison.OrdinalIgnoreCase) >= 0)
+                layoutPreference = PixelLayoutModePreference.ForceMobile;
+            else if (url.IndexOf("mobile=0", StringComparison.OrdinalIgnoreCase) >= 0)
+                layoutPreference = PixelLayoutModePreference.ForceDesktop;
+        }
+
+        void BuildDrawerShell()
+        {
+            drawerShell = Rect("ControlsDrawerShell", canvasRect);
+            drawerShell.anchorMin = drawerShell.anchorMax = drawerShell.pivot = Vector2.one;
+            drawerShell.anchoredPosition = new Vector2(-8, -34);
+            drawerShell.sizeDelta = new Vector2(316, 600);
+            drawerShell.gameObject.AddComponent<UnityEngine.UI.Image>().color = Panel;
+
+            drawerScrollRect = drawerShell.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
+            drawerScrollRect.horizontal = false;
+            drawerScrollRect.vertical = true;
+            drawerScrollRect.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
+            drawerScrollRect.scrollSensitivity = 28f;
+
+            var vp = Rect("Viewport", drawerShell);
+            vp.anchorMin = Vector2.zero;
+            vp.anchorMax = Vector2.one;
+            vp.offsetMin = Vector2.zero;
+            vp.offsetMax = Vector2.zero;
+            var vpImg = vp.gameObject.AddComponent<UnityEngine.UI.Image>();
+            vpImg.color = Color.white;
+            var vpMask = vp.gameObject.AddComponent<UnityEngine.UI.Mask>();
+            vpMask.showMaskGraphic = false;
+
+            drawerContent = Rect("DrawerContent", vp);
+            drawerContent.anchorMin = new Vector2(0f, 1f);
+            drawerContent.anchorMax = new Vector2(1f, 1f);
+            drawerContent.pivot = new Vector2(0.5f, 1f);
+            drawerContent.anchoredPosition = Vector2.zero;
+            drawerContent.sizeDelta = Vector2.zero;
+            var contentVlg = drawerContent.gameObject.AddComponent<VerticalLayoutGroup>();
+            contentVlg.padding = new RectOffset(0, 0, 0, 0);
+            contentVlg.spacing = 2f;
+            contentVlg.childControlWidth = true;
+            contentVlg.childForceExpandWidth = true;
+            contentVlg.childControlHeight = true;
+            contentVlg.childForceExpandHeight = false;
+            drawerContent.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Mobile-only Theater Drawer Tabs (merges left 21-anim panel and right expression/physics panel cleanly)
+            mobileTheaterTabRow = Rect("MobileTheaterTabs", drawerContent);
+            mobileTheaterTabRow.sizeDelta = new Vector2(0f, 34f);
+            var tabLe = mobileTheaterTabRow.gameObject.AddComponent<LayoutElement>();
+            tabLe.minHeight = 34f;
+            tabLe.preferredHeight = 34f;
+            var tabHlg = mobileTheaterTabRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            tabHlg.padding = new RectOffset(6, 6, 4, 2);
+            tabHlg.spacing = 4f;
+            tabHlg.childControlWidth = true;
+            tabHlg.childForceExpandWidth = true;
+            tabHlg.childControlHeight = true;
+            tabHlg.childForceExpandHeight = true;
+            Button(mobileTheaterTabRow, "动作库 (21)", () => SetMobileTheaterTab(0), () => mobileTheaterTab == 0, fontSize: 12);
+            Button(mobileTheaterTabRow, "表情 · 挂件 · 物理", () => SetMobileTheaterTab(1), () => mobileTheaterTab == 1, fontSize: 12);
+            mobileTheaterTabRow.gameObject.SetActive(false);
+
+            panel = Rect("Controls", drawerContent);
+            panel.anchorMin = new Vector2(0f, 1f);
+            panel.anchorMax = new Vector2(1f, 1f);
+            panel.pivot = new Vector2(0.5f, 1f);
+            panel.anchoredPosition = Vector2.zero;
+            panel.sizeDelta = Vector2.zero;
+            var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(6, 6, 4, 5);
+            layout.spacing = 2;
+            layout.childControlWidth = true;
+            layout.childForceExpandWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandHeight = false;
+
+            drawerScrollRect.viewport = vp;
+            drawerScrollRect.content = drawerContent;
+        }
+
+        void BuildMobileTopBar()
+        {
+            mobileTopBar = Rect("MobileTopBar", canvasRect);
+            mobileTopBar.anchorMin = new Vector2(0f, 1f);
+            mobileTopBar.anchorMax = new Vector2(1f, 1f);
+            mobileTopBar.pivot = new Vector2(0.5f, 1f);
+            mobileTopBar.anchoredPosition = Vector2.zero;
+            mobileTopBar.sizeDelta = new Vector2(0f, 68f);
+            mobileTopBar.gameObject.AddComponent<UnityEngine.UI.Image>().color = Panel;
+
+            // Header Row: short telemetry + [归中] + [面板 ▾]
+            mobileTopHeaderRow = Rect("MobileHeaderRow", mobileTopBar);
+            mobileTopHeaderRow.anchorMin = new Vector2(0f, 1f);
+            mobileTopHeaderRow.anchorMax = new Vector2(1f, 1f);
+            mobileTopHeaderRow.pivot = new Vector2(0.5f, 1f);
+            mobileTopHeaderRow.anchoredPosition = new Vector2(0f, -3f);
+            mobileTopHeaderRow.sizeDelta = new Vector2(-10f, 28f);
+            var hHlg = mobileTopHeaderRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hHlg.spacing = 4f;
+            hHlg.childControlWidth = true;
+            hHlg.childForceExpandWidth = false;
+            hHlg.childControlHeight = true;
+            hHlg.childForceExpandHeight = true;
+
+            var statusBox = Rect("MobileTelemetryBox", mobileTopHeaderRow);
+            statusBox.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            mobileTelemetry = Label(statusBox, "53px/m · 12FPS", 12);
+            mobileTelemetry.alignment = TextAnchor.MiddleLeft;
+            mobileTelemetry.color = new Color(0.86f, 0.94f, 0.90f);
+
+            AddCompactButton(mobileTopHeaderRow, "归中", 48f, ResetCurrentZoneCamera, fontSize: 12);
+            mobileDrawerBtnLabel = AddCompactButton(mobileTopHeaderRow, "面板 ▼", 68f, ToggleMobileDrawer, fontSize: 12);
+            var drawerBtnImg = mobileDrawerBtnLabel.transform.parent.GetComponent<UnityEngine.UI.Image>();
+            refresh.Add(() =>
+            {
+                bool active = zoneIndex == 5
+                    ? (sandboxUiView != null && sandboxUiView.IsSpawnDrawerOpen)
+                    : mobileDrawerOpen;
+                drawerBtnImg.color = active ? Active : Inactive;
+                mobileDrawerBtnLabel.text = zoneIndex == 5
+                    ? (active ? "生成 ▲" : "生成 ▼")
+                    : (active ? "收起 ▲" : "面板 ▼");
+            });
+
+            // Zone Tab Row: 6 touch-friendly zone pills
+            mobileTopZoneRow = Rect("MobileZoneTabs", mobileTopBar);
+            mobileTopZoneRow.anchorMin = new Vector2(0f, 0f);
+            mobileTopZoneRow.anchorMax = new Vector2(1f, 0f);
+            mobileTopZoneRow.pivot = new Vector2(0.5f, 0f);
+            mobileTopZoneRow.anchoredPosition = new Vector2(0f, 4f);
+            mobileTopZoneRow.sizeDelta = new Vector2(-10f, 30f);
+            var zHlg = mobileTopZoneRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            zHlg.spacing = 3f;
+            zHlg.childControlWidth = true;
+            zHlg.childForceExpandWidth = true;
+            zHlg.childControlHeight = true;
+            zHlg.childForceExpandHeight = true;
+
+            Button(mobileTopZoneRow, "角色", () => FocusZone(0), () => zoneIndex == 0, fontSize: 12);
+            Button(mobileTopZoneRow, "特写", () => FocusZone(1), () => zoneIndex == 1, fontSize: 12);
+            Button(mobileTopZoneRow, "粉丝", () => FocusZone(2), () => zoneIndex == 2, fontSize: 12);
+            Button(mobileTopZoneRow, "场景", () => FocusZone(3), () => zoneIndex == 3, fontSize: 12);
+            Button(mobileTopZoneRow, "演播", () => FocusZone(4), () => zoneIndex == 4, fontSize: 12);
+            Button(mobileTopZoneRow, "自由", () => FocusZone(5), () => zoneIndex == 5, fontSize: 12);
+
+            mobileTopBar.gameObject.SetActive(false);
+        }
+
+        void BuildMobileBottomBar()
+        {
+            mobileBottomBar = Rect("MobileBottomBar", canvasRect);
+            mobileBottomBar.anchorMin = new Vector2(0f, 0f);
+            mobileBottomBar.anchorMax = new Vector2(1f, 0f);
+            mobileBottomBar.pivot = new Vector2(0.5f, 0f);
+            mobileBottomBar.anchoredPosition = new Vector2(0f, 6f);
+            mobileBottomBar.sizeDelta = new Vector2(-12f, 44f);
+            mobileBottomBar.gameObject.AddComponent<UnityEngine.UI.Image>().color = Panel;
+
+            // Zone 0 / 1: Character quick browse + rotate
+            mobileQuickCharRow = CreateBottomQuickRow("QuickCharRow");
+            AddCompactButton(mobileQuickCharRow, "<", 34f, () => CycleZone1CharacterFocus(-1), fontSize: 15);
+            mobileZone1CharLabel = AddFlexButton(mobileQuickCharRow, "聚焦: 全员总览  ▼", () => OpenCharacterPicker(forZone1: true),
+                () => characterPickerOpen && characterPickerForZone1, fontSize: 12);
+            AddCompactButton(mobileQuickCharRow, ">", 34f, () => CycleZone1CharacterFocus(1), fontSize: 15);
+            AddCompactButton(mobileQuickCharRow, "左转", 42f, () => director?.Turn(-1), fontSize: 11);
+            AddCompactButton(mobileQuickCharRow, "右转", 42f, () => director?.Turn(1), fontSize: 11);
+
+            // Zone 2 / 3: Fans / Env quick rotate + angle + pixel density
+            mobileQuickExploreRow = CreateBottomQuickRow("QuickExploreRow");
+            AddFlexButton(mobileQuickExploreRow, "左转", () => director?.Turn(-1), fontSize: 12);
+            AddFlexButton(mobileQuickExploreRow, "右转", () => director?.Turn(1), fontSize: 12);
+            mobileExploreAngleLabel = AddFlexButton(mobileQuickExploreRow, "探索34°", CycleCameraAnglePreset, fontSize: 12);
+            AddCompactButton(mobileQuickExploreRow, "53/HD", 58f, () =>
+            {
+                preset = -1;
+                ApplyDensity(densityIndex == 4 ? 3 : 4);
+                Apply();
+            }, fontSize: 11);
+
+            // Zone 4: Theater quick character + anim drawer + expr drawer + weapon + rotate
+            mobileQuickTheaterRow = CreateBottomQuickRow("QuickTheaterRow");
+            mobileTheaterCharLabel = AddFlexButton(mobileQuickTheaterRow, "羽啾 ▼", () => OpenCharacterPicker(forZone1: false),
+                () => characterPickerOpen && !characterPickerForZone1, fontSize: 12);
+            AddCompactButton(mobileQuickTheaterRow, "动作", 44f, () => OpenMobileTheaterDrawerTab(0), fontSize: 12);
+            AddCompactButton(mobileQuickTheaterRow, "表情", 44f, () => OpenMobileTheaterDrawerTab(1), fontSize: 12);
+            var wepLbl = AddCompactButton(mobileQuickTheaterRow, "武器", 42f, () => TheaterSetProps(!theaterWeapon, theaterShield, theaterItem, theaterSlash), fontSize: 12);
+            var wepImg = wepLbl.transform.parent.GetComponent<UnityEngine.UI.Image>();
+            refresh.Add(() => wepImg.color = theaterWeapon ? Active : Inactive);
+            AddCompactButton(mobileQuickTheaterRow, "左转", 38f, () => director?.Turn(-1), fontSize: 11);
+            AddCompactButton(mobileQuickTheaterRow, "右转", 38f, () => director?.Turn(1), fontSize: 11);
+
+            // Zone 5: Free Sandbox quick spawn + rotate + delete + save + camera rotate
+            mobileQuickSandboxRow = CreateBottomQuickRow("QuickSandboxRow");
+            var spLbl = AddFlexButton(mobileQuickSandboxRow, "+ 生成", () => sandboxUiView?.ToggleSpawnDrawer(),
+                () => sandboxUiView != null && sandboxUiView.IsSpawnDrawerOpen, fontSize: 12);
+            AddCompactButton(mobileQuickSandboxRow, "转角", 48f, () =>
+            {
+                if (sandboxUiView != null && sandboxUiView.HasSelectedAgent)
+                    sandboxUiView.RotateSelectedAgent(1);
+                else
+                    director?.Turn(1);
+            }, fontSize: 12);
+            var delLbl = AddCompactButton(mobileQuickSandboxRow, "删除", 44f, () => sandboxUiView?.DeleteSelectedAgent(), fontSize: 12);
+            var delImg = delLbl.transform.parent.GetComponent<UnityEngine.UI.Image>();
+            refresh.Add(() => delImg.color = (sandboxUiView != null && sandboxUiView.HasSelectedAgent)
+                ? new Color(0.55f, 0.18f, 0.20f) : Inactive);
+            AddCompactButton(mobileQuickSandboxRow, "存读", 44f, () => sandboxUiView?.OpenSaveModal(), fontSize: 12);
+            AddCompactButton(mobileQuickSandboxRow, "左转", 38f, () => director?.Turn(-1), fontSize: 11);
+            AddCompactButton(mobileQuickSandboxRow, "右转", 38f, () => director?.Turn(1), fontSize: 11);
+
+            mobileBottomBar.gameObject.SetActive(false);
+        }
+
+        RectTransform CreateBottomQuickRow(string name)
+        {
+            var r = Rect(name, mobileBottomBar);
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(5f, 4f);
+            r.offsetMax = new Vector2(-5f, -4f);
+            var hlg = r.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 4f;
+            hlg.childControlWidth = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandHeight = true;
+            r.gameObject.SetActive(false);
+            return r;
+        }
+
+        void CycleCameraAnglePreset()
+        {
+            if (director == null) return;
+            preset = -1;
+            int next = ((int)director.angle + 1) % 4;
+            director.angle = (PixelCameraAnglePreset)next;
+            Apply();
+        }
+
+        void ToggleDesktopHudVisible()
+        {
+            hudVisible = !hudVisible;
+            SyncPanelVisibility();
+            if (desktopHideBtnLabel != null)
+                desktopHideBtnLabel.text = hudVisible ? "收起[H]" : "展开[H]";
+            if (!hudVisible) CloseCharacterPicker();
+        }
+
+        void ToggleMobileDrawer()
+        {
+            if (zoneIndex == 5)
+            {
+                sandboxUiView?.ToggleSpawnDrawer();
+                RefreshUi();
+                return;
+            }
+            mobileDrawerOpen = !mobileDrawerOpen;
+            SyncPanelVisibility();
+            UpdateResponsiveLayout(force: true);
+            RefreshUi();
+        }
+
+        void OpenMobileTheaterDrawerTab(int tab)
+        {
+            if (mobileDrawerOpen && mobileTheaterTab == tab)
+            {
+                mobileDrawerOpen = false;
+            }
+            else
+            {
+                mobileTheaterTab = tab;
+                mobileDrawerOpen = true;
+            }
+            SyncPanelVisibility();
+            UpdateResponsiveLayout(force: true);
+            RefreshUi();
+        }
+
+        void SetMobileTheaterTab(int tab)
+        {
+            mobileTheaterTab = tab;
+            SyncPanelVisibility();
+            if (drawerScrollRect != null)
+                drawerScrollRect.verticalNormalizedPosition = 1f;
+            RefreshUi();
+        }
+
+        public void ResetCurrentZoneCamera()
+        {
+            if (director == null) return;
+            director.ResetOrbit();
+            director.ResetTouchGestures();
+            if ((zoneIndex == 0 || zoneIndex == 1) && zone1FocusedCharIndex >= 0 &&
+                theaterController != null && zone1FocusedCharIndex < theaterController.CharacterCount)
+            {
+                var entry = theaterController.GetCharacterEntry(zone1FocusedCharIndex);
+                director.focus = entry.hasZone1Focus ? entry.zone1FocusPosition : characterZoneFocus;
+                director.angle = zoneIndex == 1 ? PixelCameraAnglePreset.BattleCloseup : PixelCameraAnglePreset.ExploreOblique;
+                director.SetZoom(zoneIndex == 1 ? PixelGrid.BattleZoom : 1.15f, instant: true);
+                return;
+            }
+
+            if (zoneIndex == 1)
+            {
+                director.focus = characterCloseupFocus;
+                director.angle = PixelCameraAnglePreset.BattleCloseup;
+                director.SetZoom(PixelGrid.BattleZoom, instant: true);
+            }
+            else if (zoneIndex == 4)
+            {
+                director.focus = theaterZoneFocus;
+                director.angle = PixelCameraAnglePreset.BattleCloseup;
+                director.SetZoom(PixelGrid.BattleZoom, instant: true);
+            }
+            else if (zoneIndex == 5)
+            {
+                director.focus = freeSandboxFocus;
+                director.angle = PixelCameraAnglePreset.ExploreOblique;
+                director.SetZoom(1f, instant: true);
+            }
+            else
+            {
+                director.focus = zoneIndex == 0 ? characterZoneFocus : (zoneIndex == 2 ? fansZoneFocus : envZoneFocus);
+                director.angle = PixelCameraAnglePreset.ExploreOblique;
+                director.SetZoom(1f, instant: true);
+            }
         }
 
         void EnsureSandboxUiInitialized()
@@ -257,7 +635,11 @@ namespace Chu2uDungeon.PixelWorld
             theaterLeftPanel.gameObject.AddComponent<Image>().color = Panel;
             var leftLayout = theaterLeftPanel.gameObject.AddComponent<VerticalLayoutGroup>();
             leftLayout.padding = new RectOffset(6, 6, 4, 5);
-            leftLayout.spacing = 2; leftLayout.childControlHeight = false; leftLayout.childForceExpandHeight = false;
+            leftLayout.spacing = 2;
+            leftLayout.childControlWidth = true;
+            leftLayout.childForceExpandWidth = true;
+            leftLayout.childControlHeight = false;
+            leftLayout.childForceExpandHeight = false;
             theaterLeftPanel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             Group("角色选择与播放模式 ([Tab] 选人)", theaterLeftPanel, trackVisibility: false);
@@ -422,8 +804,9 @@ namespace Chu2uDungeon.PixelWorld
             backdropBtn.transition = Selectable.Transition.None;
             backdropBtn.onClick.AddListener(CloseCharacterPicker);
 
-            // Centered modal card (286 x 376, crisp gray-slate Lab theme)
+            // Centered modal card (286 x 376 desktop; dynamically expanded on mobile)
             var modal = Rect("PickerCard", characterPickerOverlay);
+            characterPickerCard = modal;
             modal.anchorMin = modal.anchorMax = modal.pivot = new Vector2(0.5f, 0.5f);
             modal.sizeDelta = new Vector2(286f, 376f);
             modal.anchoredPosition = Vector2.zero;
@@ -584,13 +967,13 @@ namespace Chu2uDungeon.PixelWorld
         void CreatePickerItemRow(string text, bool selected, Action onClick)
         {
             var row = Rect("PickerItem", characterPickerContent);
-            row.sizeDelta = new Vector2(0f, 28f);
+            row.sizeDelta = new Vector2(0f, IsMobileLayout ? 38f : 28f);
             var img = row.gameObject.AddComponent<UnityEngine.UI.Image>();
             img.color = selected ? Active : Inactive;
             var btn = row.gameObject.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick());
-            var lbl = Label(row, "  " + text, 12);
+            var lbl = Label(row, "  " + text, IsMobileLayout ? 14 : 12);
             lbl.alignment = TextAnchor.MiddleLeft;
             lbl.color = selected ? Color.white : new Color(0.88f, 0.92f, 0.96f);
         }
@@ -660,6 +1043,13 @@ namespace Chu2uDungeon.PixelWorld
                 }
             }
 
+            if (mobileTheaterCharLabel != null)
+            {
+                mobileTheaterCharLabel.text = (theaterController != null && theaterController.CharacterCount > 0)
+                    ? $"{theaterController.ActiveCharacterDisplayName} ▼"
+                    : "选角色 ▼";
+            }
+
             if (zone1CharFocusTriggerLabel != null)
             {
                 if (zone1FocusedCharIndex >= 0 && theaterController != null && zone1FocusedCharIndex < theaterController.CharacterCount)
@@ -670,6 +1060,19 @@ namespace Chu2uDungeon.PixelWorld
                 else
                 {
                     zone1CharFocusTriggerLabel.text = "聚焦: 全员总览  ▼";
+                }
+            }
+
+            if (mobileZone1CharLabel != null)
+            {
+                if (zone1FocusedCharIndex >= 0 && theaterController != null && zone1FocusedCharIndex < theaterController.CharacterCount)
+                {
+                    var entry = theaterController.GetCharacterEntry(zone1FocusedCharIndex);
+                    mobileZone1CharLabel.text = $"{entry.displayName}  ▼";
+                }
+                else
+                {
+                    mobileZone1CharLabel.text = "全员总览  ▼";
                 }
             }
         }
@@ -872,16 +1275,11 @@ namespace Chu2uDungeon.PixelWorld
             CloseCharacterPicker();
             EnsureSandboxUiInitialized();
 
-            for (int i = 0; i < labStandardSections.Count; i++)
-                if (labStandardSections[i] != null) labStandardSections[i].SetActive(!inTheater && !inSandbox);
-            for (int i = 0; i < theaterRightSections.Count; i++)
-                if (theaterRightSections[i] != null) theaterRightSections[i].SetActive(inTheater);
-            if (theaterLeftPanel != null)
-                theaterLeftPanel.gameObject.SetActive(hudVisible && inTheater);
+            if (IsMobileLayout)
+                mobileDrawerOpen = false;
 
             if (sandboxInteraction != null)
                 sandboxInteraction.isSandboxActive = inSandbox;
-            sandboxUiView?.SetActive(hudVisible && inSandbox);
 
             if (inTheater)
             {
@@ -896,33 +1294,324 @@ namespace Chu2uDungeon.PixelWorld
 
             if (director != null)
             {
-                director.ResetOrbit();
-                if (idx == 1)
+                director.touchSingleFingerAction = inTheater ? PixelSingleFingerAction.Orbit : PixelSingleFingerAction.Pan;
+                director.ResetTouchGestures();
+                ResetCurrentZoneCamera();
+            }
+
+            SyncPanelVisibility();
+            UpdateResponsiveLayout(force: true);
+            RefreshUi();
+        }
+
+        void SyncPanelVisibility()
+        {
+            bool isMobile = IsMobileLayout;
+            bool inTheater = zoneIndex == 4;
+            bool inSandbox = zoneIndex == 5;
+
+            if (desktopTopBar != null)
+                desktopTopBar.gameObject.SetActive(!isMobile);
+            if (mobileTopBar != null)
+                mobileTopBar.gameObject.SetActive(isMobile);
+            if (mobileBottomBar != null)
+                mobileBottomBar.gameObject.SetActive(isMobile && hudVisible);
+
+            if (mobileQuickCharRow != null) mobileQuickCharRow.gameObject.SetActive(isMobile && (zoneIndex == 0 || zoneIndex == 1));
+            if (mobileQuickExploreRow != null) mobileQuickExploreRow.gameObject.SetActive(isMobile && (zoneIndex == 2 || zoneIndex == 3));
+            if (mobileQuickTheaterRow != null) mobileQuickTheaterRow.gameObject.SetActive(isMobile && inTheater);
+            if (mobileQuickSandboxRow != null) mobileQuickSandboxRow.gameObject.SetActive(isMobile && inSandbox);
+
+            for (int i = 0; i < desktopZoneNavObjects.Count; i++)
+                if (desktopZoneNavObjects[i] != null) desktopZoneNavObjects[i].SetActive(!isMobile);
+
+            bool showDrawer = isMobile
+                ? (hudVisible && mobileDrawerOpen && !inSandbox)
+                : hudVisible;
+            if (drawerShell != null)
+                drawerShell.gameObject.SetActive(showDrawer);
+
+            if (mobileTheaterTabRow != null)
+                mobileTheaterTabRow.gameObject.SetActive(isMobile && inTheater);
+
+            bool showStandard = !inTheater && !inSandbox;
+            bool showTheaterRight = inTheater && (!isMobile || mobileTheaterTab == 1);
+            bool showTheaterLeft = inTheater && (isMobile ? (showDrawer && mobileTheaterTab == 0) : hudVisible);
+
+            for (int i = 0; i < labStandardSections.Count; i++)
+                if (labStandardSections[i] != null) labStandardSections[i].SetActive(showStandard);
+            for (int i = 0; i < theaterRightSections.Count; i++)
+                if (theaterRightSections[i] != null) theaterRightSections[i].SetActive(showTheaterRight);
+
+            if (panel != null)
+            {
+                bool needPanel = !isMobile || !inTheater || mobileTheaterTab == 1;
+                panel.gameObject.SetActive(needPanel);
+            }
+
+            if (theaterLeftPanel != null)
+            {
+                var leftCsf = theaterLeftPanel.GetComponent<ContentSizeFitter>();
+                if (isMobile)
                 {
-                    director.focus = characterCloseupFocus;
-                    director.angle = PixelCameraAnglePreset.BattleCloseup;
-                    director.SetZoom(PixelGrid.BattleZoom, instant: true);
-                }
-                else if (idx == 4)
-                {
-                    director.focus = theaterZoneFocus;
-                    director.angle = PixelCameraAnglePreset.BattleCloseup;
-                    director.SetZoom(PixelGrid.BattleZoom, instant: true);
-                }
-                else if (idx == 5)
-                {
-                    director.focus = freeSandboxFocus;
-                    director.angle = PixelCameraAnglePreset.ExploreOblique;
-                    director.SetZoom(1f, instant: true);
+                    if (leftCsf != null) leftCsf.enabled = false;
+                    if (theaterLeftPanel.parent != drawerContent)
+                    {
+                        theaterLeftPanel.SetParent(drawerContent, false);
+                        theaterLeftPanel.anchorMin = new Vector2(0f, 1f);
+                        theaterLeftPanel.anchorMax = new Vector2(1f, 1f);
+                        theaterLeftPanel.pivot = new Vector2(0.5f, 1f);
+                        theaterLeftPanel.anchoredPosition = Vector2.zero;
+                        theaterLeftPanel.sizeDelta = Vector2.zero;
+                    }
+                    var leftBg = theaterLeftPanel.GetComponent<UnityEngine.UI.Image>();
+                    if (leftBg != null) leftBg.enabled = false;
                 }
                 else
                 {
-                    director.focus = idx == 0 ? characterZoneFocus : (idx == 2 ? fansZoneFocus : envZoneFocus);
-                    director.angle = PixelCameraAnglePreset.ExploreOblique;
-                    director.SetZoom(1f, instant: true);
+                    if (leftCsf != null) leftCsf.enabled = true;
+                    if (theaterLeftPanel.parent != canvasRect)
+                    {
+                        theaterLeftPanel.SetParent(canvasRect, false);
+                        theaterLeftPanel.anchorMin = theaterLeftPanel.anchorMax = theaterLeftPanel.pivot = new Vector2(0f, 1f);
+                        theaterLeftPanel.anchoredPosition = new Vector2(8f, -34f);
+                        theaterLeftPanel.sizeDelta = new Vector2(236f, 0f);
+                    }
+                    var leftBg = theaterLeftPanel.GetComponent<UnityEngine.UI.Image>();
+                    if (leftBg != null) leftBg.enabled = true;
+                }
+                theaterLeftPanel.gameObject.SetActive(showTheaterLeft);
+            }
+
+            sandboxUiView?.SetActive(hudVisible && inSandbox);
+        }
+
+        void UpdateResponsiveLayout(bool force)
+        {
+            PixelWebViewportBridge.GetLogicalViewport(out int logicalW, out int logicalH, out bool coarsePointer);
+            int sw = Mathf.Max(1, Screen.width);
+            int sh = Mathf.Max(1, Screen.height);
+            bool hasTouch = coarsePointer || (director != null && director.HasSeenTouchInput);
+            var nextMode = PixelResponsiveLayoutDetector.Detect(logicalW, logicalH, Application.isMobilePlatform, hasTouch, layoutPreference);
+
+            if (!force && nextMode == layoutMode && logicalW == lastLayoutScreenW && logicalH == lastLayoutScreenH && hasTouch == lastLayoutHadTouch)
+                return;
+
+            bool modeChanged = nextMode != layoutMode;
+            layoutMode = nextMode;
+            lastLayoutScreenW = logicalW;
+            lastLayoutScreenH = logicalH;
+            lastLayoutHadTouch = hasTouch;
+
+            bool isMobile = PixelResponsiveLayoutDetector.IsMobile(layoutMode);
+            if (modeChanged && isMobile)
+                mobileDrawerOpen = false;
+
+            // 1. Adaptive CanvasScaler reference resolution
+            if (canvasScaler != null)
+            {
+                if (layoutMode == PixelResponsiveLayoutMode.Desktop)
+                {
+                    canvasScaler.referenceResolution = new Vector2(1280f, 720f);
+                    canvasScaler.matchWidthOrHeight = 1f;
+                }
+                else if (layoutMode == PixelResponsiveLayoutMode.MobilePortrait)
+                {
+                    canvasScaler.referenceResolution = new Vector2(420f, 900f);
+                    canvasScaler.matchWidthOrHeight = 0f;
+                }
+                else
+                {
+                    canvasScaler.referenceResolution = new Vector2(900f, 420f);
+                    canvasScaler.matchWidthOrHeight = 1f;
                 }
             }
-            RefreshUi();
+
+            Canvas.ForceUpdateCanvases();
+            Vector2 canvasSize = canvasRect != null && canvasRect.rect.width > 10f
+                ? canvasRect.rect.size
+                : (layoutMode == PixelResponsiveLayoutMode.MobilePortrait ? new Vector2(420f, 900f)
+                   : layoutMode == PixelResponsiveLayoutMode.MobileLandscape ? new Vector2(900f, 420f)
+                   : new Vector2(1280f, 720f));
+
+            // 2. Safe area margins converted to Canvas units
+            Rect safe = Screen.safeArea;
+            float pxToCanvasY = canvasSize.y / sh;
+            float safeTop = Mathf.Max(0f, (sh - (safe.y + safe.height)) * pxToCanvasY);
+            float safeBottom = Mathf.Max(0f, safe.y * pxToCanvasY);
+
+            // 3. Adaptive camera aspect & mobile zoom range (locks 53 px/m while eliminating black bars!)
+            if (director != null)
+            {
+                director.adaptiveScreenAspect = isMobile;
+                if (layoutMode == PixelResponsiveLayoutMode.MobilePortrait)
+                {
+                    director.minZoomOverride = 0.58f;
+                    director.maxZoomOverride = 2.0f;
+                }
+                else if (layoutMode == PixelResponsiveLayoutMode.MobileLandscape)
+                {
+                    director.minZoomOverride = 0.65f;
+                    director.maxZoomOverride = 2.0f;
+                }
+                else
+                {
+                    director.minZoomOverride = 0f;
+                    director.maxZoomOverride = 0f;
+                }
+            }
+
+            // 4. Touch-friendly row heights inside controls drawer
+            for (int i = 0; i < scalableRows.Count; i++)
+            {
+                var (rt, desktopH) = scalableRows[i];
+                if (rt == null) continue;
+                float targetH = isMobile ? Mathf.Max(desktopH + 9f, 30f) : desktopH;
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, targetH);
+            }
+
+            // 5. Reposition Top Nav, Bottom Thumb Bar, and Collapsible Scroll Drawer
+            float topBarTotalH = 30f;
+            float bottomBarTotalH = 0f;
+
+            if (layoutMode == PixelResponsiveLayoutMode.MobilePortrait)
+            {
+                topBarTotalH = safeTop + 68f;
+                bottomBarTotalH = safeBottom + 50f;
+
+                if (mobileTopBar != null)
+                {
+                    mobileTopBar.anchoredPosition = new Vector2(0f, -safeTop);
+                    mobileTopBar.sizeDelta = new Vector2(0f, 68f);
+                }
+                if (mobileTopHeaderRow != null)
+                {
+                    mobileTopHeaderRow.anchorMin = new Vector2(0f, 1f);
+                    mobileTopHeaderRow.anchorMax = new Vector2(1f, 1f);
+                    mobileTopHeaderRow.pivot = new Vector2(0.5f, 1f);
+                    mobileTopHeaderRow.anchoredPosition = new Vector2(0f, -3f);
+                    mobileTopHeaderRow.sizeDelta = new Vector2(-10f, 28f);
+                }
+                if (mobileTopZoneRow != null)
+                {
+                    mobileTopZoneRow.anchorMin = new Vector2(0f, 0f);
+                    mobileTopZoneRow.anchorMax = new Vector2(1f, 0f);
+                    mobileTopZoneRow.pivot = new Vector2(0.5f, 0f);
+                    mobileTopZoneRow.anchoredPosition = new Vector2(0f, 4f);
+                    mobileTopZoneRow.sizeDelta = new Vector2(-10f, 30f);
+                }
+                if (mobileBottomBar != null)
+                {
+                    mobileBottomBar.anchorMin = new Vector2(0f, 0f);
+                    mobileBottomBar.anchorMax = new Vector2(1f, 0f);
+                    mobileBottomBar.pivot = new Vector2(0.5f, 0f);
+                    mobileBottomBar.anchoredPosition = new Vector2(0f, safeBottom + 6f);
+                    mobileBottomBar.sizeDelta = new Vector2(-12f, 44f);
+                }
+                if (drawerShell != null)
+                {
+                    float maxH = Mathf.Max(200f, canvasSize.y - topBarTotalH - bottomBarTotalH - 20f);
+                    float drawerH = Mathf.Clamp(canvasSize.y * 0.42f, 210f, maxH);
+                    drawerShell.anchorMin = new Vector2(0f, 0f);
+                    drawerShell.anchorMax = new Vector2(1f, 0f);
+                    drawerShell.pivot = new Vector2(0.5f, 0f);
+                    drawerShell.anchoredPosition = new Vector2(0f, bottomBarTotalH + 6f);
+                    drawerShell.sizeDelta = new Vector2(-12f, drawerH);
+                }
+            }
+            else if (layoutMode == PixelResponsiveLayoutMode.MobileLandscape)
+            {
+                topBarTotalH = safeTop + 38f;
+                bottomBarTotalH = safeBottom + 48f;
+
+                if (mobileTopBar != null)
+                {
+                    mobileTopBar.anchoredPosition = new Vector2(0f, -safeTop);
+                    mobileTopBar.sizeDelta = new Vector2(0f, 38f);
+                }
+                if (mobileTopZoneRow != null)
+                {
+                    float zoneW = Mathf.Clamp(canvasSize.x * 0.46f, 270f, 400f);
+                    mobileTopZoneRow.anchorMin = new Vector2(0f, 0.5f);
+                    mobileTopZoneRow.anchorMax = new Vector2(0f, 0.5f);
+                    mobileTopZoneRow.pivot = new Vector2(0f, 0.5f);
+                    mobileTopZoneRow.anchoredPosition = new Vector2(6f, 0f);
+                    mobileTopZoneRow.sizeDelta = new Vector2(zoneW, 30f);
+                }
+                if (mobileTopHeaderRow != null)
+                {
+                    float zoneW = Mathf.Clamp(canvasSize.x * 0.46f, 270f, 400f);
+                    float rightW = Mathf.Max(180f, canvasSize.x - zoneW - 18f);
+                    mobileTopHeaderRow.anchorMin = new Vector2(1f, 0.5f);
+                    mobileTopHeaderRow.anchorMax = new Vector2(1f, 0.5f);
+                    mobileTopHeaderRow.pivot = new Vector2(1f, 0.5f);
+                    mobileTopHeaderRow.anchoredPosition = new Vector2(-6f, 0f);
+                    mobileTopHeaderRow.sizeDelta = new Vector2(rightW, 30f);
+                }
+                float rightDrawerW = Mathf.Clamp(canvasSize.x * 0.37f, 290f, 336f);
+                if (mobileBottomBar != null)
+                {
+                    float barW = mobileDrawerOpen
+                        ? Mathf.Clamp(canvasSize.x - rightDrawerW - 18f, 250f, 400f)
+                        : Mathf.Clamp(canvasSize.x * 0.56f, 320f, 440f);
+                    mobileBottomBar.anchorMin = new Vector2(0f, 0f);
+                    mobileBottomBar.anchorMax = new Vector2(0f, 0f);
+                    mobileBottomBar.pivot = new Vector2(0f, 0f);
+                    mobileBottomBar.anchoredPosition = new Vector2(6f, safeBottom + 6f);
+                    mobileBottomBar.sizeDelta = new Vector2(barW, 42f);
+                }
+                if (drawerShell != null)
+                {
+                    float drawerH = Mathf.Max(180f, canvasSize.y - topBarTotalH - safeBottom - 12f);
+                    drawerShell.anchorMin = drawerShell.anchorMax = drawerShell.pivot = Vector2.one;
+                    drawerShell.anchoredPosition = new Vector2(-6f, -(topBarTotalH + 6f));
+                    drawerShell.sizeDelta = new Vector2(rightDrawerW, drawerH);
+                }
+            }
+            else
+            {
+                if (drawerShell != null)
+                {
+                    drawerShell.anchorMin = drawerShell.anchorMax = drawerShell.pivot = Vector2.one;
+                    drawerShell.anchoredPosition = new Vector2(-8f, -34f);
+                    drawerShell.sizeDelta = new Vector2(316f, Mathf.Max(160f, canvasSize.y - 42f));
+                }
+            }
+
+            // 6. Responsive Character Picker Modal sizing
+            if (characterPickerCard != null)
+            {
+                if (layoutMode == PixelResponsiveLayoutMode.Desktop)
+                    characterPickerCard.sizeDelta = new Vector2(286f, 376f);
+                else if (layoutMode == PixelResponsiveLayoutMode.MobilePortrait)
+                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(364f, canvasSize.x - 24f), Mathf.Min(520f, canvasSize.y - topBarTotalH - bottomBarTotalH - 28f));
+                else
+                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(340f, canvasSize.x - 40f), Mathf.Min(336f, canvasSize.y - topBarTotalH - safeBottom - 16f));
+            }
+
+            SyncPanelVisibility();
+            if (director != null)
+            {
+                bool portraitBottomOpen = layoutMode == PixelResponsiveLayoutMode.MobilePortrait && mobileDrawerOpen && zoneIndex != 5;
+                director.verticalScreenFramingBias = portraitBottomOpen && (zoneIndex == 4 || zoneIndex == 1) ? 0.21f : 0f;
+            }
+            sandboxUiView?.ApplyResponsiveLayout(layoutMode, canvasSize, topBarTotalH, bottomBarTotalH);
+            UpdateDesktopDrawerHeight();
+            if (characterPickerOpen)
+                RebuildCharacterPickerList();
+        }
+
+        void UpdateDesktopDrawerHeight()
+        {
+            if (layoutMode != PixelResponsiveLayoutMode.Desktop || drawerShell == null || drawerContent == null || !drawerShell.gameObject.activeSelf)
+                return;
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(drawerContent);
+            float prefH = Mathf.Max(48f, drawerContent.rect.height);
+            float maxH = canvasRect != null && canvasRect.rect.height > 100f
+                ? (canvasRect.rect.height - 42f)
+                : 678f;
+            drawerShell.sizeDelta = new Vector2(316f, Mathf.Min(prefH, maxH));
         }
 
         void ApplyCharacterOverrides()
@@ -1014,6 +1703,8 @@ namespace Chu2uDungeon.PixelWorld
 
         void Update()
         {
+            UpdateResponsiveLayout(force: false);
+
             var es = EventSystem.current;
             if (es != null && es.currentSelectedGameObject != null &&
                 es.currentSelectedGameObject.GetComponent<InputField>() != null)
@@ -1026,11 +1717,7 @@ namespace Chu2uDungeon.PixelWorld
             {
                 if (k.hKey.wasPressedThisFrame)
                 {
-                    hudVisible = !hudVisible;
-                    panel.gameObject.SetActive(hudVisible);
-                    if (theaterLeftPanel != null) theaterLeftPanel.gameObject.SetActive(hudVisible && zoneIndex == 4);
-                    sandboxUiView?.SetActive(hudVisible && zoneIndex == 5);
-                    if (!hudVisible) CloseCharacterPicker();
+                    ToggleDesktopHudVisible();
                 }
                 if (k.escapeKey.wasPressedThisFrame)
                 {
@@ -1079,7 +1766,32 @@ namespace Chu2uDungeon.PixelWorld
             float ppm = director.WorldUnitsPerPixel > 0.0001f ? (1f / director.WorldUnitsPerPixel) : 40f;
             string styleTag = outerOutline ? "外扩8邻(旧)" : "内描边4邻";
             string zoneTag = zoneIndex == 5 ? "自由沙盒" : (zoneIndex == 4 ? "演播台" : (preset < 0 ? "自定义" : Descriptions[preset]));
-            telemetry.text = $"{zoneTag}   {v.x}×{v.y} ({ppm:F0} px/m)   {styleTag}   抽帧 {fps} FPS   {director.transform.eulerAngles.x:F0}°/{director.transform.eulerAngles.y:F0}°   [H]";
+            if (telemetry != null)
+                telemetry.text = $"{zoneTag}   {v.x}×{v.y} ({ppm:F0} px/m)   {styleTag}   抽帧 {fps} FPS   {director.transform.eulerAngles.x:F0}°/{director.transform.eulerAngles.y:F0}°   [H]";
+            if (mobileTelemetry != null)
+            {
+                string shortZone = zoneIndex switch
+                {
+                    0 => "角色总览",
+                    1 => "角色特写",
+                    2 => "粉丝区",
+                    3 => "场景区",
+                    4 => "演播台(滑转)",
+                    _ => "自由沙盒"
+                };
+                mobileTelemetry.text = $"{shortZone} · {ppm:F0}px/m · {fps}FPS · {director.CurrentZoom:0.##}x";
+            }
+            if (mobileExploreAngleLabel != null && director != null)
+            {
+                mobileExploreAngleLabel.text = director.angle switch
+                {
+                    PixelCameraAnglePreset.BattleCloseup => "特写26°",
+                    PixelCameraAnglePreset.Isometric45 => "等距35°",
+                    PixelCameraAnglePreset.Cardinal45 => "正斜45°",
+                    _ => "探索34°"
+                };
+            }
+            UpdateDesktopDrawerHeight();
             RefreshUi();
         }
 
@@ -1107,12 +1819,18 @@ namespace Chu2uDungeon.PixelWorld
 
         void Group(string title, RectTransform targetPanel = null, bool trackVisibility = true)
         {
+            GroupReturn(title, targetPanel, trackVisibility);
+        }
+
+        GameObject GroupReturn(string title, RectTransform targetPanel = null, bool trackVisibility = true)
+        {
             var t = Rect(title, targetPanel != null ? targetPanel : panel);
             t.sizeDelta = new Vector2(0, 14);
             var text = Label(t, title, 11);
             text.color = new Color(.57f, .91f, .82f);
             text.alignment = TextAnchor.MiddleLeft;
             TrackSection(t.gameObject, trackVisibility);
+            return t.gameObject;
         }
 
         RectTransform Row(RectTransform targetPanel, bool trackVisibility = true, int height = 21)
@@ -1122,6 +1840,7 @@ namespace Chu2uDungeon.PixelWorld
             var group = t.gameObject.AddComponent<HorizontalLayoutGroup>();
             group.spacing = 2; group.childControlWidth = true; group.childForceExpandWidth = true;
             TrackSection(t.gameObject, trackVisibility);
+            scalableRows.Add((t, height));
             return t;
         }
 

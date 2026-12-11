@@ -25,12 +25,17 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
         private UnityEngine.UI.Image _gridBtnBg;
         private UnityEngine.UI.Text _gridBtnLabel;
         private UnityEngine.UI.Text _summaryLabel;
+        private RectTransform _summaryRow;
         private bool _visible;
         private bool _spawnDrawerWantedOpen;
+        private PixelResponsiveLayoutMode _layoutMode = PixelResponsiveLayoutMode.Desktop;
 
         public bool IsAnyModalOpen =>
             (_saveModal != null && _saveModal.IsOpen) ||
             (_confirmClearOverlay != null && _confirmClearOverlay.gameObject.activeSelf);
+
+        public bool IsSpawnDrawerOpen => _spawnModal != null && _spawnModal.IsOpen;
+        public bool HasSelectedAgent => _world != null && _world.SelectedAgent != null;
 
         public SandboxDebugUiView(RectTransform canvasRect, Font font, SandboxWorldController world)
         {
@@ -44,6 +49,8 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             {
                 if (_visible)
                     _spawnDrawerWantedOpen = open;
+                if (open && _layoutMode == PixelResponsiveLayoutMode.MobilePortrait && _world != null && _world.SelectedAgent != null)
+                    _world.SelectAgent(null);
                 Refresh();
             };
             _saveModal = new SandboxLayoutSaveModal(canvasRect, font, world);
@@ -57,6 +64,62 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             }
 
             SetActive(false);
+        }
+
+        public void ApplyResponsiveLayout(PixelResponsiveLayoutMode mode, Vector2 canvasSize, float topInset, float bottomInset)
+        {
+            _layoutMode = mode;
+            if (_toolbarPanel != null)
+            {
+                if (mode == PixelResponsiveLayoutMode.Desktop)
+                {
+                    _toolbarPanel.anchorMin = new Vector2(0f, 1f);
+                    _toolbarPanel.anchorMax = new Vector2(0f, 1f);
+                    _toolbarPanel.pivot = new Vector2(0f, 1f);
+                    _toolbarPanel.anchoredPosition = new Vector2(8f, -34f);
+                    _toolbarPanel.sizeDelta = new Vector2(530f, 52f);
+                    if (_summaryRow != null) _summaryRow.gameObject.SetActive(true);
+                }
+                else if (mode == PixelResponsiveLayoutMode.MobilePortrait)
+                {
+                    _toolbarPanel.anchorMin = new Vector2(0f, 1f);
+                    _toolbarPanel.anchorMax = new Vector2(1f, 1f);
+                    _toolbarPanel.pivot = new Vector2(0.5f, 1f);
+                    _toolbarPanel.anchoredPosition = new Vector2(0f, -(topInset + 4f));
+                    _toolbarPanel.sizeDelta = new Vector2(-12f, 34f);
+                    if (_summaryRow != null) _summaryRow.gameObject.SetActive(false);
+                }
+                else
+                {
+                    float w = Mathf.Min(450f, Mathf.Max(260f, canvasSize.x - 16f));
+                    _toolbarPanel.anchorMin = new Vector2(0f, 1f);
+                    _toolbarPanel.anchorMax = new Vector2(0f, 1f);
+                    _toolbarPanel.pivot = new Vector2(0f, 1f);
+                    _toolbarPanel.anchoredPosition = new Vector2(6f, -(topInset + 4f));
+                    _toolbarPanel.sizeDelta = new Vector2(w, 34f);
+                    if (_summaryRow != null) _summaryRow.gameObject.SetActive(false);
+                }
+            }
+
+            _spawnModal?.ApplyResponsiveLayout(mode, canvasSize, topInset, bottomInset);
+            _inspectorPopup?.ApplyResponsiveLayout(mode, canvasSize, topInset, bottomInset);
+            _saveModal?.ApplyResponsiveLayout(mode, canvasSize, topInset, bottomInset);
+            Refresh();
+        }
+
+        public void RotateSelectedAgent(int stepDelta = 1)
+        {
+            SandboxActorAgent selected = _world != null ? _world.SelectedAgent : null;
+            if (selected == null) return;
+            selected.SetFacingStep16(selected.State.facingStep16 + stepDelta);
+            _world.NotifyAgentStateEdited(selected);
+        }
+
+        public void DeleteSelectedAgent()
+        {
+            SandboxActorAgent selected = _world != null ? _world.SelectedAgent : null;
+            if (selected == null) return;
+            _world.DeleteAgent(selected);
         }
 
         public void SetActive(bool active)
@@ -112,6 +175,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             if (_spawnBtnLabel != null)
             {
                 bool drawerOpen = _spawnModal != null && _spawnModal.IsOpen;
+                _spawnBtnLabel.text = _layoutMode == PixelResponsiveLayoutMode.MobilePortrait ? "+ 生成" : "+ 生成角色/粉丝";
                 SandboxUiStyle.SetButtonVisualState(_spawnBtnBg, _spawnBtnLabel, drawerOpen);
             }
 
@@ -145,7 +209,11 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
         private void OnSelectionChanged(SandboxActorAgent agent)
         {
             if (_visible)
+            {
+                if (agent != null && _layoutMode == PixelResponsiveLayoutMode.MobilePortrait && _spawnModal != null && _spawnModal.IsOpen)
+                    _spawnModal.SetOpen(false);
                 _inspectorPopup?.BindAgent(agent);
+            }
         }
 
         private void BuildToolbar(RectTransform canvasRect)
@@ -182,6 +250,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             SandboxUiStyle.SetButtonVisualState(clrBg, clrLbl, active: false, danger: true);
 
             var infoRt = SandboxUiStyle.CreateRect("SummaryRow", _toolbarPanel);
+            _summaryRow = infoRt;
             infoRt.anchorMin = new Vector2(0f, 0f);
             infoRt.anchorMax = new Vector2(1f, 0f);
             infoRt.pivot = new Vector2(0.5f, 0f);

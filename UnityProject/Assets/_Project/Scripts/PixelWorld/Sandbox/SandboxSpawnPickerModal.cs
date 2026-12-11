@@ -61,6 +61,38 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
                 OnVisibilityChanged?.Invoke(open);
         }
 
+        public void ApplyResponsiveLayout(PixelResponsiveLayoutMode mode, Vector2 canvasSize, float topInset, float bottomInset)
+        {
+            if (_panel == null) return;
+            if (mode == PixelResponsiveLayoutMode.Desktop)
+            {
+                _panel.anchorMin = new Vector2(0f, 1f);
+                _panel.anchorMax = new Vector2(0f, 1f);
+                _panel.pivot = new Vector2(0f, 1f);
+                _panel.anchoredPosition = new Vector2(8f, -90f);
+                _panel.sizeDelta = new Vector2(284f, Mathf.Min(590f, Mathf.Max(260f, canvasSize.y - 102f)));
+            }
+            else if (mode == PixelResponsiveLayoutMode.MobilePortrait)
+            {
+                float h = Mathf.Clamp(canvasSize.y * 0.46f, 220f, Mathf.Max(220f, canvasSize.y - topInset - bottomInset - 72f));
+                _panel.anchorMin = new Vector2(0f, 0f);
+                _panel.anchorMax = new Vector2(1f, 0f);
+                _panel.pivot = new Vector2(0.5f, 0f);
+                _panel.anchoredPosition = new Vector2(0f, bottomInset + 6f);
+                _panel.sizeDelta = new Vector2(-12f, h);
+            }
+            else
+            {
+                float w = Mathf.Clamp(canvasSize.x * 0.34f, 236f, 286f);
+                float h = Mathf.Max(180f, canvasSize.y - topInset - bottomInset - 54f);
+                _panel.anchorMin = new Vector2(0f, 1f);
+                _panel.anchorMax = new Vector2(0f, 1f);
+                _panel.pivot = new Vector2(0f, 1f);
+                _panel.anchoredPosition = new Vector2(6f, -(topInset + 42f));
+                _panel.sizeDelta = new Vector2(w, h);
+            }
+        }
+
         private void Build(RectTransform canvasRect)
         {
             _panel = SandboxUiStyle.CreateRect("SandboxSpawnDrawerPanel", canvasRect);

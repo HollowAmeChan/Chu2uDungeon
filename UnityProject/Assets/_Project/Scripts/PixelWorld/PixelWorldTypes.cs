@@ -84,12 +84,19 @@ namespace Chu2uDungeon.PixelWorld
         public float HalfHeight => Buffer.y * (.5f / PixelGrid.WorldPixelsPerMeter);
 
         public PixelViewport(int baseHeight, float aspect, float zoom)
+            : this(baseHeight, aspect, zoom, PixelGrid.MinZoom, PixelGrid.MaxZoom)
         {
-            float maxHeight = baseHeight / PixelGrid.MinZoom;
+        }
+
+        public PixelViewport(int baseHeight, float aspect, float zoom, float minZoom, float maxZoom)
+        {
+            float clampedMin = Mathf.Max(0.25f, minZoom);
+            float clampedMax = Mathf.Max(clampedMin, maxZoom);
+            float maxHeight = baseHeight / clampedMin;
             // Round outward so fractional crops always retain both guard pixels.
             Buffer = new Vector2Int(Mathf.CeilToInt(maxHeight * aspect), Mathf.CeilToInt(maxHeight))
                 + Vector2Int.one * (2 * PixelGrid.Overscan);
-            float height = baseHeight / Mathf.Clamp(zoom, PixelGrid.MinZoom, PixelGrid.MaxZoom);
+            float height = baseHeight / Mathf.Clamp(zoom, clampedMin, clampedMax);
             Visible = new Vector2(height * aspect, height);
         }
 

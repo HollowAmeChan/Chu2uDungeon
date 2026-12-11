@@ -36,6 +36,38 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             BuildShell(canvasRect);
         }
 
+        public void ApplyResponsiveLayout(PixelResponsiveLayoutMode mode, Vector2 canvasSize, float topInset, float bottomInset)
+        {
+            if (_root == null) return;
+            if (mode == PixelResponsiveLayoutMode.Desktop)
+            {
+                _root.anchorMin = new Vector2(1f, 1f);
+                _root.anchorMax = new Vector2(1f, 1f);
+                _root.pivot = new Vector2(1f, 1f);
+                _root.anchoredPosition = new Vector2(-8f, -110f);
+                _root.sizeDelta = new Vector2(316f, Mathf.Min(540f, Mathf.Max(260f, canvasSize.y - 122f)));
+            }
+            else if (mode == PixelResponsiveLayoutMode.MobilePortrait)
+            {
+                float h = Mathf.Clamp(canvasSize.y * 0.46f, 220f, Mathf.Max(220f, canvasSize.y - topInset - bottomInset - 72f));
+                _root.anchorMin = new Vector2(0f, 0f);
+                _root.anchorMax = new Vector2(1f, 0f);
+                _root.pivot = new Vector2(0.5f, 0f);
+                _root.anchoredPosition = new Vector2(0f, bottomInset + 6f);
+                _root.sizeDelta = new Vector2(-12f, h);
+            }
+            else
+            {
+                float w = Mathf.Clamp(canvasSize.x * 0.38f, 260f, 320f);
+                float h = Mathf.Max(180f, canvasSize.y - topInset - bottomInset - 14f);
+                _root.anchorMin = new Vector2(1f, 1f);
+                _root.anchorMax = new Vector2(1f, 1f);
+                _root.pivot = new Vector2(1f, 1f);
+                _root.anchoredPosition = new Vector2(-6f, -(topInset + 6f));
+                _root.sizeDelta = new Vector2(w, h);
+            }
+        }
+
         public void BindAgent(SandboxActorAgent agent)
         {
             _boundAgent = agent;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,14 +7,30 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
 {
     /// <summary>
     /// Accurate screen-to-world raycaster accounting for PixelCameraDirector's RawImage + AspectRatioFitter +
-    /// PixelViewport overscan buffer UV mapping and UI hover blocking.
+    /// PixelViewport overscan buffer UV mapping and UI hover blocking (both mouse and multi-touch).
     /// </summary>
     public static class PixelViewportRaycaster
     {
+        private static readonly List<RaycastResult> UiRaycastBuffer = new List<RaycastResult>(16);
+
         public static bool IsPointerOverBlockingUi(EventSystem eventSystem = null)
         {
             EventSystem es = eventSystem != null ? eventSystem : EventSystem.current;
             return es != null && es.IsPointerOverGameObject();
+        }
+
+        public static bool IsScreenPointOverBlockingUi(Vector2 screenPos, EventSystem eventSystem = null)
+        {
+            EventSystem es = eventSystem != null ? eventSystem : EventSystem.current;
+            if (es == null)
+                return false;
+
+            var data = new PointerEventData(es) { position = screenPos };
+            UiRaycastBuffer.Clear();
+            es.RaycastAll(data, UiRaycastBuffer);
+            bool hit = UiRaycastBuffer.Count > 0;
+            UiRaycastBuffer.Clear();
+            return hit;
         }
 
         public static bool TryComputeBufferUV(
