@@ -1,0 +1,101 @@
+{
+  "creature": "Lvdong",
+  "total_height_meters": 0.726,
+  "ear_tip_height_meters": 0.6609,
+  "width_meters": 0.4565,
+  "depth_meters": 0.385,
+  "pivots_unity_lh": {
+    "EarL": [
+      -0.09179,
+      0.47508,
+      0.00838
+    ],
+    "EarR": [
+      0.08998,
+      0.47472,
+      0.00838
+    ],
+    "ArmL": [
+      -0.10108,
+      0.24872,
+      -0.0029
+    ],
+    "ArmR": [
+      0.10108,
+      0.24872,
+      -0.0029
+    ],
+    "Tail": [
+      -0.0,
+      0.08967,
+      -0.12569
+    ],
+    "CrownCake": [
+      -0.0,
+      0.51447,
+      0.01984
+    ],
+    "EmotionFX": [
+      0.0,
+      0.756,
+      0.0
+    ]
+  },
+  "cake_palette_face_counts": {
+    "0": 61,
+    "1": 146,
+    "2": 384,
+    "3": 159,
+    "4": 209,
+    "5": 19,
+    "6": 6,
+    "7": 105
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 733,
+      "tris": 1450
+    },
+    "EarL": {
+      "file": "Part_EarL.obj",
+      "verts": 138,
+      "tris": 272
+    },
+    "EarR": {
+      "file": "Part_EarR.obj",
+      "verts": 138,
+      "tris": 272
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 86,
+      "tris": 168
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 86,
+      "tris": 168
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 42,
+      "tris": 80
+    },
+    "CrownCake": {
+      "file": "Part_CrownCake.obj",
+      "verts": 1075,
+      "tris": 1995
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 99,
+      "tris": 160
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

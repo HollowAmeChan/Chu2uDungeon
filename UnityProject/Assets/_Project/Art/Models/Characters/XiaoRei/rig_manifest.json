@@ -1,0 +1,155 @@
+{
+  "character": "XiaoRei",
+  "height_meters": 1.2604,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.32177,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.665,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.665,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.665,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.665,
+      0.0
+    ],
+    "ArmL": [
+      0.08995,
+      0.55357,
+      0.01048
+    ],
+    "ArmR": [
+      -0.09072,
+      0.55186,
+      0.00877
+    ],
+    "LegL": [
+      0.0795,
+      0.342,
+      0.01305
+    ],
+    "LegR": [
+      -0.07948,
+      0.342,
+      0.01293
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.32177,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.665,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.665,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.665,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.665,
+      0.0
+    ],
+    "ArmL": [
+      -0.08995,
+      0.55357,
+      0.01048
+    ],
+    "ArmR": [
+      0.09072,
+      0.55186,
+      0.00877
+    ],
+    "LegL": [
+      -0.0795,
+      0.342,
+      0.01305
+    ],
+    "LegR": [
+      0.07948,
+      0.342,
+      0.01293
+    ]
+  },
+  "spring_tips_unity_lh": {},
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 1170,
+      "polys": 1243,
+      "tris": 2166
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 871,
+      "polys": 997,
+      "tris": 1707
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 425,
+      "polys": 449,
+      "tris": 788
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 253,
+      "polys": 283,
+      "tris": 476
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 256,
+      "polys": 296,
+      "tris": 496
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 149,
+      "polys": 170,
+      "tris": 286
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 149,
+      "polys": 169,
+      "tris": 286
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

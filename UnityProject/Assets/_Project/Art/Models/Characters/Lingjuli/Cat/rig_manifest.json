@@ -1,0 +1,50 @@
+{
+  "species": "Lingjuli_Cat",
+  "height_m": 0.62,
+  "width_m": 0.468,
+  "pivots_unity_lh": {
+    "Head": [
+      -0.0,
+      0.23882,
+      0.0
+    ],
+    "EarL_UnderHead": [
+      -0.13615,
+      0.23689,
+      -0.01179
+    ],
+    "EarR_UnderHead": [
+      0.13615,
+      0.23689,
+      -0.01179
+    ],
+    "Tail0": [
+      -0.01364,
+      0.08924,
+      -0.22652
+    ],
+    "Tail1_UnderTail0": [
+      -0.08019,
+      0.09677,
+      -0.0704
+    ],
+    "Tail1_LeafTip": [
+      -0.00719,
+      0.17048,
+      -0.03322
+    ],
+    "EmotionFX": [
+      0.0,
+      0.66,
+      0.0
+    ]
+  },
+  "part_stats": {
+    "Body_faces": 1095,
+    "Head_faces": 484,
+    "EarL_faces": 232,
+    "EarR_faces": 228,
+    "Tail0_faces": 86,
+    "Tail1_faces": 92
+  }
+}

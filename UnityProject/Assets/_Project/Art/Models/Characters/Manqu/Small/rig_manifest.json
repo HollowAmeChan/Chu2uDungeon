@@ -1,0 +1,52 @@
+{
+  "creature": "Manqu_Small",
+  "total_height_meters": 0.56,
+  "width_meters": 0.5014,
+  "depth_meters": 0.5142,
+  "head_scale": 1.0,
+  "emotion_fx_anchor_unity_lh": [
+    0.0,
+    0.6,
+    0.0
+  ],
+  "pivots_unity_lh": {
+    "Head": [
+      -0.0,
+      0.17422,
+      0.01
+    ],
+    "SideTail_UnderHead": [
+      -0.16208,
+      0.06355,
+      -0.03838
+    ]
+  },
+  "segments_unity_lh": [],
+  "parts": {
+    "BodySmall": {
+      "file": "Part_Body_Small.obj",
+      "verts": 837,
+      "tris": 1670
+    },
+    "Head": {
+      "file": "../SharedHead/Part_Head.obj",
+      "verts": 395,
+      "tris": 774
+    },
+    "Hair": {
+      "file": "../SharedHead/Part_Hair.obj",
+      "verts": 1064,
+      "tris": 2100
+    },
+    "SideTail": {
+      "file": "../SharedHead/Part_SideTail.obj",
+      "verts": 404,
+      "tris": 806
+    },
+    "FacePlate": {
+      "file": "../SharedHead/Part_FacePlate.obj",
+      "verts": 63,
+      "tris": 96
+    }
+  }
+}

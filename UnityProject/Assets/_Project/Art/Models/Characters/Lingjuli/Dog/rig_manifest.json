@@ -1,0 +1,49 @@
+{
+  "species": "Lingjuli_Dog",
+  "height_m": 0.565,
+  "width_m": 0.5512,
+  "pivots_unity_lh": {
+    "Head": [
+      -0.0,
+      0.22989,
+      0.0
+    ],
+    "EarL_UnderHead": [
+      -0.1604,
+      0.23635,
+      -0.02148
+    ],
+    "EarR_UnderHead": [
+      0.1604,
+      0.23635,
+      -0.02148
+    ],
+    "EarL_SpringTip": [
+      -0.03747,
+      -0.22274,
+      0.00398
+    ],
+    "EarR_SpringTip": [
+      0.03746,
+      -0.22274,
+      0.00393
+    ],
+    "Tail": [
+      -0.0,
+      0.11319,
+      -0.21729
+    ],
+    "EmotionFX": [
+      0.0,
+      0.605,
+      0.0
+    ]
+  },
+  "part_stats": {
+    "Body_faces": 1483,
+    "Head_faces": 307,
+    "EarL_faces": 121,
+    "EarR_faces": 119,
+    "Tail_faces": 102
+  }
+}

@@ -27,6 +27,10 @@ namespace Chu2uDungeon.Editor
         public const string DefaultCatalogPath = WeaponCatalogDir + "/CharacterWeaponCatalog_Default.asset";
         public const string SharedWeaponMatPath = PaletteMatDir + "/M_Weapons_Palette.mat";
         public const string CosmicPillowMatPath = PaletteMatDir + "/M_Weapon_CosmicCatPillow.mat";
+        public const string MegaphoneMatPath = PaletteMatDir + "/M_Weapon_Megaphone.mat";
+        public const string IzayoiGearMatPath = PaletteMatDir + "/M_Weapon_IzayoiGear.mat";
+        public const string LikoAlienPistolMatPath = PaletteMatDir + "/M_Weapon_LikoAlienPistol.mat";
+        public const string PrimogemCrystalMatPath = PaletteMatDir + "/M_Weapon_PrimogemCrystal.mat";
 
         [MenuItem("Chu2u/Weapons/Rebuild All Signature Weapons & Catalog")]
         public static CharacterWeaponCatalog BuildAllSignatureWeapons()
@@ -37,6 +41,10 @@ namespace Chu2uDungeon.Editor
 
             Material weaponMat = BuildOrLoadSharedWeaponMaterial();
             Material pillowMat = BuildOrLoadCosmicPillowMaterial();
+            Material megaphoneMat = BuildOrLoadMegaphoneMaterial();
+            Material izayoiGearMat = BuildOrLoadIzayoiGearMaterial();
+            Material likoPistolMat = BuildOrLoadLikoAlienPistolMaterial();
+            Material primogemMat = BuildOrLoadPrimogemCrystalMaterial();
             Material masterPropMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
             Mesh legacyWandMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Project/Art/Models/Props/Mesh_Prop_StarWand.asset");
 
@@ -46,6 +54,12 @@ namespace Chu2uDungeon.Editor
             GameObject pfSteelSpoon = BuildSimpleWeaponPrefab("GiantSteelSpoon", "Weapon_GiantSteelSpoon.obj", weaponMat);
             GameObject pfGreatGohei = BuildGreatGoheiPrefab(weaponMat);
             GameObject pfKaguraSuzu = BuildKaguraSuzuPrefab(weaponMat);
+            GameObject pfMegaphone = BuildSimpleWeaponPrefab("Megaphone", "Weapon_Megaphone.obj", megaphoneMat);
+            GameObject pfIzayoiKatana = BuildSimpleWeaponPrefab("IzayoiKatana", "Weapon_IzayoiKatana.obj", izayoiGearMat);
+            BuildIzayoiBackSayaPrefab(izayoiGearMat);
+            BuildSimpleWeaponPrefab("IzayoiBackWagasa", "Weapon_IzayoiBackWagasa.obj", izayoiGearMat);
+            GameObject pfLikoAlienPistol = BuildSimpleWeaponPrefab("LikoAlienPistol", "Weapon_LikoAlienPistol.obj", likoPistolMat);
+            GameObject pfPrimogemCrystal = BuildPrimogemCrystalPrefab(primogemMat);
 
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(DefaultCatalogPath);
             if (catalog == null)
@@ -169,6 +183,74 @@ namespace Chu2uDungeon.Editor
                     sfxTag = "sfx_kagura_bell",
                     showDuringVictory = false
                 },
+                new WeaponDefinition
+                {
+                    weaponId = "Megaphone",
+                    displayName = "风纪大喇叭",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfMegaphone,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_Megaphone.obj"),
+                    fallbackMaterial = megaphoneMat,
+                    // Held slightly outward & level-forward so the flared bell clears Hazel's cheek & wide white cuff cleanly!
+                    localPositionOffset = new Vector3(0.068f, -0.025f, 0.075f),
+                    localEulerOffset = new Vector3(-36f, 18f, -12f),
+                    localScale = Vector3.one * 1.02f,
+                    slashTintColor = new Color(0.54f, 0.94f, 0.78f, 1f),
+                    castAccentColor = new Color(0.96f, 0.80f, 0.38f, 1f),
+                    sfxTag = "sfx_megaphone_blast",
+                    showDuringVictory = false
+                },
+                new WeaponDefinition
+                {
+                    weaponId = "IzayoiKatana",
+                    displayName = "十六萤黑金太刀",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfIzayoiKatana,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_IzayoiKatana.obj"),
+                    fallbackMaterial = izayoiGearMat,
+                    // Held clearly outside Izayoi's wide white sleeve: >=80% full curved silver blade visible from Front, 3/4, AND Back!
+                    localPositionOffset = new Vector3(0.068f, 0.042f, 0.032f),
+                    localEulerOffset = new Vector3(-25f, -42f, 29f),
+                    localScale = Vector3.one * 1.04f,
+                    slashTintColor = new Color(0.92f, 0.96f, 0.66f, 1f),
+                    castAccentColor = new Color(0.96f, 0.84f, 0.42f, 1f),
+                    sfxTag = "sfx_katana_slash",
+                    showDuringVictory = false
+                },
+                new WeaponDefinition
+                {
+                    weaponId = "LikoAlienPistol",
+                    displayName = "外星胡萝卜汁手枪",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfLikoAlienPistol,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_LikoAlienPistol.obj"),
+                    fallbackMaterial = likoPistolMat,
+                    // Held clearly outside Liko's puffy white lantern sleeve & cheek, aimed level-forward so barrel + glowing carrot juice canister read cleanly at 53 px/m!
+                    localPositionOffset = new Vector3(0.068f, -0.012f, 0.072f),
+                    localEulerOffset = new Vector3(34f, -14f, 8f),
+                    localScale = Vector3.one * 1.12f,
+                    slashTintColor = new Color(1.00f, 0.56f, 0.24f, 1f),
+                    castAccentColor = new Color(1.00f, 0.48f, 0.26f, 1f),
+                    sfxTag = "sfx_alien_pistol",
+                    showDuringVictory = false
+                },
+                new WeaponDefinition
+                {
+                    weaponId = "PrimogemCrystal",
+                    displayName = "原石星晶",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfPrimogemCrystal,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_PrimogemCrystal.obj"),
+                    fallbackMaterial = primogemMat,
+                    // Snappy floating follow anchored cleanly beside Mizuki's right hand (decoupled from wild ArmR twists, angled for 34-deg top-down!)
+                    localPositionOffset = Vector3.zero,
+                    localEulerOffset = Vector3.zero,
+                    localScale = Vector3.one * 1.14f,
+                    slashTintColor = new Color(0.76f, 0.90f, 1.00f, 1f),
+                    castAccentColor = new Color(0.96f, 0.72f, 0.94f, 1f),
+                    sfxTag = "sfx_primogem_chime",
+                    showDuringVictory = false
+                },
             };
 
             // Canonical character bindings: left hand stays cleanly empty by default (Guard projects a forward Force-Field Barrier VFX!)
@@ -181,6 +263,11 @@ namespace Chu2uDungeon.Editor
                 new CharacterWeaponBinding { characterId = "Diudiu",               defaultRightWeaponId = "GiantSteelSpoon", defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "Buxianghuola",         defaultRightWeaponId = "GreatGohei",      defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "BuxianghuolaSwimsuit", defaultRightWeaponId = "KaguraSuzu",      defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "Hazel",                defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "HazelSchool",          defaultRightWeaponId = "Megaphone",       defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "Izayoi",               defaultRightWeaponId = "IzayoiKatana",    defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "Liko",                 defaultRightWeaponId = "LikoAlienPistol", defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "Mizuki",               defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
             };
 
             EditorUtility.SetDirty(catalog);
@@ -191,12 +278,17 @@ namespace Chu2uDungeon.Editor
         public static CharacterWeaponCatalog LoadOrBuildCatalog()
         {
             var cat = AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(DefaultCatalogPath);
-            if (cat != null && cat.weapons != null && cat.weapons.Length >= 7 &&
+            if (cat != null && cat.weapons != null && cat.weapons.Length >= 11 &&
+                cat.characterBindings != null && cat.characterBindings.Length >= 12 &&
                 cat.GetWeapon("CosmicCatPillow")?.weaponPrefab != null &&
                 cat.GetWeapon("GreatGohei")?.weaponPrefab != null &&
                 cat.GetWeapon("KaguraSuzu")?.weaponPrefab != null &&
                 cat.GetWeapon("GiantSteelSpoon")?.weaponPrefab != null &&
                 cat.GetWeapon("WateringCan")?.weaponPrefab != null &&
+                cat.GetWeapon("Megaphone")?.weaponPrefab != null &&
+                cat.GetWeapon("IzayoiKatana")?.weaponPrefab != null &&
+                cat.GetWeapon("LikoAlienPistol")?.weaponPrefab != null &&
+                cat.GetWeapon("PrimogemCrystal")?.weaponPrefab != null &&
                 cat.GetWeapon("MiniShield") == null)
             {
                 return cat;
@@ -269,6 +361,216 @@ namespace Chu2uDungeon.Editor
             if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 2f);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Material BuildOrLoadMegaphoneMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_Megaphone_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for Megaphone.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MegaphoneMatPath);
+            if (mat == null)
+            {
+                mat = new Material(toonShader);
+                AssetDatabase.CreateAsset(mat, MegaphoneMatPath);
+            }
+            else
+            {
+                mat.shader = toonShader;
+            }
+
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        public static Material BuildOrLoadIzayoiGearMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_IzayoiGear_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for IzayoiGear.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(IzayoiGearMatPath);
+            if (mat == null)
+            {
+                mat = new Material(toonShader);
+                AssetDatabase.CreateAsset(mat, IzayoiGearMatPath);
+            }
+            else
+            {
+                mat.shader = toonShader;
+            }
+
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildOrLoadLikoAlienPistolMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_LikoAlienPistol_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for LikoAlienPistol.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(LikoAlienPistolMatPath);
+            if (mat == null)
+            {
+                mat = new Material(toonShader);
+                AssetDatabase.CreateAsset(mat, LikoAlienPistolMatPath);
+            }
+            else
+            {
+                mat.shader = toonShader;
+            }
+
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.64f, 0.68f, 0.82f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.22f, 0.20f, 0.31f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildOrLoadPrimogemCrystalMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_PrimogemCrystal_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for PrimogemCrystal.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(PrimogemCrystalMatPath);
+            if (mat == null)
+            {
+                mat = new Material(toonShader);
+                AssetDatabase.CreateAsset(mat, PrimogemCrystalMatPath);
+            }
+            else
+            {
+                mat.shader = toonShader;
+            }
+
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            // Bright cool pearl-lavender shadow tint so faceted iridescent gemstone surfaces stay jewel-luminous!
+            mat.SetColor("_ShadowTint", new Color(0.80f, 0.84f, 0.96f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.46f, 0.56f, 0.78f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            // SoftChromaticActor (0.25): soft color-tinted crystalline outer outline with zero harsh black internal facet lines!
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0.25f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>
+        /// Builds Mizuki's floating faceted Genshin-Primogem style iridescent gemstone (`原石星晶`):
+        ///   - Main 4-pointed concave cut-crystal bipyramid with raised silver-pearl bezel & 4-quadrant pastel iridescence
+        ///   - Twin orbiting miniature diamond crystal sparkles (sakura-pink & crystal-cyan)
+        ///   - Zero-GC 12 FPS levitation & shimmer (`PixelFloatingGemMotion`) matching Mizuki's floating bunny ears!
+        /// </summary>
+        private static GameObject BuildPrimogemCrystalPrefab(Material gemMat)
+        {
+            string prefabPath = $"{WeaponPrefabDir}/PF_Weapon_PrimogemCrystal.prefab";
+            var root = new GameObject("PF_Weapon_PrimogemCrystal");
+            try
+            {
+                var gemPivot = new GameObject("GemFloatRoot").transform;
+                gemPivot.SetParent(root.transform, false);
+                gemPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                MountObjPart(gemPivot, "Weapon_PrimogemCrystal.obj", "Mesh_PrimogemCrystal", gemMat);
+
+                var shardPink = new GameObject("OrbitShard_Pink").transform;
+                shardPink.SetParent(root.transform, false);
+                shardPink.SetLocalPositionAndRotation(new Vector3(0.245f, 0.045f, 0.02f), Quaternion.identity);
+                MountObjPart(shardPink, "Weapon_PrimogemCrystal_ShardPink.obj", "Mesh_ShardPink", gemMat);
+
+                var shardCyan = new GameObject("OrbitShard_Cyan").transform;
+                shardCyan.SetParent(root.transform, false);
+                shardCyan.SetLocalPositionAndRotation(new Vector3(-0.245f, -0.045f, -0.02f), Quaternion.identity);
+                MountObjPart(shardCyan, "Weapon_PrimogemCrystal_ShardCyan.obj", "Mesh_ShardCyan", gemMat);
+
+                var gemMotion = root.AddComponent<PixelFloatingGemMotion>();
+                gemMotion.Configure(
+                    gemPivot,
+                    new[] { shardPink, shardCyan },
+                    charOffset: new Vector3(0.30f, 0.27f, 0.08f),
+                    stiffness: 24f,
+                    damping: 0.78f,
+                    driftRadius: 0.25f,
+                    topDownPitch: -26f,
+                    billboardTopDown: true,
+                    hoverAmpY: 0.020f,
+                    hoverAmpX: 0.007f,
+                    yawRock: 10f,
+                    rollRock: 5f,
+                    pitchRock: 4f,
+                    speed: 1.75f,
+                    radius: 0.280f,
+                    vertAmp: 0.072f,
+                    orbSpeed: 1.55f,
+                    phase: 0.25f);
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null) throw new System.InvalidOperationException($"Failed to save PrimogemCrystal prefab: {prefabPath}");
+                return saved;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static GameObject BuildIzayoiBackSayaPrefab(Material mat)
+        {
+            string prefabPath = $"{WeaponPrefabDir}/PF_Weapon_IzayoiBackSaya.prefab";
+            var root = new GameObject("PF_Weapon_IzayoiBackSaya");
+            try
+            {
+                MountObjPart(root.transform, "Weapon_IzayoiBackSaya.obj", "Part_IzayoiBackSaya_Scabbard", mat);
+                MountObjPart(root.transform, "Weapon_IzayoiBackSaya_Hilt.obj", "Part_IzayoiBackSaya_Hilt", mat);
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null) throw new System.InvalidOperationException($"Failed to save IzayoiBackSaya prefab: {prefabPath}");
+                return saved;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         private static GameObject ImportWeaponObj(string fileName)

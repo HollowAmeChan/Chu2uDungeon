@@ -14,7 +14,7 @@ namespace Chu2uDungeon.PixelWorld
         Happy      = 7  // 开心 ^ ^ 弯眼 + 腮红
     }
 
-    public sealed class ChlorophyllPixelMotion : MonoBehaviour, IPixelChibiRig
+    public sealed class ChlorophyllPixelMotion : MonoBehaviour, ISandboxMascotRig
     {
         public enum MotionType
         {
@@ -51,6 +51,57 @@ namespace Chu2uDungeon.PixelWorld
         private int poseOverride = -1;
         private MotionType showcaseDefaultMotion;
         private bool cachedDefaults;
+
+        private static readonly string[] SandboxMotionLabels =
+        {
+            "0 待机呼吸", "1 阴郁叹气", "2 摇摆巡逻", "3 16向转台", "4 Boss重踏", "5 仅表情"
+        };
+
+        private static readonly string[] SandboxExpressionLabels =
+        {
+            "0 害羞", "1 眨眼", "2 豆眼", "3 Emo死鱼", "4 战斗", "5 受伤", "6 困倦", "7 开心"
+        };
+
+        public string MascotSpeciesId => "Chlorophyll";
+        public int ActiveMotionIndex => (int)motion;
+        public int ActiveExpressionIndex => exprOverride >= 0 ? exprOverride : (int)defaultExpression;
+        public bool HasSpecialToggleA => true;
+        public string SpecialToggleALabel => "阴郁叹气FX";
+        public bool SpecialToggleA => enableGloomFx;
+        public bool HasSpecialToggleB => true;
+        public string SpecialToggleBLabel => "自动眨眼";
+        public bool SpecialToggleB => autoBlink;
+        public Transform VisualRootTransform => visualRoot != null ? visualRoot : transform;
+
+        public string[] GetMotionLabels() => SandboxMotionLabels;
+        public string[] GetExpressionLabels() => SandboxExpressionLabels;
+
+        public void PrepareForSandbox()
+        {
+            CacheDefaults();
+            baseYaw = 0f;
+            phaseOffset = 0f;
+            motion = MotionType.IdleSquashBreath;
+            origin = Vector3.zero;
+            transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+
+        public void SetMotionIndex(int motionIndex)
+        {
+            CacheDefaults();
+            motion = (MotionType)Mathf.Clamp(motionIndex, 0, SandboxMotionLabels.Length - 1);
+            transform.localPosition = origin;
+            transform.localRotation = Quaternion.identity;
+        }
+
+        public void SetSpecialToggleA(bool enabled) => enableGloomFx = enabled;
+        public void SetSpecialToggleB(bool enabled) => autoBlink = enabled;
+
+        public void SyncOriginLocalPosition(Vector3 localOrigin)
+        {
+            origin = localOrigin;
+            transform.localPosition = localOrigin;
+        }
 
         void Awake()
         {

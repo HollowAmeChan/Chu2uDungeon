@@ -649,6 +649,8 @@ MonoBehaviour:
   legLPivot: {fileID: 8506857760875209970}
   legRPivot: {fileID: 3352985699676360130}
   tailPivot: {fileID: 8946842007063539839}
+  wingLPivot: {fileID: 0}
+  wingRPivot: {fileID: 0}
   facePlateRenderer: {fileID: 790711426869469020}
   characterId: Sumire
   animLibrary: {fileID: 11400000, guid: 14c25da9fb12e3a4d87ad6982fc8b1ec, type: 2}
@@ -660,6 +662,7 @@ MonoBehaviour:
   rightHandPropRoot: {fileID: 1638042735152513397}
   leftHandPropRoot: {fileID: 0}
   overheadItemPropRoot: {fileID: 8344267201657377839}
+  backSheathedHiltRoot: {fileID: 0}
   emotionBubble: {fileID: 9150422139576277549}
   slashVfxPlayer: {fileID: 6926167798582114779}
   actionVfxPlayer: {fileID: 3050014472686538093}

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Chu2uDungeon Canonical Chibi Proportion Auditor (SOP v2.1).
+Chu2uDungeon Canonical Chibi Proportion Auditor (SOP v3.2).
 Compares any processed character's 3D parts (Part_*.obj + rig_manifest.json) against
-the locked Komatsu Midori Final Canonical Target Box, reporting PASS / WARN / FAIL
-and exact recommended correction factors.
+the locked Komatsu Midori Final Canonical Target Box (13 metrics including Net Neck Clearance),
+reporting PASS / WARN / FAIL and exact recommended correction factors.
 """
 
 import argparse
@@ -23,9 +23,10 @@ CANONICAL = {
     "hair_w":          (0.684, 0.63, 0.74, "m",  "Hair Outer Width"),
     "hair_w_over_h":   (1.219, 1.05, 1.32, "x",  "Hair Aspect (Width / Height)"),
     "headw_over_bodyw":(1.839, 1.65, 2.02, "x",  "Chibi Big-Head Ratio (Hair W / Torso W)"),
-    "body_h":          (0.728, 0.67, 0.76, "m",  "Body Height (Ground to Torso Top)"),
-    "leg_h":           (0.362, 0.32, 0.40, "m",  "Leg + Boot Height"),
-    "boot_w":          (0.165, 0.14, 0.19, "m",  "Single Boot Width"),
+    "body_h":             (0.728, 0.67, 0.76, "m",  "Body Height (Ground to Torso/Neck-Plug Top)"),
+    "net_neck_clearance": (0.053, 0.030, 0.075, "m", "Visible Net Neck Clearance (Chin Y - Outer Shoulder Top)"),
+    "leg_h":              (0.362, 0.32, 0.40, "m",  "Leg + Boot Height"),
+    "boot_w":             (0.165, 0.14, 0.19, "m",  "Single Boot Width"),
 }
 
 
@@ -69,20 +70,26 @@ def audit_character(char_dir, shoeless=False):
     t_sz = torso.max(axis=0) - torso.min(axis=0)
     l_h = float(np.mean([lg[:, 1].max() - lg[:, 1].min() for lg in legs])) if legs else 0.0
     b_w = float(np.mean([lg[:, 0].max() - lg[:, 0].min() for lg in legs])) if legs else 0.0
+    # Outer shoulder / collar top excludes the slim central neck plug (radius <= 0.068m or |x| <= 0.055m)
+    r_xz = np.sqrt(torso[:, 0] ** 2 + torso[:, 2] ** 2)
+    sh_mask = (r_xz > 0.068) & (np.abs(torso[:, 0]) > 0.055)
+    outer_sh_top = float(torso[sh_mask, 1].max()) if np.any(sh_mask) else float(torso[:, 1].max())
+    chin_y = float(head[:, 1].min())
 
     metrics = {
-        "hair_top_y":       float(hair[:, 1].max()),
-        "chin_y":           float(head[:, 1].min()),
-        "head_w":           float(h_sz[0]),
-        "head_h":           float(h_sz[1]),
-        "head_d":           float(h_sz[2]),
-        "head_d_over_w":    float(h_sz[2] / max(1e-5, h_sz[0])),
-        "hair_w":           float(hr_sz[0]),
-        "hair_w_over_h":    float(hr_sz[0] / max(1e-5, hr_sz[1])),
-        "headw_over_bodyw": float(hr_sz[0] / max(1e-5, t_sz[0])),
-        "body_h":           float(body_all[:, 1].max() - body_all[:, 1].min()),
-        "leg_h":            l_h,
-        "boot_w":           b_w,
+        "hair_top_y":         float(hair[:, 1].max()),
+        "chin_y":             chin_y,
+        "head_w":             float(h_sz[0]),
+        "head_h":             float(h_sz[1]),
+        "head_d":             float(h_sz[2]),
+        "head_d_over_w":      float(h_sz[2] / max(1e-5, h_sz[0])),
+        "hair_w":             float(hr_sz[0]),
+        "hair_w_over_h":      float(hr_sz[0] / max(1e-5, hr_sz[1])),
+        "headw_over_bodyw":   float(hr_sz[0] / max(1e-5, t_sz[0])),
+        "body_h":             float(body_all[:, 1].max() - body_all[:, 1].min()),
+        "net_neck_clearance": chin_y - outer_sh_top,
+        "leg_h":              l_h,
+        "boot_w":             b_w,
     }
 
     name = os.path.basename(char_dir)

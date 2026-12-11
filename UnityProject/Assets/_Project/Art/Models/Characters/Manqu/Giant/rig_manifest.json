@@ -1,0 +1,78 @@
+{
+  "creature": "Manqu_Giant",
+  "total_height_meters": 1.0686,
+  "head_scale": 1.08,
+  "emotion_fx_anchor_unity_lh": [
+    0.0,
+    1.1286,
+    0.007
+  ],
+  "pivots_unity_lh": {
+    "Head_UnderTopSeg": [
+      0.0,
+      0.074,
+      0.002
+    ],
+    "SideTail_UnderHead": [
+      -0.16208,
+      0.06355,
+      -0.03838
+    ]
+  },
+  "segments_unity_lh": [
+    {
+      "name": "Seg1Pivot",
+      "file": "Part_SegRing_1.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.122,
+        0.0
+      ]
+    },
+    {
+      "name": "Seg2Pivot",
+      "file": "Part_SegRing_2.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.094,
+        -0.004
+      ]
+    },
+    {
+      "name": "Seg3Pivot",
+      "file": "Part_SegRing_3.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.092,
+        -0.003
+      ]
+    },
+    {
+      "name": "Seg4Pivot",
+      "file": "Part_SegRing_4.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.092,
+        0.003
+      ]
+    },
+    {
+      "name": "Seg5Pivot",
+      "file": "Part_SegRing_5.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.09,
+        0.005
+      ]
+    },
+    {
+      "name": "Seg6Pivot",
+      "file": "Part_SegRing_6.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.088,
+        0.004
+      ]
+    }
+  ]
+}

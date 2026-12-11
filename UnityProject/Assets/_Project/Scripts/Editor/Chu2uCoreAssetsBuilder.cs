@@ -374,6 +374,14 @@ namespace Chu2uDungeon.Editor
             BuildBuxianghuolaArticulatedPrefab(mats.FootShadow);
             BuildChu2uAlienArticulatedPrefab(mats.FootShadow);
             BuildBuxianghuolaSwimsuitArticulatedPrefab(mats.FootShadow);
+            BuildHazelArticulatedPrefab(mats.FootShadow);
+            BuildHazelSchoolArticulatedPrefab(mats.FootShadow);
+            BuildIzayoiArticulatedPrefab(mats.FootShadow);
+            BuildMizukiArticulatedPrefab(mats.FootShadow);
+            BuildLikoArticulatedPrefab(mats.FootShadow);
+            BuildKloaArticulatedPrefab(mats.FootShadow);
+            BuildKuonReiArticulatedPrefab(mats.FootShadow);
+            BuildXiaoReiArticulatedPrefab(mats.FootShadow);
         }
 
         public static void RebuildCosmicCatPrefabs()
@@ -1489,6 +1497,2426 @@ namespace Chu2uDungeon.Editor
             }
         }
 
+        [MenuItem("Chu2u/Art/Rebuild Lvdong Mascot Prefabs")]
+        public static void RebuildLvdongPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildLvdongPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct LvdongVariantPreset
+        {
+            public readonly string Variant;
+            public readonly Color BaseColor, CoreTint, ShadowTint, InnerFresnel, RimColor, MatCapTint, FxTint;
+            public readonly LvdongExpression DefaultExpr;
+
+            public LvdongVariantPreset(
+                string variant, Color baseColor, Color coreTint, Color shadowTint,
+                Color innerFresnel, Color rimColor, Color matCapTint, Color fxTint, LvdongExpression defaultExpr)
+            {
+                Variant = variant; BaseColor = baseColor; CoreTint = coreTint; ShadowTint = shadowTint;
+                InnerFresnel = innerFresnel; RimColor = rimColor; MatCapTint = matCapTint; FxTint = fxTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildLvdongPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/Lvdong";
+            string manifestPath = Path.GetFullPath($"{rootDir}/rig_manifest.json");
+            if (!File.Exists(manifestPath))
+                throw new System.InvalidOperationException("Missing Lvdong rig_manifest.json.");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            Texture2D ImportSmoothTexture(string path)
+            {
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter imp))
+                    throw new System.InvalidOperationException("Missing texture importer: " + path);
+                imp.textureType = TextureImporterType.Default;
+                imp.filterMode = FilterMode.Bilinear;
+                imp.mipmapEnabled = false;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.sRGBTexture = true;
+                imp.npotScale = TextureImporterNPOTScale.None;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+
+            GameObject ImportPart(string partName)
+            {
+                string assetPath = $"{rootDir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Lvdong part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Lvdong part OBJ: {assetPath}");
+            }
+
+            GameObject bodyPart  = ImportPart("Body");
+            GameObject earLPart  = ImportPart("EarL");
+            GameObject earRPart  = ImportPart("EarR");
+            GameObject armLPart  = ImportPart("ArmL");
+            GameObject armRPart  = ImportPart("ArmR");
+            GameObject tailPart  = ImportPart("Tail");
+            GameObject cakePart  = ImportPart("CrownCake");
+            GameObject facePart  = ImportPart("FacePlate");
+            GameObject fxPart    = ImportPart("EmotionFX");
+
+            Texture2D matCapTex = ImportSmoothTexture($"{CharacterArtDir}/CosmicCat/Tex_MatCap_SolidJelly.png");
+            Texture2D fxTex     = ImportPixelTexture($"{rootDir}/Tex_Lvdong_JellySparkFX.png", TextureWrapMode.Clamp, true);
+
+            Shader jellyShader = Shader.Find("Chu2u/LvdongSolidJelly");
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (jellyShader == null || toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Lvdong shaders (LvdongSolidJelly / PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string mJson = File.ReadAllText(manifestPath);
+            Vector3 earLPos = ReadVec3(mJson, "EarL",      new Vector3(-0.092f, 0.475f,  0.008f));
+            Vector3 earRPos = ReadVec3(mJson, "EarR",      new Vector3( 0.090f, 0.475f,  0.008f));
+            Vector3 armLPos = ReadVec3(mJson, "ArmL",      new Vector3(-0.101f, 0.249f, -0.003f));
+            Vector3 armRPos = ReadVec3(mJson, "ArmR",      new Vector3( 0.101f, 0.249f, -0.003f));
+            Vector3 tailPos = ReadVec3(mJson, "Tail",      new Vector3( 0.000f, 0.090f, -0.126f));
+            Vector3 cakePos = ReadVec3(mJson, "CrownCake", new Vector3( 0.000f, 0.514f,  0.020f));
+            Vector3 fxPos   = ReadVec3(mJson, "EmotionFX", new Vector3( 0.000f, 0.756f,  0.000f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            var presets = new[]
+            {
+                // Primary Hazel Fan Mascot: Uniform emerald-mint solid jelly (NO belly fade!) with lush multi-layer Fresnel optics!
+                new LvdongVariantPreset(
+                    "EmeraldMint",
+                    baseColor:    new Color(0.24f, 0.80f, 0.44f, 1f),
+                    coreTint:     new Color(0.14f, 0.62f, 0.34f, 1f),
+                    shadowTint:   new Color(0.56f, 0.82f, 0.78f, 1f),
+                    innerFresnel: new Color(0.58f, 0.99f, 0.64f, 1f),
+                    rimColor:     new Color(0.92f, 1.00f, 0.94f, 1f),
+                    matCapTint:   new Color(0.92f, 1.00f, 0.95f, 1f),
+                    fxTint:       new Color(0.68f, 1.00f, 0.76f, 1f),
+                    defaultExpr:  LvdongExpression.Idle),
+                new LvdongVariantPreset(
+                    "YuzuSoda",
+                    baseColor:    new Color(0.60f, 0.88f, 0.28f, 1f),
+                    coreTint:     new Color(0.42f, 0.72f, 0.16f, 1f),
+                    shadowTint:   new Color(0.70f, 0.84f, 0.66f, 1f),
+                    innerFresnel: new Color(0.90f, 1.00f, 0.54f, 1f),
+                    rimColor:     new Color(0.98f, 1.00f, 0.90f, 1f),
+                    matCapTint:   new Color(1.00f, 1.00f, 0.92f, 1f),
+                    fxTint:       new Color(0.96f, 1.00f, 0.62f, 1f),
+                    defaultExpr:  LvdongExpression.Happy),
+                new LvdongVariantPreset(
+                    "BerryGelatoBoss",
+                    baseColor:    new Color(0.92f, 0.36f, 0.54f, 1f),
+                    coreTint:     new Color(0.74f, 0.20f, 0.38f, 1f),
+                    shadowTint:   new Color(0.76f, 0.66f, 0.82f, 1f),
+                    innerFresnel: new Color(1.00f, 0.68f, 0.80f, 1f),
+                    rimColor:     new Color(1.00f, 0.94f, 0.96f, 1f),
+                    matCapTint:   new Color(1.00f, 0.95f, 0.97f, 1f),
+                    fxTint:       new Color(1.00f, 0.74f, 0.86f, 1f),
+                    defaultExpr:  LvdongExpression.Battle),
+            };
+
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var p = presets[i];
+
+                // 1. Uniform Fresnel-driven Solid Jelly Material for Bunny Body (Profile 0.50: Luminous Pale-White Jelly Silhouette, 0 Internal Lines!)
+                Material jellyMat = LoadOrCreateMat($"M_Lvdong_{p.Variant}_Jelly", jellyShader);
+                jellyMat.SetTexture("_MatCapTex", matCapTex);
+                jellyMat.SetColor("_BaseColor", p.BaseColor);
+                jellyMat.SetColor("_CoreTint", p.CoreTint);
+                jellyMat.SetFloat("_CoreDepthStrength", 0.38f);
+                jellyMat.SetColor("_ShadowTint", p.ShadowTint);
+                jellyMat.SetColor("_InnerFresnelColor", p.InnerFresnel);
+                jellyMat.SetFloat("_InnerFresnelPower", 1.60f);
+                jellyMat.SetFloat("_InnerFresnelStrength", 0.68f);
+                jellyMat.SetColor("_RimColor", p.RimColor);
+                jellyMat.SetFloat("_RimPower", 2.55f);
+                jellyMat.SetFloat("_RimThreshold", 0.32f);
+                jellyMat.SetFloat("_RimFeather", 0.11f);
+                jellyMat.SetFloat("_RimStrength", 0.64f);
+                jellyMat.SetFloat("_MatCapStrength", 0.70f);
+                jellyMat.SetColor("_MatCapColor", p.MatCapTint);
+                jellyMat.SetFloat("_DotStrength", 0.0f);
+                jellyMat.SetFloat("_DotScale", 14.0f);
+                jellyMat.SetFloat("_Visibility", 1f);
+                jellyMat.SetFloat("_InternalOutlineMask", 0.50f);
+                jellyMat.SetFloat("_StencilRef", 0f);
+                EditorUtility.SetDirty(jellyMat);
+
+                if (p.Variant == "EmeraldMint")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Lvdong_EmeraldMint_Outline00", jellyShader);
+                    cmpMat.CopyPropertiesFromMaterial(jellyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                // 2. Opaque Pure-Color Pixel Toon Material for Crown Cake Topper (Profile 0.25: Soft Chromatic Silhouette, Crisp Layering over Jelly!)
+                Texture2D cakePalTex = ImportPixelTexture($"{rootDir}/Tex_Lvdong_{p.Variant}_CakePalette.png", TextureWrapMode.Clamp, false);
+                Material cakeMat = LoadOrCreateMat($"M_Lvdong_{p.Variant}_CrownCake", toonShader);
+                cakeMat.SetTexture("_BaseMap", cakePalTex);
+                cakeMat.SetColor("_BaseColor", Color.white);
+                cakeMat.SetColor("_ShadowTint", new Color(0.76f, 0.78f, 0.88f, 1f));
+                cakeMat.SetFloat("_OutlineWidth", 0f);
+                cakeMat.SetFloat("_Visibility", 1f);
+                cakeMat.SetFloat("_DitherFade", 1f);
+                cakeMat.SetFloat("_EnableSphereDither", 0f);
+                cakeMat.SetFloat("_StencilRef", 0f);
+                cakeMat.SetFloat("_InternalOutlineMask", 0.25f);
+                cakeMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(cakeMat);
+
+                // 3. Matte No-Highlight FacePlate Material (Deep non-black eyes + blush + cute cat mouth)
+                Texture2D faceTex = ImportPixelTexture($"{rootDir}/Tex_Face_Lvdong_{p.Variant}_Sheet.png", TextureWrapMode.Clamp, true);
+                Material faceMat = LoadOrCreateMat($"M_Lvdong_{p.Variant}_FacePlate", faceShader);
+                faceMat.SetTexture("_BaseMap", faceTex);
+                faceMat.SetColor("_BaseColor", Color.white);
+                faceMat.SetFloat("_Cols", 4f);
+                faceMat.SetFloat("_Rows", 2f);
+                faceMat.SetFloat("_CommonCount", 16f);
+                faceMat.SetFloat("_HasUniqueMap", 0f);
+                faceMat.SetFloat("_ExprIndex", (float)p.DefaultExpr);
+                faceMat.SetFloat("_EyeMaskMinY", 1f);
+                faceMat.SetFloat("_OverHairAlpha", 0f);
+                faceMat.SetFloat("_AlphaCutoff", 0.18f);
+                EditorUtility.SetDirty(faceMat);
+
+                // 4. 12 FPS Pixel Jelly Sparkle FX Strip
+                Material fxMat = LoadOrCreateMat($"M_Lvdong_{p.Variant}_JellyFX", stripShader);
+                fxMat.SetTexture("_BaseMap", fxTex);
+                fxMat.SetColor("_BaseColor", p.FxTint);
+                fxMat.SetFloat("_Cols", 6f);
+                fxMat.SetFloat("_Rows", 1f);
+                fxMat.SetFloat("_FrameIndex", 0f);
+                fxMat.SetFloat("_RowIndex", 0f);
+                fxMat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(fxMat);
+
+                string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_Lvdong_{p.Variant}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_Lvdong_{p.Variant}");
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.48f, 0.58f, 0.78f, 0.84f, 0.90f, 0.95f, 1f, 1.06f, 1.12f, 1.18f, 1.32f, 1.44f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    Renderer MountPart(GameObject partAsset, string childName, Material mat, Vector3 localPos, bool castShadows)
+                    {
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, visuals);
+                        go.name = childName;
+                        go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                        go.transform.localScale = Vector3.one;
+                        Renderer first = null;
+                        foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                        {
+                            var mf = mr.GetComponent<MeshFilter>();
+                            int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                            var slots = new Material[cnt];
+                            for (int s = 0; s < cnt; s++) slots[s] = mat;
+                            mr.sharedMaterials = slots;
+                            mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                            mr.receiveShadows = castShadows;
+                            if (first == null) first = mr;
+                        }
+                        return first;
+                    }
+
+                    MountPart(bodyPart, "Part_Body", jellyMat, Vector3.zero, true);
+                    Renderer earLR  = MountPart(earLPart, "Part_EarL",      jellyMat, earLPos, true);
+                    Renderer earRR  = MountPart(earRPart, "Part_EarR",      jellyMat, earRPos, true);
+                    Renderer armLR  = MountPart(armLPart, "Part_ArmL",      jellyMat, armLPos, true);
+                    Renderer armRR  = MountPart(armRPart, "Part_ArmR",      jellyMat, armRPos, true);
+                    Renderer tailR  = MountPart(tailPart, "Part_Tail",      jellyMat, tailPos, true);
+                    Renderer cakeR  = MountPart(cakePart, "Part_CrownCake", cakeMat,  cakePos, true);
+                    Renderer faceR  = MountPart(facePart, "Part_FacePlate", faceMat,  Vector3.zero, false);
+                    Renderer fxR    = MountPart(fxPart,   "Part_EmotionFX", fxMat,    fxPos, false);
+                    if (fxR != null) fxR.enabled = false;
+
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 3.2f, 0.08f, 0.07f, 4.8f, i * 0.85f);
+                    }
+
+                    var lm = root.GetComponent<LvdongPixelMotion>() ?? root.AddComponent<LvdongPixelMotion>();
+                    lm.motion = LvdongPixelMotion.MotionType.ExpressionOnly;
+                    lm.visualRoot = visuals;
+                    lm.earLPivot = earLR != null ? visuals.Find("Part_EarL") : null;
+                    lm.earRPivot = earRR != null ? visuals.Find("Part_EarR") : null;
+                    lm.armLPivot = armLR != null ? visuals.Find("Part_ArmL") : null;
+                    lm.armRPivot = armRR != null ? visuals.Find("Part_ArmR") : null;
+                    lm.tailPivot = tailR != null ? visuals.Find("Part_Tail") : null;
+                    lm.crownCakePivot = cakeR != null ? visuals.Find("Part_CrownCake") : null;
+                    lm.facePlateRenderer = faceR;
+                    lm.emotionFxRenderer = fxR;
+                    lm.defaultExpression = p.DefaultExpr;
+                    lm.autoBlink = true;
+                    lm.enableEmotionFx = false;
+                    lm.phaseOffset = i * 0.35f;
+
+                    // Clean contact shadow quad
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.50f, 0.46f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Lvdong prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
+        [MenuItem("Chu2u/Art/Rebuild Manqu Mascot Prefabs")]
+        public static void RebuildManquPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildManquPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct ManquVariantPreset
+        {
+            public readonly string Variant;
+            public readonly Color ShadowTint;
+            public readonly ManquExpression DefaultExpr;
+            public readonly bool BuildSmall;
+            public readonly bool BuildLarge;
+            public readonly bool BuildGiant;
+
+            public ManquVariantPreset(string variant, Color shadowTint, ManquExpression defaultExpr, bool buildSmall, bool buildLarge, bool buildGiant)
+            {
+                Variant = variant;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+                BuildSmall = buildSmall;
+                BuildLarge = buildLarge;
+                BuildGiant = buildGiant;
+            }
+        }
+
+        private static void BuildManquPrefabs(Material shadowMaterial)
+        {
+            string rootDir   = $"{CharacterArtDir}/Manqu";
+            string sharedDir = $"{rootDir}/SharedHead";
+            string smallDir  = $"{rootDir}/Small";
+            string largeDir  = $"{rootDir}/Large";
+            string giantDir  = $"{rootDir}/Giant";
+
+            string smallManifestPath = Path.GetFullPath($"{smallDir}/rig_manifest.json");
+            string largeManifestPath = Path.GetFullPath($"{largeDir}/rig_manifest.json");
+            string giantManifestPath = Path.GetFullPath($"{giantDir}/rig_manifest.json");
+            if (!File.Exists(smallManifestPath) || !File.Exists(largeManifestPath) || !File.Exists(giantManifestPath))
+                throw new System.InvalidOperationException("Missing Manqu Small/Large/Giant rig_manifest.json.");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            GameObject ImportPart(string assetPath)
+            {
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Manqu part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Manqu part OBJ: {assetPath}");
+            }
+
+            // Shared Head Parts (100% shared across Small / Large / Giant!)
+            GameObject sharedHead     = ImportPart($"{sharedDir}/Part_Head.obj");
+            GameObject sharedHair     = ImportPart($"{sharedDir}/Part_Hair.obj");
+            GameObject sharedSideTail = ImportPart($"{sharedDir}/Part_SideTail.obj");
+            GameObject sharedFace     = ImportPart($"{sharedDir}/Part_FacePlate.obj");
+            GameObject sharedFx       = ImportPart($"{sharedDir}/Part_EmotionFX.obj");
+
+            // Small Body
+            GameObject smallBody = ImportPart($"{smallDir}/Part_Body_Small.obj");
+
+            // Large Stacked Body (Base + 3 rings)
+            GameObject largeBase = ImportPart($"{largeDir}/Part_SegBase.obj");
+            var largeRings = new[]
+            {
+                ImportPart($"{largeDir}/Part_SegRing_1.obj"),
+                ImportPart($"{largeDir}/Part_SegRing_2.obj"),
+                ImportPart($"{largeDir}/Part_SegRing_3.obj"),
+            };
+
+            // Giant Stacked Body (Base + 6 rings)
+            GameObject giantBase = ImportPart($"{giantDir}/Part_SegBase.obj");
+            var giantRings = new[]
+            {
+                ImportPart($"{giantDir}/Part_SegRing_1.obj"),
+                ImportPart($"{giantDir}/Part_SegRing_2.obj"),
+                ImportPart($"{giantDir}/Part_SegRing_3.obj"),
+                ImportPart($"{giantDir}/Part_SegRing_4.obj"),
+                ImportPart($"{giantDir}/Part_SegRing_5.obj"),
+                ImportPart($"{giantDir}/Part_SegRing_6.obj"),
+            };
+
+            Texture2D sparkleFxTex = ImportPixelTexture($"{rootDir}/Tex_Manqu_WiggleSparkleFX.png", TextureWrapMode.Clamp, true);
+            Texture2D cryFxTex     = ImportPixelTexture($"{rootDir}/Tex_Manqu_CryTearsFX.png",      TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Manqu shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            Vector3[] ReadSegOffsets(string json, int expectedCount)
+            {
+                var arr = new Vector3[expectedCount];
+                int searchFrom = 0;
+                for (int k = 0; k < expectedCount; k++)
+                {
+                    int idx = json.IndexOf("\"local_pos_unity_lh\"", searchFrom, System.StringComparison.Ordinal);
+                    if (idx < 0) { arr[k] = new Vector3(0f, 0.09f, 0f); continue; }
+                    int lb = json.IndexOf('[', idx);
+                    int rb = json.IndexOf(']', lb + 1);
+                    string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                    arr[k] = new Vector3(
+                        float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                        float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+                    searchFrom = rb + 1;
+                }
+                return arr;
+            }
+
+            string sJson = File.ReadAllText(smallManifestPath);
+            Vector3 sHeadPos     = ReadVec3(sJson, "Head",               new Vector3(0f, 0.162f, 0.01f));
+            Vector3 sideTailRel  = ReadVec3(sJson, "SideTail_UnderHead", new Vector3(-0.142f, 0.056f, -0.050f));
+            Vector3 sFxPos       = ReadVec3(sJson, "emotion_fx_anchor_unity_lh", new Vector3(0f, 0.56f, 0f));
+
+            string lJson = File.ReadAllText(largeManifestPath);
+            Vector3[] lSegPos    = ReadSegOffsets(lJson, largeRings.Length);
+            Vector3 lHeadRel     = ReadVec3(lJson, "Head_UnderTopSeg",   new Vector3(0f, 0.070f, 0.002f));
+            Vector3 lFxPos       = ReadVec3(lJson, "emotion_fx_anchor_unity_lh", new Vector3(0f, 0.76f, 0.01f));
+
+            string gJson = File.ReadAllText(giantManifestPath);
+            Vector3[] gSegPos    = ReadSegOffsets(gJson, giantRings.Length);
+            Vector3 gHeadRel     = ReadVec3(gJson, "Head_UnderTopSeg",   new Vector3(0f, 0.074f, 0.002f));
+            Vector3 gFxPos       = ReadVec3(gJson, "emotion_fx_anchor_unity_lh", new Vector3(0f, 1.10f, 0.007f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_Rows", 1f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_RowIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material sparkleFxMat = MakeFxMat("M_Manqu_WiggleSparkleFX", sparkleFxTex, new Color(0.98f, 0.90f, 0.76f, 1f));
+            Material cryFxMat     = MakeFxMat("M_Manqu_CryTearsFX",      cryFxTex,     new Color(0.56f, 0.86f, 1.00f, 1f));
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            void AttachContactShadow(GameObject root, Transform visuals, Vector3 shadowScale)
+            {
+                foreach (Transform parentT in new[] { root.transform, visuals })
+                {
+                    for (int c = parentT.childCount - 1; c >= 0; c--)
+                    {
+                        var child = parentT.GetChild(c);
+                        if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                            Object.DestroyImmediate(child.gameObject);
+                    }
+                }
+                var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                shadow.name = "ContactShadow";
+                shadow.transform.SetParent(root.transform, false);
+                shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shadow.transform.localScale = shadowScale;
+                Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                var sr = shadow.GetComponent<Renderer>();
+                sr.sharedMaterial = shadowMaterial;
+                sr.shadowCastingMode = ShadowCastingMode.Off;
+                sr.receiveShadows = false;
+            }
+
+            Transform PrepareVisualRoot(GameObject root)
+            {
+                Transform visuals = root.transform.Find("Visuals");
+                if (visuals == null)
+                {
+                    visuals = new GameObject("Visuals").transform;
+                    visuals.SetParent(root.transform, false);
+                }
+                if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                    policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                policy.scaleLevels = new[] { 0.92f, 1f, 1.08f };
+
+                for (int c = visuals.childCount - 1; c >= 0; c--)
+                    Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+                return visuals;
+            }
+
+            (Transform headPivot, Transform sideTailPivot, PixelSpringBone sideTailSpring, Renderer faceR) MountSharedHead(
+                Transform parentT, Vector3 headLocalPos, float headScale,
+                Material bodyMat, Material hairMat, Material faceMat, Transform floorRef)
+            {
+                var headPivot = new GameObject("HeadPivot").transform;
+                headPivot.SetParent(parentT, false);
+                headPivot.SetLocalPositionAndRotation(headLocalPos, Quaternion.identity);
+                headPivot.localScale = Vector3.one * headScale;
+
+                MountPart(sharedHead, "Part_Head", headPivot, bodyMat, Vector3.zero, true);
+                MountPart(sharedHair, "Part_Hair", headPivot, hairMat, Vector3.zero, true);
+                Renderer faceR = MountPart(sharedFace, "Part_FacePlate", headPivot, faceMat, Vector3.zero, false);
+
+                var sideTailPivot = new GameObject("SideTailPivot").transform;
+                sideTailPivot.SetParent(headPivot, false);
+                sideTailPivot.SetLocalPositionAndRotation(sideTailRel, Quaternion.identity);
+                MountPart(sharedSideTail, "Part_SideTail", sideTailPivot, bodyMat, Vector3.zero, true);
+
+                var tailSpring = sideTailPivot.gameObject.AddComponent<PixelSpringBone>();
+                tailSpring.ConfigureSingleBone(
+                    sideTailPivot,
+                    new Vector3(-0.04f, -0.14f, -0.02f),
+                    springStiffness: 0.44f,
+                    dampingRatio: 0.28f,
+                    gravity: 1.55f,
+                    maxConeDeg: 26f,
+                    colliders: null,
+                    colliderTipRadius: 0.03f,
+                    breezeAmplitude: 0.35f,
+                    breezePhase: 0.4f,
+                    floorCollision: true,
+                    floorRef: floorRef,
+                    floorOffsetY: 0.02f);
+
+                return (headPivot, sideTailPivot, tailSpring, faceR);
+            }
+
+            var presets = new[]
+            {
+                new ManquVariantPreset("Standard",   new Color(0.74f, 0.72f, 0.78f, 1f), ManquExpression.Idle, true,  true,  true),
+                new ManquVariantPreset("MintCream",  new Color(0.68f, 0.78f, 0.78f, 1f), ManquExpression.Idle, true,  true,  false),
+                new ManquVariantPreset("ShadowInk",  new Color(0.56f, 0.56f, 0.72f, 1f), ManquExpression.Smug, true,  false, false),
+                new ManquVariantPreset("CherryBoss", new Color(0.76f, 0.70f, 0.76f, 1f), ManquExpression.Smug, false, false, true),
+            };
+
+            for (int i = 0; i < presets.Length; i++)
+            {
+                var p = presets[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_Manqu_{p.Variant}_Palette.png", TextureWrapMode.Clamp, false);
+                Texture2D faceTex    = ImportPixelTexture($"{rootDir}/Tex_Face_Manqu_{p.Variant}_Sheet.png", TextureWrapMode.Clamp, true);
+
+                // Profile 0.25 (SoftChromaticActor): soft warm chromatic silhouette, ZERO muddy internal black rings, ZERO floor halo!
+                Material bodyMat = LoadOrCreateMat($"M_Manqu_{p.Variant}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", p.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.24f, 0.22f, 0.28f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                bodyMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(bodyMat);
+
+                // Hair material: double-sided (_Cull = 0) + _StencilRef = 4 so eyes softly read through lower bangs!
+                Material hairMat = LoadOrCreateMat($"M_Manqu_{p.Variant}_Hair", toonShader);
+                hairMat.CopyPropertiesFromMaterial(bodyMat);
+                hairMat.SetFloat("_StencilRef", 4f);
+                hairMat.SetFloat("_Cull", 0f);
+                EditorUtility.SetDirty(hairMat);
+
+                if (p.Variant == "Standard")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Manqu_Standard_Outline00", toonShader);
+                    cmpMat.CopyPropertiesFromMaterial(bodyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                Material faceMat = LoadOrCreateMat($"M_Manqu_{p.Variant}_FacePlate", faceShader);
+                faceMat.SetTexture("_BaseMap", faceTex);
+                faceMat.SetColor("_BaseColor", Color.white);
+                faceMat.SetFloat("_Cols", 4f);
+                faceMat.SetFloat("_Rows", 2f);
+                faceMat.SetFloat("_CommonCount", 16f);
+                faceMat.SetFloat("_HasUniqueMap", 0f);
+                faceMat.SetFloat("_ExprIndex", (float)p.DefaultExpr);
+                // Full ╭ ╮ droopy outer-corner brows + upper eye sheen (localUv.y >= 0.50) read cleanly through bangs; cheeks/mouth stay tucked behind side-bangs!
+                faceMat.SetFloat("_EyeMaskMinY", 0.50f);
+                faceMat.SetFloat("_OverHairAlpha", 0.88f);
+                faceMat.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(faceMat);
+
+                // --- 1. Manqu_Small Prefab (Mini low-lying curled grub!) ---
+                if (p.BuildSmall)
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_Manqu_Small_{p.Variant}.prefab";
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_Manqu_Small_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+                        MountPart(smallBody, "Part_Body_Small", visuals, bodyMat, Vector3.zero, true);
+
+                        var headRes = MountSharedHead(visuals, sHeadPos, 1.0f, bodyMat, hairMat, faceMat, root.transform);
+                        Renderer fxR = MountPart(sharedFx, "Part_EmotionFX", visuals, sparkleFxMat, sFxPos, false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.12f; fxR.enabled = false; }
+
+                        if (root.GetComponent<ProceduralBounceMotion>() == null)
+                        {
+                            var bounce = root.AddComponent<ProceduralBounceMotion>();
+                            bounce.Configure(visuals, 2.8f, 0.05f, 0.05f, 3.8f, i * 0.6f);
+                        }
+
+                        var mm = root.GetComponent<ManquPixelMotion>() ?? root.AddComponent<ManquPixelMotion>();
+                        mm.form = ManquForm.Small;
+                        mm.motion = ManquPixelMotion.MotionType.ExpressionOnly;
+                        mm.visualRoot = visuals;
+                        mm.segmentPivots = null;
+                        mm.headPivot = headRes.headPivot;
+                        mm.sideTailPivot = headRes.sideTailPivot;
+                        mm.bodySpringChain = null;
+                        mm.sideTailSpring = headRes.sideTailSpring;
+                        mm.facePlateRenderer = headRes.faceR;
+                        mm.emotionFxRenderer = fxR;
+                        mm.sparkleFxMaterial = sparkleFxMat;
+                        mm.cryFxMaterial = cryFxMat;
+                        mm.defaultExpression = p.DefaultExpr;
+                        mm.autoBlink = true;
+                        mm.enableEmotionFx = false;
+                        mm.phaseOffset = i * 0.35f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.54f, 0.58f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save Manqu Small prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+
+                // --- 2. Manqu_Large Prefab (Base + 3 articulated cream rings + PixelSpringBone chain!) ---
+                if (p.BuildLarge)
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_Manqu_Large_{p.Variant}.prefab";
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_Manqu_Large_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+                        MountPart(largeBase, "Part_SegBase", visuals, bodyMat, Vector3.zero, true);
+
+                        Transform parentT = visuals;
+                        var segPivots = new Transform[largeRings.Length];
+                        for (int s = 0; s < largeRings.Length; s++)
+                        {
+                            var sp = new GameObject($"Seg{s + 1}Pivot").transform;
+                            sp.SetParent(parentT, false);
+                            sp.SetLocalPositionAndRotation(lSegPos[s], Quaternion.identity);
+                            MountPart(largeRings[s], $"Part_SegRing_{s + 1}", sp, bodyMat, Vector3.zero, true);
+                            segPivots[s] = sp;
+                            parentT = sp;
+                        }
+
+                        var headRes = MountSharedHead(parentT, lHeadRel, 1.04f, bodyMat, hairMat, faceMat, root.transform);
+
+                        var chainBones = new Transform[largeRings.Length + 1];
+                        for (int s = 0; s < largeRings.Length; s++) chainBones[s] = segPivots[s];
+                        chainBones[largeRings.Length] = headRes.headPivot;
+                        var bodySpring = segPivots[0].gameObject.AddComponent<PixelSpringBone>();
+                        bodySpring.ConfigureChain(
+                            chainBones,
+                            leafLocalTip: new Vector3(0f, 0.22f, 0f),
+                            springStiffness: 0.44f,
+                            dampingRatio: 0.26f,
+                            gravity: 0f,
+                            maxConeDeg: 18f,
+                            tipScale: 0.56f,
+                            excludeRoot: false,
+                            colliders: null,
+                            colliderTipRadius: 0.04f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.48f,
+                            breezePhase: i * 0.5f,
+                            breezeSpeed: 2.2f);
+
+                        Renderer fxR = MountPart(sharedFx, "Part_EmotionFX", visuals, sparkleFxMat, lFxPos, false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.18f; fxR.enabled = false; }
+
+                        if (root.GetComponent<ProceduralBounceMotion>() == null)
+                        {
+                            var bounce = root.AddComponent<ProceduralBounceMotion>();
+                            bounce.Configure(visuals, 2.5f, 0.05f, 0.04f, 3.4f, i * 0.7f);
+                        }
+
+                        var mm = root.GetComponent<ManquPixelMotion>() ?? root.AddComponent<ManquPixelMotion>();
+                        mm.form = ManquForm.Large;
+                        mm.motion = ManquPixelMotion.MotionType.ExpressionOnly;
+                        mm.visualRoot = visuals;
+                        mm.segmentPivots = segPivots;
+                        mm.headPivot = headRes.headPivot;
+                        mm.sideTailPivot = headRes.sideTailPivot;
+                        mm.bodySpringChain = bodySpring;
+                        mm.sideTailSpring = headRes.sideTailSpring;
+                        mm.facePlateRenderer = headRes.faceR;
+                        mm.emotionFxRenderer = fxR;
+                        mm.sparkleFxMaterial = sparkleFxMat;
+                        mm.cryFxMaterial = cryFxMat;
+                        mm.defaultExpression = p.DefaultExpr;
+                        mm.autoBlink = true;
+                        mm.enableEmotionFx = false;
+                        mm.phaseOffset = i * 0.4f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.56f, 0.58f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save Manqu Large prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+
+                // --- 3. Manqu_Giant Prefab (Base + 6 articulated cream rings = 7-roll Jenga Tower Boss!) ---
+                if (p.BuildGiant)
+                {
+                    string prefabPath = $"{PrefabRootDir}/Companions/PF_Mascot_Manqu_Giant_{p.Variant}.prefab";
+                    bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                    var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject($"PF_Mascot_Manqu_Giant_{p.Variant}");
+                    try
+                    {
+                        Transform visuals = PrepareVisualRoot(root);
+                        MountPart(giantBase, "Part_SegBase", visuals, bodyMat, Vector3.zero, true);
+
+                        Transform parentT = visuals;
+                        var segPivots = new Transform[giantRings.Length];
+                        for (int s = 0; s < giantRings.Length; s++)
+                        {
+                            var sp = new GameObject($"Seg{s + 1}Pivot").transform;
+                            sp.SetParent(parentT, false);
+                            sp.SetLocalPositionAndRotation(gSegPos[s], Quaternion.identity);
+                            MountPart(giantRings[s], $"Part_SegRing_{s + 1}", sp, bodyMat, Vector3.zero, true);
+                            segPivots[s] = sp;
+                            parentT = sp;
+                        }
+
+                        var headRes = MountSharedHead(parentT, gHeadRel, 1.08f, bodyMat, hairMat, faceMat, root.transform);
+
+                        var chainBones = new Transform[giantRings.Length + 1];
+                        for (int s = 0; s < giantRings.Length; s++) chainBones[s] = segPivots[s];
+                        chainBones[giantRings.Length] = headRes.headPivot;
+                        var bodySpring = segPivots[0].gameObject.AddComponent<PixelSpringBone>();
+                        bodySpring.ConfigureChain(
+                            chainBones,
+                            leafLocalTip: new Vector3(0f, 0.24f, 0f),
+                            springStiffness: 0.36f,
+                            dampingRatio: 0.24f,
+                            gravity: 0f,
+                            maxConeDeg: 15f,
+                            tipScale: 0.48f,
+                            excludeRoot: false,
+                            colliders: null,
+                            colliderTipRadius: 0.045f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.62f,
+                            breezePhase: i * 0.4f,
+                            breezeSpeed: 2.0f);
+
+                        Renderer fxR = MountPart(sharedFx, "Part_EmotionFX", visuals, sparkleFxMat, gFxPos, false);
+                        if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.24f; fxR.enabled = false; }
+
+                        if (root.GetComponent<ProceduralBounceMotion>() == null)
+                        {
+                            var bounce = root.AddComponent<ProceduralBounceMotion>();
+                            bounce.Configure(visuals, 2.2f, 0.05f, 0.04f, 3.0f, i * 0.8f);
+                        }
+
+                        var mm = root.GetComponent<ManquPixelMotion>() ?? root.AddComponent<ManquPixelMotion>();
+                        mm.form = ManquForm.Giant;
+                        mm.motion = ManquPixelMotion.MotionType.ExpressionOnly;
+                        mm.visualRoot = visuals;
+                        mm.segmentPivots = segPivots;
+                        mm.headPivot = headRes.headPivot;
+                        mm.sideTailPivot = headRes.sideTailPivot;
+                        mm.bodySpringChain = bodySpring;
+                        mm.sideTailSpring = headRes.sideTailSpring;
+                        mm.facePlateRenderer = headRes.faceR;
+                        mm.emotionFxRenderer = fxR;
+                        mm.sparkleFxMaterial = sparkleFxMat;
+                        mm.cryFxMaterial = cryFxMat;
+                        mm.defaultExpression = p.DefaultExpr;
+                        mm.autoBlink = true;
+                        mm.enableEmotionFx = false;
+                        mm.phaseOffset = i * 0.45f;
+
+                        AttachContactShadow(root, visuals, new Vector3(0.64f, 0.66f, 1f));
+                        if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                            throw new System.InvalidOperationException($"Failed to save Manqu Giant prefab: {prefabPath}");
+                    }
+                    finally
+                    {
+                        if (existing) PrefabUtility.UnloadPrefabContents(root);
+                        else Object.DestroyImmediate(root);
+                    }
+                }
+            }
+        }
+
+        [MenuItem("Chu2u/Art/Rebuild Xiaobotu Mascot Prefabs")]
+        public static void RebuildXiaobotuPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildXiaobotuPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct XiaobotuPrefabSpec
+        {
+            public readonly string PrefabName;
+            public readonly string PaletteName;
+            public readonly XiaobotuHatVariant HatVariant;
+            public readonly Color ShadowTint;
+            public readonly XiaobotuExpression DefaultExpr;
+
+            public XiaobotuPrefabSpec(
+                string prefabName, string paletteName, XiaobotuHatVariant hatVariant,
+                Color shadowTint, XiaobotuExpression defaultExpr)
+            {
+                PrefabName = prefabName;
+                PaletteName = paletteName;
+                HatVariant = hatVariant;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildXiaobotuPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/Xiaobotu";
+            string manifestPath = Path.GetFullPath($"{rootDir}/rig_manifest.json");
+            if (!File.Exists(manifestPath))
+                throw new System.InvalidOperationException($"Missing Xiaobotu rig_manifest.json: {manifestPath}");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            GameObject ImportPart(string partName)
+            {
+                string assetPath = $"{rootDir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Xiaobotu part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Xiaobotu part OBJ: {assetPath}");
+            }
+
+            // 100% shared standing mini white bunny base parts
+            GameObject bodyPart     = ImportPart("Body");
+            GameObject earLPart     = ImportPart("EarL");
+            GameObject earRPart     = ImportPart("EarR");
+            GameObject armLPart     = ImportPart("ArmL");
+            GameObject armRPart     = ImportPart("ArmR");
+            GameObject tailPart     = ImportPart("Tail");
+            GameObject facePart     = ImportPart("FacePlate");
+            GameObject fxPart       = ImportPart("EmotionFX");
+
+            // Dual independent hat attachment parts
+            GameObject docCapPart   = ImportPart("Cap_Doctor");
+            GameObject tasselPart   = ImportPart("CapTassel");
+            GameObject witchCapPart = ImportPart("Cap_Witch");
+            GameObject witchTip0    = ImportPart("WitchHatTip_0");
+            GameObject witchTip1    = ImportPart("WitchHatTip_1");
+
+            Texture2D faceTex       = ImportPixelTexture($"{rootDir}/Tex_Face_Xiaobotu_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D starFxTex     = ImportPixelTexture($"{rootDir}/Tex_Xiaobotu_StarSparkFX.png", TextureWrapMode.Clamp, true);
+            Texture2D dizzyFxTex    = ImportPixelTexture($"{rootDir}/Tex_Xiaobotu_DizzyFX.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Xiaobotu shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string mJson = File.ReadAllText(manifestPath);
+            Vector3 earLPos    = ReadVec3(mJson, "EarL",                new Vector3(-0.086f, 0.437f, -0.006f));
+            Vector3 earRPos    = ReadVec3(mJson, "EarR",                new Vector3( 0.086f, 0.437f, -0.006f));
+            Vector3 armLPos    = ReadVec3(mJson, "ArmL",                new Vector3(-0.130f, 0.204f,  0.009f));
+            Vector3 armRPos    = ReadVec3(mJson, "ArmR",                new Vector3( 0.130f, 0.204f,  0.009f));
+            Vector3 tailPos    = ReadVec3(mJson, "Tail",                new Vector3( 0.000f, 0.120f, -0.121f));
+            Vector3 hatPos     = ReadVec3(mJson, "Hat",                 new Vector3( 0.000f, 0.465f,  0.005f));
+            Vector3 tasselRel  = ReadVec3(mJson, "Tassel_UnderHat",     new Vector3(-0.063f, 0.006f,  0.107f));
+            Vector3 tip0Rel    = ReadVec3(mJson, "WitchTip0_UnderHat",  new Vector3(-0.024f, 0.108f, -0.005f));
+            Vector3 tip1Rel    = ReadVec3(mJson, "WitchTip1_UnderTip0", new Vector3(-0.032f, 0.052f, -0.014f));
+            Vector3 fxDocPos   = ReadVec3(mJson, "EmotionFX_DocCap",    new Vector3( 0.000f, 0.620f,  0.000f));
+            Vector3 fxWitchPos = ReadVec3(mJson, "EmotionFX_Witch",     new Vector3( 0.000f, 0.715f,  0.000f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_Rows", 1f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_RowIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material starFxMat  = MakeFxMat("M_Xiaobotu_StarSparkFX", starFxTex,  new Color(1.00f, 0.90f, 0.62f, 1f));
+            Material dizzyFxMat = MakeFxMat("M_Xiaobotu_DizzyFX",     dizzyFxTex, new Color(1.00f, 0.84f, 0.94f, 1f));
+
+            Material faceMat = LoadOrCreateMat("M_Xiaobotu_FacePlate", faceShader);
+            faceMat.SetTexture("_BaseMap", faceTex);
+            faceMat.SetColor("_BaseColor", Color.white);
+            faceMat.SetFloat("_Cols", 4f);
+            faceMat.SetFloat("_Rows", 2f);
+            faceMat.SetFloat("_CommonCount", 16f);
+            faceMat.SetFloat("_HasUniqueMap", 0f);
+            faceMat.SetFloat("_ExprIndex", 0f);
+            faceMat.SetFloat("_EyeMaskMinY", 1f);
+            faceMat.SetFloat("_OverHairAlpha", 0f);
+            faceMat.SetFloat("_AlphaCutoff", 0.16f);
+            EditorUtility.SetDirty(faceMat);
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            var specs = new[]
+            {
+                new XiaobotuPrefabSpec("PF_Mascot_Xiaobotu",                   "Standard",      XiaobotuHatVariant.DoctorCap, new Color(0.76f, 0.74f, 0.84f, 1f), XiaobotuExpression.Idle),
+                new XiaobotuPrefabSpec("PF_Mascot_Xiaobotu_Witch",             "Standard",      XiaobotuHatVariant.WitchHat,  new Color(0.76f, 0.74f, 0.84f, 1f), XiaobotuExpression.Idle),
+                new XiaobotuPrefabSpec("PF_Mascot_Xiaobotu_Witch_StarlightBoss","StarlightBoss",XiaobotuHatVariant.WitchHat,  new Color(0.68f, 0.64f, 0.82f, 1f), XiaobotuExpression.Battle),
+            };
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                var sp = specs[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_Xiaobotu_{sp.PaletteName}_Palette.png", TextureWrapMode.Clamp, false);
+
+                // Profile 0.25 (SoftChromaticActor): gentle crisp chromatic outline on pure-white bunny + zero internal dark noise!
+                Material bodyMat = LoadOrCreateMat($"M_Xiaobotu_{sp.PaletteName}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", sp.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.24f, 0.21f, 0.30f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_DitherFade", 1f);
+                bodyMat.SetFloat("_EnableSphereDither", 0f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                bodyMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(bodyMat);
+
+                if (sp.PaletteName == "Standard")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Xiaobotu_Standard_Outline00", toonShader);
+                    cmpMat.CopyPropertiesFromMaterial(bodyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                string prefabPath = $"{PrefabRootDir}/Companions/{sp.PrefabName}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(sp.PrefabName);
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.56f, 0.62f, 0.72f, 0.84f, 0.90f, 0.95f, 1f, 1.05f, 1.11f, 1.16f, 1.32f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    // Mount 100% shared standing mini white bunny body + articulated ears/arms/tail/face!
+                    MountPart(bodyPart, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                    var earLPivot = new GameObject("EarLPivot").transform;
+                    earLPivot.SetParent(visuals, false);
+                    earLPivot.SetLocalPositionAndRotation(earLPos, Quaternion.identity);
+                    MountPart(earLPart, "Part_EarL", earLPivot, bodyMat, Vector3.zero, true);
+
+                    var earRPivot = new GameObject("EarRPivot").transform;
+                    earRPivot.SetParent(visuals, false);
+                    earRPivot.SetLocalPositionAndRotation(earRPos, Quaternion.identity);
+                    MountPart(earRPart, "Part_EarR", earRPivot, bodyMat, Vector3.zero, true);
+
+                    var armLPivot = new GameObject("ArmLPivot").transform;
+                    armLPivot.SetParent(visuals, false);
+                    armLPivot.SetLocalPositionAndRotation(armLPos, Quaternion.identity);
+                    MountPart(armLPart, "Part_ArmL", armLPivot, bodyMat, Vector3.zero, true);
+
+                    var armRPivot = new GameObject("ArmRPivot").transform;
+                    armRPivot.SetParent(visuals, false);
+                    armRPivot.SetLocalPositionAndRotation(armRPos, Quaternion.identity);
+                    MountPart(armRPart, "Part_ArmR", armRPivot, bodyMat, Vector3.zero, true);
+
+                    var tailPivot = new GameObject("TailPivot").transform;
+                    tailPivot.SetParent(visuals, false);
+                    tailPivot.SetLocalPositionAndRotation(tailPos, Quaternion.identity);
+                    MountPart(tailPart, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                    // Mount variant-specific hat attachment under HatPivot + 12 FPS PixelSpringBone!
+                    var hatPivot = new GameObject("HatPivot").transform;
+                    hatPivot.SetParent(visuals, false);
+                    hatPivot.SetLocalPositionAndRotation(hatPos, Quaternion.identity);
+
+                    PixelSpringBone hatSpring = null;
+                    if (sp.HatVariant == XiaobotuHatVariant.DoctorCap)
+                    {
+                        MountPart(docCapPart, "Part_Cap_Doctor", hatPivot, bodyMat, Vector3.zero, true);
+                        var tasselPivot = new GameObject("TasselPivot").transform;
+                        tasselPivot.SetParent(hatPivot, false);
+                        tasselPivot.SetLocalPositionAndRotation(tasselRel, Quaternion.identity);
+                        MountPart(tasselPart, "Part_CapTassel", tasselPivot, bodyMat, Vector3.zero, true);
+
+                        hatSpring = tasselPivot.gameObject.AddComponent<PixelSpringBone>();
+                        hatSpring.ConfigureSingleBone(
+                            tasselPivot,
+                            new Vector3(0f, -0.065f, 0f),
+                            springStiffness: 0.48f,
+                            dampingRatio: 0.30f,
+                            gravity: 1.80f,
+                            maxConeDeg: 22f,
+                            colliders: null,
+                            colliderTipRadius: 0.015f,
+                            breezeAmplitude: 0.28f,
+                            breezePhase: i * 0.4f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f);
+                    }
+                    else
+                    {
+                        MountPart(witchCapPart, "Part_Cap_Witch", hatPivot, bodyMat, Vector3.zero, true);
+                        var tip0Pivot = new GameObject("WitchHatTip0Pivot").transform;
+                        tip0Pivot.SetParent(hatPivot, false);
+                        tip0Pivot.SetLocalPositionAndRotation(tip0Rel, Quaternion.identity);
+                        MountPart(witchTip0, "Part_WitchHatTip_0", tip0Pivot, bodyMat, Vector3.zero, true);
+
+                        var tip1Pivot = new GameObject("WitchHatTip1Pivot").transform;
+                        tip1Pivot.SetParent(tip0Pivot, false);
+                        tip1Pivot.SetLocalPositionAndRotation(tip1Rel, Quaternion.identity);
+                        MountPart(witchTip1, "Part_WitchHatTip_1", tip1Pivot, bodyMat, Vector3.zero, true);
+
+                        hatSpring = tip0Pivot.gameObject.AddComponent<PixelSpringBone>();
+                        hatSpring.ConfigureChain(
+                            new[] { tip0Pivot, tip1Pivot },
+                            leafLocalTip: new Vector3(-0.058f, 0.046f, -0.020f),
+                            springStiffness: 0.42f,
+                            dampingRatio: 0.28f,
+                            gravity: 0.15f,
+                            maxConeDeg: 20f,
+                            tipScale: 0.55f,
+                            excludeRoot: false,
+                            colliders: null,
+                            colliderTipRadius: 0.020f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.42f,
+                            breezePhase: i * 0.5f,
+                            breezeSpeed: 2.4f);
+                    }
+
+                    Renderer faceR = MountPart(facePart, "Part_FacePlate", visuals, faceMat, Vector3.zero, false);
+                    Vector3 fxAnchor = sp.HatVariant == XiaobotuHatVariant.WitchHat ? fxWitchPos : fxDocPos;
+                    Renderer fxR   = MountPart(fxPart,   "Part_EmotionFX", visuals, starFxMat, fxAnchor, false);
+                    if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.15f; fxR.enabled = false; }
+
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 3.0f, 0.06f, 0.05f, 4.4f, i * 0.7f);
+                    }
+
+                    var xm = root.GetComponent<XiaobotuPixelMotion>() ?? root.AddComponent<XiaobotuPixelMotion>();
+                    xm.hatVariant = sp.HatVariant;
+                    xm.motion = XiaobotuPixelMotion.MotionType.ExpressionOnly;
+                    xm.visualRoot = visuals;
+                    xm.earLPivot = earLPivot;
+                    xm.earRPivot = earRPivot;
+                    xm.armLPivot = armLPivot;
+                    xm.armRPivot = armRPivot;
+                    xm.tailPivot = tailPivot;
+                    xm.hatPivot = hatPivot;
+                    xm.hatSpringBone = hatSpring;
+                    xm.facePlateRenderer = faceR;
+                    xm.emotionFxRenderer = fxR;
+                    xm.starSparkFxMaterial = starFxMat;
+                    xm.dizzyFxMaterial = dizzyFxMat;
+                    xm.defaultExpression = sp.DefaultExpr;
+                    xm.autoBlink = true;
+                    xm.enableEmotionFx = false;
+                    xm.phaseOffset = i * 0.35f;
+
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.42f, 0.38f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Xiaobotu prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
+        public static void RebuildHuluoboPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildHuluoboPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct HuluoboPrefabSpec
+        {
+            public readonly string PrefabName;
+            public readonly string PaletteName;
+            public readonly HuluoboVariant Variant;
+            public readonly Color ShadowTint;
+            public readonly HuluoboExpression DefaultExpr;
+
+            public HuluoboPrefabSpec(
+                string prefabName, string paletteName, HuluoboVariant variant,
+                Color shadowTint, HuluoboExpression defaultExpr)
+            {
+                PrefabName = prefabName;
+                PaletteName = paletteName;
+                Variant = variant;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildHuluoboPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/Huluobo";
+            string manifestPath = Path.GetFullPath($"{rootDir}/rig_manifest.json");
+            if (!File.Exists(manifestPath))
+                throw new System.InvalidOperationException($"Missing Huluobo rig_manifest.json: {manifestPath}");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            GameObject ImportPart(string partName)
+            {
+                string assetPath = $"{rootDir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Huluobo part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Huluobo part OBJ: {assetPath}");
+            }
+
+            GameObject bodyPart       = ImportPart("Body");
+            GameObject headPart       = ImportPart("Head");
+            GameObject earLPart       = ImportPart("EarL");
+            GameObject earRPart       = ImportPart("EarR");
+            GameObject tailPart       = ImportPart("Tail");
+            GameObject cheerPawLPart  = ImportPart("CheerPawL");
+            GameObject cheerPawRPart  = ImportPart("CheerPawR");
+            GameObject headphonesPart = ImportPart("Headphones");
+            GameObject facePart       = ImportPart("FacePlate");
+            GameObject fxPart         = ImportPart("EmotionFX");
+
+            Texture2D faceTex    = ImportPixelTexture($"{rootDir}/Tex_Face_Huluobo_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D cheerFxTex = ImportPixelTexture($"{rootDir}/Tex_Huluobo_CheerSparksFX.png", TextureWrapMode.Clamp, true);
+            Texture2D musicFxTex = ImportPixelTexture($"{rootDir}/Tex_Huluobo_MusicNotesFX.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Huluobo shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string mJson = File.ReadAllText(manifestPath);
+            Vector3 headPos    = ReadVec3(mJson, "Head",                 new Vector3( 0.000f, 0.203f,  0.002f));
+            Vector3 earLRel    = ReadVec3(mJson, "EarL_UnderHead",       new Vector3(-0.065f, 0.196f, -0.021f));
+            Vector3 earRRel    = ReadVec3(mJson, "EarR_UnderHead",       new Vector3( 0.065f, 0.196f, -0.021f));
+            Vector3 armLPos    = ReadVec3(mJson, "ArmL",                 new Vector3(-0.098f, 0.145f,  0.068f));
+            Vector3 armRPos    = ReadVec3(mJson, "ArmR",                 new Vector3( 0.098f, 0.145f,  0.068f));
+            Vector3 tailPos    = ReadVec3(mJson, "Tail",                 new Vector3( 0.000f, 0.070f, -0.090f));
+            Vector3 fxStdPos   = ReadVec3(mJson, "EmotionFX_Standard",   new Vector3( 0.000f, 0.685f,  0.000f));
+            Vector3 fxHpPos    = ReadVec3(mJson, "EmotionFX_Headphones", new Vector3( 0.000f, 0.755f,  0.000f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_Rows", 1f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_RowIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material cheerFxMat = MakeFxMat("M_Huluobo_CheerSparksFX", cheerFxTex, new Color(1.00f, 0.72f, 0.36f, 1f));
+            Material musicFxMat = MakeFxMat("M_Huluobo_MusicNotesFX",  musicFxTex, new Color(1.00f, 0.80f, 0.42f, 1f));
+
+            Material faceMat = LoadOrCreateMat("M_Huluobo_FacePlate", faceShader);
+            faceMat.SetTexture("_BaseMap", faceTex);
+            faceMat.SetColor("_BaseColor", Color.white);
+            faceMat.SetFloat("_Cols", 4f);
+            faceMat.SetFloat("_Rows", 2f);
+            faceMat.SetFloat("_CommonCount", 16f);
+            faceMat.SetFloat("_HasUniqueMap", 0f);
+            faceMat.SetFloat("_ExprIndex", 0f);
+            faceMat.SetFloat("_EyeMaskMinY", 1f);
+            faceMat.SetFloat("_OverHairAlpha", 0f);
+            faceMat.SetFloat("_AlphaCutoff", 0.16f);
+            EditorUtility.SetDirty(faceMat);
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            var specs = new[]
+            {
+                new HuluoboPrefabSpec("PF_Mascot_Huluobo",            "Standard",   HuluoboVariant.Standard,   new Color(0.66f, 0.64f, 0.74f, 1f), HuluoboExpression.Idle),
+                new HuluoboPrefabSpec("PF_Mascot_Huluobo_Headphones", "Standard",   HuluoboVariant.Headphones, new Color(0.66f, 0.64f, 0.74f, 1f), HuluoboExpression.CozySmile),
+                new HuluoboPrefabSpec("PF_Mascot_Huluobo_CarrotBoss", "CarrotBoss", HuluoboVariant.Headphones, new Color(0.62f, 0.58f, 0.72f, 1f), HuluoboExpression.Angry),
+            };
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                var sp = specs[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_Huluobo_{sp.PaletteName}_Palette.png", TextureWrapMode.Clamp, false);
+
+                // Profile 0.25 (SoftChromaticActor): crisp warm-charcoal silhouette without dark internal noise on wide mochi cheeks!
+                Material bodyMat = LoadOrCreateMat($"M_Huluobo_{sp.PaletteName}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", sp.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.16f, 0.13f, 0.12f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_DitherFade", 1f);
+                bodyMat.SetFloat("_EnableSphereDither", 0f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                bodyMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(bodyMat);
+
+                if (sp.PaletteName == "Standard")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Huluobo_Standard_Outline00", toonShader);
+                    cmpMat.CopyPropertiesFromMaterial(bodyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                string prefabPath = $"{PrefabRootDir}/Companions/{sp.PrefabName}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(sp.PrefabName);
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.56f, 0.62f, 0.72f, 0.84f, 0.90f, 0.95f, 1f, 1.05f, 1.11f, 1.16f, 1.32f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    // 1. Seated lower body + bowtie + white bunny badge + orange-padded hind soles
+                    MountPart(bodyPart, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                    // 2. Articulated HeadPivot -> Head + EarL + EarR + FacePlate (+ optional Headphones!)
+                    var headPivot = new GameObject("HeadPivot").transform;
+                    headPivot.SetParent(visuals, false);
+                    headPivot.SetLocalPositionAndRotation(headPos, Quaternion.identity);
+                    MountPart(headPart, "Part_Head", headPivot, bodyMat, Vector3.zero, true);
+
+                    var earLPivot = new GameObject("EarLPivot").transform;
+                    earLPivot.SetParent(headPivot, false);
+                    earLPivot.SetLocalPositionAndRotation(earLRel, Quaternion.identity);
+                    MountPart(earLPart, "Part_EarL", earLPivot, bodyMat, Vector3.zero, true);
+
+                    var earRPivot = new GameObject("EarRPivot").transform;
+                    earRPivot.SetParent(headPivot, false);
+                    earRPivot.SetLocalPositionAndRotation(earRRel, Quaternion.identity);
+                    MountPart(earRPart, "Part_EarR", earRPivot, bodyMat, Vector3.zero, true);
+
+                    PixelSpringBone earLSpring = null;
+                    PixelSpringBone earRSpring = null;
+                    if (sp.Variant == HuluoboVariant.Standard)
+                    {
+                        earLSpring = earLPivot.gameObject.AddComponent<PixelSpringBone>();
+                        earLSpring.ConfigureSingleBone(
+                            earLPivot,
+                            new Vector3(-0.015f, 0.241f, 0f),
+                            springStiffness: 0.44f,
+                            dampingRatio: 0.34f,
+                            gravity: 0.04f,
+                            maxConeDeg: 13f,
+                            colliders: null,
+                            colliderTipRadius: 0.020f,
+                            breezeAmplitude: 0.22f,
+                            breezePhase: i * 0.4f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f);
+
+                        earRSpring = earRPivot.gameObject.AddComponent<PixelSpringBone>();
+                        earRSpring.ConfigureSingleBone(
+                            earRPivot,
+                            new Vector3(0.015f, 0.241f, 0f),
+                            springStiffness: 0.44f,
+                            dampingRatio: 0.34f,
+                            gravity: 0.04f,
+                            maxConeDeg: 13f,
+                            colliders: null,
+                            colliderTipRadius: 0.020f,
+                            breezeAmplitude: 0.22f,
+                            breezePhase: i * 0.4f + 0.5f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f);
+                    }
+
+                    GameObject hpRoot = null;
+                    if (sp.Variant == HuluoboVariant.Headphones)
+                    {
+                        var hpR = MountPart(headphonesPart, "Part_Headphones", headPivot, bodyMat, Vector3.zero, true);
+                        if (hpR != null) hpRoot = hpR.transform.parent == headPivot ? hpR.gameObject : hpR.transform.parent.gameObject;
+                    }
+
+                    Renderer faceR = MountPart(facePart, "Part_FacePlate", headPivot, faceMat, Vector3.zero, false);
+
+                    // 3. Articulated Cheer Paws + Dual Orange Glowsticks (toggled on in CheerGlowsticks / Sandbox!)
+                    var armLPivot = new GameObject("ArmLPivot").transform;
+                    armLPivot.SetParent(visuals, false);
+                    armLPivot.SetLocalPositionAndRotation(armLPos, Quaternion.identity);
+                    MountPart(cheerPawLPart, "Part_CheerPawL", armLPivot, bodyMat, Vector3.zero, true);
+                    armLPivot.gameObject.SetActive(false);
+
+                    var armRPivot = new GameObject("ArmRPivot").transform;
+                    armRPivot.SetParent(visuals, false);
+                    armRPivot.SetLocalPositionAndRotation(armRPos, Quaternion.identity);
+                    MountPart(cheerPawRPart, "Part_CheerPawR", armRPivot, bodyMat, Vector3.zero, true);
+                    armRPivot.gameObject.SetActive(false);
+
+                    // 4. Articulated Pom-Pom Tail
+                    var tailPivot = new GameObject("TailPivot").transform;
+                    tailPivot.SetParent(visuals, false);
+                    tailPivot.SetLocalPositionAndRotation(tailPos, Quaternion.identity);
+                    MountPart(tailPart, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                    // 5. Overhead 12 FPS Pixel FX Billboard
+                    Vector3 fxAnchor = sp.Variant == HuluoboVariant.Headphones ? fxHpPos : fxStdPos;
+                    Renderer fxR = MountPart(fxPart, "Part_EmotionFX", visuals, sp.Variant == HuluoboVariant.Headphones ? musicFxMat : cheerFxMat, fxAnchor, false);
+                    if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.15f; fxR.enabled = false; }
+
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 3.0f, 0.06f, 0.05f, 4.4f, i * 0.7f);
+                    }
+
+                    var hm = root.GetComponent<HuluoboPixelMotion>() ?? root.AddComponent<HuluoboPixelMotion>();
+                    hm.variant = sp.Variant;
+                    hm.motion = HuluoboPixelMotion.MotionType.ExpressionOnly;
+                    hm.visualRoot = visuals;
+                    hm.headPivot = headPivot;
+                    hm.earLPivot = earLPivot;
+                    hm.earRPivot = earRPivot;
+                    hm.armLPivot = armLPivot;
+                    hm.armRPivot = armRPivot;
+                    hm.tailPivot = tailPivot;
+                    hm.headphonesRoot = hpRoot;
+                    hm.earLSpringBone = earLSpring;
+                    hm.earRSpringBone = earRSpring;
+                    hm.facePlateRenderer = faceR;
+                    hm.emotionFxRenderer = fxR;
+                    hm.cheerSparksFxMaterial = cheerFxMat;
+                    hm.musicNotesFxMaterial = musicFxMat;
+                    hm.defaultExpression = sp.DefaultExpr;
+                    hm.autoBlink = true;
+                    hm.enableEmotionFx = false;
+                    hm.forceGlowsticks = false;
+                    hm.phaseOffset = i * 0.35f;
+
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.46f, 0.42f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Huluobo prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
+        [MenuItem("Chu2u/Art/Rebuild Yatuanzi Mascot Prefabs")]
+        public static void RebuildYatuanziPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildYatuanziPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct YatuanziPrefabSpec
+        {
+            public readonly string PrefabName;
+            public readonly string PaletteName;
+            public readonly Color ShadowTint;
+            public readonly YatuanziExpression DefaultExpr;
+
+            public YatuanziPrefabSpec(string prefabName, string paletteName, Color shadowTint, YatuanziExpression defaultExpr)
+            {
+                PrefabName = prefabName;
+                PaletteName = paletteName;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildYatuanziPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/Yatuanzi";
+            string manifestPath = Path.GetFullPath($"{rootDir}/rig_manifest.json");
+            if (!File.Exists(manifestPath))
+                throw new System.InvalidOperationException($"Missing Yatuanzi rig_manifest.json: {manifestPath}");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            GameObject ImportPart(string partName)
+            {
+                string assetPath = $"{rootDir}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Yatuanzi part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Yatuanzi part OBJ: {assetPath}");
+            }
+
+            GameObject bodyPart  = ImportPart("Body");
+            GameObject haloPart  = ImportPart("Halo");
+            GameObject wingLPart = ImportPart("WingL");
+            GameObject wingRPart = ImportPart("WingR");
+            GameObject tailPart  = ImportPart("Tail");
+            GameObject facePart  = ImportPart("FacePlate");
+            GameObject fxPart    = ImportPart("EmotionFX");
+
+            Texture2D smugFxTex  = ImportPixelTexture($"{rootDir}/Tex_Yatuanzi_SmugSparkFX.png", TextureWrapMode.Clamp, true);
+            Texture2D dizzyFxTex = ImportPixelTexture($"{rootDir}/Tex_Yatuanzi_DizzyFX.png",     TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Yatuanzi shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string mJson = File.ReadAllText(manifestPath);
+            Vector3 haloPos    = ReadVec3(mJson, "Halo",                     new Vector3( 0.000f,  0.326f,  0.008f));
+            Vector3 wingLPos   = ReadVec3(mJson, "WingL",                    new Vector3(-0.196f, -0.012f, -0.028f));
+            Vector3 wingRPos   = ReadVec3(mJson, "WingR",                    new Vector3( 0.196f, -0.012f, -0.028f));
+            Vector3 tailPos    = ReadVec3(mJson, "Tail",                     new Vector3( 0.000f, -0.174f, -0.072f));
+            Vector3 fxPos      = ReadVec3(mJson, "EmotionFX",                new Vector3( 0.000f,  0.483f,  0.000f));
+            Vector3 tailTipRel = ReadVec3(mJson, "tail_spring_tip_unity_lh", new Vector3(-0.240f, -0.090f, -0.060f));
+            const float hoverCenterY = 0.500f;
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_Rows", 1f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_RowIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material smugFxMat  = MakeFxMat("M_Yatuanzi_SmugSparkFX", smugFxTex,  new Color(1.00f, 0.84f, 0.36f, 1f));
+            Material dizzyFxMat = MakeFxMat("M_Yatuanzi_DizzyFX",     dizzyFxTex, new Color(0.98f, 0.72f, 0.90f, 1f));
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            var specs = new[]
+            {
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_Black",     "Black",    new Color(0.60f, 0.56f, 0.68f, 1f), YatuanziExpression.SmugDefault),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_Pink",      "Pink",     new Color(0.74f, 0.64f, 0.78f, 1f), YatuanziExpression.SmugDefault),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_White",     "White",    new Color(0.72f, 0.72f, 0.84f, 1f), YatuanziExpression.FakeInnocent),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_Mint",      "Mint",     new Color(0.64f, 0.76f, 0.82f, 1f), YatuanziExpression.SchemingSquint),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_Lavender",  "Lavender", new Color(0.66f, 0.62f, 0.82f, 1f), YatuanziExpression.EvilGrin),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_Lemon",     "Lemon",    new Color(0.76f, 0.68f, 0.62f, 1f), YatuanziExpression.GloatLaugh),
+                new YatuanziPrefabSpec("PF_Mascot_Yatuanzi_GiantBoss", "Lemon",    new Color(0.74f, 0.64f, 0.58f, 1f), YatuanziExpression.EvilGrin),
+            };
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                var sp = specs[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_Yatuanzi_{sp.PaletteName}_Palette.png", TextureWrapMode.Clamp, false);
+                Texture2D faceTex    = ImportPixelTexture($"{rootDir}/Tex_Face_Yatuanzi_{sp.PaletteName}_Sheet.png", TextureWrapMode.Clamp, true);
+
+                // Profile 0.25 (SoftChromaticActor): crisp silhouette + zero internal black rings on orb + zero floor halo!
+                Material bodyMat = LoadOrCreateMat($"M_Yatuanzi_{sp.PaletteName}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", sp.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.16f, 0.13f, 0.16f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_DitherFade", 1f);
+                bodyMat.SetFloat("_EnableSphereDither", 0f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                bodyMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(bodyMat);
+
+                if (sp.PaletteName == "Black")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Yatuanzi_Black_Outline00", toonShader);
+                    cmpMat.CopyPropertiesFromMaterial(bodyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                Material faceMat = LoadOrCreateMat($"M_Yatuanzi_{sp.PaletteName}_FacePlate", faceShader);
+                faceMat.SetTexture("_BaseMap", faceTex);
+                faceMat.SetColor("_BaseColor", Color.white);
+                faceMat.SetFloat("_Cols", 4f);
+                faceMat.SetFloat("_Rows", 2f);
+                faceMat.SetFloat("_CommonCount", 16f);
+                faceMat.SetFloat("_HasUniqueMap", 0f);
+                faceMat.SetFloat("_ExprIndex", (float)sp.DefaultExpr);
+                faceMat.SetFloat("_EyeMaskMinY", 1f);
+                faceMat.SetFloat("_OverHairAlpha", 0f);
+                faceMat.SetFloat("_AlphaCutoff", 0.16f);
+                EditorUtility.SetDirty(faceMat);
+
+                string prefabPath = $"{PrefabRootDir}/Companions/{sp.PrefabName}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(sp.PrefabName);
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    visuals.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    visuals.localScale = Vector3.one;
+
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.72f, 0.84f, 0.92f, 0.96f, 1f, 1.04f, 1.08f, 1.16f, 1.24f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    // Floating OrbRoot centered at Y = 0.50m (orb bottom permanently hovers at ~0.30m above ground!)
+                    var orbRoot = new GameObject("OrbRoot").transform;
+                    orbRoot.SetParent(visuals, false);
+                    orbRoot.SetLocalPositionAndRotation(new Vector3(0f, hoverCenterY, 0f), Quaternion.identity);
+
+                    // 1. Main Plump Orb + Curled Gold-Striped Demon Horns
+                    MountPart(bodyPart, "Part_Body", orbRoot, bodyMat, Vector3.zero, true);
+
+                    // 2. Detached Floating Gothic Diamond Halo (12 FPS PixelFloatingFollowNode!)
+                    var haloPivot = new GameObject("HaloPivot").transform;
+                    haloPivot.SetParent(orbRoot, false);
+                    haloPivot.SetLocalPositionAndRotation(haloPos, Quaternion.identity);
+                    MountPart(haloPart, "Part_Halo", haloPivot, bodyMat, Vector3.zero, true);
+                    var haloFloat = haloPivot.gameObject.AddComponent<PixelFloatingFollowNode>();
+                    haloFloat.Configure(
+                        posStiffness: 14.5f,
+                        posDamping: 0.56f,
+                        driftRadius: 0.055f,
+                        rotFollowSpeed: 12.0f,
+                        maxTiltDeg: 10.0f,
+                        hoverAmpY: 0.016f,
+                        hoverAmpXZ: 0.004f,
+                        speed: 2.35f,
+                        phase: i * 0.65f,
+                        floorRef: root.transform,
+                        floorY: 0.04f,
+                        radius: 0.030f);
+
+                    // 3. Independent Articulated Bat Wings (Left & Right)
+                    var wingLPivot = new GameObject("WingLPivot").transform;
+                    wingLPivot.SetParent(orbRoot, false);
+                    wingLPivot.SetLocalPositionAndRotation(wingLPos, Quaternion.identity);
+                    MountPart(wingLPart, "Part_WingL", wingLPivot, bodyMat, Vector3.zero, true);
+
+                    var wingRPivot = new GameObject("WingRPivot").transform;
+                    wingRPivot.SetParent(orbRoot, false);
+                    wingRPivot.SetLocalPositionAndRotation(wingRPos, Quaternion.identity);
+                    MountPart(wingRPart, "Part_WingR", wingRPivot, bodyMat, Vector3.zero, true);
+
+                    // 4. Swept Heart-Tipped Demon Tail + Gold Ruby Charm (12 FPS PixelSpringBone layered over sway!)
+                    var tailPivot = new GameObject("TailPivot").transform;
+                    tailPivot.SetParent(orbRoot, false);
+                    tailPivot.SetLocalPositionAndRotation(tailPos, Quaternion.identity);
+                    MountPart(tailPart, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+                    var tailSpring = tailPivot.gameObject.AddComponent<PixelSpringBone>();
+                    tailSpring.ConfigureSingleBone(
+                        tailPivot,
+                        tailTipRel,
+                        springStiffness: 0.42f,
+                        dampingRatio: 0.34f,
+                        gravity: 0.08f,
+                        maxConeDeg: 18f,
+                        colliders: null,
+                        colliderTipRadius: 0.030f,
+                        breezeAmplitude: 0.32f,
+                        breezePhase: i * 0.55f,
+                        floorCollision: true,
+                        floorRef: root.transform,
+                        floorOffsetY: 0.04f);
+
+                    // 5. Conformal Matte Smug FacePlate & Overhead 12 FPS Pixel FX
+                    Renderer faceR = MountPart(facePart, "Part_FacePlate", orbRoot, faceMat, Vector3.zero, false);
+                    Renderer fxR   = MountPart(fxPart,   "Part_EmotionFX", orbRoot, smugFxMat, fxPos, false);
+                    if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.08f; fxR.enabled = false; }
+
+                    // 6. Ground Contact Shadow (stays on floor Y=0.012m, inversely scales with orb levitation height!)
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.54f, 0.50f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    // Preserve ProceduralBounceMotion for dungeon play (targets orbRoot so floating height is preserved!)
+                    var bounce = root.GetComponent<ProceduralBounceMotion>() ?? root.AddComponent<ProceduralBounceMotion>();
+                    bounce.Configure(orbRoot, 2.8f, 0.05f, 0.055f, 3.5f, i * 0.6f);
+
+                    var ym = root.GetComponent<YatuanziPixelMotion>() ?? root.AddComponent<YatuanziPixelMotion>();
+                    ym.motion = YatuanziPixelMotion.MotionType.ExpressionOnly;
+                    ym.visualRoot = visuals;
+                    ym.orbRoot = orbRoot;
+                    ym.haloPivot = haloPivot;
+                    ym.wingLPivot = wingLPivot;
+                    ym.wingRPivot = wingRPivot;
+                    ym.tailPivot = tailPivot;
+                    ym.contactShadow = shadow.transform;
+                    ym.hoverCenterY = hoverCenterY;
+                    ym.contactShadowBaseScale = new Vector3(0.54f, 0.50f, 1f);
+                    ym.haloFloatNode = haloFloat;
+                    ym.tailSpringBone = tailSpring;
+                    ym.facePlateRenderer = faceR;
+                    ym.emotionFxRenderer = fxR;
+                    ym.smugSparkFxMaterial = smugFxMat;
+                    ym.dizzyFxMaterial = dizzyFxMat;
+                    ym.defaultExpression = sp.DefaultExpr;
+                    ym.enableEmotionFx = false;
+                    ym.turboFlap = false;
+                    ym.phaseOffset = i * 0.35f;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Yatuanzi prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
+        [MenuItem("Chu2u/Art/Rebuild Lingjuli Mascot Prefabs")]
+        public static void RebuildLingjuliPrefabs()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildLingjuliPrefabs(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private readonly struct LingjuliPrefabSpec
+        {
+            public readonly string PrefabName;
+            public readonly string PaletteName;
+            public readonly LingjuliSpecies Species;
+            public readonly Color ShadowTint;
+            public readonly LingjuliExpression DefaultExpr;
+
+            public LingjuliPrefabSpec(
+                string prefabName, string paletteName, LingjuliSpecies species,
+                Color shadowTint, LingjuliExpression defaultExpr)
+            {
+                PrefabName = prefabName;
+                PaletteName = paletteName;
+                Species = species;
+                ShadowTint = shadowTint;
+                DefaultExpr = defaultExpr;
+            }
+        }
+
+        private static void BuildLingjuliPrefabs(Material shadowMaterial)
+        {
+            string rootDir = $"{CharacterArtDir}/Lingjuli";
+            string catManifestPath = Path.GetFullPath($"{rootDir}/Cat/rig_manifest.json");
+            string dogManifestPath = Path.GetFullPath($"{rootDir}/Dog/rig_manifest.json");
+            if (!File.Exists(catManifestPath) || !File.Exists(dogManifestPath))
+                throw new System.InvalidOperationException($"Missing Lingjuli Cat/Dog rig_manifest.json under {rootDir}");
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            GameObject ImportPart(string subFolder, string partName)
+            {
+                string assetPath = $"{rootDir}/{subFolder}/Part_{partName}.obj";
+                if (!(AssetImporter.GetAtPath(assetPath) is ModelImporter imp))
+                    throw new System.InvalidOperationException($"Missing Lingjuli part OBJ: {assetPath}");
+                imp.importAnimation = false;
+                imp.importBlendShapes = false;
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.generateSecondaryUV = false;
+                imp.isReadable = true;
+                imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.globalScale = 1f;
+                imp.useFileScale = false;
+                imp.importNormals = ModelImporterNormals.Import;
+                imp.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<GameObject>(assetPath)
+                    ?? throw new System.InvalidOperationException($"Failed to load Lingjuli part OBJ: {assetPath}");
+            }
+
+            // Cat (Main Form: Lingjuli) parts
+            GameObject catBody  = ImportPart("Cat", "Body");
+            GameObject catHead  = ImportPart("Cat", "Head");
+            GameObject catEarL  = ImportPart("Cat", "EarL");
+            GameObject catEarR  = ImportPart("Cat", "EarR");
+            GameObject catTail0 = ImportPart("Cat", "Tail_0");
+            GameObject catTail1 = ImportPart("Cat", "Tail_1");
+            GameObject catFace  = ImportPart("Cat", "FacePlate");
+            GameObject catFx    = ImportPart("Cat", "EmotionFX");
+
+            // Dog (Variant Form: Lingjuli_Dog) parts
+            GameObject dogBody  = ImportPart("Dog", "Body");
+            GameObject dogHead  = ImportPart("Dog", "Head");
+            GameObject dogEarL  = ImportPart("Dog", "EarL");
+            GameObject dogEarR  = ImportPart("Dog", "EarR");
+            GameObject dogTail  = ImportPart("Dog", "Tail");
+            GameObject dogFace  = ImportPart("Dog", "FacePlate");
+            GameObject dogFx    = ImportPart("Dog", "EmotionFX");
+
+            Texture2D catFaceTex = ImportPixelTexture($"{rootDir}/Tex_Face_Lingjuli_Cat_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D dogFaceTex = ImportPixelTexture($"{rootDir}/Tex_Face_Lingjuli_Dog_Sheet.png", TextureWrapMode.Clamp, true);
+            Texture2D heartFxTex = ImportPixelTexture($"{rootDir}/Tex_Lingjuli_DigitalHeartFX.png", TextureWrapMode.Clamp, true);
+            Texture2D sleepFxTex = ImportPixelTexture($"{rootDir}/Tex_Lingjuli_SleepZzzFX.png", TextureWrapMode.Clamp, true);
+            Texture2D dizzyFxTex = ImportPixelTexture($"{rootDir}/Tex_Lingjuli_DizzyGlitchFX.png", TextureWrapMode.Clamp, true);
+
+            Shader toonShader  = Shader.Find("Chu2u/PixelToonLit");
+            Shader faceShader  = Shader.Find("Chu2u/PixelFacePlate");
+            Shader stripShader = Shader.Find("Chu2u/PixelSpriteStripUnlit");
+            if (toonShader == null || faceShader == null || stripShader == null)
+                throw new System.InvalidOperationException("Missing Lingjuli shaders (PixelToonLit / PixelFacePlate / PixelSpriteStripUnlit).");
+
+            Vector3 ReadVec3(string json, string key, Vector3 fallback)
+            {
+                string pat = $"\"{key}\"";
+                int idx = json.IndexOf(pat, System.StringComparison.Ordinal);
+                if (idx < 0) return fallback;
+                int lb = json.IndexOf('[', idx);
+                int rb = json.IndexOf(']', lb + 1);
+                if (lb < 0 || rb < 0) return fallback;
+                string[] parts = json.Substring(lb + 1, rb - lb - 1).Split(',');
+                if (parts.Length < 3) return fallback;
+                return new Vector3(
+                    float.Parse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            string catJson = File.ReadAllText(catManifestPath);
+            Vector3 catHeadPos  = ReadVec3(catJson, "Head",             new Vector3( 0.000f, 0.239f,  0.000f));
+            Vector3 catEarLRel  = ReadVec3(catJson, "EarL_UnderHead",   new Vector3(-0.136f, 0.212f, -0.014f));
+            Vector3 catEarRRel  = ReadVec3(catJson, "EarR_UnderHead",   new Vector3( 0.136f, 0.212f, -0.014f));
+            Vector3 catTail0Pos = ReadVec3(catJson, "Tail0",            new Vector3(-0.014f, 0.089f, -0.227f));
+            Vector3 catTail1Rel = ReadVec3(catJson, "Tail1_UnderTail0", new Vector3(-0.080f, 0.097f, -0.070f));
+            Vector3 catTailTip  = ReadVec3(catJson, "Tail1_LeafTip",    new Vector3(-0.007f, 0.170f, -0.033f));
+            Vector3 catFxPos    = ReadVec3(catJson, "EmotionFX",        new Vector3( 0.000f, 0.660f,  0.000f));
+
+            string dogJson = File.ReadAllText(dogManifestPath);
+            Vector3 dogHeadPos  = ReadVec3(dogJson, "Head",             new Vector3( 0.000f, 0.230f,  0.000f));
+            Vector3 dogEarLRel  = ReadVec3(dogJson, "EarL_UnderHead",   new Vector3(-0.160f, 0.236f, -0.021f));
+            Vector3 dogEarRRel  = ReadVec3(dogJson, "EarR_UnderHead",   new Vector3( 0.160f, 0.236f, -0.021f));
+            Vector3 dogEarLTip  = ReadVec3(dogJson, "EarL_SpringTip",   new Vector3(-0.037f,-0.223f,  0.004f));
+            Vector3 dogEarRTip  = ReadVec3(dogJson, "EarR_SpringTip",   new Vector3( 0.037f,-0.223f,  0.004f));
+            Vector3 dogTailPos  = ReadVec3(dogJson, "Tail",             new Vector3( 0.000f, 0.113f, -0.217f));
+            Vector3 dogFxPos    = ReadVec3(dogJson, "EmotionFX",        new Vector3( 0.000f, 0.605f,  0.000f));
+
+            Material LoadOrCreateMat(string matName, Shader sh)
+            {
+                string p = $"{PaletteMatDir}/{matName}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); }
+                else { m.shader = sh; }
+                return m;
+            }
+
+            Material MakeFxMat(string matName, Texture2D tex, Color tint)
+            {
+                Material m = LoadOrCreateMat(matName, stripShader);
+                m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint);
+                m.SetFloat("_Cols", 6f);
+                m.SetFloat("_Rows", 1f);
+                m.SetFloat("_FrameIndex", 0f);
+                m.SetFloat("_RowIndex", 0f);
+                m.SetFloat("_AlphaCutoff", 0.15f);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            Material heartFxMat = MakeFxMat("M_Lingjuli_DigitalHeartFX", heartFxTex, Color.white);
+            Material sleepFxMat = MakeFxMat("M_Lingjuli_SleepZzzFX",     sleepFxTex, Color.white);
+            Material dizzyFxMat = MakeFxMat("M_Lingjuli_DizzyGlitchFX",  dizzyFxTex, Color.white);
+
+            Material MakeFaceMat(string matName, Texture2D tex)
+            {
+                Material fm = LoadOrCreateMat(matName, faceShader);
+                fm.SetTexture("_BaseMap", tex);
+                fm.SetColor("_BaseColor", Color.white);
+                fm.SetFloat("_Cols", 4f);
+                fm.SetFloat("_Rows", 2f);
+                fm.SetFloat("_CommonCount", 16f);
+                fm.SetFloat("_HasUniqueMap", 0f);
+                fm.SetFloat("_ExprIndex", 0f);
+                fm.SetFloat("_EyeMaskMinY", 1f);
+                fm.SetFloat("_OverHairAlpha", 0f);
+                fm.SetFloat("_AlphaCutoff", 0.16f);
+                EditorUtility.SetDirty(fm);
+                return fm;
+            }
+
+            Material catFaceMat = MakeFaceMat("M_Lingjuli_Cat_FacePlate", catFaceTex);
+            Material dogFaceMat = MakeFaceMat("M_Lingjuli_Dog_FacePlate", dogFaceTex);
+
+            Renderer MountPart(GameObject partAsset, string childName, Transform parentT, Material mat, Vector3 localPos, bool castShadows)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(partAsset, parentT);
+                go.name = childName;
+                go.transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+                go.transform.localScale = Vector3.one;
+                Renderer first = null;
+                foreach (var mr in go.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var slots = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) slots[s] = mat;
+                    mr.sharedMaterials = slots;
+                    mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    mr.receiveShadows = castShadows;
+                    if (first == null) first = mr;
+                }
+                return first;
+            }
+
+            var specs = new[]
+            {
+                new LingjuliPrefabSpec("PF_Mascot_Lingjuli",             "Standard",    LingjuliSpecies.Cat, new Color(0.78f, 0.75f, 0.78f, 1f), LingjuliExpression.Idle),
+                new LingjuliPrefabSpec("PF_Mascot_Lingjuli_Dog",         "Standard",    LingjuliSpecies.Dog, new Color(0.78f, 0.75f, 0.78f, 1f), LingjuliExpression.Idle),
+                new LingjuliPrefabSpec("PF_Mascot_Lingjuli_DigitalBoss", "DigitalBoss", LingjuliSpecies.Cat, new Color(0.66f, 0.78f, 0.84f, 1f), LingjuliExpression.Angry),
+            };
+
+            for (int i = 0; i < specs.Length; i++)
+            {
+                var sp = specs[i];
+                Texture2D paletteTex = ImportPixelTexture($"{rootDir}/Tex_Lingjuli_{sp.PaletteName}_Palette.png", TextureWrapMode.Clamp, false);
+
+                // Profile 0.25 (SoftChromaticActor): crisp warm-chromatic outline on milk-white fur + zero internal dark noise!
+                Material bodyMat = LoadOrCreateMat($"M_Lingjuli_{sp.PaletteName}_Palette", toonShader);
+                bodyMat.SetTexture("_BaseMap", paletteTex);
+                bodyMat.SetColor("_BaseColor", Color.white);
+                bodyMat.SetColor("_ShadowTint", sp.ShadowTint);
+                bodyMat.SetColor("_OutlineColor", new Color(0.28f, 0.22f, 0.20f, 1f));
+                bodyMat.SetFloat("_OutlineWidth", 0f);
+                bodyMat.SetFloat("_Visibility", 1f);
+                bodyMat.SetFloat("_DitherFade", 1f);
+                bodyMat.SetFloat("_EnableSphereDither", 0f);
+                bodyMat.SetFloat("_StencilRef", 0f);
+                bodyMat.SetFloat("_InternalOutlineMask", 0.25f);
+                bodyMat.SetFloat("_Cull", 2f);
+                EditorUtility.SetDirty(bodyMat);
+
+                if (sp.PaletteName == "Standard")
+                {
+                    Material cmpMat = LoadOrCreateMat("M_Lingjuli_Standard_Outline00", toonShader);
+                    cmpMat.CopyPropertiesFromMaterial(bodyMat);
+                    cmpMat.SetFloat("_InternalOutlineMask", 0.00f);
+                    EditorUtility.SetDirty(cmpMat);
+                }
+
+                string prefabPath = $"{PrefabRootDir}/Companions/{sp.PrefabName}.prefab";
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(prefabPath)));
+                bool existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                var root = existing ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(sp.PrefabName);
+                try
+                {
+                    Transform visuals = root.transform.Find("Visuals");
+                    if (visuals == null)
+                    {
+                        visuals = new GameObject("Visuals").transform;
+                        visuals.SetParent(root.transform, false);
+                    }
+                    if (!visuals.TryGetComponent<PixelPolicyNode>(out var policy))
+                        policy = visuals.gameObject.AddComponent<PixelPolicyNode>();
+                    policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                    policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                    policy.scaleMode = PixelScaleMode.DiscreteLevels;
+                    policy.scaleLevels = new[] { 0.56f, 0.62f, 0.72f, 0.84f, 0.90f, 0.95f, 1f, 1.05f, 1.11f, 1.16f, 1.32f };
+
+                    for (int c = visuals.childCount - 1; c >= 0; c--)
+                        Object.DestroyImmediate(visuals.GetChild(c).gameObject);
+
+                    bool isDog = sp.Species == LingjuliSpecies.Dog;
+                    MountPart(isDog ? dogBody : catBody, "Part_Body", visuals, bodyMat, Vector3.zero, true);
+
+                    var headPivot = new GameObject("HeadPivot").transform;
+                    headPivot.SetParent(visuals, false);
+                    headPivot.SetLocalPositionAndRotation(isDog ? dogHeadPos : catHeadPos, Quaternion.identity);
+                    MountPart(isDog ? dogHead : catHead, "Part_Head", headPivot, bodyMat, Vector3.zero, true);
+
+                    var earLPivot = new GameObject("EarLPivot").transform;
+                    earLPivot.SetParent(headPivot, false);
+                    earLPivot.SetLocalPositionAndRotation(isDog ? dogEarLRel : catEarLRel, Quaternion.identity);
+                    MountPart(isDog ? dogEarL : catEarL, "Part_EarL", earLPivot, bodyMat, Vector3.zero, true);
+
+                    var earRPivot = new GameObject("EarRPivot").transform;
+                    earRPivot.SetParent(headPivot, false);
+                    earRPivot.SetLocalPositionAndRotation(isDog ? dogEarRRel : catEarRRel, Quaternion.identity);
+                    MountPart(isDog ? dogEarR : catEarR, "Part_EarR", earRPivot, bodyMat, Vector3.zero, true);
+
+                    Transform tailPivot = new GameObject("TailPivot").transform;
+                    tailPivot.SetParent(visuals, false);
+                    Transform tailTipPivot = null;
+                    PixelSpringBone tailSpring = null;
+                    PixelSpringBone earLSpring = null;
+                    PixelSpringBone earRSpring = null;
+
+                    if (!isDog)
+                    {
+                        // Cat: 2-segment curled fluffy cat tail driven by 12 FPS PixelSpringBone!
+                        tailPivot.SetLocalPositionAndRotation(catTail0Pos, Quaternion.identity);
+                        MountPart(catTail0, "Part_Tail_0", tailPivot, bodyMat, Vector3.zero, true);
+
+                        tailTipPivot = new GameObject("TailTipPivot").transform;
+                        tailTipPivot.SetParent(tailPivot, false);
+                        tailTipPivot.SetLocalPositionAndRotation(catTail1Rel, Quaternion.identity);
+                        MountPart(catTail1, "Part_Tail_1", tailTipPivot, bodyMat, Vector3.zero, true);
+
+                        tailSpring = tailPivot.gameObject.AddComponent<PixelSpringBone>();
+                        tailSpring.ConfigureChain(
+                            new[] { tailPivot, tailTipPivot },
+                            leafLocalTip: catTailTip,
+                            springStiffness: 0.34f,
+                            dampingRatio: 0.26f,
+                            gravity: 0.06f,
+                            maxConeDeg: 28f,
+                            tipScale: 0.50f,
+                            excludeRoot: true, // Root tailPivot keeps crisp 12 FPS animated wag while upper tail follows softly!
+                            colliders: null,
+                            colliderTipRadius: 0.025f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.55f,
+                            breezePhase: i * 0.6f,
+                            breezeSpeed: 2.2f);
+                    }
+                    else
+                    {
+                        // Dog: snappy pom-pom tail + soft gravity-floppy ears on 12 FPS PixelSpringBone!
+                        tailPivot.SetLocalPositionAndRotation(dogTailPos, Quaternion.identity);
+                        MountPart(dogTail, "Part_Tail", tailPivot, bodyMat, Vector3.zero, true);
+
+                        earLSpring = earLPivot.gameObject.AddComponent<PixelSpringBone>();
+                        earLSpring.ConfigureSingleBone(
+                            earLPivot,
+                            dogEarLTip,
+                            springStiffness: 0.44f,
+                            dampingRatio: 0.32f,
+                            gravity: 0.85f,
+                            maxConeDeg: 20f,
+                            colliders: null,
+                            colliderTipRadius: 0.020f,
+                            breezeAmplitude: 0.25f,
+                            breezePhase: 0.2f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f);
+
+                        earRSpring = earRPivot.gameObject.AddComponent<PixelSpringBone>();
+                        earRSpring.ConfigureSingleBone(
+                            earRPivot,
+                            dogEarRTip,
+                            springStiffness: 0.44f,
+                            dampingRatio: 0.32f,
+                            gravity: 0.85f,
+                            maxConeDeg: 20f,
+                            colliders: null,
+                            colliderTipRadius: 0.020f,
+                            breezeAmplitude: 0.25f,
+                            breezePhase: 0.9f,
+                            floorCollision: true,
+                            floorRef: root.transform,
+                            floorOffsetY: 0.02f);
+                    }
+
+                    Renderer faceR = MountPart(isDog ? dogFace : catFace, "Part_FacePlate", headPivot, isDog ? dogFaceMat : catFaceMat, Vector3.zero, false);
+                    Renderer fxR   = MountPart(isDog ? dogFx : catFx, "Part_EmotionFX", visuals, heartFxMat, isDog ? dogFxPos : catFxPos, false);
+                    if (fxR != null) { fxR.transform.localScale = Vector3.one * 1.15f; fxR.enabled = false; }
+
+                    if (root.GetComponent<ProceduralBounceMotion>() == null)
+                    {
+                        var bounce = root.AddComponent<ProceduralBounceMotion>();
+                        bounce.Configure(visuals, 3.0f, 0.06f, 0.05f, 4.4f, i * 0.7f);
+                    }
+
+                    var lm = root.GetComponent<LingjuliPixelMotion>() ?? root.AddComponent<LingjuliPixelMotion>();
+                    lm.species = sp.Species;
+                    lm.motion = LingjuliPixelMotion.MotionType.ExpressionOnly;
+                    lm.visualRoot = visuals;
+                    lm.headPivot = headPivot;
+                    lm.earLPivot = earLPivot;
+                    lm.earRPivot = earRPivot;
+                    lm.tailPivot = tailPivot;
+                    lm.tailTipPivot = tailTipPivot;
+                    lm.tailSpringBone = tailSpring;
+                    lm.earLSpringBone = earLSpring;
+                    lm.earRSpringBone = earRSpring;
+                    lm.facePlateRenderer = faceR;
+                    lm.emotionFxRenderer = fxR;
+                    lm.digitalHeartFxMaterial = heartFxMat;
+                    lm.sleepZzzFxMaterial = sleepFxMat;
+                    lm.dizzyGlitchFxMaterial = dizzyFxMat;
+                    lm.defaultExpression = sp.DefaultExpr;
+                    lm.autoBlink = true;
+                    lm.enableEmotionFx = false;
+                    lm.phaseOffset = i * 0.35f;
+
+                    foreach (Transform parentT in new[] { root.transform, visuals })
+                    {
+                        for (int c = parentT.childCount - 1; c >= 0; c--)
+                        {
+                            var child = parentT.GetChild(c);
+                            if (child.name == "ContactShadow" || child.name == "FootDropShadow")
+                                Object.DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    var shadow = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    shadow.name = "ContactShadow";
+                    shadow.transform.SetParent(root.transform, false);
+                    shadow.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+                    shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    shadow.transform.localScale = new Vector3(0.46f, 0.44f, 1f);
+                    Object.DestroyImmediate(shadow.GetComponent<Collider>());
+                    var sr = shadow.GetComponent<Renderer>();
+                    sr.sharedMaterial = shadowMaterial;
+                    sr.shadowCastingMode = ShadowCastingMode.Off;
+                    sr.receiveShadows = false;
+
+                    if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                        throw new System.InvalidOperationException($"Failed to save Lingjuli prefab: {prefabPath}");
+                }
+                finally
+                {
+                    if (existing) PrefabUtility.UnloadPrefabContents(root);
+                    else Object.DestroyImmediate(root);
+                }
+            }
+        }
+
         public static void RebuildSumirePrefab()
         {
             Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
@@ -1534,6 +3962,78 @@ namespace Chu2uDungeon.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void RebuildHazelPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildHazelArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildIzayoiPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildIzayoiArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildMizukiPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildMizukiArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildHazelSchoolPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildHazelSchoolArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildLikoPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildLikoArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildKloaPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildKloaArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildKuonReiPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildKuonReiArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildXiaoReiPrefab()
+        {
+            Material shadowMat = AssetDatabase.LoadAssetAtPath<Material>(PaletteMatDir + "/M_Chu2u_FootShadow.mat");
+            if (shadowMat == null)
+                throw new System.InvalidOperationException("Missing M_Chu2u_FootShadow.mat asset.");
+            BuildXiaoReiArticulatedPrefab(shadowMat);
+            AssetDatabase.SaveAssets();
+        }
+
         private static void BuildChu2uArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("Chu2u", shadowMaterial, hasTail: true, rigPhase: 0.0f);
@@ -1567,6 +4067,46 @@ namespace Chu2uDungeon.Editor
         private static void BuildBuxianghuolaSwimsuitArticulatedPrefab(Material shadowMaterial)
         {
             BuildArticulatedChibiPrefab("BuxianghuolaSwimsuit", shadowMaterial, hasTail: true, rigPhase: 0.72f, faceAndOverrideSource: "Buxianghuola", tailAsBackHair: true);
+        }
+
+        private static void BuildHazelArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Hazel", shadowMaterial, hasTail: false, rigPhase: 0.35f);
+        }
+
+        private static void BuildIzayoiArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Izayoi", shadowMaterial, hasTail: true, rigPhase: 0.62f);
+        }
+
+        private static void BuildMizukiArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Mizuki", shadowMaterial, hasTail: false, rigPhase: 0.48f);
+        }
+
+        private static void BuildHazelSchoolArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("HazelSchool", shadowMaterial, hasTail: false, rigPhase: 0.44f, faceAndOverrideSource: "Hazel");
+        }
+
+        private static void BuildLikoArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Liko", shadowMaterial, hasTail: true, rigPhase: 0.52f, tailAsBackHair: true);
+        }
+
+        private static void BuildKloaArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("Kloa", shadowMaterial, hasTail: true, rigPhase: 0.68f, tailAsBackHair: false);
+        }
+
+        private static void BuildKuonReiArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("KuonRei", shadowMaterial, hasTail: false, rigPhase: 0.31f);
+        }
+
+        private static void BuildXiaoReiArticulatedPrefab(Material shadowMaterial)
+        {
+            BuildArticulatedChibiPrefab("XiaoRei", shadowMaterial, hasTail: false, rigPhase: 0.61f);
         }
 
         private static void BuildArticulatedChibiPrefab(string charName, Material shadowMaterial, bool hasTail, float rigPhase, string faceAndOverrideSource = null, bool tailAsBackHair = false)
@@ -1910,37 +4450,132 @@ namespace Chu2uDungeon.Editor
                 Transform headPivot = MakePivot("HeadPivot", torsoPivot, pHead - pTorso);
                 MountPart(headPivot, "Head", bodyMat, true);
                 MountPart(headPivot, "Hair", hairMat, true);
-                MountPart(headPivot, "HeadAcc", bodyMat, true);
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_HeadAcc.obj")))
+                    MountPart(headPivot, "HeadAcc", bodyMat, true);
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_Halo.obj")))
+                {
+                    Vector3 pHalo = ParsePivot("Halo", pHead + new Vector3(0f, 0.76f, -0.015f));
+                    Transform haloPivot = MakePivot("HaloPivot", headPivot, pHalo - pHead);
+                    MountPart(haloPivot, "Halo", bodyMat, true);
+                    var haloFloat = haloPivot.gameObject.AddComponent<PixelFloatingFollowNode>();
+                    haloFloat.Configure(
+                        posStiffness: 13.0f, posDamping: 0.55f, driftRadius: 0.072f,
+                        rotFollowSpeed: 10.5f, maxTiltDeg: 12.5f,
+                        hoverAmpY: 0.018f, hoverAmpXZ: 0.005f, speed: 2.10f,
+                        phase: rigPhase * 1.8f + 0.35f, floorRef: root.transform, floorY: 0.04f, radius: 0.04f);
+                }
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_BackHalo.obj")))
+                {
+                    string gradTexPath = $"{dir}/Tex_{charName}_BackHalo_Grad.png";
+                    Texture2D backHaloTex = paletteTex;
+                    if (File.Exists(Path.GetFullPath(gradTexPath)))
+                    {
+                        var gImp = AssetImporter.GetAtPath(gradTexPath) as TextureImporter;
+                        if (gImp == null)
+                        {
+                            AssetDatabase.ImportAsset(gradTexPath, ImportAssetOptions.ForceUpdate);
+                            gImp = AssetImporter.GetAtPath(gradTexPath) as TextureImporter;
+                        }
+                        if (gImp != null)
+                        {
+                            gImp.textureType = TextureImporterType.Default;
+                            gImp.sRGBTexture = true;
+                            gImp.mipmapEnabled = false;
+                            gImp.filterMode = FilterMode.Bilinear;
+                            gImp.wrapMode = TextureWrapMode.Clamp;
+                            gImp.textureCompression = TextureImporterCompression.Uncompressed;
+                            gImp.SaveAndReimport();
+                        }
+                        var loadedGrad = AssetDatabase.LoadAssetAtPath<Texture2D>(gradTexPath);
+                        if (loadedGrad != null) backHaloTex = loadedGrad;
+                    }
+
+                    string backHaloMatPath = $"{PaletteMatDir}/M_{charName}_BackHalo.mat";
+                    var backHaloMat = AssetDatabase.LoadAssetAtPath<Material>(backHaloMatPath);
+                    if (backHaloMat == null) { backHaloMat = new Material(toonShader); AssetDatabase.CreateAsset(backHaloMat, backHaloMatPath); }
+                    else { backHaloMat.shader = toonShader; }
+                    backHaloMat.SetTexture("_BaseMap", backHaloTex);
+                    backHaloMat.SetColor("_BaseColor", Color.white);
+                    backHaloMat.SetColor("_ShadowTint", new Color(0.92f, 0.68f, 0.32f, 1f));
+                    backHaloMat.SetFloat("_AmbientStrength", 0.55f);
+                    backHaloMat.SetColor("_RimColor", new Color(1.0f, 0.98f, 0.86f, 0.75f));
+                    backHaloMat.SetFloat("_RimPower", 2.0f);
+                    backHaloMat.SetColor("_EmissionColor", new Color(0.56f, 0.42f, 0.14f, 1f));
+                    backHaloMat.SetFloat("_OutlineWidth", 0f);
+                    backHaloMat.SetFloat("_Visibility", 1f);
+                    backHaloMat.SetFloat("_DitherFade", 1f);
+                    backHaloMat.SetFloat("_EnableSphereDither", 0f);
+                    if (backHaloMat.HasProperty("_StencilRef")) backHaloMat.SetFloat("_StencilRef", 0f);
+                    // Profile 0.50 (Luminous White/Gold Glow Silhouette): ZERO black outline -> bright radiant contour highlight!
+                    if (backHaloMat.HasProperty("_InternalOutlineMask")) backHaloMat.SetFloat("_InternalOutlineMask", 0.50f);
+                    if (backHaloMat.HasProperty("_Cull")) backHaloMat.SetFloat("_Cull", 0f);
+                    EditorUtility.SetDirty(backHaloMat);
+
+                    Vector3 pBackHalo = ParsePivot("BackHalo", pHead + new Vector3(0f, 0.37f, -0.460f));
+                    Transform backHaloPivot = MakePivot("BackHaloPivot", headPivot, pBackHalo - pHead);
+                    MountPart(backHaloPivot, "BackHalo", backHaloMat, castShadows: false);
+                    var backHaloFloat = backHaloPivot.gameObject.AddComponent<PixelFloatingFollowNode>();
+                    backHaloFloat.Configure(
+                        posStiffness: 11.2f, posDamping: 0.52f, driftRadius: 0.082f,
+                        rotFollowSpeed: 9.2f, maxTiltDeg: 10.5f,
+                        hoverAmpY: 0.020f, hoverAmpXZ: 0.006f, speed: 1.85f,
+                        phase: rigPhase * 1.8f + 1.95f, floorRef: root.transform, floorY: 0.04f, radius: 0.04f);
+                }
                 Renderer faceRenderer = MountPart(headPivot, "FacePlate", faceMat, castShadows: false);
 
                 var torsoRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.08f, 0f), 0.22f) };
 
-                // Optional spring-rigged upright ears (e.g., Buxianghuola tall bunny ears: perky bounce, minimal gravity droop!)
+                // Optional spring-rigged or floating soft-follow ears (e.g., Buxianghuola upright spring ears vs Mizuki floating mech ears!)
+                bool floatingEars = json.Contains("\"floating_ears\": true");
                 if (File.Exists(Path.GetFullPath($"{dir}/Part_EarL.obj")))
                 {
                     Vector3 pEarL = ParsePivot("EarL", pHead + new Vector3(-0.24f, 0.41f, 0.01f));
                     Transform earLPivot = MakePivot("EarLPivot", headPivot, pEarL - pHead);
                     MountPart(earLPivot, "EarL", bodyMat, true);
-                    Vector3 tipEarL = ParseSpringTip("EarL", new Vector3(-0.08f, 0.38f, 0.06f));
-                    var sbEarL = earLPivot.gameObject.AddComponent<PixelSpringBone>();
-                    sbEarL.ConfigureSingleBone(earLPivot, tipEarL,
-                        springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
-                        colliders: null, colliderTipRadius: 0.03f,
-                        breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f,
-                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                    if (floatingEars)
+                    {
+                        var floatEarL = earLPivot.gameObject.AddComponent<PixelFloatingFollowNode>();
+                        floatEarL.Configure(
+                            posStiffness: 13.5f, posDamping: 0.56f, driftRadius: 0.068f,
+                            rotFollowSpeed: 11.0f, maxTiltDeg: 13.0f,
+                            hoverAmpY: 0.015f, hoverAmpXZ: 0.004f, speed: 2.15f,
+                            phase: rigPhase * 2.0f, floorRef: root.transform, floorY: 0.02f, radius: 0.035f);
+                    }
+                    else
+                    {
+                        Vector3 tipEarL = ParseSpringTip("EarL", new Vector3(-0.08f, 0.38f, 0.06f));
+                        var sbEarL = earLPivot.gameObject.AddComponent<PixelSpringBone>();
+                        sbEarL.ConfigureSingleBone(earLPivot, tipEarL,
+                            springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
+                            colliders: null, colliderTipRadius: 0.03f,
+                            breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                    }
                 }
                 if (File.Exists(Path.GetFullPath($"{dir}/Part_EarR.obj")))
                 {
                     Vector3 pEarR = ParsePivot("EarR", pHead + new Vector3(0.24f, 0.41f, 0.01f));
                     Transform earRPivot = MakePivot("EarRPivot", headPivot, pEarR - pHead);
                     MountPart(earRPivot, "EarR", bodyMat, true);
-                    Vector3 tipEarR = ParseSpringTip("EarR", new Vector3(0.08f, 0.38f, 0.06f));
-                    var sbEarR = earRPivot.gameObject.AddComponent<PixelSpringBone>();
-                    sbEarR.ConfigureSingleBone(earRPivot, tipEarR,
-                        springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
-                        colliders: null, colliderTipRadius: 0.03f,
-                        breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f + 0.65f,
-                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                    if (floatingEars)
+                    {
+                        var floatEarR = earRPivot.gameObject.AddComponent<PixelFloatingFollowNode>();
+                        floatEarR.Configure(
+                            posStiffness: 12.8f, posDamping: 0.54f, driftRadius: 0.072f,
+                            rotFollowSpeed: 10.5f, maxTiltDeg: 14.0f,
+                            hoverAmpY: 0.016f, hoverAmpXZ: 0.005f, speed: 2.05f,
+                            phase: rigPhase * 2.0f + 1.45f, floorRef: root.transform, floorY: 0.02f, radius: 0.035f);
+                    }
+                    else
+                    {
+                        Vector3 tipEarR = ParseSpringTip("EarR", new Vector3(0.08f, 0.38f, 0.06f));
+                        var sbEarR = earRPivot.gameObject.AddComponent<PixelSpringBone>();
+                        sbEarR.ConfigureSingleBone(earRPivot, tipEarR,
+                            springStiffness: 0.42f, dampingRatio: 0.22f, gravity: 0.04f, maxConeDeg: 14f,
+                            colliders: null, colliderTipRadius: 0.03f,
+                            breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f + 0.65f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                    }
                 }
 
                 // Optional spring-rigged hanging shide / ribbon charms (anchored cleanly inside ear bells!)
@@ -2105,6 +4740,19 @@ namespace Chu2uDungeon.Editor
 
                 Transform armLPivot = MakePivot("ArmLPivot", torsoPivot, pArmL - pTorso);
                 MountPart(armLPivot, "ArmL", bodyMat, true);
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_SleeveL.obj")))
+                {
+                    Vector3 pSleeveL = ParsePivot("SleeveL", pArmL + new Vector3(-0.07f, -0.09f, 0.005f));
+                    Transform sleeveLPivot = MakePivot("SleeveLPivot", armLPivot, pSleeveL - pArmL);
+                    MountPart(sleeveLPivot, "SleeveL", bodyMat, true);
+                    Vector3 tipSleeveL = ParseSpringTip("SleeveL", new Vector3(-0.04f, -0.32f, -0.02f));
+                    var sbSleeveL = sleeveLPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbSleeveL.ConfigureSingleBone(sleeveLPivot, tipSleeveL,
+                        springStiffness: 0.44f, dampingRatio: 0.30f, gravity: 0.88f, maxConeDeg: 20f,
+                        colliders: torsoRepel, colliderTipRadius: 0.045f,
+                        breezeAmplitude: 0.48f, breezePhase: rigPhase * 2.0f + 0.35f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.025f);
+                }
                 Vector3 handLManifest = ParseVec3InBlock("sockets_local_unity_lh", "HandL", Vector3.zero);
                 Vector3 handLOffset = handLManifest != Vector3.zero
                     ? handLManifest
@@ -2116,6 +4764,19 @@ namespace Chu2uDungeon.Editor
 
                 Transform armRPivot = MakePivot("ArmRPivot", torsoPivot, pArmR - pTorso);
                 MountPart(armRPivot, "ArmR", bodyMat, true);
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_SleeveR.obj")))
+                {
+                    Vector3 pSleeveR = ParsePivot("SleeveR", pArmR + new Vector3(0.07f, -0.09f, 0.005f));
+                    Transform sleeveRPivot = MakePivot("SleeveRPivot", armRPivot, pSleeveR - pArmR);
+                    MountPart(sleeveRPivot, "SleeveR", bodyMat, true);
+                    Vector3 tipSleeveR = ParseSpringTip("SleeveR", new Vector3(0.04f, -0.32f, -0.02f));
+                    var sbSleeveR = sleeveRPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbSleeveR.ConfigureSingleBone(sleeveRPivot, tipSleeveR,
+                        springStiffness: 0.44f, dampingRatio: 0.30f, gravity: 0.88f, maxConeDeg: 20f,
+                        colliders: torsoRepel, colliderTipRadius: 0.045f,
+                        breezeAmplitude: 0.48f, breezePhase: rigPhase * 2.0f + 1.15f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.025f);
+                }
                 Vector3 handRManifest = ParseVec3InBlock("sockets_local_unity_lh", "HandR", Vector3.zero);
                 Vector3 handROffset = handRManifest != Vector3.zero
                     ? handRManifest
@@ -2128,6 +4789,7 @@ namespace Chu2uDungeon.Editor
                 var tailRepel = new[] { new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.10f, 0.04f), 0.16f) };
                 if (hasTail && File.Exists(Path.GetFullPath($"{dir}/Part_Tail_0.obj")))
                 {
+                    bool hasT2 = File.Exists(Path.GetFullPath($"{dir}/Part_Tail_2.obj"));
                     Vector3 pT0 = ParsePivot("Tail_0", pTail);
                     Vector3 pT1 = ParsePivot("Tail_1", pT0 + new Vector3(-0.12f, -0.08f, -0.18f));
                     Transform tailParent = tailAsBackHair ? headPivot : torsoPivot;
@@ -2137,12 +4799,28 @@ namespace Chu2uDungeon.Editor
                     Transform tail1Pivot = MakePivot("TailPivot_1", tailPivot, pT1 - pT0);
                     MountPart(tail1Pivot, "Tail_1", bodyMat, true);
 
-                    Vector3 tipT1 = ParseSpringTip("Tail_1", Vector3.zero);
                     var sbTail = tailPivot.gameObject.AddComponent<PixelSpringBone>();
-                    if (tailAsBackHair)
+                    if (hasT2 && !tailAsBackHair)
+                    {
+                        // 3-segment sculpted plush animal tail (e.g., Izayoi's big S-curved ringed raccoon tail):
+                        // excludeRoot=true lets 12 FPS ChibiArticulatedRig tailEuler animation drive TailPivot cleanly from the waist,
+                        // while TailPivot_1 & TailPivot_2 trail with lively spring-damper inertia & idle breeze!
+                        Vector3 pT2 = ParsePivot("Tail_2", pT1 + new Vector3(-0.14f, 0.16f, -0.08f));
+                        Transform tail2Pivot = MakePivot("TailPivot_2", tail1Pivot, pT2 - pT1);
+                        MountPart(tail2Pivot, "Tail_2", bodyMat, true);
+                        Vector3 tipT2 = ParseSpringTip("Tail_2", new Vector3(-0.08f, 0.18f, 0.04f));
+                        sbTail.ConfigureChain(
+                            new[] { tailPivot, tail1Pivot, tail2Pivot }, tipT2,
+                            springStiffness: 0.40f, dampingRatio: 0.28f, gravity: 0.06f, maxConeDeg: 14f,
+                            tipScale: 0.62f, excludeRoot: true, colliders: null, colliderTipRadius: 0.065f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.85f, breezePhase: rigPhase * 2.5f + 1.3f);
+                    }
+                    else if (tailAsBackHair)
                     {
                         // Full flowing back-hair curtain below back-of-skull: BOTH Tail_0 and Tail_1 sway smoothly
                         // as a unified 2-bone chain (deeply tucked 10cm inside Part_Hair skull cap -> lively swing, ZERO gap!)
+                        Vector3 tipT1 = ParseSpringTip("Tail_1", Vector3.zero);
                         sbTail.ConfigureChain(
                             new[] { tailPivot, tail1Pivot }, tipT1,
                             springStiffness: 0.34f, dampingRatio: 0.28f, gravity: 0.95f, maxConeDeg: 18f,
@@ -2152,6 +4830,7 @@ namespace Chu2uDungeon.Editor
                     }
                     else
                     {
+                        Vector3 tipT1 = ParseSpringTip("Tail_1", Vector3.zero);
                         sbTail.ConfigureChain(
                             new[] { tailPivot, tail1Pivot }, tipT1,
                             springStiffness: 0.25f, dampingRatio: 0.21f, gravity: 0.12f, maxConeDeg: 40f,
@@ -2169,6 +4848,104 @@ namespace Chu2uDungeon.Editor
                     sbTail.ConfigureSingleBone(tailPivot, tailTip, springStiffness: 0.26f, dampingRatio: 0.22f, gravity: 0.10f, maxConeDeg: 40f,
                         colliders: tailRepel, colliderTipRadius: 0.035f, breezeAmplitude: 0.90f, breezePhase: rigPhase * 2.5f + 1.3f,
                         floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_Veil_0.obj")))
+                {
+                    Vector3 pV0 = ParsePivot("Veil_0", pHead + new Vector3(0f, 0.12f, -0.18f));
+                    Vector3 pV1 = ParsePivot("Veil_1", pV0 + new Vector3(0f, -0.30f, -0.01f));
+                    Transform veil0Pivot = MakePivot("VeilPivot_0", headPivot, pV0 - pHead);
+                    MountPart(veil0Pivot, "Veil_0", bodyMat, true);
+                    Transform veil1Pivot = MakePivot("VeilPivot_1", veil0Pivot, pV1 - pV0);
+                    MountPart(veil1Pivot, "Veil_1", bodyMat, true);
+                    var veilRepel = new[]
+                    {
+                        new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, 0.10f, 0.02f), 0.23f),
+                        new PixelSpringBone.SphereColliderRef(torsoPivot, new Vector3(0f, -0.04f, 0.02f), 0.21f),
+                    };
+                    var sbVeil = veil0Pivot.gameObject.AddComponent<PixelSpringBone>();
+                    bool hasV2 = File.Exists(Path.GetFullPath($"{dir}/Part_Veil_2.obj"));
+                    if (hasV2)
+                    {
+                        Vector3 pV2 = ParsePivot("Veil_2", pV1 + new Vector3(0f, -0.22f, -0.01f));
+                        Transform veil2Pivot = MakePivot("VeilPivot_2", veil1Pivot, pV2 - pV1);
+                        MountPart(veil2Pivot, "Veil_2", bodyMat, true);
+                        Vector3 tipV2 = ParseSpringTip("Veil_2", new Vector3(0f, -0.18f, -0.02f));
+                        sbVeil.ConfigureChain(
+                            new[] { veil0Pivot, veil1Pivot, veil2Pivot }, tipV2,
+                            springStiffness: 0.36f, dampingRatio: 0.34f, gravity: 1.15f, maxConeDeg: 18f,
+                            tipScale: 0.54f, excludeRoot: false, colliders: veilRepel, colliderTipRadius: 0.055f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.42f, breezePhase: rigPhase * 2.0f);
+                    }
+                    else
+                    {
+                        Vector3 tipV1 = ParseSpringTip("Veil_1", new Vector3(0f, -0.26f, -0.02f));
+                        sbVeil.ConfigureChain(
+                            new[] { veil0Pivot, veil1Pivot }, tipV1,
+                            springStiffness: 0.36f, dampingRatio: 0.34f, gravity: 1.15f, maxConeDeg: 18f,
+                            tipScale: 0.54f, excludeRoot: false, colliders: veilRepel, colliderTipRadius: 0.055f,
+                            floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f,
+                            breezeAmplitude: 0.42f, breezePhase: rigPhase * 2.0f);
+                    }
+                }
+
+                Transform wingLPivot = null;
+                Transform wingRPivot = null;
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_WingL.obj")))
+                {
+                    Vector3 pWingL = ParsePivot("WingL", pTorso + new Vector3(-0.35f, 0.34f, -0.22f));
+                    wingLPivot = MakePivot("WingLPivot", torsoPivot, pWingL - pTorso);
+                    MountPart(wingLPivot, "WingL", bodyMat, true);
+                }
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_WingR.obj")))
+                {
+                    Vector3 pWingR = ParsePivot("WingR", pTorso + new Vector3(0.35f, 0.34f, -0.22f));
+                    wingRPivot = MakePivot("WingRPivot", torsoPivot, pWingR - pTorso);
+                    MountPart(wingRPivot, "WingR", bodyMat, true);
+                }
+
+                // Optional gentle pendulum waist ribbon/charm on TorsoPivot (e.g. Hazel's white waist ribbons + mint jelly charm)
+                if (File.Exists(Path.GetFullPath($"{dir}/Part_WaistRibbon.obj")))
+                {
+                    Vector3 pWaistRib = ParsePivot("WaistRibbon", pTorso + new Vector3(-0.09f, 0.14f, 0.14f));
+                    Transform waistRibPivot = MakePivot("WaistRibbonPivot", torsoPivot, pWaistRib - pTorso);
+                    MountPart(waistRibPivot, "WaistRibbon", bodyMat, true);
+                    Vector3 tipWaistRib = ParseSpringTip("WaistRibbon", new Vector3(0f, -0.10f, 0.01f));
+                    var sbWaist = waistRibPivot.gameObject.AddComponent<PixelSpringBone>();
+                    sbWaist.ConfigureSingleBone(waistRibPivot, tipWaistRib,
+                        springStiffness: 0.48f, dampingRatio: 0.36f, gravity: 0.85f, maxConeDeg: 14f,
+                        colliders: null, colliderTipRadius: 0.025f, breezeAmplitude: 0.28f, breezePhase: rigPhase * 1.9f,
+                        floorCollision: true, floorRef: root.transform, floorOffsetY: 0.02f);
+                }
+
+                // Izayoi Back Weapon Mount (`BackWeaponSocket` black-gold katana scabbard + auto-hide sheathed hilt)
+                // and Fixed Back Closed Wagasa Umbrella (`BackWagasaSocket`, static per user spec)!
+                GameObject backSheathedHilt = null;
+                if (charName == "Izayoi")
+                {
+                    var backSayaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Weapons/PF_Weapon_IzayoiBackSaya.prefab");
+                    if (backSayaPrefab != null)
+                    {
+                        Transform backWeaponSocket = MakePivot("BackWeaponSocket", torsoPivot, new Vector3(0.04f, 0.215f, -0.172f));
+                        backWeaponSocket.localRotation = Quaternion.Euler(0f, 0f, -64f);
+                        var sayaInst = (GameObject)PrefabUtility.InstantiatePrefab(backSayaPrefab, backWeaponSocket);
+                        sayaInst.name = "Prop_BackWeapon_IzayoiSaya";
+                        sayaInst.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        sayaInst.transform.localScale = Vector3.one;
+                        var hiltTr = sayaInst.transform.Find("Part_IzayoiBackSaya_Hilt");
+                        if (hiltTr != null) backSheathedHilt = hiltTr.gameObject;
+                    }
+                    var backWagasaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Weapons/PF_Weapon_IzayoiBackWagasa.prefab");
+                    if (backWagasaPrefab != null)
+                    {
+                        Transform backWagasaSocket = MakePivot("BackWagasaSocket", torsoPivot, new Vector3(0.03f, 0.115f, -0.195f));
+                        backWagasaSocket.localRotation = Quaternion.Euler(0f, 0f, -74f);
+                        var wagasaInst = (GameObject)PrefabUtility.InstantiatePrefab(backWagasaPrefab, backWagasaSocket);
+                        wagasaInst.name = "Prop_BackFixed_IzayoiWagasa";
+                        wagasaInst.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        wagasaInst.transform.localScale = Vector3.one;
+                    }
                 }
 
                 Transform legLPivot = MakePivot("LegLPivot", rigRoot, pLegL);
@@ -2235,6 +5012,8 @@ namespace Chu2uDungeon.Editor
                     handRProp, handLProp, overheadItemProp,
                     emotionBubble, slashPlayer, actionPlayer);
                 rig.ConfigureGroundAndAuraVfx(groundVfxAnchor, groundMagicPlayer, auraCylPlayer, guardBarrierPlayer);
+                if (wingLPivot != null || wingRPivot != null) rig.ConfigureWings(wingLPivot, wingRPivot);
+                if (backSheathedHilt != null) rig.ConfigureBackSheathedHilt(backSheathedHilt);
                 if (rightWeaponDef != null)
                 {
                     rig.ConfigureWeaponProfile(

@@ -1,0 +1,51 @@
+{
+  "creature": "Manqu_Large",
+  "total_height_meters": 0.7358,
+  "head_scale": 1.04,
+  "emotion_fx_anchor_unity_lh": [
+    0.0,
+    0.7858,
+    0.01
+  ],
+  "pivots_unity_lh": {
+    "Head_UnderTopSeg": [
+      0.0,
+      0.07,
+      0.002
+    ],
+    "SideTail_UnderHead": [
+      -0.16208,
+      0.06355,
+      -0.03838
+    ]
+  },
+  "segments_unity_lh": [
+    {
+      "name": "Seg1Pivot",
+      "file": "Part_SegRing_1.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.11,
+        0.0
+      ]
+    },
+    {
+      "name": "Seg2Pivot",
+      "file": "Part_SegRing_2.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.086,
+        0.004
+      ]
+    },
+    {
+      "name": "Seg3Pivot",
+      "file": "Part_SegRing_3.obj",
+      "local_pos_unity_lh": [
+        0.0,
+        0.084,
+        0.004
+      ]
+    }
+  ]
+}

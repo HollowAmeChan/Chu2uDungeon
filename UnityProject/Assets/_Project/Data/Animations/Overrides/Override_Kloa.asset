@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_Kloa
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: Kloa
+  uniqueExpressionLabels:
+  - "16 \u5723\u6D01\u5FAE\u7B11"
+  - "17 \u8179\u9ED1\u772F\u773C"
+  - "18 \u6175\u61D2\u5FAE\u8511"
+  - "19 \u5723\u6D01\u7948\u7977"
+  - "20 \u5C0F\u6076\u9B54\u7728\u773C"
+  - "21 \u5A07\u7F9E\u5FAE\u91BA"
+  - "22 \u6076\u9B54\u89C9\u9192"
+  - "23 \u91D1\u8272\u7231\u5FC3"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 8
+    expressionSlot: 22
+  - animId: 9
+    expressionSlot: 19
+  - animId: 13
+    expressionSlot: 21
+  - animId: 4
+    expressionSlot: 21
+  - animId: 5
+    expressionSlot: 20
+  - animId: 19
+    expressionSlot: 17
+  - animId: 18
+    expressionSlot: 23

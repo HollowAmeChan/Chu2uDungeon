@@ -1,0 +1,81 @@
+{
+  "creature": "Yatuanzi",
+  "affiliated_streamer_id": "Kloa",
+  "hover_center_y": 0.5,
+  "orb_bottom_y_world": 0.296,
+  "tail_lowest_y_world": 0.1611,
+  "halo_top_y_world": 0.9377,
+  "width_meters": 0.7487,
+  "height_span_meters": 0.7766,
+  "depth_meters": 0.416,
+  "faceplate_aspect_x": 1.4737,
+  "pivots_under_orb_root_unity_lh": {
+    "Halo": [
+      -0.0,
+      0.326,
+      0.008
+    ],
+    "WingL": [
+      -0.196,
+      -0.012,
+      -0.028
+    ],
+    "WingR": [
+      0.196,
+      -0.012,
+      -0.028
+    ],
+    "Tail": [
+      -0.0,
+      -0.174,
+      -0.072
+    ],
+    "EmotionFX": [
+      0.0,
+      0.4927,
+      0.0
+    ]
+  },
+  "tail_spring_tip_unity_lh": [
+    -0.24,
+    -0.09,
+    -0.06
+  ],
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 662,
+      "tris": 1312
+    },
+    "Halo": {
+      "file": "Part_Halo.obj",
+      "verts": 212,
+      "tris": 416
+    },
+    "WingL": {
+      "file": "Part_WingL.obj",
+      "verts": 98,
+      "tris": 176
+    },
+    "WingR": {
+      "file": "Part_WingR.obj",
+      "verts": 98,
+      "tris": 176
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 236,
+      "tris": 444
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 117,
+      "tris": 192
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

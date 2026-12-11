@@ -20,7 +20,7 @@ namespace Chu2uDungeon.PixelWorld
         WitchHat  = 1  // 变体形态 Xiaobotu_Witch（深炭紫微歪魔女帽 + 白色四角星 + 弹簧帽尖）
     }
 
-    public sealed class XiaobotuPixelMotion : MonoBehaviour, IPixelChibiRig
+    public sealed class XiaobotuPixelMotion : MonoBehaviour, ISandboxMascotRig
     {
         public enum MotionType
         {
@@ -69,6 +69,57 @@ namespace Chu2uDungeon.PixelWorld
         private int exprOverride = -1;
         private MotionType showcaseDefaultMotion;
         private bool cachedDefaults;
+
+        private static readonly string[] SandboxMotionLabels =
+        {
+            "0 待机呼吸", "1 碎步蹦跳", "2 头槌突击", "3 拍扁晕晕", "4 举手欢呼", "5 16向转台", "6 仅表情"
+        };
+
+        private static readonly string[] SandboxExpressionLabels =
+        {
+            "0 :3待机", "1 眨眼", "2 开心", "3 惊讶", "4 委屈", "5 战意", "6 xx受伤", "7 @@蚊香"
+        };
+
+        public string MascotSpeciesId => "Xiaobotu";
+        public int ActiveMotionIndex => (int)motion;
+        public int ActiveExpressionIndex => exprOverride >= 0 ? exprOverride : (int)defaultExpression;
+        public bool HasSpecialToggleA => true;
+        public string SpecialToggleALabel => "星光/眩晕FX";
+        public bool SpecialToggleA => enableEmotionFx;
+        public bool HasSpecialToggleB => true;
+        public string SpecialToggleBLabel => "自动眨眼";
+        public bool SpecialToggleB => autoBlink;
+        public Transform VisualRootTransform => visualRoot != null ? visualRoot : transform;
+
+        public string[] GetMotionLabels() => SandboxMotionLabels;
+        public string[] GetExpressionLabels() => SandboxExpressionLabels;
+
+        public void PrepareForSandbox()
+        {
+            CacheDefaults();
+            baseYaw = 0f;
+            phaseOffset = 0f;
+            motion = MotionType.IdleSquashBreath;
+            origin = Vector3.zero;
+            transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+
+        public void SetMotionIndex(int motionIndex)
+        {
+            CacheDefaults();
+            motion = (MotionType)Mathf.Clamp(motionIndex, 0, SandboxMotionLabels.Length - 1);
+            transform.localPosition = origin;
+            transform.localRotation = Quaternion.identity;
+        }
+
+        public void SetSpecialToggleA(bool enabled) => enableEmotionFx = enabled;
+        public void SetSpecialToggleB(bool enabled) => autoBlink = enabled;
+
+        public void SyncOriginLocalPosition(Vector3 localOrigin)
+        {
+            origin = localOrigin;
+            transform.localPosition = localOrigin;
+        }
 
         void Awake()
         {

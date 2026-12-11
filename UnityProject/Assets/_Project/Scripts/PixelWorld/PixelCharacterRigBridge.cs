@@ -114,4 +114,50 @@ namespace Chu2uDungeon.PixelWorld
             "自动", "关", "Zzz", "晕星", "冷汗", "感叹", "爱心", "升级", "怒筋", "音符"
         };
     }
+
+    /// <summary>
+    /// Shared 120.0 BPM @ 12 FPS mochi squash-and-bounce additive overlay curve used by both
+    /// articulated chibi rigs and mascot rigs in Free Sandbox.
+    /// </summary>
+    public static class FriendsWineOverlayMath
+    {
+        public static void Evaluate(
+            int beatTick,
+            out Vector3 scaleMul,
+            out int jumpTexels,
+            out Vector3 rootEulerAdd,
+            out Vector3 headEulerAdd)
+        {
+            int local = ((beatTick % 6) + 6) % 6;
+            rootEulerAdd = Vector3.zero;
+            headEulerAdd = Vector3.zero;
+            switch (local)
+            {
+                case 0:
+                    scaleMul = new Vector3(1.18f, 0.70f, 1.10f);
+                    jumpTexels = 0;
+                    break;
+                case 1:
+                    scaleMul = new Vector3(1.10f, 0.82f, 1.06f);
+                    jumpTexels = 0;
+                    break;
+                case 2:
+                    scaleMul = new Vector3(0.94f, 1.10f, 0.96f);
+                    jumpTexels = 4;
+                    break;
+                case 3:
+                    scaleMul = new Vector3(0.98f, 1.04f, 0.99f);
+                    jumpTexels = 6;
+                    break;
+                case 4:
+                    scaleMul = new Vector3(0.96f, 1.07f, 0.98f);
+                    jumpTexels = 3;
+                    break;
+                default:
+                    scaleMul = new Vector3(1.08f, 0.88f, 1.05f);
+                    jumpTexels = 0;
+                    break;
+            }
+        }
+    }
 }

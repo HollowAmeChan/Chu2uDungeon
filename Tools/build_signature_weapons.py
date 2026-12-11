@@ -50,6 +50,74 @@ WEAPON_PALETTE = [
     ("SteelShadow",       (138, 152, 176)),  # 15 Diudiu GiantSteelSpoon cool concave scoop interior & bevel depth
 ]
 
+# Dedicated 16-color palette for Hazel's Disciplinary Megaphone (`Tex_Weapon_Megaphone_Palette.png`)
+# Keeps WEAPON_PALETTE 100% untouched for all existing 6 weapons while providing true disciplinary navy, red & gold!
+MEGAPHONE_PALETTE = [
+    ("GripCharcoal",    ( 38,  42,  56)),  # 0  chunky pistol-grip handle
+    ("NavyBody",        ( 52,  66, 102)),  # 1  lifted readable disciplinary navy bell rim & motor housing
+    ("NavyDeep",        ( 34,  44,  72)),  # 2  deep navy rear cap & rim inner bevel
+    ("BellWhite",       (248, 248, 252)),  # 3  crisp white flared cone & central acoustic horn bullet
+    ("BellShadow",      (206, 214, 228)),  # 4  cool silver-white shaded inner bell wall
+    ("InnerDepth",      (124, 138, 162)),  # 5  deep recessed throat cavity contrasting the white central bullet
+    ("DisciplinaryRed", (216,  46,  58)),  # 6  vivid red disciplinary stripe ring & trigger button
+    ("AnchorGold",      (236, 198, 102)),  # 7  warm gold rear decorative ring & star pips
+    ("GoldDeep",        (182, 144,  64)),  # 8  antique gold accent
+    ("MintAccent",      (114, 218, 174)),  # 9  Hazel mint power indicator dot on rear cap
+    ("Pad10",           ( 52,  66, 102)),
+    ("Pad11",           (248, 248, 252)),
+    ("Pad12",           (216,  46,  58)),
+    ("Pad13",           (236, 198, 102)),
+    ("Pad14",           ( 38,  42,  56)),
+    ("Pad15",           (124, 138, 162)),
+]
+
+# Dedicated 16-color palette for Izayoi's Signature Katana & Back Gear (`Tex_Weapon_IzayoiGear_Palette.png`)
+IZAYOI_GEAR_PALETTE = [
+    ("SayaCharcoal",    ( 42,  48,  54)),  # 0  lifted readable dark lacquer scabbard & hilt cord (never pure black!)
+    ("SayaSlate",       ( 66,  74,  84)),  # 1  dark lacquer highlight bevel
+    ("HiltCrimson",     (196,  34,  52)),  # 2  vivid crimson diamond hilt wrap & wagasa lotus tip
+    ("HiltCrimsonDark", (138,  22,  38)),  # 3  deep crimson accent/shadow
+    ("TsubaGold",       (226, 186,  88)),  # 4  antique gold circular tsuba, pommel, habaki & scabbard gold wave bands
+    ("GoldDeep",        (170, 130,  52)),  # 5  antique bronze-gold shadow/groove
+    ("BladeSilver",     (240, 244, 250)),  # 6  bright gleaming silver-white katana cutting edge
+    ("BladeBackSteel",  (166, 178, 198)),  # 7  cool steel katana spine bevel
+    ("BladeShadow",     (122, 136, 158)),  # 8  steel ridge depth
+    ("BambooLight",     (228, 208, 158)),  # 9  warm natural bamboo wagasa handle
+    ("BambooGrip",      (132,  82,  56)),  # 10 dark-wood inner wagasa handle segment
+    ("WagasaTeal",      ( 64, 118, 102)),  # 11 forest-teal wagasa oil-paper canopy body
+    ("WagasaTealDark",  ( 44,  86,  74)),  # 12 deep wagasa rib fold shade
+    ("BlossomWhite",    (248, 245, 236)),  # 13 chunky white blossom accents on wagasa canopy
+    ("CordRed",         (178,  44,  58)),  # 14 scabbard sageo cord tie
+    ("BrassRing",       (208, 172,  92)),  # 15 wagasa rib ring & fittings
+]
+
+# Dedicated 16-color palette for Liko's Simplified Alien Pistol (`Tex_Weapon_LikoAlienPistol_Palette.png`)
+LIKO_PISTOL_PALETTE = [
+    ("FrameCharcoal",   ( 44,  40,  50)),  # 0  lifted readable charcoal ribbed barrel collar, grip core & lower tank nozzle cap
+    ("FrameViolet",     ( 78,  66, 102)),  # 1  sci-fi muted violet-slate receiver frame & thick trigger guard
+    ("BarrelWhite",     (248, 248, 252)),  # 2  crisp pure white split square sci-fi muzzle, receiver shroud & tank lid ring
+    ("BarrelShade",     (210, 214, 224)),  # 3  subtle cool silver-white recessed barrel seam & grip side plate
+    ("GripOrange",      (244, 126,  38)),  # 4  vivid pumpkin-orange grip pommel, top/rear arch rail, funnel & carrot emblem
+    ("OrangeDeep",      (202,  88,  24)),  # 5  warm shaded orange accent
+    ("JuiceCoral",      (248, 104,  72)),  # 6  bright luminous coral-orange carrot juice canister main fill
+    ("JuiceGlow",       (255, 178, 136)),  # 7  glowing peach-coral carrot juice pulp highlight & upper curved energy tube
+    ("JuiceGlassRim",   (234, 240, 248)),  # 8  crisp pale glass canister shoulder/bottom rim
+    ("NeonLime",        (144, 232,  66)),  # 9  sci-fi neon-lime receiver indicator bar & trigger accent
+    ("LeafGreen",       ( 88, 174,  62)),  # 10 crisp carrot leaf green on flush side carrot emblem
+    ("Pad11",           (248, 248, 252)),
+    ("Pad12",           (244, 126,  38)),
+    ("Pad13",           (248, 104,  72)),
+    ("Pad14",           ( 78,  66, 102)),
+    ("Pad15",           ( 44,  40,  50)),
+]
+
+
+def write_custom_palette_png(out_path, palette_list):
+    arr = np.zeros((16, 16, 3), dtype=np.uint8)
+    for idx, (_, rgb) in enumerate(palette_list):
+        arr[:, idx, :] = rgb
+    write_png_rgb(out_path, arr)
+
 
 def write_png_rgb(out_path, arr):
     h, w, c = arr.shape
@@ -1001,11 +1069,323 @@ def build_cosmic_cat_pillow():
     }
 
 
+# =============================================================================
+# 7. Hazel — Disciplinary Committee Handheld Megaphone (`Megaphone`)
+#    Classic white & navy flared bullhorn with bold gold & crimson disciplinary rings,
+#    chunky recessed bell + prominent white acoustic bullet cone, anti-swallow 53 px/m proportions!
+# =============================================================================
+def build_megaphone():
+    pal_path = os.path.join(OUT_DIR, "Tex_Weapon_Megaphone_Palette.png")
+    write_custom_palette_png(pal_path, MEGAPHONE_PALETTE)
+
+    m = LowPolyMesh("Weapon_Megaphone")
+    sides = 12
+    yc = 0.128  # Barrel centerline height above hand grip center (0, 0, 0)
+
+    def add_z_frustum(z0, z1, r0, r1, pal, cap0=False, cap1=False, invert=False):
+        ring0, ring1 = [], []
+        for i in range(sides):
+            ang = 2.0 * math.pi * i / sides
+            ca, sa = math.cos(ang), math.sin(ang)
+            ring0.append([ca * r0, yc + sa * r0, z0])
+            ring1.append([ca * r1, yc + sa * r1, z1])
+        c0 = [0.0, yc, z0]
+        c1 = [0.0, yc, z1]
+        for i in range(sides):
+            j = (i + 1) % sides
+            if not invert:
+                m.add_quad(ring0[i], ring0[j], ring1[j], ring1[i], pal)
+            else:
+                m.add_quad(ring0[j], ring0[i], ring1[i], ring1[j], pal)
+            if cap0:
+                if not invert:
+                    m.add_tri(c0, ring0[j], ring0[i], pal)
+                else:
+                    m.add_tri(c0, ring0[i], ring0[j], pal)
+            if cap1:
+                if not invert:
+                    m.add_tri(c1, ring1[i], ring1[j], pal)
+                else:
+                    m.add_tri(c1, ring1[j], ring1[i], pal)
+
+    # 1. Chunky angled pistol-grip handle centered cleanly at (0, 0, 0) + red trigger & pommel cap
+    m.add_box((0.0,  0.004, -0.004), (0.048, 0.148, 0.056), pal=0, euler_deg=(-14, 0, 0))
+    m.add_box((0.0, -0.068, -0.022), (0.056, 0.024, 0.066), pal=1, euler_deg=(-14, 0, 0))
+    m.add_box((0.0,  0.068,  0.012), (0.058, 0.040, 0.072), pal=1)  # Grip collar socket into motor housing
+    m.add_box((0.0,  0.032,  0.034), (0.026, 0.036, 0.026), pal=6, euler_deg=(-14, 0, 0))  # Vivid red trigger switch
+
+    # 2. Rear Navy Motor Housing + Bold AnchorGold & DisciplinaryRed Decorative Rings!
+    add_z_frustum(-0.118, -0.098, 0.052, 0.068, pal=2, cap0=True)   # Rear dark navy endcap
+    m.add_faceted_sphere((0.0, yc, -0.118), 0.022, 0.022, 0.012, pal=9, lat=3, lon=8)  # Mint power LED button
+    add_z_frustum(-0.098, -0.072, 0.068, 0.074, pal=1)              # Rear navy sleeve
+    add_z_frustum(-0.074, -0.048, 0.080, 0.080, pal=7, cap0=True, cap1=True)  # Bold AnchorGold decorative ring!
+    for k in range(4):
+        ang = k * math.pi * 0.5
+        m.add_box((math.cos(ang) * 0.082, yc + math.sin(ang) * 0.082, -0.061), (0.020, 0.020, 0.020), pal=7, euler_deg=(0, 0, 45))
+    add_z_frustum(-0.050, -0.020, 0.078, 0.078, pal=6, cap0=True, cap1=True)  # Bold DisciplinaryRed warning ring!
+    add_z_frustum(-0.022,  0.046, 0.074, 0.076, pal=1)              # Main navy barrel housing
+
+    # 3. Crisp White Flared Megaphone Bell Exterior (2-stage flare -> wide 0.296m mouth!)
+    add_z_frustum(0.044, 0.145, 0.075, 0.112, pal=3)
+    add_z_frustum(0.145, 0.242, 0.112, 0.146, pal=3)
+
+    # 4. Thick Navy Front Rim Band (anti-swallow >= 0.032m wide, 0.026m thick lip!)
+    add_z_frustum(0.236, 0.274, 0.148, 0.156, pal=1)
+    # Front annular lip face connecting outer rim (r=0.156) -> inner lip (r=0.128)
+    outer_lip, inner_lip = [], []
+    for i in range(sides):
+        ang = 2.0 * math.pi * i / sides
+        ca, sa = math.cos(ang), math.sin(ang)
+        outer_lip.append([ca * 0.156, yc + sa * 0.156, 0.274])
+        inner_lip.append([ca * 0.128, yc + sa * 0.128, 0.274])
+    for i in range(sides):
+        j = (i + 1) % sides
+        m.add_quad(outer_lip[i], outer_lip[j], inner_lip[j], inner_lip[i], pal=1)
+
+    # 5. Deep Recessed Bell Interior (shaded silver-white outer inner wall + deeper slate throat)
+    add_z_frustum(0.165, 0.274, 0.088, 0.128, pal=4, invert=True)
+    add_z_frustum(0.068, 0.165, 0.048, 0.088, pal=5, cap0=True, invert=True)
+
+    # 6. Prominent White Central Acoustic Compression Horn Bullet (signature megaphone silhouette!)
+    add_z_frustum(0.072, 0.165, 0.038, 0.046, pal=3)
+    add_z_frustum(0.165, 0.228, 0.046, 0.032, pal=3, cap1=True)
+    add_z_frustum(0.160, 0.180, 0.048, 0.048, pal=7)  # Subtle gold accent band on acoustic bullet!
+
+    v, t = m.write_obj(os.path.join(OUT_DIR, "Weapon_Megaphone.obj"))
+    print(f"  Megaphone       : verts={v:4d}, tris={t:4d} (+ dedicated palette {os.path.getsize(pal_path)} B)")
+
+
+# =============================================================================
+# 8. Izayoi — Signature Katana (`IzayoiKatana`) + Back Weapon Mount Scabbard (`IzayoiBackSaya`)
+#    & Fixed Back Closed Wagasa Umbrella (`IzayoiBackWagasa`)
+#    Reference: izayoi_katana_and_back_weapons_crop.png (hero 53 px/m anti-swallow proportions!)
+# =============================================================================
+def _append_katana_hilt_and_tsuba(m, y_base, y_tsuba, scale_r=1.0):
+    """Appends Izayoi's iconic charcoal-and-crimson diamond-wrapped hilt + antique gold pommel & circular tsuba."""
+    hilt_len = y_tsuba - y_base
+    y_mid = 0.5 * (y_base + y_tsuba)
+    # Chunky charcoal hilt core (`pal=0`)
+    m.add_box((0.0, y_mid, 0.0), (0.042 * scale_r, hilt_len, 0.050 * scale_r), pal=0)
+    # Antique gold pommel cap (`kashira`, pal=4) + collar (`fuchi`, pal=4)
+    m.add_box((0.0, y_base - 0.016, 0.0), (0.052 * scale_r, 0.038, 0.060 * scale_r), pal=4)
+    m.add_box((0.0, y_tsuba - 0.018, 0.0), (0.052 * scale_r, 0.028, 0.060 * scale_r), pal=4)
+    # Raised vivid crimson diamond hilt-wrap blocks (`tsuka-ito` hishigami, pal=2) visible from ALL 4 sides (±X and ±Z)!
+    n_dia = 5
+    for k in range(n_dia):
+        ty = y_base + 0.038 + (k + 0.5) * ((hilt_len - 0.076) / n_dia)
+        m.add_box((0.0, ty, 0.0), (0.052 * scale_r, 0.034, 0.034 * scale_r), pal=2, euler_deg=(45, 0, 0))
+        m.add_box((0.0, ty, 0.0), (0.032 * scale_r, 0.034, 0.060 * scale_r), pal=2, euler_deg=(0, 0, 45))
+    # Thick antique gold circular tsuba guard (`r=0.066m * scale_r`, pal=4 + dark inner groove pal=5)
+    m.add_cylinder((0.0, y_tsuba, 0.0), 0.066 * scale_r, 0.066 * scale_r, 0.028, 12, pal=4)
+    m.add_cylinder((0.0, y_tsuba, 0.0), 0.050 * scale_r, 0.050 * scale_r, 0.033, 12, pal=5)
+
+
+def build_izayoi_katana_and_back_gear():
+    pal_path = os.path.join(OUT_DIR, "Tex_Weapon_IzayoiGear_Palette.png")
+    write_custom_palette_png(pal_path, IZAYOI_GEAR_PALETTE)
+
+    # 1. Hand-held Drawn Signature Katana (`Weapon_IzayoiKatana.obj`) — grip centered at (0, 0, 0), blade along +Y!
+    #    Heroic enlarged chibi proportions (~1.25m total length, ~10.4cm broad gleaming curved blade) so it reads unmistakably at 53 px/m!
+    mk = LowPolyMesh("Weapon_IzayoiKatana")
+    _append_katana_hilt_and_tsuba(mk, y_base=-0.195, y_tsuba=0.165, scale_r=1.18)
+    # Chunky antique gold habaki blade collar right above tsuba
+    mk.add_box((0.0, 0.200, 0.0), (0.044, 0.050, 0.088), pal=4)
+
+    # Bold gracefully curved 5-segment katana blade (`y = 0.222 .. 1.065`, sweeping toward -Z by 0.125m!)
+    # Cross-section: broad gleaming silver cutting bevel (+Z, pal=6) & cool-steel back flat (-Z, pal=7) + dark spine (pal=8)
+    blade_rings = []
+    segs = [
+        (0.222,  0.000, 0.058, -0.046, 0.018),
+        (0.395, -0.010, 0.056, -0.045, 0.018),
+        (0.575, -0.028, 0.054, -0.043, 0.017),
+        (0.760, -0.056, 0.050, -0.040, 0.016),
+        (0.930, -0.092, 0.044, -0.034, 0.014),  # yokote shoulder before sharp kissaki tip
+    ]
+    for y, zc, z_front, z_back, hx in segs:
+        blade_rings.append([
+            [ 0.0, y, zc + z_front],        # 0: gleaming cutting edge (+Z)
+            [  hx, y, zc + 0.006],          # 1: right ridge (+X)
+            [  hx * 0.74, y, zc + z_back],  # 2: right spine
+            [ -hx * 0.74, y, zc + z_back],  # 3: left spine
+            [ -hx, y, zc + 0.006],          # 4: left ridge (-X)
+        ])
+    for i in range(len(blade_rings) - 1):
+        r0, r1 = blade_rings[i], blade_rings[i + 1]
+        mk.add_quad(r0[0], r0[1], r1[1], r1[0], pal=6)  # bright silver front-right edge
+        mk.add_quad(r0[4], r0[0], r1[0], r1[4], pal=6)  # bright silver front-left edge
+        mk.add_quad(r0[1], r0[2], r1[2], r1[1], pal=7)  # cool steel back-right flat
+        mk.add_quad(r0[3], r0[4], r1[4], r1[3], pal=7)  # cool steel back-left flat
+        mk.add_quad(r0[2], r0[3], r1[3], r1[2], pal=8)  # dark steel spine (mune)
+    # Sharp diagonal kissaki blade tip (`y = 1.065, z = -0.128`)
+    tip = [0.0, 1.065, -0.128]
+    rl = blade_rings[-1]
+    mk.add_tri(rl[0], rl[1], tip, pal=6)
+    mk.add_tri(rl[4], rl[0], tip, pal=6)
+    mk.add_tri(rl[1], rl[2], tip, pal=7)
+    mk.add_tri(rl[3], rl[4], tip, pal=7)
+    mk.add_tri(rl[2], rl[3], tip, pal=8)
+
+    vk, tk = mk.write_obj(os.path.join(OUT_DIR, "Weapon_IzayoiKatana.obj"))
+    print(f"  IzayoiKatana    : verts={vk:4d}, tris={tk:4d} (+ dedicated palette {os.path.getsize(pal_path)} B)")
+
+    # 2. Enlarged Back Weapon Mount Scabbard (`Weapon_IzayoiBackSaya.obj`, mouth at y=+0.17 -> tip at y=-0.72, ~1.35x bolder!)
+    ms = LowPolyMesh("Weapon_IzayoiBackSaya")
+    saya_segs = [
+        ( 0.170,  0.000, 0.035, 0.046, 4),  # bold gold koiguchi mouth ring
+        ( 0.132, -0.002, 0.033, 0.043, 0),  # charcoal lacquer body
+        (-0.055, -0.011, 0.033, 0.043, 0),
+        (-0.160, -0.020, 0.037, 0.047, 14), # vivid red sageo cord band
+        (-0.245, -0.028, 0.033, 0.043, 0),
+        (-0.455, -0.050, 0.032, 0.042, 0),
+        (-0.515, -0.058, 0.036, 0.046, 4),  # bold gold wave accent band 1
+        (-0.585, -0.068, 0.032, 0.042, 0),
+        (-0.640, -0.076, 0.036, 0.046, 4),  # bold gold wave accent band 2
+        (-0.720, -0.088, 0.034, 0.044, 4),  # chunky antique-gold kojiri end cap
+    ]
+    s_sides = 10
+    s_rings = []
+    for y, zc, rx, rz, _ in saya_segs:
+        ring = []
+        for i in range(s_sides):
+            ang = 2.0 * math.pi * i / s_sides
+            ring.append([math.cos(ang) * rx, y, zc + math.sin(ang) * rz])
+        s_rings.append(ring)
+    for k in range(len(s_rings) - 1):
+        r0, r1 = s_rings[k], s_rings[k + 1]
+        pal = saya_segs[k][4]
+        for i in range(s_sides):
+            j = (i + 1) % s_sides
+            ms.add_quad(r0[j], r0[i], r1[i], r1[j], pal)
+    c_top = [0.0, saya_segs[0][0], saya_segs[0][1]]
+    c_bot = [0.0, saya_segs[-1][0], saya_segs[-1][1]]
+    for i in range(s_sides):
+        j = (i + 1) % s_sides
+        ms.add_tri(c_top, s_rings[0][i], s_rings[0][j], pal=1)
+        ms.add_tri(c_bot, s_rings[-1][j], s_rings[-1][i], pal=4)
+    vs, ts = ms.write_obj(os.path.join(OUT_DIR, "Weapon_IzayoiBackSaya.obj"))
+    print(f"  IzayoiBackSaya  : verts={vs:4d}, tris={ts:4d}")
+
+    # 2B. Enlarged Matching Sheathed Katana Hilt + Tsuba (`Weapon_IzayoiBackSaya_Hilt.obj`, y=+0.185..+0.555)
+    mh = LowPolyMesh("Weapon_IzayoiBackSaya_Hilt")
+    y_tsuba, y_pommel = 0.185, 0.555
+    y_mid = 0.5 * (y_tsuba + y_pommel)
+    mh.add_box((0.0, y_mid, 0.0), (0.049, y_pommel - y_tsuba, 0.058), pal=0)
+    mh.add_box((0.0, y_pommel + 0.016, 0.0), (0.060, 0.042, 0.068), pal=4)
+    mh.add_box((0.0, y_tsuba + 0.020, 0.0), (0.058, 0.032, 0.068), pal=4)
+    for k in range(5):
+        ty = y_tsuba + 0.044 + (k + 0.5) * ((y_pommel - y_tsuba - 0.084) / 5.0)
+        mh.add_box((0.0, ty, 0.0), (0.060, 0.038, 0.038), pal=2, euler_deg=(45, 0, 0))
+        mh.add_box((0.0, ty, 0.0), (0.038, 0.038, 0.068), pal=2, euler_deg=(0, 0, 45))
+    mh.add_cylinder((0.0, y_tsuba, 0.0), 0.078, 0.078, 0.030, 12, pal=4)
+    mh.add_cylinder((0.0, y_tsuba, 0.0), 0.060, 0.060, 0.035, 12, pal=5)
+    vh, th = mh.write_obj(os.path.join(OUT_DIR, "Weapon_IzayoiBackSaya_Hilt.obj"))
+    print(f"  IzayoiBackHilt  : verts={vh:4d}, tris={th:4d}")
+
+    # 3. Enlarged Fixed Closed Back Wagasa Umbrella (`Weapon_IzayoiBackWagasa.obj`, ~1.32x bolder, total ~1.12m!)
+    mw = LowPolyMesh("Weapon_IzayoiBackWagasa")
+    # Chunky bamboo handle (`y = +0.21 .. +0.54`) + dark wooden inner grip (`y = +0.10 .. +0.22`) + brass end ring
+    mw.add_cylinder((0.0, 0.375, 0.0), 0.030, 0.032, 0.32, 10, pal=9)
+    mw.add_cylinder((0.0, 0.532, 0.0), 0.036, 0.036, 0.030, 10, pal=15)
+    mw.add_cylinder((0.0, 0.165, 0.0), 0.029, 0.030, 0.13, 10, pal=10)
+    # Bold scalloped bamboo rib rim (`y = +0.105`)
+    mw.add_cylinder((0.0, 0.105, 0.0), 0.076, 0.068, 0.044, 12, pal=15)
+    # Plump closed forest-teal oil-paper canopy body tapering from rim (`y = +0.088`) down to lotus tip (`y = -0.455`)
+    mw.add_cylinder((0.0, -0.058, 0.0), 0.066, 0.076, 0.29, 12, pal=11)
+    mw.add_cylinder((0.0, -0.325, 0.0), 0.042, 0.066, 0.25, 12, pal=11)
+    # Subtle darker rib accent bands along the closed canopy
+    mw.add_cylinder((0.0, -0.195, 0.0), 0.068, 0.068, 0.030, 12, pal=12)
+    # 4 bold chunky white plum-blossom relief medallions (super crisp at 53 px/m!)
+    for by, bang, br in ((-0.02, 0.35, 0.065), (-0.16, 2.35, 0.058), (-0.28, -0.55, 0.050), (-0.36, 1.55, 0.045)):
+        bx = math.cos(bang) * br
+        bz = math.sin(bang) * br
+        mw.add_faceted_sphere((bx, by, bz), 0.033, 0.033, 0.033, pal=13, lat=3, lon=6)
+    # Vivid crimson lotus-petal umbrella cap & tip (`y = -0.450 .. -0.575`)
+    mw.add_cylinder((0.0, -0.475, 0.0), 0.056, 0.042, 0.065, 10, pal=2)
+    mw.add_cylinder((0.0, -0.535, 0.0), 0.020, 0.045, 0.070, 10, pal=2)
+    mw.add_faceted_sphere((0.0, -0.572, 0.0), 0.025, 0.025, 0.025, pal=3, lat=3, lon=6)
+    vw, tw = mw.write_obj(os.path.join(OUT_DIR, "Weapon_IzayoiBackWagasa.obj"))
+    print(f"  IzayoiBackWagasa: verts={vw:4d}, tris={tw:4d}")
+
+
+# =============================================================================
+# 9. Liko — Simplified Sci-Fi Carrot-Juice Alien Pistol (`LikoAlienPistol`)
+#    Heavily simplified 4-block 53 px/m silhouette (NO dangling bunny charm or thin chains!):
+#      1. Crisp split white square sci-fi muzzle + 3-ring charcoal ribbed neck + white/violet receiver
+#      2. Angled charcoal/white grip + vivid orange pommel & curved rear arch bridge + lime indicator
+#      3. Glowing peach-orange upper arched energy feed tube
+#      4. Prominent under-barrel glowing coral-orange carrot juice canister magazine + flush carrot emblem
+#    Grip centered at (0, 0, 0); muzzle points cleanly along +Z (matching Megaphone convention!).
+# =============================================================================
+def build_liko_alien_pistol():
+    pal_path = os.path.join(OUT_DIR, "Tex_Weapon_LikoAlienPistol_Palette.png")
+    write_custom_palette_png(pal_path, LIKO_PISTOL_PALETTE)
+
+    m = LowPolyMesh("Weapon_LikoAlienPistol")
+    yc = 0.128  # Main barrel centerline height above hand grip center (0, 0, 0)
+
+    # 1. Chunky angled pistol grip centered cleanly at (0, 0, 0) + orange pommel + violet trigger guard
+    m.add_box((0.0,  0.002, -0.004), (0.048, 0.146, 0.058), pal=0, euler_deg=(-16, 0, 0))   # Main grip core
+    m.add_box((0.0,  0.006, -0.002), (0.056, 0.088, 0.036), pal=2, euler_deg=(-16, 0, 0))   # Crisp white side grip panel
+    m.add_box((0.0, -0.068, -0.026), (0.056, 0.036, 0.070), pal=4, euler_deg=(-16, 0, 0))   # Vivid orange grip pommel
+    m.add_box((0.0, -0.086, -0.032), (0.048, 0.018, 0.056), pal=0, euler_deg=(-16, 0, 0))   # Dark charcoal butt cap
+    m.add_box((0.0,  0.062,  0.016), (0.058, 0.044, 0.072), pal=1)                          # Grip-to-receiver violet collar
+    # Thick violet trigger guard loop + neon-lime trigger block
+    m.add_box((0.0,  0.012,  0.054), (0.032, 0.022, 0.068), pal=1)                          # Lower guard bar
+    m.add_box((0.0,  0.048,  0.082), (0.032, 0.068, 0.022), pal=1)                          # Front guard strut
+    m.add_box((0.0,  0.040,  0.042), (0.024, 0.038, 0.024), pal=9, euler_deg=(-14, 0, 0))   # Neon-lime trigger
+
+    # 2. Sci-Fi Receiver Body (white side shroud over muted violet-slate core + neon-lime energy bar!)
+    m.add_box((0.0, yc - 0.006,  0.052), (0.066, 0.086, 0.168), pal=1)                      # Violet-slate inner frame
+    m.add_box((0.0, yc + 0.002,  0.058), (0.078, 0.072, 0.146), pal=2)                      # Crisp white outer shroud
+    m.add_box((0.0, yc + 0.038,  0.046), (0.056, 0.020, 0.142), pal=0)                      # Dark charcoal top rail
+    m.add_box((0.0, yc + 0.006,  0.064), (0.084, 0.018, 0.056), pal=9)                      # Bright neon-lime side bar!
+
+    # 3. Bold 3-Ring Charcoal Ribbed Barrel Collar (`z = +0.138 .. +0.218`)
+    m.add_cylinder((0.0, yc, 0.178), 0.030, 0.030, 0.086, 8, pal=1, euler_deg=(90, 0, 0))   # Inner violet barrel core
+    for rz in (0.148, 0.176, 0.204):
+        m.add_cylinder((0.0, yc, rz), 0.041, 0.041, 0.019, 8, pal=0, euler_deg=(90, 0, 0))  # 3 bold dark ribbed rings!
+
+    # 4. Crisp Split White Square Sci-Fi Muzzle Block (`z = +0.218 .. +0.348`)
+    m.add_box((0.0, yc, 0.276), (0.044, 0.066, 0.118), pal=0)                               # Recessed dark center channel
+    for sx in (-1.0, 1.0):
+        m.add_box((sx * 0.025, yc, 0.282), (0.026, 0.078, 0.128), pal=2)                    # Split crisp white muzzle plates
+    m.add_box((0.0, yc + 0.030, 0.326), (0.062, 0.018, 0.022), pal=4)                       # Tiny bold orange tip sight notch!
+
+    # 5. Bold Curved Orange Rear Arch Rail + Forward Glowing Energy Feed Tube
+    # Rear/top vivid orange arched guard bridge (`z = -0.058 .. +0.022`, chunky anti-swallow!)
+    m.add_box((0.0, yc + 0.056, -0.022), (0.036, 0.030, 0.105), pal=4, euler_deg=(12, 0, 0))
+    m.add_box((0.0, yc + 0.018, -0.066), (0.036, 0.082, 0.030), pal=4, euler_deg=(-18, 0, 0))
+    # Forward glowing peach-orange curved energy tube connecting barrel collar -> tank top funnel!
+    m.add_cylinder((0.0, yc - 0.008, 0.166), 0.018, 0.018, 0.062, 8, pal=7, euler_deg=(58, 0, 0))
+    m.add_cylinder((0.0, yc - 0.044, 0.186), 0.018, 0.018, 0.056, 8, pal=7, euler_deg=(12, 0, 0))
+    m.add_cylinder((0.0, yc - 0.068, 0.164), 0.028, 0.018, 0.032, 8, pal=4)                 # Orange funnel nozzle into tank!
+
+    # 6. Prominent Under-Barrel Glowing Coral-Orange Carrot Juice Canister Magazine (`z = +0.156, y = -0.022`)
+    tank_z = 0.156
+    m.add_cylinder((0.0,  0.044, tank_z), 0.060, 0.060, 0.026, 10, pal=2)                   # Crisp white top lid ring
+    m.add_cylinder((0.0,  0.026, tank_z), 0.056, 0.058, 0.014, 10, pal=8)                   # Pale glass rim shoulder
+    m.add_cylinder((0.0, -0.036, tank_z), 0.055, 0.056, 0.114, 10, pal=6)                   # Glowing coral-orange carrot juice!
+    # Vertical luminous peach-coral juice pulp highlight blocks (readable at 53 px/m on both sides!)
+    for sx in (-1.0, 1.0):
+        m.add_box((sx * 0.045, -0.036, tank_z + 0.024), (0.024, 0.088, 0.026), pal=7)
+    m.add_cylinder((0.0, -0.098, tank_z), 0.052, 0.056, 0.018, 10, pal=8)                   # Lower glass base rim
+    m.add_faceted_sphere((0.0, -0.118, tank_z), 0.040, 0.032, 0.040, pal=2, lat=3, lon=8)   # Cute simplified white puff tail cap
+    m.add_cylinder((0.0, -0.148, tank_z), 0.022, 0.028, 0.036, 8, pal=0)                    # Charcoal bottom nozzle plug
+
+    # 7. Flush Chunky Side Carrot Emblem (on both ±X sides, ZERO dangling chains or charms!)
+    for sx in (-1.0, 1.0):
+        m.add_box((sx * 0.046, yc - 0.018, 0.032), (0.020, 0.036, 0.064), pal=4, euler_deg=(12, 0, 0))  # Orange carrot body
+        m.add_box((sx * 0.046, yc - 0.012, -0.008), (0.020, 0.032, 0.028), pal=10, euler_deg=(12, 0, 0)) # Green leaf tuft
+
+    vl, tl = m.write_obj(os.path.join(OUT_DIR, "Weapon_LikoAlienPistol.obj"))
+    print(f"  LikoAlienPistol : verts={vl:4d}, tris={tl:4d} (+ dedicated palette {os.path.getsize(pal_path)} B)")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     pal_path = os.path.join(OUT_DIR, "Tex_Weapons_Palette.png")
     write_palette_png(pal_path)
-    print(f"BUILDING CANONICAL SIGNATURE WEAPONS v1.4 -> {OUT_DIR}")
+    print(f"BUILDING CANONICAL SIGNATURE WEAPONS v1.5 -> {OUT_DIR}")
     print(f"  Palette PNG     : {os.path.getsize(pal_path)} B (16 curated swatches)")
 
     pillow_chains = build_cosmic_cat_pillow()
@@ -1014,6 +1394,9 @@ def main():
     build_giant_steel_spoon()
     gohei_chains = build_great_gohei()
     suzu_chains = build_kagura_suzu()
+    build_megaphone()
+    build_izayoi_katana_and_back_gear()
+    build_liko_alien_pistol()
 
     manifest = {
         "palette": [name for name, _ in WEAPON_PALETTE],

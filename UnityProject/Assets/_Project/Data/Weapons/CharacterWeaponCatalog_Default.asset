@@ -104,6 +104,58 @@ MonoBehaviour:
     castAccentColor: {r: 0.92, g: 0.78, b: 1, a: 1}
     sfxTag: sfx_kagura_bell
     showDuringVictory: 0
+  - weaponId: Megaphone
+    displayName: "\u98CE\u7EAA\u5927\u5587\u53ED"
+    slot: 0
+    weaponPrefab: {fileID: 6606469027988246214, guid: 7fc20fbe6ac0d9949bcf7b9447692a4a, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 524b6850a05b51441bdfca1db59a182e, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: e7791b5712064a84b9b514df53f8bc5f, type: 2}
+    localPositionOffset: {x: 0.068, y: -0.025, z: 0.075}
+    localEulerOffset: {x: -36, y: 18, z: -12}
+    localScale: {x: 1.02, y: 1.02, z: 1.02}
+    slashTintColor: {r: 0.54, g: 0.94, b: 0.78, a: 1}
+    castAccentColor: {r: 0.96, g: 0.8, b: 0.38, a: 1}
+    sfxTag: sfx_megaphone_blast
+    showDuringVictory: 0
+  - weaponId: IzayoiKatana
+    displayName: "\u5341\u516D\u8424\u9ED1\u91D1\u592A\u5200"
+    slot: 0
+    weaponPrefab: {fileID: 2845903440868351241, guid: e01b5ff35b48bd143ae49aa79dd327c3, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 90d93be512b66f24798905723de89082, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 0b6dab6bfa6168d4886bbe6b8c1d78bb, type: 2}
+    localPositionOffset: {x: 0.068, y: 0.042, z: 0.032}
+    localEulerOffset: {x: -25, y: -42, z: 29}
+    localScale: {x: 1.04, y: 1.04, z: 1.04}
+    slashTintColor: {r: 0.92, g: 0.96, b: 0.66, a: 1}
+    castAccentColor: {r: 0.96, g: 0.84, b: 0.42, a: 1}
+    sfxTag: sfx_katana_slash
+    showDuringVictory: 0
+  - weaponId: LikoAlienPistol
+    displayName: "\u5916\u661F\u80E1\u841D\u535C\u6C41\u624B\u67AA"
+    slot: 0
+    weaponPrefab: {fileID: 873025587823184854, guid: 47510b6de041302459f3ca6de2c84345, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: af457797128819344a8f002139786593, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 5dc816ea68c9d57499e039cf37a7b6b9, type: 2}
+    localPositionOffset: {x: 0.068, y: -0.012, z: 0.072}
+    localEulerOffset: {x: 34, y: -14, z: 8}
+    localScale: {x: 1.12, y: 1.12, z: 1.12}
+    slashTintColor: {r: 1, g: 0.56, b: 0.24, a: 1}
+    castAccentColor: {r: 1, g: 0.48, b: 0.26, a: 1}
+    sfxTag: sfx_alien_pistol
+    showDuringVictory: 0
+  - weaponId: PrimogemCrystal
+    displayName: "\u539F\u77F3\u661F\u6676"
+    slot: 0
+    weaponPrefab: {fileID: 7501559697129369065, guid: 8377a709975ef91418a64c10fa3b8f12, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 4fe30c6b31bf04e43ad3e3f559893f21, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 7e3e5c705dee6484ea6fb4e3e10d83e6, type: 2}
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 1.14, y: 1.14, z: 1.14}
+    slashTintColor: {r: 0.76, g: 0.9, b: 1, a: 1}
+    castAccentColor: {r: 0.96, g: 0.72, b: 0.94, a: 1}
+    sfxTag: sfx_primogem_chime
+    showDuringVictory: 0
   characterBindings:
   - characterId: Chu2u
     defaultRightWeaponId: CosmicCatPillow
@@ -125,4 +177,19 @@ MonoBehaviour:
     defaultLeftWeaponId: 
   - characterId: BuxianghuolaSwimsuit
     defaultRightWeaponId: KaguraSuzu
+    defaultLeftWeaponId: 
+  - characterId: Hazel
+    defaultRightWeaponId: Megaphone
+    defaultLeftWeaponId: 
+  - characterId: HazelSchool
+    defaultRightWeaponId: Megaphone
+    defaultLeftWeaponId: 
+  - characterId: Izayoi
+    defaultRightWeaponId: IzayoiKatana
+    defaultLeftWeaponId: 
+  - characterId: Liko
+    defaultRightWeaponId: LikoAlienPistol
+    defaultLeftWeaponId: 
+  - characterId: Mizuki
+    defaultRightWeaponId: PrimogemCrystal
     defaultLeftWeaponId: 

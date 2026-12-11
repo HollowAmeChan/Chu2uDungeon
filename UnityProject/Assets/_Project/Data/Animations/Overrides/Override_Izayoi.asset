@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_Izayoi
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: Izayoi
+  uniqueExpressionLabels:
+  - "16 \u6D63\u718A\u7AD6\u8033"
+  - "17 \u5949\u8336\u5FAE\u7B11"
+  - "18 \u5143\u6C14\u8BA4\u771F"
+  - "19 \u91D1\u94C3\u7728\u773C"
+  - "20 \u5077\u5403\u56E2\u5B50"
+  - "21 \u5BB3\u7F9E\u5973\u4EC6"
+  - "22 \u8F6F\u4E4E\u8E6D\u8E6D"
+  - "23 \u7C89\u8272\u7231\u5FC3"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 9
+    expressionSlot: 18
+  - animId: 13
+    expressionSlot: 22
+  - animId: 4
+    expressionSlot: 21
+  - animId: 5
+    expressionSlot: 20
+  - animId: 19
+    expressionSlot: 19
+  - animId: 18
+    expressionSlot: 23

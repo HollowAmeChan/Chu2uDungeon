@@ -1118,5 +1118,90 @@ namespace Chu2uDungeon.Tests.EditMode
                 Object.DestroyImmediate(inst);
             }
         }
+
+        [Test]
+        public void Mizuki_FloatingBunnyEarsAndPrimogemWeaponOperateAt12Fps()
+        {
+            var mizukiPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PF_Unit_Mizuki.prefab");
+            Assert.IsNotNull(mizukiPrefab, "PF_Unit_Mizuki.prefab must exist");
+
+            var rig = mizukiPrefab.GetComponent<ChibiArticulatedRig>();
+            Assert.IsNotNull(rig);
+            Assert.AreEqual("PrimogemCrystal", rig.EquippedRightWeaponId, "Mizuki must equip her signature PrimogemCrystal weapon");
+            Assert.IsNull(rig.LeftHandPropRoot, "Left hand stays empty; defense uses GuardBarrier force-field");
+            Assert.IsNotNull(rig.GuardBarrierPlayer, "Mizuki must wire GuardBarrierPlayer");
+
+            var gemMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Palettes/M_Weapon_PrimogemCrystal.mat");
+            Assert.IsNotNull(gemMat, "M_Weapon_PrimogemCrystal.mat must exist");
+            Assert.AreEqual(0.25f, gemMat.GetFloat("_InternalOutlineMask"), 0.01f, "PrimogemCrystal must use SoftChromaticActor (0.25) crystalline outline profile");
+
+            var floatEars = mizukiPrefab.GetComponentsInChildren<PixelFloatingFollowNode>(true);
+            Assert.AreEqual(2, floatEars.Length, "Mizuki must mount 2 floating soft-follow mechanical bunny ears (EarLPivot & EarRPivot)");
+            for (int i = 0; i < floatEars.Length; i++)
+            {
+                Assert.IsTrue(floatEars[i].QuantizeTo12Fps, "Floating ears must commit strictly at 12 FPS");
+                Assert.IsTrue(floatEars[i].EnableFloorCollision, "Floating ears must enable floor collision");
+                Assert.AreSame(mizukiPrefab.transform, floatEars[i].FloorReferenceTransform, "Floating ear floor reference must bind to character root");
+            }
+
+            var inst = Object.Instantiate(mizukiPrefab);
+            try
+            {
+                var instRig = inst.GetComponent<ChibiArticulatedRig>();
+                Assert.IsNotNull(instRig.RightHandPropRoot, "Mizuki must have PrimogemCrystal mounted under HandRSocket");
+                var gemMotion = instRig.RightHandPropRoot.GetComponentInChildren<PixelFloatingGemMotion>(true);
+                Assert.IsNotNull(gemMotion, "PrimogemCrystal prefab must include PixelFloatingGemMotion");
+                Assert.AreEqual(2, gemMotion.OrbitShardCount, "PrimogemCrystal must include 2 orbiting diamond shards");
+
+                // Verify 12 FPS quantized snappy floating-follow crystal motion: local transform stays frozen mid-beat, commits snappy follow on next beat
+                Assert.IsTrue(gemMotion.FaceTopDownCamera, "PrimogemCrystal must face top-down camera cleanly");
+                Assert.GreaterOrEqual(gemMotion.FollowStiffness, 20f, "PrimogemCrystal must use snappy floating follow stiffness");
+                gemMotion.StepMotion(1f / 60f, 0.20f); // Beat 2
+                Vector3 heldGemLocalPos = gemMotion.GemPivot.localPosition;
+                inst.transform.position = new Vector3(0.30f, 0f, 0f);
+                gemMotion.StepMotion(1f / 60f, 0.22f); // Still Beat 2 (local transform frozen between 12 FPS beats)
+                Assert.AreEqual(heldGemLocalPos, gemMotion.GemPivot.localPosition, "PrimogemCrystal must stay frozen between 12 FPS beats");
+                gemMotion.StepMotion(1f / 60f, 0.27f); // Beat 3 (snappy follow commit!)
+                Assert.Greater(Vector3.Distance(heldGemLocalPos, gemMotion.GemPivot.localPosition), 0.01f, "PrimogemCrystal must snappily follow hand movement on new 12 FPS beat");
+                // Teleport guard snaps cleanly on huge jump
+                inst.transform.position = new Vector3(10f, 0f, 0f);
+                gemMotion.StepMotion(1f / 60f, 0.35f);
+                Assert.Greater(gemMotion.SimulatedWorldPosition.x, 9.5f, "Teleport guard must snap floating crystal cleanly");
+                inst.transform.position = Vector3.zero;
+                gemMotion.ResetState();
+
+                // Verify WeaponShowcase displays PrimogemCrystal while Victory & Guard cleanly hide it
+                instRig.PlayAnimById((int)ChibiAnimId.WeaponShowcase, true);
+                Assert.IsTrue(instRig.RightHandPropRoot.activeSelf, "WeaponShowcase must display PrimogemCrystal");
+                instRig.PlayAnimById((int)ChibiAnimId.Victory, true);
+                Assert.IsFalse(instRig.RightHandPropRoot.activeSelf, "Victory must hide PrimogemCrystal (showDuringVictory=false)");
+
+                var ears = inst.GetComponentsInChildren<PixelFloatingFollowNode>(true);
+                var ear = ears[0];
+                ear.StepMotion(1f / 60f, 0.20f); // Beat 2
+                Vector3 heldLocalPos = ear.transform.localPosition;
+
+                // Dash horizontally within the same 1/12s beat (0.22s): local transform stays frozen at 12 FPS!
+                inst.transform.position = new Vector3(0.35f, 0f, 0f);
+                ear.StepMotion(1f / 60f, 0.22f);
+                Assert.AreEqual(heldLocalPos, ear.transform.localPosition, "Floating ear must stay frozen between 12 FPS beats");
+
+                // Crossing into beat 3 (0.26s): commits soft trailing position lag clamped within MaxDriftRadius!
+                ear.StepMotion(1f / 60f, 0.26f);
+                float committedLag = Vector3.Distance(heldLocalPos, ear.transform.localPosition);
+                Assert.Greater(committedLag, 0.005f, "Floating ear must trail behind sudden head movement");
+                Assert.LessOrEqual(committedLag, ear.MaxDriftRadius + 0.03f, "Floating ear drift must stay clamped within safe bounds");
+
+                // Teleport guard: huge jump snaps cleanly without explosion
+                inst.transform.position = new Vector3(12f, 0f, 0f);
+                ear.StepMotion(1f / 60f, 0.35f);
+                Assert.Less(Vector3.Distance(ear.SimulatedWorldPosition, ear.transform.parent.TransformPoint(heldLocalPos)), 0.08f,
+                    "Teleport guard must snap floating ear cleanly on large position jump");
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
     }
 }

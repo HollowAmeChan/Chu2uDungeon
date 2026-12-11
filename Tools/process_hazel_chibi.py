@@ -389,6 +389,18 @@ def inflate_and_scale_uv_polys(polys_uv, center, scale_xyz, inflate_dist=0.004):
     return [([V_loc[vi].copy() for vi in fa], [u.copy() for u in uvs]) for fa, uvs in zip(faces_idx, faces_uv)]
 
 
+def make_cylinder_uv_polys(cx, cz, y_bot, y_top, r_bot, r_top, pal_idx=0, sides=12):
+    su = swatch_uv(pal_idx)
+    out = []
+    ang = np.linspace(0.0, 2.0 * np.pi, sides, endpoint=False)
+    ring_b = [np.array([cx + r_bot * np.cos(a), y_bot, cz + r_bot * np.sin(a)], dtype=np.float32) for a in ang]
+    ring_t = [np.array([cx + r_top * np.cos(a), y_top, cz + r_top * np.sin(a)], dtype=np.float32) for a in ang]
+    for i in range(sides):
+        j = (i + 1) % sides
+        out.append(([ring_b[i].copy(), ring_b[j].copy(), ring_t[j].copy(), ring_t[i].copy()], [su.copy()] * 4))
+    return out
+
+
 def write_uv_part_obj(out_path, polys_uv, pivot_rh):
     v_map, vt_map = {}, {}
     verts, uvs = [], []
@@ -661,37 +673,47 @@ def process_hazel(
     part_polys["WaistRibbon"].extend(waist_ribbon_uv)
 
     # =========================================================================
-    # SOP v3.1 DOWNSTREAM OVERHEAD ADAPTATION (Canonical 12-Metric Alignment!)
+    # SOP v3.1 DOWNSTREAM OVERHEAD ADAPTATION (Canonical 12-Metric Alignment + Slender Chibi Neck!)
+    #   - Anchors coat hem cleanly at ~0.292m while lowering sailor collar (~0.646m) & shoulders (~0.585m)
+    #   - Reveals a crisp ~4.6cm slender SkinIvory bare neck up into chin_y=0.692m (matches KomatsuMidori / Kuonrei!)
     # =========================================================================
-    chin_y = 0.688  # Clean inside [0.63..0.71], leaves sailor collar & black tie 100% visible!
+    chin_y = 0.692  # Clean inside [0.63..0.71] -> reveals slender bare chibi neck + crisp sailor collar & black tie!
     head_pivot_y = chin_y
 
-    # 1. Scale Body / Arms / Legs cleanly to canonical heights (body_h ~ 0.72m, leg_h ~ 0.36m, boot_w ~ 0.16m)
-    def xform_torso_pt(p):
-        nx = p[0] * torso_scale_x
-        ny = p[1] * body_scale_y
-        if ny > 0.665 and abs(nx) < 0.068:
-            ny = max(ny, 0.735)  # Clean neck tuck into Canonical_Head base at 0.688m!
-        return np.array([nx, ny, p[2]], dtype=np.float32)
+    def map_body_y(raw_y):
+        # Anchor coat hem at Y=0.291 -> 0.292m, smoothly lower sailor collar (raw 0.717 -> 0.646m)
+        return 0.292 + (raw_y - 0.291) * 0.831
 
-    part_polys["Torso"] = [([xform_torso_pt(p) for p in pts], uvs) for pts, uvs in part_polys["Torso"]]
-    part_polys["WaistRibbon"] = [([xform_torso_pt(p) for p in pts], uvs) for pts, uvs in part_polys["WaistRibbon"]]
+    # 1. Single C0-continuous body transform shared identically by Torso, WaistRibbon, ArmL, and ArmR
+    #    so EVERY vertex along the shoulder cut seam matches bit-for-bit (ZERO overlap / ZERO step)!
+    def xform_body_shared(p):
+        sh_t = float(np.clip((p[1] - 0.45) / 0.22, 0.0, 1.0))
+        ax = abs(p[0])
+        x_in = min(ax, 0.130)
+        x_out = max(0.0, ax - 0.130)
+        sgn = 1.0 if p[0] >= 0.0 else -1.0
+        sx_in = torso_scale_x * (1.0 - 0.07 * sh_t)
+        nx = sgn * (x_in * sx_in + x_out * 0.96)
+        out_t = float(np.clip((x_in - 0.075) / 0.055, 0.0, 1.0))
+        ny = map_body_y(p[1]) - 0.012 * sh_t * out_t
+        nz = p[2] * 0.96
+        return np.array([nx, ny, nz], dtype=np.float32)
 
-    arm_sx = 0.98
-    for akey, cut_x in (("ArmL", float(armL_cut_ctr[0])), ("ArmR", float(armR_cut_ctr[0]))):
-        anchor_x = cut_x * torso_scale_x
-        part_polys[akey] = [
-            ([np.array([anchor_x + (p[0] - cut_x) * arm_sx, p[1] * body_scale_y, p[2]], dtype=np.float32) for p in pts], uvs)
-            for pts, uvs in part_polys[akey]
-        ]
+    part_polys["Torso"] = [([xform_body_shared(p) for p in pts], uvs) for pts, uvs in part_polys["Torso"]]
+    # Dainty slender SkinIvory chibi neck cylinder bridging sailor collar (0.605m) cleanly into Canonical_Head base (0.732m)!
+    part_polys["Torso"].extend(make_cylinder_uv_polys(0.0, 0.004, 0.605, 0.732, 0.032, 0.029, pal_idx=0, sides=12))
+    part_polys["WaistRibbon"] = [([xform_body_shared(p) for p in pts], uvs) for pts, uvs in part_polys["WaistRibbon"]]
 
-    armL_cut_ctr = np.array([armL_cut_ctr[0] * torso_scale_x, armL_cut_ctr[1] * body_scale_y, armL_cut_ctr[2]], dtype=np.float32)
-    armR_cut_ctr = np.array([armR_cut_ctr[0] * torso_scale_x, armR_cut_ctr[1] * body_scale_y, armR_cut_ctr[2]], dtype=np.float32)
+    for akey in ("ArmL", "ArmR"):
+        part_polys[akey] = [([xform_body_shared(p) for p in pts], uvs) for pts, uvs in part_polys[akey]]
+
+    armL_cut_ctr = xform_body_shared(armL_cut_ctr)
+    armR_cut_ctr = xform_body_shared(armR_cut_ctr)
 
     leg_sy = 0.94  # Raw leg height ~0.390 -> 0.390 * 0.94 = 0.367m (target 0.362m!)
     for lkey in ("LegL", "LegR"):
         part_polys[lkey] = [
-            ([np.array([p[0] * 1.00, p[1] * leg_sy, p[2]], dtype=np.float32) for p in pts], uvs)
+            ([np.array([p[0] * 1.00, p[1] * leg_sy, p[2] * 0.96], dtype=np.float32) for p in pts], uvs)
             for pts, uvs in part_polys[lkey]
         ]
 
@@ -703,7 +725,7 @@ def process_hazel(
 
     target_hair_top = 1.198  # Clean inside [1.13..1.23], aligns hair_w_over_h right onto 1.22x!
     target_hair_w = 0.676    # Clean inside [0.63..0.74]
-    hair_bot_target = chin_y - 0.038
+    hair_bot_target = chin_y - 0.022  # 0.670m -> frames jawline warmly while cleanly showcasing slender bare neck!
     hx_scale = target_hair_w / max(1e-5, raw_hair_w)
     hy_scale = (target_hair_top - hair_bot_target) / max(1e-5, raw_hair_top - raw_hair_bot)
     hz_scale = hair_scale_z

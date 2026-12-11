@@ -1,0 +1,596 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c09aac3af9066b45bcd4b16c56b2e2e, type: 3}
+  m_Name: SandboxActorCatalog
+  m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.Sandbox.SandboxActorCatalog
+  emotionBubbleMaterial: {fileID: 2100000, guid: c27f9758a4a818f48ad0772e849b848e, type: 2}
+  definitions:
+  - actorId: Chu2u
+    displayName: "\u7FBD\u557E"
+    category: 0
+    speciesGroupId: Chu2u
+    affiliatedStreamerId: 
+    prefab: {fileID: 6537412083138267037, guid: e9b72c3a6109eeb46a5e2f38dd2d2161, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.32
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: Chu2uAlien
+    displayName: "\u7FBD\u557E(\u5916\u661F\u4EBA\u5916\u5957)"
+    category: 0
+    speciesGroupId: Chu2u
+    affiliatedStreamerId: 
+    prefab: {fileID: 4003100439928632360, guid: 7a46e387e43b4c84c97da4f5ebe2513a, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.34
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: Hazel
+    displayName: "\u7070\u6CFD\u6EE1"
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 5529882127076882914, guid: 9abae86a78951c14f8b1044bb36b2c13, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: HazelSchool
+    displayName: "\u7070\u6CFD\u6EE1(\u6821\u670D)"
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 70692898624561080, guid: 202286b81bc02de4c8bbecea688f042d, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: Izayoi
+    displayName: "\u5341\u516D\u8424"
+    category: 0
+    speciesGroupId: Izayoi
+    affiliatedStreamerId: 
+    prefab: {fileID: 7268262315662478439, guid: 605205e490593a342a93ab1da6345c71, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.32
+    defaultScale: 1
+    capabilities: 757
+  - actorId: Kloa
+    displayName: Kloa
+    category: 0
+    speciesGroupId: Kloa
+    affiliatedStreamerId: 
+    prefab: {fileID: 74247333963689422, guid: 747b8f5652fc1a043a90f4dbe4923c5b, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: KomatsuMidori
+    displayName: "\u5C0F\u677E\u7EFF"
+    category: 0
+    speciesGroupId: KomatsuMidori
+    affiliatedStreamerId: 
+    prefab: {fileID: 7035583579576612585, guid: 5931709aef1c56c48a339d26b5400ce0, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.28
+    defaultScale: 1
+    capabilities: 757
+  - actorId: Liko
+    displayName: Liko
+    category: 0
+    speciesGroupId: Liko
+    affiliatedStreamerId: 
+    prefab: {fileID: 8218323062673586810, guid: 83b0e258837c87c499c9123431bfa669, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: Mizuki
+    displayName: "\u5F25\u6708"
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 754116523420227542, guid: c46a0dd703f99df43a0c43261c2f29f2, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.32
+    defaultScale: 1
+    capabilities: 757
+  - actorId: Sumire
+    displayName: "\u679D\u5807"
+    category: 0
+    speciesGroupId: Sumire
+    affiliatedStreamerId: 
+    prefab: {fileID: 3994974140837426969, guid: f58b65fbafe0c824397e05d7ee768fa0, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 757
+  - actorId: Buxianghuola
+    displayName: "\u4E0D\u54CD\u56AF\u5566"
+    category: 1
+    speciesGroupId: Buxianghuola
+    affiliatedStreamerId: 
+    prefab: {fileID: 4536468839493970147, guid: 7286dbceb394a53468177111b0f3c6f8, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.28
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: BuxianghuolaSwimsuit
+    displayName: "\u4E0D\u54CD\u56AF\u5566(\u590F\u65E5)"
+    category: 1
+    speciesGroupId: Buxianghuola
+    affiliatedStreamerId: 
+    prefab: {fileID: 5077674421606685569, guid: d14cb7db894912a49a919bbef5045239, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.28
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: Diudiu
+    displayName: "\u4E22\u4E22\u4E0D\u4E22\u4E22"
+    category: 1
+    speciesGroupId: Diudiu
+    affiliatedStreamerId: 
+    prefab: {fileID: 760279956342860175, guid: 6cf0aa1f66f477c4686171a5540591a0, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 757
+  - actorId: KuonRei
+    displayName: "\u4E45\u8FDC\u6FAA"
+    category: 1
+    speciesGroupId: KuonRei
+    affiliatedStreamerId: 
+    prefab: {fileID: 4462138955718942200, guid: 568738462e7c5ba48afa3748b087197e, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.24
+    defaultScale: 1
+    capabilities: 757
+  - actorId: XiaoRei
+    displayName: "\u5C0F\u6FAA"
+    category: 1
+    speciesGroupId: XiaoRei
+    affiliatedStreamerId: 
+    prefab: {fileID: 4442845607165528002, guid: aec15d34a1cf2bc4898fa9eae268666e, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 1.25
+    defaultScale: 1
+    capabilities: 757
+  - actorId: Chlorophyll_EmoDark
+    displayName: "\u53F6\u7EFF\u7D20\xB7Emo\u6697"
+    category: 2
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 2609613883792558748, guid: ce6c8c5b1613bcb4b9b17a7cb11677ff, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.95
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Chlorophyll_GoldenSprout
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u91D1\u82BD"
+    category: 2
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 18401247878564821, guid: 1be76fc7156ba564e9d676e0e9b31351, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.95
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Chlorophyll_MossBoss
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u82D4\u85D3Boss"
+    category: 2
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 8201965633595383569, guid: caf4be38e9f6c4c4eb9af3458685ba8b, type: 3}
+    footprintRadius: 0.52
+    pickHeight: 1.45
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: Chlorophyll_Standard
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u6807\u51C6"
+    category: 2
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 5317662423602292453, guid: 991b8350d121a6345b6f5ccb25322650, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.95
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_Blue
+    displayName: "\u5B87\u5B99\u732B\xB7\u84DD"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 8075093721295044482, guid: ab492b432b125364691cb154f1cc8709, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.9
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_GhostWave
+    displayName: "\u5B87\u5B99\u732B\xB7\u7535\u6CE2\u5E7D\u7075"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 9059512652520157952, guid: 05b75d9bfc6e9de45835806b7ff91330, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_Green
+    displayName: "\u5B87\u5B99\u732B\xB7\u7EFF"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 8299088453018886603, guid: ad76e5a6bb83b48479120b1419699624, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.9
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_Purple
+    displayName: "\u5B87\u5B99\u732B\xB7\u7D2B"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 8983664479239933789, guid: 9f422acbe3bb52c4aaa589a7bac95399, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.9
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_Red
+    displayName: "\u5B87\u5B99\u732B\xB7\u7EA2"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 7077631231452769613, guid: 8573d5a27529c734ea6539d982b0c5fd, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.9
+    defaultScale: 1
+    capabilities: 826
+  - actorId: CosmicCat_Yellow
+    displayName: "\u5B87\u5B99\u732B\xB7\u9EC4"
+    category: 2
+    speciesGroupId: CosmicCat
+    affiliatedStreamerId: Chu2u
+    prefab: {fileID: 8139827182355864136, guid: b15ab7ccd4af56044a14903acced3085, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.9
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Huluobo
+    displayName: "\u80E1\u841D\u535C(\u8E72\u5750\u5C0F\u5154)"
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 6824345723861742907, guid: 83193e1f7672cc047aaf3822e3d2b7af, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Huluobo_CarrotBoss
+    displayName: "\u80E1\u841D\u535C(\u72C2\u70EDBoss)"
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 796822694902311363, guid: 2e35c9aed4b5ab4478e0d07fde55f025, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.6
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: Huluobo_Headphones
+    displayName: "\u80E1\u841D\u535C(\u6A59\u8272\u8033\u673A)"
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 538788323517286584, guid: cd03bba551915b346b50ab4e23bd0758, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 1.04
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Lingjuli
+    displayName: "\u6FAA\u62D2\u79BB(\u68D5\u8033\u5C0F\u767D\u732B)"
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 610507557723569944, guid: 4384ffc8e3ecf81458524ffaf34d5188, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.92
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Lingjuli_DigitalBoss
+    displayName: "\u6FAA\u62D2\u79BB(\u6570\u5B57\u751F\u547DBoss)"
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 39225391364929194, guid: 278e6edaee15f6c4f9634e4a482f5de3, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.5
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: Lingjuli_Dog
+    displayName: "\u6FAA\u62D2\u79BB\xB7\u53D8\u79CD(\u5C0F\u767D\u72D7)"
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 3601915111699915073, guid: a65fd4c053e90f943ae5b0c87f64a870, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 0.88
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Lvdong_BerryGelatoBoss
+    displayName: "\u7EFF\u51BB\xB7\u8393\u679CBoss"
+    category: 2
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4152144873371415556, guid: e04657950ab9a82418a3490375b0d299, type: 3}
+    footprintRadius: 0.52
+    pickHeight: 1.55
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: Lvdong_EmeraldMint
+    displayName: "\u7EFF\u51BB\xB7\u7FE1\u7FE0\u8584\u8377"
+    category: 2
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 6667862763630497908, guid: 826c524afe5585343967389ff8e8e1aa, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Lvdong_YuzuSoda
+    displayName: "\u7EFF\u51BB\xB7\u67DA\u5B50\u6C7D\u6C34"
+    category: 2
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7437043353538719739, guid: d492ae721730ee848a90237755df4b6a, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Giant_CherryBoss
+    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6A31\u6843Boss"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4407144711873477813, guid: 918be9b95d407d9408639b6f6b09333b, type: 3}
+    footprintRadius: 0.48
+    pickHeight: 1.85
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Giant_Standard
+    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6807\u51C6"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7326325142119878271, guid: 0312bbbf098f09f49b195ffa10689c7c, type: 3}
+    footprintRadius: 0.48
+    pickHeight: 1.85
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Large_MintCream
+    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u8584\u8377\u5976\u6CB9"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7220357235300196904, guid: 1b03fed0d79491d45bbf1fc41aa5220f, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 1.25
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Large_Standard
+    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u53E0\u53E0"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4324189840438587146, guid: 8d3d390645757144e99b52006a8c50eb, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 1.25
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Small_MintCream
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u8584\u8377\u5976\u6CB9"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 6448635021903349880, guid: de22b17bd00371d4c8317aca1fd0ba52, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Small_ShadowInk
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6697\u5F71\u58A8"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7850843983400938561, guid: b8aaa671229fed14d9f3b5773124df52, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Manqu_Small_Standard
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6807\u51C6"
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 9122268154839641534, guid: 8cbbf78e14e661c4dbf18ae0b3c5a1aa, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_Adult_CherryBoss
+    displayName: "\u5C0F\u7C89\u8788\xB7\u6A31\u6843Boss"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 1085177828875070476, guid: 0b5eed8f201618648bf5124e26f0d2df, type: 3}
+    footprintRadius: 0.55
+    pickHeight: 1.55
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: PinkAxolotl_Adult_InkNight
+    displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u58A8\u591C"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 927793905924557315, guid: 8eba9fa5ea53912449650e4667269067, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_Adult_LavenderCave
+    displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u85B0\u8863\u8349"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 3729921298664370270, guid: 6cd8de9815f823042a53f61a48b9889c, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_Adult_SakuraPink
+    displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u6A31\u7C89"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 5520003370791234749, guid: f53c2356f942a974195ba514e8208630, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_Baby_LavenderCave
+    displayName: "\u5C0F\u7C89\u8788\xB7\u5E7C\u5D3D\u85B0\u8863\u8349"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 7486546189682246197, guid: 2dbe1f6735b49694e8eebe84671cf160, type: 3}
+    footprintRadius: 0.3
+    pickHeight: 0.78
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_Baby_SakuraPink
+    displayName: "\u5C0F\u7C89\u8788\xB7\u5E7C\u5D3D\u6A31\u7C89"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 5928958672995421326, guid: aaa28751bd1961c4e9a8c7a1a7710257, type: 3}
+    footprintRadius: 0.3
+    pickHeight: 0.78
+    defaultScale: 1
+    capabilities: 826
+  - actorId: PinkAxolotl_HatchEgg_SakuraPink
+    displayName: "\u5C0F\u7C89\u8788\xB7\u7834\u58F3\u5F69\u86CB"
+    category: 2
+    speciesGroupId: PinkAxolotl
+    affiliatedStreamerId: Sumire
+    prefab: {fileID: 4453712884597567192, guid: 8d7011d83db64114e914c6ca07baa952, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.92
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Xiaobotu
+    displayName: "\u5C0F\u535A\u5154(\u535A\u58EB\u5E3D)"
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 8020531801705291674, guid: bc9e1e06c13297146875a7cf42e03b88, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.92
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Xiaobotu_Witch
+    displayName: "\u5C0F\u535A\u5154(\u9B54\u5973\u5E3D)"
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 4553687268608935862, guid: 147c9ef4488740d4698e97fb34170225, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Xiaobotu_Witch_StarlightBoss
+    displayName: "\u5C0F\u535A\u5154(\u661F\u5149Boss)"
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 8320232704450927837, guid: 4c7bd19d757ead34096d725f9e579d10, type: 3}
+    footprintRadius: 0.5
+    pickHeight: 1.5
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: Yatuanzi_Black
+    displayName: "\u96C5\u56E2\u5B50\xB7\u9ED1\u7164\u7403"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 2244204422312873628, guid: 87efdb13c920b3649809d138e2d69341, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Yatuanzi_GiantBoss
+    displayName: "\u96C5\u56E2\u5B50\xB7\u67E0\u6AAC\u5927\u9B54\u738BBoss"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 6442961271939745555, guid: 950620af6a6013947bb9042dd7fa9ad5, type: 3}
+    footprintRadius: 0.52
+    pickHeight: 1.52
+    defaultScale: 1.55
+    capabilities: 826
+  - actorId: Yatuanzi_Lavender
+    displayName: "\u96C5\u56E2\u5B50\xB7\u9999\u828B\u7D2B"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 5325396691469357207, guid: 765127ede3828e24b99497ecd49364c4, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Yatuanzi_Lemon
+    displayName: "\u96C5\u56E2\u5B50\xB7\u67E0\u6AAC\u9EC4"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 5663448333086870914, guid: 113a0266d11114a419b3f8b70d359bf6, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Yatuanzi_Mint
+    displayName: "\u96C5\u56E2\u5B50\xB7\u8584\u8377\u9752"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 3085560001855764073, guid: e7b615dffabf38947a8cc5e1998ba550, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Yatuanzi_Pink
+    displayName: "\u96C5\u56E2\u5B50\xB7\u6A31\u82B1\u7C89"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 2994999049988311890, guid: 59209fc9b3088e742883588878940930, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: Yatuanzi_White
+    displayName: "\u96C5\u56E2\u5B50\xB7\u5723\u6D01\u767D"
+    category: 2
+    speciesGroupId: Yatuanzi
+    affiliatedStreamerId: Kloa
+    prefab: {fileID: 4972578971412394437, guid: f0a41c905a83bf143b5e31597c4fe0aa, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826

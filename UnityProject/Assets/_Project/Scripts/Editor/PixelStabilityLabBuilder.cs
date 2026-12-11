@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Chu2uDungeon.PixelWorld;
+using Chu2uDungeon.PixelWorld.Sandbox;
 using Chu2uDungeon.Presentation;
 using UnityEditor;
 using UnityEditor.Build;
@@ -108,6 +109,10 @@ namespace Chu2uDungeon.Editor
             Chu2uCoreAssetsBuilder.RebuildCosmicCatPrefabs();
             Chu2uCoreAssetsBuilder.RebuildChlorophyllPrefabs();
             Chu2uCoreAssetsBuilder.RebuildPinkAxolotlPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildLvdongPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildXiaobotuPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildHuluoboPrefabs();
+            Chu2uCoreAssetsBuilder.RebuildYatuanziPrefabs();
             Chu2uCoreAssetsBuilder.RebuildChu2uPrefab();
             Chu2uCoreAssetsBuilder.RebuildKomatsuMidoriPrefab();
             Chu2uCoreAssetsBuilder.RebuildSumirePrefab();
@@ -115,6 +120,9 @@ namespace Chu2uDungeon.Editor
             Chu2uCoreAssetsBuilder.RebuildBuxianghuolaPrefab();
             Chu2uCoreAssetsBuilder.RebuildChu2uAlienPrefab();
             Chu2uCoreAssetsBuilder.RebuildBuxianghuolaSwimsuitPrefab();
+            Chu2uCoreAssetsBuilder.RebuildIzayoiPrefab();
+            Chu2uCoreAssetsBuilder.RebuildMizukiPrefab();
+            Chu2uCoreAssetsBuilder.RebuildLikoPrefab();
 
             var existing = SceneManager.GetSceneByPath(ScenePath);
             if (existing.isLoaded && existing.isDirty) throw new BuildFailedException("Save the open lab scene before rebuilding.");
@@ -203,7 +211,7 @@ namespace Chu2uDungeon.Editor
             // ZONE 1: CHARACTERS (0, 0, 0) — Unified neutral studio floor, ZERO walls, 1 character per row!
             // =========================================================================
             var zoneChars = MakeZoneRoot("Zone1_Characters", Vector3.zero);
-            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0.75f, -0.14f, -5.6f), new Vector3(20.5f, 0.28f, 26.0f), studioFloorMat);
+            AddFloorBox(zoneChars.transform, "StudioFloor_Unified", new Vector3(0.75f, -0.14f, -16.0f), new Vector3(20.5f, 0.28f, 48.0f), studioFloorMat);
             // Subtle hairline lane dividers between character rows (7 slots: Raw / Idle / Walk / Happy / Back / 16D / WeaponShowcase!)
             AddFloorBox(zoneChars.transform, "RowDivider_0_1", new Vector3(0.75f, 0.002f,  0.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_1_2", new Vector3(0.75f, 0.002f, -1.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
@@ -211,6 +219,14 @@ namespace Chu2uDungeon.Editor
             AddFloorBox(zoneChars.transform, "RowDivider_3_4", new Vector3(0.75f, 0.002f, -6.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_4_5", new Vector3(0.75f, 0.002f, -9.50f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
             AddFloorBox(zoneChars.transform, "RowDivider_5_6", new Vector3(0.75f, 0.002f, -12.10f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_6_7", new Vector3(0.75f, 0.002f, -14.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_7_8", new Vector3(0.75f, 0.002f, -17.30f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_8_9", new Vector3(0.75f, 0.002f, -19.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_9_10", new Vector3(0.75f, 0.002f, -22.50f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_10_11", new Vector3(0.75f, 0.002f, -25.10f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_11_12", new Vector3(0.75f, 0.002f, -27.70f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_12_13", new Vector3(0.75f, 0.002f, -30.30f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
+            AddFloorBox(zoneChars.transform, "RowDivider_13_14", new Vector3(0.75f, 0.002f, -32.90f), new Vector3(15.2f, 0.004f, 0.03f), dividerLineMat);
 
             // --- Row 0 (z = +2.2): Komatsu Midori (小松绿) ---
             var rowKomatsu = new GameObject("Row00_KomatsuMidori").transform;
@@ -604,11 +620,507 @@ namespace Chu2uDungeon.Editor
                 SpawnBuxSwim("06_BuxianghuolaSwimsuit_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
             }
 
+            // --- Row 7 (z = -16.0): Hazel (灰泽满 · 风纪委员) ---
+            var rowHazel = new GameObject("Row07_Hazel").transform;
+            rowHazel.SetParent(zoneChars.transform, false);
+            rowHazel.localPosition = new Vector3(0f, 0f, -16.0f);
+
+            var rawHazel = BuildOrLoadRawTripoCharacterModel("Hazel");
+            if (rawHazel != null)
+            {
+                var rawRoot = new GameObject("00_Hazel_RawTripo_1.28m");
+                rawRoot.transform.SetParent(rowHazel, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawHazel.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.28f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.28f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawHazel.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var hazelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Hazel.prefab");
+            if (hazelPrefab != null)
+            {
+                void SpawnHazel(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(hazelPrefab, rowHazel);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnHazel("01_Hazel_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazel("02_Hazel_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnHazel("03_Hazel_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnHazel("04_Hazel_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazel("05_Hazel_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnHazel("06_Hazel_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 8 (z = -18.6): Izayoi (十六萤 · 白化浣熊暖黄绿茶屋/武士女仆) ---
+            var rowIzayoi = new GameObject("Row08_Izayoi").transform;
+            rowIzayoi.SetParent(zoneChars.transform, false);
+            rowIzayoi.localPosition = new Vector3(0f, 0f, -18.6f);
+
+            var rawIzayoi = BuildOrLoadRawTripoCharacterModel("Izayoi");
+            if (rawIzayoi != null)
+            {
+                var rawRoot = new GameObject("00_Izayoi_RawTripo_1.25m");
+                rawRoot.transform.SetParent(rowIzayoi, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawIzayoi.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.25f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.25f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawIzayoi.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var izayoiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Izayoi.prefab");
+            if (izayoiPrefab != null)
+            {
+                void SpawnIzayoi(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(izayoiPrefab, rowIzayoi);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnIzayoi("01_Izayoi_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnIzayoi("02_Izayoi_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnIzayoi("03_Izayoi_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnIzayoi("04_Izayoi_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnIzayoi("05_Izayoi_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnIzayoi("06_Izayoi_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 9 (z = -21.2): Mizuki (弥月 · 粉白科幻/机能实验室兔耳 + 悬浮软跟随机械兔耳) ---
+            var rowMizuki = new GameObject("Row09_Mizuki").transform;
+            rowMizuki.SetParent(zoneChars.transform, false);
+            rowMizuki.localPosition = new Vector3(0f, 0f, -21.2f);
+
+            var rawMizuki = BuildOrLoadRawTripoCharacterModel("Mizuki");
+            if (rawMizuki != null)
+            {
+                var rawRoot = new GameObject("00_Mizuki_RawTripo_1.51m");
+                rawRoot.transform.SetParent(rowMizuki, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawMizuki.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                // Tripo Smart Mesh P2 raw OBJ (+X front) imports into Unity LH as -X front -> +90 Y faces +Z (matches PF_Unit_*).
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.48f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawMizuki.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var mizukiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Mizuki.prefab");
+            if (mizukiPrefab != null)
+            {
+                void SpawnMizuki(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(mizukiPrefab, rowMizuki);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnMizuki("01_Mizuki_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizuki("02_Mizuki_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnMizuki("03_Mizuki_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnMizuki("04_Mizuki_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnMizuki("05_Mizuki_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnMizuki("06_Mizuki_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 10 (z = -23.8): HazelSchool (灰泽满 · 原设校服) ---
+            var rowHazelSchool = new GameObject("Row10_HazelSchool").transform;
+            rowHazelSchool.SetParent(zoneChars.transform, false);
+            rowHazelSchool.localPosition = new Vector3(0f, 0f, -23.8f);
+
+            var rawHazelSchool = BuildOrLoadRawTripoCharacterModel("HazelSchool");
+            if (rawHazelSchool != null)
+            {
+                var rawRoot = new GameObject("00_HazelSchool_RawTripo_1.18m");
+                rawRoot.transform.SetParent(rowHazelSchool, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawHazelSchool.model, rawRoot.transform);
+                vis.name = "Visuals";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                vis.transform.localScale = Vector3.one * 1.18f;
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * 1.18f;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawHazelSchool.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var hazelSchoolPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_HazelSchool.prefab");
+            if (hazelSchoolPrefab != null)
+            {
+                void SpawnHazelSchool(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(hazelSchoolPrefab, rowHazelSchool);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnHazelSchool("01_HazelSchool_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelSchool("02_HazelSchool_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnHazelSchool("03_HazelSchool_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnHazelSchool("04_HazelSchool_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnHazelSchool("05_HazelSchool_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnHazelSchool("06_HazelSchool_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 11 (z = -26.4): Liko (莉蔻 · 27期 · 不戴帽黑橙兔耳 + 外星胡萝卜汁手枪) ---
+            var rowLiko = new GameObject("Row11_Liko").transform;
+            rowLiko.SetParent(zoneChars.transform, false);
+            rowLiko.localPosition = new Vector3(0f, 0f, -26.4f);
+
+            var rawLiko = BuildOrLoadRawTripoCharacterModel("Liko");
+            if (rawLiko != null)
+            {
+                var rawRoot = new GameObject("00_Liko_RawTripo_1.43m");
+                rawRoot.transform.SetParent(rowLiko, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawLiko.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                // Tripo Smart Mesh P2 raw OBJ (+X front) imports into Unity LH as -X front -> +90 Y faces +Z (matches PF_Unit_*).
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.43f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawLiko.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var likoPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Liko.prefab");
+            if (likoPrefab != null)
+            {
+                void SpawnLiko(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(likoPrefab, rowLiko);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnLiko("01_Liko_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnLiko("02_Liko_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnLiko("03_Liko_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnLiko("04_Liko_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnLiko("05_Liko_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnLiko("06_Liko_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 12 (z = -29.0): Kloa (克罗雅 · 27期 · 圣洁恶魔修女：双面长头巾 + 恶魔弯角 + 悬浮光环 + 12FPS小蝠翼 + 爱心尾) ---
+            var rowKloa = new GameObject("Row12_Kloa").transform;
+            rowKloa.SetParent(zoneChars.transform, false);
+            rowKloa.localPosition = new Vector3(0f, 0f, -29.0f);
+
+            var rawKloa = BuildOrLoadRawTripoCharacterModel("Kloa");
+            if (rawKloa != null)
+            {
+                var rawRoot = new GameObject("00_Kloa_RawTripo_1.42m");
+                rawRoot.transform.SetParent(rowKloa, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawKloa.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                // Tripo Smart Mesh P2 raw OBJ (+X front) imports into Unity LH as -X front -> +90 Y faces +Z (matches PF_Unit_*).
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.42f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawKloa.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var kloaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_Kloa.prefab");
+            if (kloaPrefab != null)
+            {
+                void SpawnKloa(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(kloaPrefab, rowKloa);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnKloa("01_Kloa_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnKloa("02_Kloa_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnKloa("03_Kloa_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnKloa("04_Kloa_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnKloa("05_Kloa_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnKloa("06_Kloa_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 13 (z = -31.6): KuonRei (久远澪 · SP隐藏 · 数字生命.exe 萌袖针织开衫水手服 + 无鞋白过膝袜) ---
+            var rowKuonRei = new GameObject("Row13_KuonRei").transform;
+            rowKuonRei.SetParent(zoneChars.transform, false);
+            rowKuonRei.localPosition = new Vector3(0f, 0f, -31.6f);
+
+            var rawKuonRei = BuildOrLoadRawTripoCharacterModel("KuonRei");
+            if (rawKuonRei != null)
+            {
+                var rawRoot = new GameObject("00_KuonRei_RawTripo_1.18m");
+                rawRoot.transform.SetParent(rowKuonRei, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawKuonRei.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.182f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawKuonRei.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var kuonReiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_KuonRei.prefab");
+            if (kuonReiPrefab != null)
+            {
+                void SpawnKuonRei(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(kuonReiPrefab, rowKuonRei);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnKuonRei("01_KuonRei_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnKuonRei("02_KuonRei_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnKuonRei("03_KuonRei_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnKuonRei("04_KuonRei_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnKuonRei("05_KuonRei_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnKuonRei("06_KuonRei_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
+            // --- Row 14 (z = -34.2): XiaoRei (小澪 · SP隐藏独立角色 · 奶白贝雷帽 + 鹅黄小书包 + 幼态方案A) ---
+            var rowXiaoRei = new GameObject("Row14_XiaoRei").transform;
+            rowXiaoRei.SetParent(zoneChars.transform, false);
+            rowXiaoRei.localPosition = new Vector3(0f, 0f, -34.2f);
+
+            var rawXiaoRei = BuildOrLoadRawTripoCharacterModel("XiaoRei");
+            if (rawXiaoRei != null)
+            {
+                var rawRoot = new GameObject("00_XiaoRei_RawTripo_1.25m");
+                rawRoot.transform.SetParent(rowXiaoRei, false);
+                rawRoot.transform.SetLocalPositionAndRotation(new Vector3(-3.75f, 0f, 0f), Quaternion.Euler(0f, 180f, 0f));
+                var vis = (GameObject)PrefabUtility.InstantiatePrefab(rawXiaoRei.model, rawRoot.transform);
+                vis.name = "RawVisual";
+                vis.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+                var b = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasB = false;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!hasB) { b = mr.bounds; hasB = true; }
+                    else b.Encapsulate(mr.bounds);
+                }
+                float scale = (hasB && b.size.y > 0.001f) ? (1.249f / b.size.y) : 1f;
+                vis.transform.localScale = Vector3.one * scale;
+                vis.transform.localPosition = new Vector3(0f, hasB ? -b.min.y * scale : 0f, 0f);
+                var policy = vis.AddComponent<PixelPolicyNode>();
+                policy.positionMode = PixelPositionMode.SnapToCameraGrid;
+                policy.rotationMode = PixelRotationMode.Quantized16Dir;
+                policy.scaleMode = PixelScaleMode.Fixed;
+                policy.fixedScale = Vector3.one * scale;
+                foreach (var mr in vis.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    int cnt = mf != null && mf.sharedMesh != null ? mf.sharedMesh.subMeshCount : 1;
+                    var arr = new Material[cnt];
+                    for (int s = 0; s < cnt; s++) arr[s] = rawXiaoRei.material;
+                    mr.sharedMaterials = arr;
+                }
+            }
+
+            var xiaoReiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/Characters/PF_Unit_XiaoRei.prefab");
+            if (xiaoReiPrefab != null)
+            {
+                void SpawnXiaoRei(string slotName, float x, float yaw, ChibiRigPose pose, ChibiExpression expr, bool turntable = false)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(xiaoReiPrefab, rowXiaoRei);
+                    inst.name = slotName;
+                    inst.transform.SetLocalPositionAndRotation(new Vector3(x, 0f, 0f), Quaternion.Euler(0f, yaw, 0f));
+                    var rig = inst.GetComponent<ChibiArticulatedRig>();
+                    if (rig != null) rig.SetShowcaseDefaults(pose, expr, detectWalk: false);
+                    if (turntable)
+                    {
+                        var tt = inst.AddComponent<PixelCharacterTurntable>();
+                        tt.snapStepDegrees = 22.5f;
+                        tt.holdTicksPerStep = 6;
+                    }
+                }
+
+                SpawnXiaoRei("01_XiaoRei_Articulated_Idle",        -2.25f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnXiaoRei("02_XiaoRei_Articulated_Walk",        -0.75f, 150f, ChibiRigPose.Walk,  ChibiExpression.Battle);
+                SpawnXiaoRei("03_XiaoRei_Articulated_Happy",        0.75f, 180f, ChibiRigPose.Happy, ChibiExpression.Happy);
+                SpawnXiaoRei("04_XiaoRei_Articulated_Back",         2.25f,   0f, ChibiRigPose.Idle,  ChibiExpression.Idle);
+                SpawnXiaoRei("05_XiaoRei_Articulated_Turntable16D", 3.75f, 180f, ChibiRigPose.Idle,  ChibiExpression.Idle, turntable: true);
+                SpawnXiaoRei("06_XiaoRei_WeaponShowcase",           5.25f, 180f, ChibiRigPose.WeaponShowcase, ChibiExpression.Idle);
+            }
+
             // =========================================================================
             // ZONE 2: FANS & MONSTERS (34, 0, 0) — Cosmic Cats + Chlorophyll + PinkAxolotl (Adult / Baby / HatchEgg)!
             // =========================================================================
             var zoneFans = MakeZoneRoot("Zone2_FansAndMonsters", new Vector3(fansZoneX, 0f, 0f));
-            AddFloorBox(zoneFans.transform, "FansFloor_Unified", new Vector3(0f, -0.14f, -5.2f), new Vector3(16f, 0.28f, 24f), studioFloorMat);
+            AddFloorBox(zoneFans.transform, "FansFloor_Unified", new Vector3(0f, -0.14f, -23.5f), new Vector3(16f, 0.28f, 64f), studioFloorMat);
             AddFloorBox(zoneFans.transform, "FansMotionTrack_Checker", new Vector3(0f, 0.003f, 3.6f), new Vector3(12f, 0.006f, 2.0f), checkerMat);
 
             // Cleanly retire legacy pre-Tripo stage Cosmic Cats (now replaced by live Tripo Solid-Jelly MatCap prefabs!)
@@ -771,6 +1283,358 @@ namespace Chu2uDungeon.Editor
             SpawnShowcasePinkAxolotl("31_PinkAxolotl_Adult_Ref_BigGrin",      "Adult_SakuraPink",   new Vector3( 3.4f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.BigGrin, false, false, 0.0f);
             SpawnShowcasePinkAxolotl("32_PinkAxolotl_Adult_Ref_Shy",          "Adult_SakuraPink",   new Vector3( 4.8f, 0.01f, -13.8f), 180f, 1.0f,  PinkAxolotlPixelMotion.MotionType.IdleSquashBreath, PinkAxolotlExpression.Shy,     false, false, 0.0f);
 
+            // Lvdong (绿冻 · 灰泽满标志性翡翠果冻兔子 + 头顶奶油樱桃小蛋糕) Showcase Rows (Row 6 & Row 7 in Zone 2)
+            var lvdongOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Lvdong_EmeraldMint_Outline00.mat");
+            void SpawnShowcaseLvdong(
+                string slotName, string variant, Vector3 localPos, float yaw, float scaleMul,
+                LvdongPixelMotion.MotionType motionType, LvdongExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material jellyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/PF_Mascot_Lvdong_{variant}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var lm = inst.GetComponent<LvdongPixelMotion>();
+                if (lm != null)
+                {
+                    lm.motion = motionType;
+                    lm.defaultExpression = expr;
+                    lm.enableEmotionFx = emotionFx;
+                    lm.autoBlink = autoBlink;
+                    lm.baseYaw = 0f;
+                    lm.phaseOffset = phase;
+                }
+
+                if (jellyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        string n = mr.gameObject.name;
+                        if (n == "ContactShadow" || n == "Part_CrownCake" || n == "Part_FacePlate" || n == "Part_EmotionFX") continue;
+                        if (lm != null && (mr == lm.facePlateRenderer || mr == lm.emotionFxRenderer)) continue;
+                        if (lm != null && lm.crownCakePivot != null && mr.transform.IsChildOf(lm.crownCakePivot)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = jellyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 6 (z = -16.8): Core Lvdong Showcase (JellyJiggle + FX / PatrolBounce / YuzuSoda Victory / 16D Turntable / Back View / Outline 0.00 Compare)
+            SpawnShowcaseLvdong("33_Lvdong_Emerald_JellyJiggle",  "EmeraldMint",     new Vector3(-4.5f, 0.01f, -16.8f), 180f, 1.0f, LvdongPixelMotion.MotionType.JellyJiggle,      LvdongExpression.Idle,      true,  true,  0.0f);
+            SpawnShowcaseLvdong("34_Lvdong_Emerald_Bounce",       "EmeraldMint",     new Vector3(-2.7f, 0.01f, -16.8f), 180f, 1.0f, LvdongPixelMotion.MotionType.PatrolBounce,     LvdongExpression.Happy,     false, true,  0.3f);
+            SpawnShowcaseLvdong("35_Lvdong_YuzuSoda_Victory",     "YuzuSoda",        new Vector3(-0.9f, 0.01f, -16.8f), 180f, 1.0f, LvdongPixelMotion.MotionType.VictoryCheer,     LvdongExpression.Happy,     true,  true,  0.5f);
+            SpawnShowcaseLvdong("36_Lvdong_Emerald_Turn16D",      "EmeraldMint",     new Vector3( 0.9f, 0.01f, -16.8f), 180f, 1.0f, LvdongPixelMotion.MotionType.TurntableSpin,    LvdongExpression.Idle,      false, true,  0.2f);
+            SpawnShowcaseLvdong("37_Lvdong_Emerald_Back",         "EmeraldMint",     new Vector3( 2.7f, 0.01f, -16.8f),   0f, 1.0f, LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Idle,      false, true,  0.0f);
+            SpawnShowcaseLvdong("38_Lvdong_Outline00_Cmp",        "EmeraldMint",     new Vector3( 4.5f, 0.01f, -16.8f), 180f, 1.0f, LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Idle,      false, true,  0.4f, lvdongOutline00Mat);
+
+            // Row 7 (z = -19.8): 1.60x BerryGelatoBoss AttackLunge + Comedic HitSquashFlat (lvdong_05!) + Expression Reference Quartet!
+            SpawnShowcaseLvdong("39_Lvdong_BerryBoss_160x",       "BerryGelatoBoss", new Vector3(-4.2f, 0.01f, -19.8f), 180f, 1.60f, LvdongPixelMotion.MotionType.AttackLunge,      LvdongExpression.Battle,    false, true,  0.0f);
+            SpawnShowcaseLvdong("40_Lvdong_HitSquashFlat",        "EmeraldMint",     new Vector3(-1.8f, 0.01f, -19.8f), 180f, 1.0f,  LvdongPixelMotion.MotionType.HitSquashFlat,    LvdongExpression.Hurt,      false, false, 0.0f);
+            SpawnShowcaseLvdong("41_Lvdong_Ref_Idle",             "EmeraldMint",     new Vector3( 0.0f, 0.01f, -19.8f), 180f, 1.0f,  LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Idle,      false, false, 0.0f);
+            SpawnShowcaseLvdong("42_Lvdong_Ref_Happy",            "EmeraldMint",     new Vector3( 1.6f, 0.01f, -19.8f), 180f, 1.0f,  LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Happy,     false, false, 0.0f);
+            SpawnShowcaseLvdong("43_Lvdong_Ref_Surprised",        "EmeraldMint",     new Vector3( 3.2f, 0.01f, -19.8f), 180f, 1.0f,  LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Surprised, false, false, 0.0f);
+            SpawnShowcaseLvdong("44_Lvdong_Ref_Excited",          "EmeraldMint",     new Vector3( 4.8f, 0.01f, -19.8f), 180f, 1.0f,  LvdongPixelMotion.MotionType.IdleSquashBreath, LvdongExpression.Excited,   false, false, 0.0f);
+
+            // Manqu (满区 · 灰泽满标志性奶油分节蛆 · 小号迷你 / 大号叠叠 / 巨满区 Boss) Showcase Rows (Row 8 & Row 9 in Zone 2)
+            var manquOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Manqu_Standard_Outline00.mat");
+            void SpawnShowcaseManqu(
+                string slotName, string prefabStem, Vector3 localPos, float yaw, float scaleMul,
+                ManquPixelMotion.MotionType motionType, ManquExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/PF_Mascot_Manqu_{prefabStem}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var mm = inst.GetComponent<ManquPixelMotion>();
+                if (mm != null)
+                {
+                    mm.motion = motionType;
+                    mm.defaultExpression = expr;
+                    mm.enableEmotionFx = emotionFx;
+                    mm.autoBlink = autoBlink;
+                    mm.baseYaw = 0f;
+                    mm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (mm != null && (mr == mm.facePlateRenderer || mr == mm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 8 (z = -22.8): Size Contrast Trio (Small / Large / Giant Boss side-by-side!) + MintCream Crawl + 16D Turntable + Back View
+            SpawnShowcaseManqu("45_Manqu_Small_Standard_Happy",   "Small_Standard",   new Vector3(-4.5f, 0.01f, -22.8f), 180f, 1.0f, ManquPixelMotion.MotionType.HappyHopAndWiggle, ManquExpression.Idle,   true,  true,  0.0f);
+            SpawnShowcaseManqu("46_Manqu_Large_Standard_Sway",    "Large_Standard",   new Vector3(-2.7f, 0.01f, -22.8f), 180f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.Idle,   false, true,  0.25f);
+            SpawnShowcaseManqu("47_Manqu_Giant_CherryBoss_Slam",  "Giant_CherryBoss", new Vector3(-0.7f, 0.01f, -22.8f), 180f, 1.0f, ManquPixelMotion.MotionType.HeadbuttSlam,      ManquExpression.Smug,   false, true,  0.0f);
+            SpawnShowcaseManqu("48_Manqu_Small_MintCream_Crawl",  "Small_MintCream",  new Vector3( 1.3f, 0.01f, -22.8f), 180f, 1.0f, ManquPixelMotion.MotionType.PatrolCrawl,       ManquExpression.Idle,   false, true,  0.4f);
+            SpawnShowcaseManqu("49_Manqu_Large_Standard_Turn16D", "Large_Standard",   new Vector3( 3.1f, 0.01f, -22.8f), 180f, 1.0f, ManquPixelMotion.MotionType.TurntableSpin,     ManquExpression.Idle,   false, true,  0.2f);
+            SpawnShowcaseManqu("50_Manqu_Small_Standard_Back",    "Small_Standard",   new Vector3( 4.8f, 0.01f, -22.8f),   0f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.Idle,   false, true,  0.0f);
+
+            // Row 9 (z = -25.8): CrySquashBounce (manqu_08!) + ShadowInk Enemy + Expression Reference Quartet + Outline 0.00 Compare
+            SpawnShowcaseManqu("51_Manqu_Large_CrySquash_Live",   "Large_Standard",   new Vector3(-4.5f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.CrySquashBounce,   ManquExpression.Cry,    true,  false, 0.0f);
+            SpawnShowcaseManqu("52_Manqu_Small_ShadowInk_Smug",   "Small_ShadowInk",  new Vector3(-2.7f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.HeadbuttSlam,      ManquExpression.Smug,   false, true,  0.3f);
+            SpawnShowcaseManqu("53_Manqu_Small_Ref_IdleClosed",   "Small_Standard",   new Vector3(-0.9f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.Idle,   false, false, 0.0f);
+            SpawnShowcaseManqu("54_Manqu_Small_Ref_HappyD",       "Small_Standard",   new Vector3( 0.9f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.HappyD, false, false, 0.0f);
+            SpawnShowcaseManqu("55_Manqu_Large_Ref_Cry",          "Large_Standard",   new Vector3( 2.7f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.Cry,    true,  false, 0.0f);
+            SpawnShowcaseManqu("56_Manqu_Small_Outline00_Cmp",    "Small_Standard",   new Vector3( 4.5f, 0.01f, -25.8f), 180f, 1.0f, ManquPixelMotion.MotionType.IdleWiggleBreath,  ManquExpression.HappyXD,false, false, 0.0f, manquOutline00Mat);
+
+            // Xiaobotu (小博兔 · 弥月标志性迷你站立小白兔 · 默认博士帽 + 魔女帽变体并排展示!) Showcase Rows (Row 10 & Row 11 in Zone 2)
+            var xiaobotuOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Xiaobotu_Standard_Outline00.mat");
+            void SpawnShowcaseXiaobotu(
+                string slotName, string prefabName, Vector3 localPos, float yaw, float scaleMul,
+                XiaobotuPixelMotion.MotionType motionType, XiaobotuExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/{prefabName}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var xm = inst.GetComponent<XiaobotuPixelMotion>();
+                if (xm != null)
+                {
+                    xm.motion = motionType;
+                    xm.defaultExpression = expr;
+                    xm.enableEmotionFx = emotionFx;
+                    xm.autoBlink = autoBlink;
+                    xm.baseYaw = 0f;
+                    xm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (xm != null && (mr == xm.facePlateRenderer || mr == xm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 10 (z = -28.8): Xiaobotu (DocCap) & Xiaobotu_Witch Side-by-Side Core Showcase + PatrolHop / VictoryCheer / 16D Turntable / Dual Backs!
+            SpawnShowcaseXiaobotu("57_Xiaobotu_DocCap_Idle",    "PF_Mascot_Xiaobotu",       new Vector3(-4.5f, 0.01f, -28.8f), 180f, 1.0f, XiaobotuPixelMotion.MotionType.IdleSquashBreath, XiaobotuExpression.Idle,   false, true,  0.0f);
+            SpawnShowcaseXiaobotu("58_Xiaobotu_Witch_Idle",     "PF_Mascot_Xiaobotu_Witch", new Vector3(-3.0f, 0.01f, -28.8f), 180f, 1.0f, XiaobotuPixelMotion.MotionType.IdleSquashBreath, XiaobotuExpression.Idle,   false, true,  0.25f);
+            SpawnShowcaseXiaobotu("59_Xiaobotu_DocCap_Hop",     "PF_Mascot_Xiaobotu",       new Vector3(-1.2f, 0.01f, -28.8f), 180f, 1.0f, XiaobotuPixelMotion.MotionType.PatrolHop,        XiaobotuExpression.Idle,   false, true,  0.4f);
+            SpawnShowcaseXiaobotu("60_Xiaobotu_Witch_Victory",  "PF_Mascot_Xiaobotu_Witch", new Vector3( 0.6f, 0.01f, -28.8f), 180f, 1.0f, XiaobotuPixelMotion.MotionType.VictoryCheer,     XiaobotuExpression.Happy,  true,  false, 0.1f);
+            SpawnShowcaseXiaobotu("61_Xiaobotu_Witch_Turn16D",  "PF_Mascot_Xiaobotu_Witch", new Vector3( 2.3f, 0.01f, -28.8f), 180f, 1.0f, XiaobotuPixelMotion.MotionType.TurntableSpin,    XiaobotuExpression.Idle,   false, true,  0.2f);
+            SpawnShowcaseXiaobotu("62_Xiaobotu_DocCap_Back",    "PF_Mascot_Xiaobotu",       new Vector3( 3.7f, 0.01f, -28.8f),   0f, 1.0f, XiaobotuPixelMotion.MotionType.IdleSquashBreath, XiaobotuExpression.Idle,   false, true,  0.0f);
+            SpawnShowcaseXiaobotu("63_Xiaobotu_Witch_Back",     "PF_Mascot_Xiaobotu_Witch", new Vector3( 5.0f, 0.01f, -28.8f),   0f, 1.0f, XiaobotuPixelMotion.MotionType.IdleSquashBreath, XiaobotuExpression.Idle,   false, true,  0.0f);
+
+            // Row 11 (z = -31.8): 1.60x StarlightBoss + AttackHeadbutt + HitSquashBounce + Expression Quartet (Happy / Surprised / Pout / Dizzy + Outline 0.00 Compare)
+            SpawnShowcaseXiaobotu("64_Xiaobotu_Witch_Boss160x", "PF_Mascot_Xiaobotu_Witch_StarlightBoss", new Vector3(-4.4f, 0.01f, -31.8f), 180f, 1.60f, XiaobotuPixelMotion.MotionType.AttackHeadbutt,  XiaobotuExpression.Battle,    false, true,  0.0f);
+            SpawnShowcaseXiaobotu("65_Xiaobotu_DocCap_Headbutt","PF_Mascot_Xiaobotu",                     new Vector3(-2.4f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.AttackHeadbutt,  XiaobotuExpression.Battle,    false, true,  0.3f);
+            SpawnShowcaseXiaobotu("66_Xiaobotu_Witch_HitSquash","PF_Mascot_Xiaobotu_Witch",               new Vector3(-0.8f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.HitSquashBounce, XiaobotuExpression.Dizzy,     true,  false, 0.0f);
+            SpawnShowcaseXiaobotu("67_Xiaobotu_Ref_Happy",      "PF_Mascot_Xiaobotu",                     new Vector3( 0.8f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.IdleSquashBreath,XiaobotuExpression.Happy,     false, false, 0.0f);
+            SpawnShowcaseXiaobotu("68_Xiaobotu_Ref_Surprised",  "PF_Mascot_Xiaobotu_Witch",               new Vector3( 2.0f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.IdleSquashBreath,XiaobotuExpression.Surprised, false, false, 0.0f);
+            SpawnShowcaseXiaobotu("69_Xiaobotu_Ref_Pout",       "PF_Mascot_Xiaobotu",                     new Vector3( 3.2f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.IdleSquashBreath,XiaobotuExpression.Pout,      false, false, 0.0f);
+            SpawnShowcaseXiaobotu("70_Xiaobotu_Ref_Dizzy_00",   "PF_Mascot_Xiaobotu_Witch",               new Vector3( 4.6f, 0.01f, -31.8f), 180f, 1.0f,  XiaobotuPixelMotion.MotionType.IdleSquashBreath,XiaobotuExpression.Dizzy,     true,  false, 0.0f, xiaobotuOutline00Mat);
+
+            // Huluobo (胡萝卜 · 27期莉蔻 Liko 标志性蹲坐黑橙小兔 · 标准蹲坐 + 橙色大耳机彩蛋 + 双荧光棒打Call!) Showcase Rows (Row 12 & Row 13 in Zone 2)
+            var huluoboOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Huluobo_Standard_Outline00.mat");
+            void SpawnShowcaseHuluobo(
+                string slotName, string prefabName, Vector3 localPos, float yaw, float scaleMul,
+                HuluoboPixelMotion.MotionType motionType, HuluoboExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/{prefabName}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var hm = inst.GetComponent<HuluoboPixelMotion>();
+                if (hm != null)
+                {
+                    hm.motion = motionType;
+                    hm.defaultExpression = expr;
+                    hm.enableEmotionFx = emotionFx;
+                    hm.autoBlink = autoBlink;
+                    hm.baseYaw = 0f;
+                    hm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (hm != null && (mr == hm.facePlateRenderer || mr == hm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 12 (z = -34.8): Standard Idle + Headphones Groove + CheerGlowsticks + PatrolHop + 16D Turntable + Dual Backs!
+            SpawnShowcaseHuluobo("71_Huluobo_Standard_Idle",     "PF_Mascot_Huluobo",            new Vector3(-4.5f, 0.01f, -34.8f), 180f, 1.0f, HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Idle,      false, true,  0.0f);
+            SpawnShowcaseHuluobo("72_Huluobo_Headphones_Groove", "PF_Mascot_Huluobo_Headphones", new Vector3(-3.0f, 0.01f, -34.8f), 180f, 1.0f, HuluoboPixelMotion.MotionType.HeadphonesGroove, HuluoboExpression.CozySmile, true,  false, 0.2f);
+            SpawnShowcaseHuluobo("73_Huluobo_CheerGlowsticks",   "PF_Mascot_Huluobo",            new Vector3(-1.3f, 0.01f, -34.8f), 180f, 1.0f, HuluoboPixelMotion.MotionType.CheerGlowsticks,  HuluoboExpression.Cheer,     true,  false, 0.1f);
+            SpawnShowcaseHuluobo("74_Huluobo_PatrolHop",         "PF_Mascot_Huluobo",            new Vector3( 0.5f, 0.01f, -34.8f), 180f, 1.0f, HuluoboPixelMotion.MotionType.PatrolHop,        HuluoboExpression.Idle,      false, true,  0.35f);
+            SpawnShowcaseHuluobo("75_Huluobo_Turn16D",           "PF_Mascot_Huluobo",            new Vector3( 2.2f, 0.01f, -34.8f), 180f, 1.0f, HuluoboPixelMotion.MotionType.TurntableSpin,    HuluoboExpression.Idle,      false, true,  0.15f);
+            SpawnShowcaseHuluobo("76_Huluobo_Standard_Back",     "PF_Mascot_Huluobo",            new Vector3( 3.6f, 0.01f, -34.8f),   0f, 1.0f, HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Idle,      false, true,  0.0f);
+            SpawnShowcaseHuluobo("77_Huluobo_Headphones_Back",   "PF_Mascot_Huluobo_Headphones", new Vector3( 5.0f, 0.01f, -34.8f),   0f, 1.0f, HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.CozySmile, false, false, 0.0f);
+
+            // Row 13 (z = -37.8): 1.60x CarrotBoss AngryHeadbutt + CryShiver (T_T) + HappyBounce (>▽<) + Expression Quartet (Cozy / Gaming / Omega / Outline 0.00 Compare)
+            SpawnShowcaseHuluobo("78_Huluobo_CarrotBoss_160x",   "PF_Mascot_Huluobo_CarrotBoss", new Vector3(-4.4f, 0.01f, -37.8f), 180f, 1.60f, HuluoboPixelMotion.MotionType.AngryHeadbutt,    HuluoboExpression.Angry,     false, false, 0.0f);
+            SpawnShowcaseHuluobo("79_Huluobo_CryShiver_Live",    "PF_Mascot_Huluobo",            new Vector3(-2.3f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.CryShiver,        HuluoboExpression.Cry,       false, false, 0.2f);
+            SpawnShowcaseHuluobo("80_Huluobo_HappyBounce_Live",  "PF_Mascot_Huluobo",            new Vector3(-0.7f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.HappyBounce,      HuluoboExpression.HappyXD,   true,  false, 0.0f);
+            SpawnShowcaseHuluobo("81_Huluobo_Ref_Angry",         "PF_Mascot_Huluobo",            new Vector3( 0.8f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Angry,     false, false, 0.0f);
+            SpawnShowcaseHuluobo("82_Huluobo_Ref_Gaming",        "PF_Mascot_Huluobo_Headphones", new Vector3( 2.1f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Gaming,    false, true,  0.0f);
+            SpawnShowcaseHuluobo("83_Huluobo_Ref_Omega",         "PF_Mascot_Huluobo",            new Vector3( 3.4f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Omega,     false, false, 0.0f);
+            SpawnShowcaseHuluobo("84_Huluobo_Outline00_Cmp",     "PF_Mascot_Huluobo",            new Vector3( 4.8f, 0.01f, -37.8f), 180f, 1.0f,  HuluoboPixelMotion.MotionType.IdleSquashBreath, HuluoboExpression.Idle,      false, false, 0.0f, huluoboOutline00Mat);
+
+            // Yatuanzi (雅团子 · 27期克罗雅 Kloa 标志性浮空恶魔球 · 6色变体 + 1.55x GiantBoss + 12 FPS 扑扇悬空!) Showcase Rows (Row 14 & Row 15 in Zone 2)
+            var yatuanziOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Yatuanzi_Black_Outline00.mat");
+            void SpawnShowcaseYatuanzi(
+                string slotName, string prefabName, Vector3 localPos, float yaw, float scaleMul,
+                YatuanziPixelMotion.MotionType motionType, YatuanziExpression expr,
+                bool emotionFx = false, bool turboFlap = false, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/{prefabName}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var ym = inst.GetComponent<YatuanziPixelMotion>();
+                if (ym != null)
+                {
+                    ym.motion = motionType;
+                    ym.defaultExpression = expr;
+                    ym.enableEmotionFx = emotionFx;
+                    ym.turboFlap = turboFlap;
+                    ym.baseYaw = 0f;
+                    ym.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (ym != null && (mr == ym.facePlateRenderer || mr == ym.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 14 (z = -40.8): 6-Color Flock Lineup (Black / Pink / White / Mint FlyPatrol / Lavender Victory / 16D Turntable / Back View!)
+            SpawnShowcaseYatuanzi("85_Yatuanzi_Black_HoverSmug",     "PF_Mascot_Yatuanzi_Black",     new Vector3(-4.5f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.HoverSmug,     YatuanziExpression.SmugDefault,    false, false, 0.0f);
+            SpawnShowcaseYatuanzi("86_Yatuanzi_Pink_GloatSpin",      "PF_Mascot_Yatuanzi_Pink",      new Vector3(-3.0f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.GloatSpin,     YatuanziExpression.SmugDefault,    true,  false, 0.2f);
+            SpawnShowcaseYatuanzi("87_Yatuanzi_White_FakeInnocent",  "PF_Mascot_Yatuanzi_White",     new Vector3(-1.5f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.HoverSmug,     YatuanziExpression.FakeInnocent,   false, false, 0.4f);
+            SpawnShowcaseYatuanzi("88_Yatuanzi_Mint_FlyPatrol",      "PF_Mascot_Yatuanzi_Mint",      new Vector3( 0.2f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.FlyPatrol,     YatuanziExpression.SchemingSquint, false, false, 0.1f);
+            SpawnShowcaseYatuanzi("89_Yatuanzi_Lavender_VictoryFlap","PF_Mascot_Yatuanzi_Lavender",  new Vector3( 1.9f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.VictoryFlap,   YatuanziExpression.EvilGrin,       true,  false, 0.3f);
+            SpawnShowcaseYatuanzi("90_Yatuanzi_Black_Turn16D",       "PF_Mascot_Yatuanzi_Black",     new Vector3( 3.4f, 0.01f, -40.8f), 180f, 1.0f, YatuanziPixelMotion.MotionType.TurntableSpin, YatuanziExpression.SmugDefault,    false, false, 0.25f);
+            SpawnShowcaseYatuanzi("91_Yatuanzi_Black_Back",          "PF_Mascot_Yatuanzi_Black",     new Vector3( 4.8f, 0.01f, -40.8f),   0f, 1.0f, YatuanziPixelMotion.MotionType.HoverSmug,     YatuanziExpression.SmugDefault,    false, false, 0.0f);
+
+            // Row 15 (z = -43.8): 1.55x GiantBoss DiveHeadbutt + HitBounce + Lemon Gloat + Expression Reference Trio + Outline 0.00 Compare!
+            SpawnShowcaseYatuanzi("92_Yatuanzi_GiantBoss_155x",      "PF_Mascot_Yatuanzi_GiantBoss", new Vector3(-4.4f, 0.01f, -43.8f), 180f, 1.55f, YatuanziPixelMotion.MotionType.DiveHeadbutt, YatuanziExpression.AngryHiss,      false, false, 0.0f);
+            SpawnShowcaseYatuanzi("93_Yatuanzi_Pink_HitBounce",      "PF_Mascot_Yatuanzi_Pink",      new Vector3(-2.3f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HitBounce,    YatuanziExpression.HurtDizzy,      true,  false, 0.0f);
+            SpawnShowcaseYatuanzi("94_Yatuanzi_Lemon_GloatLaugh",    "PF_Mascot_Yatuanzi_Lemon",     new Vector3(-0.7f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HoverSmug,    YatuanziExpression.GloatLaugh,     false, true,  0.15f);
+            SpawnShowcaseYatuanzi("95_Yatuanzi_Ref_EvilGrin",        "PF_Mascot_Yatuanzi_Black",     new Vector3( 0.8f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HoverSmug,    YatuanziExpression.EvilGrin,       false, false, 0.0f);
+            SpawnShowcaseYatuanzi("96_Yatuanzi_Ref_ShockedCaught",   "PF_Mascot_Yatuanzi_Pink",      new Vector3( 2.1f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HoverSmug,    YatuanziExpression.ShockedCaught,  false, false, 0.2f);
+            SpawnShowcaseYatuanzi("97_Yatuanzi_Ref_AngryHiss",       "PF_Mascot_Yatuanzi_Black",     new Vector3( 3.4f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HoverSmug,    YatuanziExpression.AngryHiss,      false, false, 0.4f);
+            SpawnShowcaseYatuanzi("98_Yatuanzi_Outline00_Cmp",       "PF_Mascot_Yatuanzi_Black",     new Vector3( 4.8f, 0.01f, -43.8f), 180f, 1.0f,  YatuanziPixelMotion.MotionType.HoverSmug,    YatuanziExpression.SmugDefault,    false, false, 0.0f, yatuanziOutline00Mat);
+
+            // Lingjuli (澪拒离 · SP 久远澪 KuonRei 粉丝形象：棕耳蓝项圈小白猫 + 毛茸茸小白狗变种并排展示!) Showcase Rows (Row 16 & Row 17 in Zone 2)
+            var lingjuliOutline00Mat = AssetDatabase.LoadAssetAtPath<Material>($"{Root}Art/Palettes/M_Lingjuli_Standard_Outline00.mat");
+            void SpawnShowcaseLingjuli(
+                string slotName, string prefabName, Vector3 localPos, float yaw, float scaleMul,
+                LingjuliPixelMotion.MotionType motionType, LingjuliExpression expr,
+                bool emotionFx = false, bool autoBlink = true, float phase = 0f, Material bodyOverrideMat = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}Prefabs/Companions/{prefabName}.prefab");
+                if (prefab == null) return;
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, zoneFans.transform);
+                inst.name = slotName;
+                inst.transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, yaw, 0f));
+                inst.transform.localScale = Vector3.one * scaleMul;
+
+                var bounce = inst.GetComponent<Chu2uDungeon.Presentation.ProceduralBounceMotion>();
+                if (bounce != null) bounce.enabled = false;
+
+                var lm = inst.GetComponent<LingjuliPixelMotion>();
+                if (lm != null)
+                {
+                    lm.motion = motionType;
+                    lm.defaultExpression = expr;
+                    lm.enableEmotionFx = emotionFx;
+                    lm.autoBlink = autoBlink;
+                    lm.baseYaw = 0f;
+                    lm.phaseOffset = phase;
+                }
+
+                if (bodyOverrideMat != null)
+                {
+                    foreach (var mr in inst.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (mr.gameObject.name == "ContactShadow") continue;
+                        if (lm != null && (mr == lm.facePlateRenderer || mr == lm.emotionFxRenderer)) continue;
+                        var slots = new Material[mr.sharedMaterials.Length];
+                        for (int s = 0; s < slots.Length; s++) slots[s] = bodyOverrideMat;
+                        mr.sharedMaterials = slots;
+                    }
+                }
+            }
+
+            // Row 16 (z = -46.8): Cat & Dog Side-by-Side Core Showcase + HappyNuzzle (Cyan Heart 0/1 FX) + PatrolScamper + SleepyCurl + 16D Turntable + Dual Backs!
+            SpawnShowcaseLingjuli("99_Lingjuli_Cat_Idle",         "PF_Mascot_Lingjuli",     new Vector3(-4.5f, 0.01f, -46.8f), 180f, 1.0f, LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Idle,   false, true,  0.0f);
+            SpawnShowcaseLingjuli("100_Lingjuli_Dog_Idle",        "PF_Mascot_Lingjuli_Dog", new Vector3(-3.0f, 0.01f, -46.8f), 180f, 1.0f, LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Idle,   false, true,  0.25f);
+            SpawnShowcaseLingjuli("101_Lingjuli_Cat_HappyNuzzle", "PF_Mascot_Lingjuli",     new Vector3(-1.3f, 0.01f, -46.8f), 180f, 1.0f, LingjuliPixelMotion.MotionType.HappyNuzzle,    LingjuliExpression.Wink,   true,  false, 0.1f);
+            SpawnShowcaseLingjuli("102_Lingjuli_Dog_Scamper",     "PF_Mascot_Lingjuli_Dog", new Vector3( 0.5f, 0.01f, -46.8f), 180f, 1.0f, LingjuliPixelMotion.MotionType.PatrolScamper,  LingjuliExpression.Idle,   false, true,  0.35f);
+            SpawnShowcaseLingjuli("103_Lingjuli_Cat_Turn16D",     "PF_Mascot_Lingjuli",     new Vector3( 2.2f, 0.01f, -46.8f), 180f, 1.0f, LingjuliPixelMotion.MotionType.TurntableSpin,  LingjuliExpression.Wink,   false, true,  0.15f);
+            SpawnShowcaseLingjuli("104_Lingjuli_Cat_Back",        "PF_Mascot_Lingjuli",     new Vector3( 3.6f, 0.01f, -46.8f),   0f, 1.0f, LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Idle,   false, true,  0.0f);
+            SpawnShowcaseLingjuli("105_Lingjuli_Dog_Back",        "PF_Mascot_Lingjuli_Dog", new Vector3( 5.0f, 0.01f, -46.8f),   0f, 1.0f, LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Idle,   false, true,  0.0f);
+
+            // Row 17 (z = -49.8): 1.60x DigitalBoss AttackPounce + HitPuffSquash + SleepyCurl + Expression Showcase (Wink / Cry / Angry / Outline 0.00 Compare)
+            SpawnShowcaseLingjuli("106_Lingjuli_DigitalBoss_160x","PF_Mascot_Lingjuli_DigitalBoss", new Vector3(-4.4f, 0.01f, -49.8f), 180f, 1.60f, LingjuliPixelMotion.MotionType.AttackPounce,   LingjuliExpression.Angry,     false, false, 0.0f);
+            SpawnShowcaseLingjuli("107_Lingjuli_Cat_HitSquash",   "PF_Mascot_Lingjuli",             new Vector3(-2.3f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.HitPuffSquash,  LingjuliExpression.Dizzy,     true,  false, 0.1f);
+            SpawnShowcaseLingjuli("108_Lingjuli_Dog_SleepyCurl",  "PF_Mascot_Lingjuli_Dog",         new Vector3(-0.7f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.SleepyCurl,     LingjuliExpression.Sleepy,    true,  false, 0.0f);
+            SpawnShowcaseLingjuli("109_Lingjuli_Cat_Ref_Wink",    "PF_Mascot_Lingjuli",             new Vector3( 0.8f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Wink,      true,  false, 0.0f);
+            SpawnShowcaseLingjuli("110_Lingjuli_Dog_Ref_Happy",   "PF_Mascot_Lingjuli_Dog",         new Vector3( 2.1f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Happy,     false, false, 0.0f);
+            SpawnShowcaseLingjuli("111_Lingjuli_Cat_Ref_Cry",     "PF_Mascot_Lingjuli",             new Vector3( 3.4f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Cry,       false, false, 0.0f);
+            SpawnShowcaseLingjuli("112_Lingjuli_Dog_Outline00",   "PF_Mascot_Lingjuli_Dog",         new Vector3( 4.8f, 0.01f, -49.8f), 180f, 1.0f,  LingjuliPixelMotion.MotionType.IdleBreathWag,  LingjuliExpression.Idle,      false, false, 0.0f, lingjuliOutline00Mat);
+
             // Remove legacy single Chu2u from old stage center (now cleanly hosted as Row 1 in Zone 1!)
             var oldChu2u = stage.transform.Find("PF_Unit_Chu2u");
             if (oldChu2u != null) UnityEngine.Object.DestroyImmediate(oldChu2u.gameObject);
@@ -806,6 +1670,14 @@ namespace Chu2uDungeon.Editor
                 ("Buxianghuola",         "不响嚯啦",       TheaterCharacterCategory.SpHidden, buxianghuolaPrefab, "Theater_04_Buxianghuola",         new Vector3(0.45f, 0.35f,  -8.2f)),
                 ("Chu2uAlien",           "羽啾(外星人外套)", TheaterCharacterCategory.Streamer, chu2uAlienPrefab,   "Theater_05_Chu2uAlien",           new Vector3(0.45f, 0.35f, -10.8f)),
                 ("BuxianghuolaSwimsuit", "不响嚯啦(夏日)",   TheaterCharacterCategory.SpHidden, buxSwimPrefab,      "Theater_06_BuxianghuolaSwimsuit", new Vector3(0.45f, 0.35f, -13.4f)),
+                ("Hazel",                "灰泽满(海军风纪)", TheaterCharacterCategory.Streamer, hazelPrefab,        "Theater_07_Hazel",                new Vector3(0.45f, 0.35f, -16.0f)),
+                ("Izayoi",               "十六萤",           TheaterCharacterCategory.Streamer, izayoiPrefab,       "Theater_08_Izayoi",               new Vector3(0.45f, 0.35f, -18.6f)),
+                ("Mizuki",               "弥月",             TheaterCharacterCategory.Streamer, mizukiPrefab,       "Theater_09_Mizuki",               new Vector3(0.45f, 0.35f, -21.2f)),
+                ("HazelSchool",          "灰泽满",           TheaterCharacterCategory.Streamer, hazelSchoolPrefab,  "Theater_10_HazelSchool",          new Vector3(0.45f, 0.35f, -23.8f)),
+                ("Liko",                 "莉蔻",             TheaterCharacterCategory.Streamer, likoPrefab,         "Theater_11_Liko",                 new Vector3(0.45f, 0.35f, -26.4f)),
+                ("Kloa",                 "克罗雅",           TheaterCharacterCategory.Streamer, kloaPrefab,         "Theater_12_Kloa",                 new Vector3(0.45f, 0.35f, -29.0f)),
+                ("KuonRei",              "久远澪",           TheaterCharacterCategory.SpHidden, kuonReiPrefab,      "Theater_13_KuonRei",              new Vector3(0.45f, 0.35f, -31.6f)),
+                ("XiaoRei",              "小澪",             TheaterCharacterCategory.SpHidden, xiaoReiPrefab,      "Theater_14_XiaoRei",              new Vector3(0.45f, 0.35f, -34.2f)),
             };
             var theaterActors = new GameObject[theaterSpecs.Length];
             var theaterEntries = new TheaterCharacterEntry[theaterSpecs.Length];
@@ -839,9 +1711,47 @@ namespace Chu2uDungeon.Editor
             theaterCtrl.trackMode = TheaterPhysicsTrackMode.Stationary;
 
             // =========================================================================
-            // Wire HUD & Camera Director to the 4 Clean Zones!
+            // ZONE 5: FREE SANDBOX (-76, 0, 0) — 20m x 20m Studio Plaza + Catalog + Persistence
+            // =========================================================================
+            const float sandboxZoneX = -76f;
+            var zoneSandbox = MakeZoneRoot("Zone5_FreeSandbox", new Vector3(sandboxZoneX, 0f, 0f));
+            AddFloorBox(zoneSandbox.transform, "SandboxFloor_Unified", new Vector3(0f, -0.14f, 0f), new Vector3(20f, 0.28f, 20f), studioFloorMat);
+            // Hairline 20m x 20m perimeter border strips (no tall walls blocking overhead camera)
+            AddFloorBox(zoneSandbox.transform, "Border_North", new Vector3(0f, 0.003f,  10f), new Vector3(20.06f, 0.004f, 0.06f), dividerLineMat);
+            AddFloorBox(zoneSandbox.transform, "Border_South", new Vector3(0f, 0.003f, -10f), new Vector3(20.06f, 0.004f, 0.06f), dividerLineMat);
+            AddFloorBox(zoneSandbox.transform, "Border_East",  new Vector3( 10f, 0.003f, 0f), new Vector3(0.06f, 0.004f, 20.06f), dividerLineMat);
+            AddFloorBox(zoneSandbox.transform, "Border_West",  new Vector3(-10f, 0.003f, 0f), new Vector3(0.06f, 0.004f, 20.06f), dividerLineMat);
+
+            var gridOverlayGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            gridOverlayGo.name = "SandboxGridOverlay";
+            gridOverlayGo.transform.SetParent(zoneSandbox.transform, false);
+            gridOverlayGo.transform.localPosition = new Vector3(0f, 0.006f, 0f);
+            gridOverlayGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            gridOverlayGo.transform.localScale = new Vector3(20f, 20f, 1f);
+            UnityEngine.Object.DestroyImmediate(gridOverlayGo.GetComponent<Collider>());
+            var gridRenderer = gridOverlayGo.GetComponent<MeshRenderer>();
+            gridRenderer.sharedMaterial = BuildOrLoadSandboxGridMaterial();
+            gridRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            gridRenderer.receiveShadows = false;
+
+            var sandboxCatalog = SandboxCatalogBuilder.BuildOrUpdateCatalog();
+            var showcasePresetAsset = SandboxCatalogBuilder.BuildOrUpdateShowcasePreset();
+            var sandboxWorld = zoneSandbox.AddComponent<SandboxWorldController>();
+            sandboxWorld.catalog = sandboxCatalog;
+            sandboxWorld.gridOverlayObject = gridOverlayGo;
+            sandboxWorld.gridOverlayRenderer = gridRenderer;
+            sandboxWorld.builtInPresets = showcasePresetAsset != null ? new[] { showcasePresetAsset } : Array.Empty<TextAsset>();
+            var sandboxInteraction = zoneSandbox.AddComponent<SandboxInteractionController>();
+            sandboxInteraction.worldController = sandboxWorld;
+
+            // =========================================================================
+            // Wire HUD & Camera Director to the 5 Clean Zones!
             // =========================================================================
             var hud = stage.GetComponentInChildren<PixelStabilityLabHud>(true);
+            var director = stage.GetComponentInChildren<PixelCameraDirector>(true);
+            sandboxWorld.director = director;
+            sandboxInteraction.director = director;
+
             if (hud != null)
             {
                 hud.characterZoneFocus = new Vector3(0.95f, 0.25f, 0.35f);
@@ -849,7 +1759,10 @@ namespace Chu2uDungeon.Editor
                 hud.fansZoneFocus = new Vector3(fansZoneX + 0.4f, 0.25f, -3.2f);
                 hud.envZoneFocus = new Vector3(envZoneX + 0.8f, 0.25f, 0.0f);
                 hud.theaterZoneFocus = new Vector3(theaterZoneX, 0.35f, 0.0f);
+                hud.freeSandboxFocus = new Vector3(sandboxZoneX, 0.35f, 0.0f);
                 hud.theaterController = theaterCtrl;
+                hud.sandboxWorld = sandboxWorld;
+                hud.sandboxInteraction = sandboxInteraction;
                 hud.cats = scene.GetRootGameObjects()
                     .SelectMany(r => r.GetComponentsInChildren<CosmicCatPixelMotion>(true))
                     .ToArray();
@@ -858,7 +1771,6 @@ namespace Chu2uDungeon.Editor
                     .ToArray();
             }
 
-            var director = stage.GetComponentInChildren<PixelCameraDirector>(true);
             if (director != null)
             {
                 director.focus = new Vector3(0.95f, 0.25f, 0.35f);
@@ -874,6 +1786,24 @@ namespace Chu2uDungeon.Editor
                 var mgr = director.GetComponent<PixelTransformManager>();
                 if (mgr != null) mgr.includeSceneNodes = true;
             }
+        }
+
+        static Material BuildOrLoadSandboxGridMaterial()
+        {
+            string matPath = Root + "Art/Palettes/PixelLab/M_SandboxGridOverlay.mat";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(matPath)));
+            var shader = Shader.Find("Chu2u/PixelDecalTransparent");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, matPath); }
+            else { mat.shader = shader; }
+            mat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            mat.SetColor("_BaseColor", new Color(0.55f, 0.60f, 0.68f, 0.25f));
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            mat.SetFloat("_DitherFade", 1f);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            return mat;
         }
 
         static Material BuildOrLoadStudioFloorMaterial(string matName, Color tint)

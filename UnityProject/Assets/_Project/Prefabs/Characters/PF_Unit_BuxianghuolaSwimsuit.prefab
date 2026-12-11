@@ -1225,6 +1225,8 @@ MonoBehaviour:
   legLPivot: {fileID: 1554850889783638332}
   legRPivot: {fileID: 3148028280871014511}
   tailPivot: {fileID: 0}
+  wingLPivot: {fileID: 0}
+  wingRPivot: {fileID: 0}
   facePlateRenderer: {fileID: 5438917873702208379}
   characterId: BuxianghuolaSwimsuit
   animLibrary: {fileID: 11400000, guid: 14c25da9fb12e3a4d87ad6982fc8b1ec, type: 2}
@@ -1236,6 +1238,7 @@ MonoBehaviour:
   rightHandPropRoot: {fileID: 5373737090871827886}
   leftHandPropRoot: {fileID: 0}
   overheadItemPropRoot: {fileID: 1115092222161682758}
+  backSheathedHiltRoot: {fileID: 0}
   emotionBubble: {fileID: 29226588718135110}
   slashVfxPlayer: {fileID: 2986479784684016848}
   actionVfxPlayer: {fileID: 8469757035948796422}

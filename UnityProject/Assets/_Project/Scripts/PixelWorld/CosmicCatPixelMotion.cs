@@ -14,7 +14,7 @@ namespace Chu2uDungeon.PixelWorld
         SmugDoubleW = 7  // :3 得意猫嘴
     }
 
-    public sealed class CosmicCatPixelMotion : MonoBehaviour
+    public sealed class CosmicCatPixelMotion : MonoBehaviour, ISandboxMascotRig
     {
         public enum MotionType { PatrolHop, IdleSquashBreath, TurntableSpin, GiantFoeLunge, RadioWaveBroadcast, ExpressionOnly }
 
@@ -41,6 +41,92 @@ namespace Chu2uDungeon.PixelWorld
         private MaterialPropertyBlock waveMpb;
         private int exprOverride = -1;
         private int waveOverride = -1; // -1 = use default/motion, 0 = force off, 1 = force on
+        private bool solidState = true;
+
+        private static readonly string[] SandboxMotionLabels =
+        {
+            "0 待机呼吸", "1 巡逻跳", "2 16向转台", "3 巨兽前扑", "4 发电波", "5 仅表情"
+        };
+
+        private static readonly string[] SandboxExpressionLabels =
+        {
+            "0 ^倒V", "1 —一字", "2 w猫嘴", "3 o电波", "4 D大笑", "5 ∩撇嘴", "6 •困倦", "7 :3得意"
+        };
+
+        public string MascotSpeciesId => "CosmicCat";
+        public int ActiveMotionIndex => motion switch
+        {
+            MotionType.IdleSquashBreath => 0,
+            MotionType.PatrolHop => 1,
+            _ => (int)motion
+        };
+        public int ActiveExpressionIndex => exprOverride >= 0 ? exprOverride : (int)defaultExpression;
+        public bool HasSpecialToggleA => true;
+        public string SpecialToggleALabel => "果冻实心";
+        public bool SpecialToggleA => solidState;
+        public bool HasSpecialToggleB => true;
+        public string SpecialToggleBLabel => "发电波";
+        public bool SpecialToggleB => waveOverride == 1 || (waveOverride < 0 && (motion == MotionType.RadioWaveBroadcast || enableRadioWave));
+        public Transform VisualRootTransform => visualRoot != null ? visualRoot : transform;
+
+        public string[] GetMotionLabels() => SandboxMotionLabels;
+        public string[] GetExpressionLabels() => SandboxExpressionLabels;
+
+        public void SetClockFps(int fps)
+        {
+            clock.fps = fps;
+            clock.timeMode = fps >= 60 ? PixelTimeMode.Continuous : PixelTimeMode.SampleHold;
+        }
+
+        public void SetPoseOverride(int poseIndex)
+        {
+            if (poseIndex < 0)
+            {
+                motion = MotionType.IdleSquashBreath;
+                transform.localPosition = origin;
+                return;
+            }
+            SetMotionIndex(poseIndex);
+        }
+
+        public int CycleExpressionIndex()
+        {
+            int next = ((exprOverride < 0 ? (int)defaultExpression : exprOverride) + 1) % 8;
+            SetExpressionOverride(next);
+            return next;
+        }
+
+        public void PrepareForSandbox()
+        {
+            baseYaw = 0f;
+            phaseOffset = 0f;
+            motion = MotionType.IdleSquashBreath;
+            origin = Vector3.zero;
+            transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            SetSolid(!comparison);
+        }
+
+        public void SetMotionIndex(int motionIndex)
+        {
+            int clamped = Mathf.Clamp(motionIndex, 0, Mathf.Max(0, SandboxMotionLabels.Length - 1));
+            motion = clamped switch
+            {
+                0 => MotionType.IdleSquashBreath,
+                1 => MotionType.PatrolHop,
+                _ => (MotionType)clamped
+            };
+            transform.localPosition = origin;
+            transform.localRotation = Quaternion.identity;
+        }
+
+        public void SetSpecialToggleA(bool enabled) => SetSolid(enabled);
+        public void SetSpecialToggleB(bool enabled) => SetRadioWaveOverride(enabled ? 1 : 0);
+
+        public void SyncOriginLocalPosition(Vector3 localOrigin)
+        {
+            origin = localOrigin;
+            transform.localPosition = localOrigin;
+        }
 
         void Awake()
         {
@@ -51,6 +137,7 @@ namespace Chu2uDungeon.PixelWorld
 
         public void SetSolid(bool enabled)
         {
+            solidState = enabled;
             if (!visualRoot) return;
             if (bodies == null) bodies = visualRoot.GetComponentsInChildren<Renderer>(true);
             foreach (var r in bodies)

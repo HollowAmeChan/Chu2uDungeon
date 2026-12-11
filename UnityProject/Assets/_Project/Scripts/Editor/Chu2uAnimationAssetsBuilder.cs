@@ -123,6 +123,108 @@ namespace Chu2uDungeon.Editor
                     new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
                 });
 
+            BuildCharacterOverrideSet(
+                "Hazel",
+                new[] { "16 死鱼眼", "17 眯眼说教", "18 XD大笑", "19 白圈震惊", "20 风纪驳回", "21 风纪通过", "22 喇叭喊话", "23 果冻陶醉" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "Izayoi",
+                new[] { "16 浣熊竖耳", "17 奉茶微笑", "18 元气认真", "19 金铃眨眼", "20 偷吃团子", "21 害羞女仆", "22 软乎蹭蹭", "23 粉色爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 20 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "Mizuki",
+                new[] { "16 实验好奇", "17 兔耳眨眼", "18 数据扫描", "19 试剂翻车", "20 兔兔甜笑", "21 机灵得意", "22 害羞研究", "23 樱粉爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 20 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "Liko",
+                new[] { "16 兔耳灵动", "17 咔哧胡萝卜", "18 外星射击", "19 暖橙星光", "20 元气眨眼", "21 兔兔害羞", "22 俏皮坏笑", "23 暖橙爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.AttackMelee, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "Kloa",
+                new[] { "16 圣洁微笑", "17 腹黑眯眼", "18 慵懒微蔑", "19 圣洁祈祷", "20 小恶魔眨眼", "21 娇羞微醺", "22 恶魔觉醒", "23 金色爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.AttackMelee, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 20 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "KuonRei",
+                new[] { "16 数字开机", "17 无限眨眼", "18 温柔软笑", "19 系统宕机", "20 萌袖撒娇", "21 数据库专注", "22 治愈贴贴", "23 暖粉爱心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.AttackMelee, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
+            BuildCharacterOverrideSet(
+                "XiaoRei",
+                new[] { "16 蜜瓜开心", "17 汉堡嚼嚼", "18 贝雷帽眨眼", "19 迷糊困困", "20 书包害羞", "21 好奇瞪眼", "22 奶凶鼓腮", "23 薄荷粉心" },
+                new[]
+                {
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.TalkNod, expressionSlot = 16 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.AttackMelee, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SkillCast, expressionSlot = 22 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LowHp, expressionSlot = 19 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.SurprisedJump, expressionSlot = 21 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.GetItem, expressionSlot = 17 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.LevelUp, expressionSlot = 18 },
+                    new ChibiAnimOverrideSet.ExpressionOverride { animId = ChibiAnimId.Victory, expressionSlot = 23 },
+                });
+
             EnsurePropMeshes();
             AssetDatabase.SaveAssets();
             return lib;
@@ -143,6 +245,11 @@ namespace Chu2uDungeon.Editor
                 "Diudiu" => "Weapon_GiantSteelSpoon.obj",
                 "Buxianghuola" => "Weapon_GreatGohei_Body.obj",
                 "BuxianghuolaSwimsuit" => "Weapon_KaguraSuzu_Body.obj",
+                "Hazel" => "Weapon_Megaphone.obj",
+                "HazelSchool" => "Weapon_Megaphone.obj",
+                "Izayoi" => "Weapon_IzayoiKatana.obj",
+                "Liko" => "Weapon_LikoAlienPistol.obj",
+                "Mizuki" => "Weapon_PrimogemCrystal.obj",
                 _ => null
             };
             if (!string.IsNullOrEmpty(signatureObj))

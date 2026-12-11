@@ -45,6 +45,15 @@ namespace Chu2uDungeon.PixelWorld
         public PixelOutlineMode Outline => outline;
         public PixelOutlineSettings Settings => settings;
         public bool LowResolution => resolutionPreset != PixelResolutionPreset.NativeHD;
+        public Camera WorldCamera => world;
+        public PixelViewport CurrentViewport => viewport;
+        public Vector2 SubpixelDelta => delta;
+        public float CurrentZoom => zoom;
+        public float TargetZoom => targetZoom;
+        public float CurrentYawDegrees => orbit == PixelOrbitMode.Smooth
+            ? orbitOffset
+            : PixelGrid.Angle(orbitOffset, orbit == PixelOrbitMode.Discrete8Way ? 45f : 22.5f);
+        public bool SuppressKeyboardAndScrollInput { get; set; }
         public static bool TryGetActiveDirector(Camera cam, out PixelCameraDirector dir)
         {
             dir = null;
@@ -122,12 +131,25 @@ namespace Chu2uDungeon.PixelWorld
         {
             orbitOffset = 0f;
         }
+        public void SetYawDegrees(float yawDegrees)
+        {
+            orbitOffset = yawDegrees;
+        }
+        static bool IsTypingInUiInputField()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null || es.currentSelectedGameObject == null) return false;
+            return es.currentSelectedGameObject.GetComponent<InputField>() != null;
+        }
         void ReadInput()
         {
+            bool blockKeyboard = SuppressKeyboardAndScrollInput || IsTypingInUiInputField();
+            bool pointerOverUi = UnityEngine.EventSystems.EventSystem.current != null &&
+                                 UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
             var k = Keyboard.current;
             var m = Mouse.current;
             Vector2 move = Vector2.zero;
-            if (k != null)
+            if (k != null && !blockKeyboard)
             {
                 move = new Vector2(k.dKey.ReadValue() - k.aKey.ReadValue(), k.wKey.ReadValue() - k.sKey.ReadValue());
                 if (k.pKey.wasPressedThisFrame) autoPan = !autoPan;
@@ -141,8 +163,8 @@ namespace Chu2uDungeon.PixelWorld
             }
             if (m != null)
             {
-                if (m.rightButton.isPressed) orbitOffset += m.delta.x.ReadValue() * .22f;
-                float scroll = m.scroll.y.ReadValue();
+                if (m.rightButton.isPressed && !pointerOverUi) orbitOffset += m.delta.x.ReadValue() * .22f;
+                float scroll = (!pointerOverUi && !SuppressKeyboardAndScrollInput) ? m.scroll.y.ReadValue() : 0f;
                 if (scroll != 0) targetZoom = PixelGrid.ScrollZoom(targetZoom, scroll);
             }
             focus += Quaternion.Euler(0, transform.eulerAngles.y, 0) * new Vector3(move.x, 0, move.y).normalized * (3 * Time.deltaTime);

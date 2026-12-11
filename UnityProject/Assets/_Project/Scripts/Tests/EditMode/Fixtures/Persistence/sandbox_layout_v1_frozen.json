@@ -1,0 +1,9 @@
+{
+    "magic":  "CHU2U_SAVE",
+    "formatId":  "chu2u.sandbox.layout",
+    "schemaVersion":  1,
+    "appVersion":  "0.1.0-frozen",
+    "savedAtUtc":  "2026-12-11T00:00:00.0000000Z",
+    "payloadChecksum":  "7dadbd5bffb5e60a5ab4228f2a96b487",
+    "payloadJson":  "{\n  \"layoutName\": \"Frozen_V1_Party_Showcase\",\n  \"gridSnapMode\": 1,\n  \"showGridLines\": true,\n  \"camera\": {\n    \"hasValue\": true,\n    \"focusLocalX\": 0.0,\n    \"focusLocalZ\": 0.5,\n    \"yawDegrees\": 14.0,\n    \"tiltPresetIndex\": 1,\n    \"zoom\": 1.0\n  },\n  \"actors\": [\n    {\n      \"instanceId\": \"frozen_chu2u_01\",\n      \"actorId\": \"Chu2u\",\n      \"customLabel\": \"羽啾测试号\",\n      \"localX\": -1.5,\n      \"localZ\": 0.0,\n      \"facingStep16\": 0,\n      \"scale\": 1.0,\n      \"animIndex\": 20,\n      \"loopAnim\": true,\n      \"paused\": false,\n      \"playbackSpeed\": 1.0,\n      \"expressionIndex\": 3,\n      \"emotionBubbleId\": 2,\n      \"additiveOverlayId\": 1,\n      \"showRightHandProp\": true,\n      \"showOverheadItem\": false,\n      \"castTargetSide\": 0,\n      \"specialToggleA\": false,\n      \"specialToggleB\": false,\n      \"brainModeId\": \"manual\"\n    },\n    {\n      \"instanceId\": \"frozen_cat_01\",\n      \"actorId\": \"CosmicCat_Blue\",\n      \"customLabel\": \"\",\n      \"localX\": 1.5,\n      \"localZ\": -0.5,\n      \"facingStep16\": 14,\n      \"scale\": 1.25,\n      \"animIndex\": 1,\n      \"loopAnim\": true,\n      \"paused\": false,\n      \"playbackSpeed\": 1.0,\n      \"expressionIndex\": 0,\n      \"emotionBubbleId\": 5,\n      \"additiveOverlayId\": 1,\n      \"showRightHandProp\": true,\n      \"showOverheadItem\": false,\n      \"castTargetSide\": 0,\n      \"specialToggleA\": true,\n      \"specialToggleB\": false,\n      \"brainModeId\": \"manual\"\n    }\n  ],\n  \"props\": []\n}"
+}

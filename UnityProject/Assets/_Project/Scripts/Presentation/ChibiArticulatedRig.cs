@@ -59,6 +59,8 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private Transform legLPivot;
         [SerializeField] private Transform legRPivot;
         [SerializeField] private Transform tailPivot;
+        [SerializeField] private Transform wingLPivot;
+        [SerializeField] private Transform wingRPivot;
 
         [Header("Independent Face Expression Plate (Dual Atlas 0..23)")]
         [SerializeField] private Renderer facePlateRenderer;
@@ -76,6 +78,7 @@ namespace Chu2uDungeon.Presentation
         [SerializeField] private GameObject rightHandPropRoot;
         [SerializeField] private GameObject leftHandPropRoot;
         [SerializeField] private GameObject overheadItemPropRoot;
+        [SerializeField] private GameObject backSheathedHiltRoot;
         [SerializeField] private OverheadEmotionBubble emotionBubble;
         [SerializeField] private PixelVfxStripPlayer slashVfxPlayer;
         [SerializeField] private PixelVfxStripPlayer actionVfxPlayer;
@@ -375,6 +378,17 @@ namespace Chu2uDungeon.Presentation
             CacheBaseState();
         }
 
+        public void ConfigureBackSheathedHilt(GameObject sheathedHilt)
+        {
+            backSheathedHiltRoot = sheathedHilt;
+        }
+
+        public void ConfigureWings(Transform wingL, Transform wingR)
+        {
+            wingLPivot = wingL;
+            wingRPivot = wingR;
+        }
+
         public void ConfigureWeaponProfile(
             string rightWeaponId,
             string leftWeaponId,
@@ -448,6 +462,11 @@ namespace Chu2uDungeon.Presentation
             for (int i = 0; i < plushes.Length; i++)
             {
                 if (plushes[i] != null) plushes[i].ResetState();
+            }
+            var gems = spawned.GetComponentsInChildren<PixelFloatingGemMotion>(true);
+            for (int i = 0; i < gems.Length; i++)
+            {
+                if (gems[i] != null) gems[i].ResetState();
             }
 
             spawned.SetActive(wasActive);
@@ -736,6 +755,16 @@ namespace Chu2uDungeon.Presentation
             if (legLPivot != null) legLPivot.localRotation = Quaternion.Euler(kf.legLEuler);
             if (legRPivot != null) legRPivot.localRotation = Quaternion.Euler(kf.legREuler);
             if (tailPivot != null) tailPivot.localRotation = Quaternion.Euler(kf.tailEuler);
+            if (wingLPivot != null || wingRPivot != null)
+            {
+                bool calmPose = animId == ChibiAnimId.Sleep || animId == ChibiAnimId.Defeat || animId == ChibiAnimId.Faint;
+                float flapSpeed = (animId == ChibiAnimId.Dash || animId == ChibiAnimId.SkillCast || animId == ChibiAnimId.Victory) ? 1.5f : 1.0f;
+                float flapWave = calmPose ? 0f : Mathf.Sin((resolvedTick * flapSpeed + phaseOffset * 12f) * (Mathf.PI * 2f / 12f));
+                float yawFlap = flapWave * (calmPose ? 0f : 15f);
+                float rollFlap = flapWave * (calmPose ? 0f : 6f);
+                if (wingLPivot != null) wingLPivot.localRotation = Quaternion.Euler(0f, yawFlap, rollFlap);
+                if (wingRPivot != null) wingRPivot.localRotation = Quaternion.Euler(0f, -yawFlap, -rollFlap);
+            }
 
             // Expression resolution: Manual Theater override > Character Override > Clip Frame > BaseExpression + AutoBlink
             int exprSlot;
@@ -789,6 +818,12 @@ namespace Chu2uDungeon.Presentation
                 {
                     rightHandPropRoot.SetActive(showR);
                     if (showR) ResetChildSprings(rightHandPropRoot);
+                }
+                if (backSheathedHiltRoot != null)
+                {
+                    bool showSheathed = !showR;
+                    if (backSheathedHiltRoot.activeSelf != showSheathed)
+                        backSheathedHiltRoot.SetActive(showSheathed);
                 }
             }
             if (leftHandPropRoot != null)
@@ -909,36 +944,7 @@ namespace Chu2uDungeon.Presentation
             out Vector3 rootEulerAdd,
             out Vector3 headEulerAdd)
         {
-            int local = ((beatTick % 6) + 6) % 6;
-            rootEulerAdd = Vector3.zero;
-            headEulerAdd = Vector3.zero;
-            switch (local)
-            {
-                case 0: // Downbeat cute mochi squish (keeps face crisp & cute, never crushed flat!)
-                    scaleMul = new Vector3(1.18f, 0.70f, 1.10f);
-                    jumpTexels = 0;
-                    break;
-                case 1: // Spring coil rebound
-                    scaleMul = new Vector3(1.10f, 0.82f, 1.06f);
-                    jumpTexels = 0;
-                    break;
-                case 2: // Snappy vertical pop-up (gentle elastic stretch, never skinny conehead!)
-                    scaleMul = new Vector3(0.94f, 1.10f, 0.96f);
-                    jumpTexels = 4;
-                    break;
-                case 3: // Airborne hop apex
-                    scaleMul = new Vector3(0.98f, 1.04f, 0.99f);
-                    jumpTexels = 6;
-                    break;
-                case 4: // Crisp descent
-                    scaleMul = new Vector3(0.96f, 1.07f, 0.98f);
-                    jumpTexels = 3;
-                    break;
-                default: // Soft landing cushion into next 120 BPM downbeat
-                    scaleMul = new Vector3(1.08f, 0.88f, 1.05f);
-                    jumpTexels = 0;
-                    break;
-            }
+            FriendsWineOverlayMath.Evaluate(beatTick, out scaleMul, out jumpTexels, out rootEulerAdd, out headEulerAdd);
         }
 
         private static void ResetChildSprings(GameObject rootGo)
@@ -953,6 +959,16 @@ namespace Chu2uDungeon.Presentation
             for (int i = 0; i < plushes.Length; i++)
             {
                 if (plushes[i] != null) plushes[i].ResetState();
+            }
+            var gems = rootGo.GetComponentsInChildren<PixelFloatingGemMotion>(true);
+            for (int i = 0; i < gems.Length; i++)
+            {
+                if (gems[i] != null) gems[i].ResetState();
+            }
+            var floats = rootGo.GetComponentsInChildren<PixelFloatingFollowNode>(true);
+            for (int i = 0; i < floats.Length; i++)
+            {
+                if (floats[i] != null) floats[i].ResetState();
             }
         }
 

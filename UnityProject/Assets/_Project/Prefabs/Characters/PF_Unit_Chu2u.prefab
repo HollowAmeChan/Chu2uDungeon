@@ -1477,6 +1477,8 @@ MonoBehaviour:
   legLPivot: {fileID: 6384656040458191236}
   legRPivot: {fileID: 2903290360077625247}
   tailPivot: {fileID: 7138479342093052474}
+  wingLPivot: {fileID: 0}
+  wingRPivot: {fileID: 0}
   facePlateRenderer: {fileID: 3654617920304629185}
   characterId: Chu2u
   animLibrary: {fileID: 11400000, guid: 14c25da9fb12e3a4d87ad6982fc8b1ec, type: 2}
@@ -1488,6 +1490,7 @@ MonoBehaviour:
   rightHandPropRoot: {fileID: 7797345695721257770}
   leftHandPropRoot: {fileID: 0}
   overheadItemPropRoot: {fileID: 1265530513920029881}
+  backSheathedHiltRoot: {fileID: 0}
   emotionBubble: {fileID: 2496285505941258886}
   slashVfxPlayer: {fileID: 8453771143014651002}
   actionVfxPlayer: {fileID: 3508517151297684991}

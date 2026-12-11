@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Chu2uDungeon.PixelWorld.Sandbox;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -22,6 +23,9 @@ namespace Chu2uDungeon.PixelWorld
         public Vector3 fansZoneFocus = new Vector3(34.8f, 0.25f, 0.1f);
         public Vector3 envZoneFocus = new Vector3(70.8f, 0.25f, 0.0f);
         public Vector3 theaterZoneFocus = new Vector3(-32f, 0.35f, 0.0f);
+        public Vector3 freeSandboxFocus = new Vector3(-76f, 0.35f, 0.0f);
+        public SandboxWorldController sandboxWorld;
+        public SandboxInteractionController sandboxInteraction;
 
         static readonly string[] Presets = { "原版高清", "实验A 无对齐", "实验B 相机补偿", "实验C 物体策略", "实验D 主体抽帧", "实验E 完全体" };
         static readonly string[] Descriptions = {
@@ -43,6 +47,7 @@ namespace Chu2uDungeon.PixelWorld
 
         RectTransform panel, theaterLeftPanel, canvasRect;
         RectTransform characterPickerOverlay, characterPickerContent;
+        SandboxDebugUiView sandboxUiView;
         Text telemetry, theaterFrameLabel;
         Text theaterCharPickerTriggerLabel, zone1CharFocusTriggerLabel, characterPickerTitleLabel;
         bool buildTheaterSections;
@@ -117,7 +122,7 @@ namespace Chu2uDungeon.PixelWorld
             panel = Rect("Controls", canvasRect);
             panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one;
             panel.anchoredPosition = new Vector2(-8, -34);
-            panel.sizeDelta = new Vector2(292, 0);
+            panel.sizeDelta = new Vector2(316, 0);
             panel.gameObject.AddComponent<Image>().color = Panel;
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(6, 6, 4, 5);
@@ -125,13 +130,14 @@ namespace Chu2uDungeon.PixelWorld
             panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // Always-visible top Zone Navigation
-            Group("分区导航 · [V]角色 [B]特写 [C]粉丝 [N]场景 [T]演播 [H]隐", trackVisibility: false);
+            Group("导航 [V]角 [B]特 [C]粉 [N]景 [T]演 [F]自 [H]隐", trackVisibility: false);
             var zoneRow = Row(panel, trackVisibility: false);
-            Button(zoneRow, "角色[V]", () => FocusZone(0), () => zoneIndex == 0);
-            Button(zoneRow, "特写[B]", () => FocusZone(1), () => zoneIndex == 1);
-            Button(zoneRow, "粉丝[C]", () => FocusZone(2), () => zoneIndex == 2);
-            Button(zoneRow, "场景[N]", () => FocusZone(3), () => zoneIndex == 3);
-            Button(zoneRow, "演播[T]", () => FocusZone(4), () => zoneIndex == 4);
+            Button(zoneRow, "角色[V]", () => FocusZone(0), () => zoneIndex == 0, fontSize: 10);
+            Button(zoneRow, "特写[B]", () => FocusZone(1), () => zoneIndex == 1, fontSize: 10);
+            Button(zoneRow, "粉丝[C]", () => FocusZone(2), () => zoneIndex == 2, fontSize: 10);
+            Button(zoneRow, "场景[N]", () => FocusZone(3), () => zoneIndex == 3, fontSize: 10);
+            Button(zoneRow, "演播[T]", () => FocusZone(4), () => zoneIndex == 4, fontSize: 10);
+            Button(zoneRow, "自由[F]", () => FocusZone(5), () => zoneIndex == 5, fontSize: 10);
 
             // Standard Lab Controls (Zones 0..3)
             buildTheaterSections = false;
@@ -144,10 +150,29 @@ namespace Chu2uDungeon.PixelWorld
 
             // Scalable Popup Character Picker Modal (shared by Theater & Zone 1 Character Focus)
             BuildCharacterPickerPopup();
+            EnsureSandboxUiInitialized();
 
             DiscoverSceneActors();
             ApplyPreset(5);
             FocusZone(0);
+        }
+
+        void EnsureSandboxUiInitialized()
+        {
+            if (sandboxWorld == null)
+                sandboxWorld = FindFirstObjectByType<SandboxWorldController>(FindObjectsInactive.Include);
+            if (sandboxInteraction == null)
+                sandboxInteraction = FindFirstObjectByType<SandboxInteractionController>(FindObjectsInactive.Include);
+            if (sandboxWorld != null && sandboxUiView == null && canvasRect != null)
+            {
+                sandboxWorld.director = sandboxWorld.director != null ? sandboxWorld.director : director;
+                if (sandboxInteraction != null)
+                {
+                    sandboxInteraction.worldController = sandboxWorld;
+                    sandboxInteraction.director = director;
+                }
+                sandboxUiView = new SandboxDebugUiView(canvasRect, font, sandboxWorld);
+            }
         }
 
         void BuildStandardLabSections()
@@ -843,14 +868,20 @@ namespace Chu2uDungeon.PixelWorld
         {
             zoneIndex = idx;
             bool inTheater = idx == 4;
+            bool inSandbox = idx == 5;
             CloseCharacterPicker();
+            EnsureSandboxUiInitialized();
 
             for (int i = 0; i < labStandardSections.Count; i++)
-                if (labStandardSections[i] != null) labStandardSections[i].SetActive(!inTheater);
+                if (labStandardSections[i] != null) labStandardSections[i].SetActive(!inTheater && !inSandbox);
             for (int i = 0; i < theaterRightSections.Count; i++)
                 if (theaterRightSections[i] != null) theaterRightSections[i].SetActive(inTheater);
             if (theaterLeftPanel != null)
                 theaterLeftPanel.gameObject.SetActive(hudVisible && inTheater);
+
+            if (sandboxInteraction != null)
+                sandboxInteraction.isSandboxActive = inSandbox;
+            sandboxUiView?.SetActive(hudVisible && inSandbox);
 
             if (inTheater)
             {
@@ -877,6 +908,12 @@ namespace Chu2uDungeon.PixelWorld
                     director.focus = theaterZoneFocus;
                     director.angle = PixelCameraAnglePreset.BattleCloseup;
                     director.SetZoom(PixelGrid.BattleZoom, instant: true);
+                }
+                else if (idx == 5)
+                {
+                    director.focus = freeSandboxFocus;
+                    director.angle = PixelCameraAnglePreset.ExploreOblique;
+                    director.SetZoom(1f, instant: true);
                 }
                 else
                 {
@@ -960,6 +997,7 @@ namespace Chu2uDungeon.PixelWorld
             foreach (var rig in chibiRigs) rig.SetClockFps(fps);
             foreach (var sb in springBones) if (sb) sb.SetClockFps(fps);
             theaterController?.SetClockFpsAll(fps);
+            sandboxWorld?.SetClockFps(fps);
             foreach (var tt in turntables)
             {
                 tt.clock.fps = fps;
@@ -976,6 +1014,13 @@ namespace Chu2uDungeon.PixelWorld
 
         void Update()
         {
+            var es = EventSystem.current;
+            if (es != null && es.currentSelectedGameObject != null &&
+                es.currentSelectedGameObject.GetComponent<InputField>() != null)
+            {
+                return;
+            }
+
             var k = Keyboard.current;
             if (k != null)
             {
@@ -984,11 +1029,13 @@ namespace Chu2uDungeon.PixelWorld
                     hudVisible = !hudVisible;
                     panel.gameObject.SetActive(hudVisible);
                     if (theaterLeftPanel != null) theaterLeftPanel.gameObject.SetActive(hudVisible && zoneIndex == 4);
+                    sandboxUiView?.SetActive(hudVisible && zoneIndex == 5);
                     if (!hudVisible) CloseCharacterPicker();
                 }
-                if (k.escapeKey.wasPressedThisFrame && characterPickerOpen)
+                if (k.escapeKey.wasPressedThisFrame)
                 {
-                    CloseCharacterPicker();
+                    if (characterPickerOpen) CloseCharacterPicker();
+                    sandboxUiView?.CloseAllModals();
                 }
                 if (k.tabKey.wasPressedThisFrame && hudVisible && (zoneIndex == 0 || zoneIndex == 1 || zoneIndex == 4))
                 {
@@ -999,6 +1046,7 @@ namespace Chu2uDungeon.PixelWorld
                 if (k.cKey.wasPressedThisFrame) FocusZone(2);
                 if (k.nKey.wasPressedThisFrame) FocusZone(3);
                 if (k.tKey.wasPressedThisFrame) FocusZone(4);
+                if (k.fKey.wasPressedThisFrame) FocusZone(5);
                 if (k.f7Key.wasPressedThisFrame)
                 {
                     if (zoneIndex == 4)
@@ -1030,7 +1078,7 @@ namespace Chu2uDungeon.PixelWorld
             var v = director.VisibleSize;
             float ppm = director.WorldUnitsPerPixel > 0.0001f ? (1f / director.WorldUnitsPerPixel) : 40f;
             string styleTag = outerOutline ? "外扩8邻(旧)" : "内描边4邻";
-            string zoneTag = zoneIndex == 4 ? "演播台" : (preset < 0 ? "自定义" : Descriptions[preset]);
+            string zoneTag = zoneIndex == 5 ? "自由沙盒" : (zoneIndex == 4 ? "演播台" : (preset < 0 ? "自定义" : Descriptions[preset]));
             telemetry.text = $"{zoneTag}   {v.x}×{v.y} ({ppm:F0} px/m)   {styleTag}   抽帧 {fps} FPS   {director.transform.eulerAngles.x:F0}°/{director.transform.eulerAngles.y:F0}°   [H]";
             RefreshUi();
         }
