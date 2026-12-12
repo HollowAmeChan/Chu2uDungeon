@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Chu2uDungeon — Pixel Stability Lab</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        background: #0c1018;
+        color: #f4f7fa;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #unity-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+        touch-action: none;
+        background: #0c1018;
+      }
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #0c1018;
+        gap: 12px;
+        z-index: 20;
+      }
+      .loading-title {
+        color: #d4da7b;
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .bar-wrap {
+        width: min(72vw, 380px);
+        height: 8px;
+        background: #1d2535;
+        border: 1px solid rgba(92, 118, 158, 0.55);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      #progress-fill {
+        width: 0%;
+        height: 100%;
+        background: #d4da7b;
+        transition: width 0.12s ease;
+      }
+      #loading-text { font-size: 13px; color: #9eb0ca; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading-overlay">
+      <div class="loading-title">Chu2uDungeon · Pixel Stability Lab</div>
+      <div class="bar-wrap"><div id="progress-fill"></div></div>
+      <div id="loading-text">0%</div>
+    </div>
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+      document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+
+      function syncViewportSize() {
+        const vv = window.visualViewport;
+        const w = vv ? Math.round(vv.width) : window.innerWidth;
+        const h = vv ? Math.round(vv.height) : window.innerHeight;
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+      }
+      syncViewportSize();
+      window.addEventListener("resize", syncViewportSize);
+      window.addEventListener("orientationchange", () => setTimeout(syncViewportSize, 120));
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewportSize);
+
+      const progressFill = document.querySelector("#progress-fill");
+      const loadingText = document.querySelector("#loading-text");
+      const loadingOverlay = document.querySelector("#loading-overlay");
+      const script = document.createElement("script");
+      script.src = "Build/PixelLabWebGL.loader.js";
+      script.onload = () => {
+        createUnityInstance(canvas, {
+          arguments: [],
+          dataUrl: "Build/PixelLabWebGL.data.unityweb",
+          frameworkUrl: "Build/PixelLabWebGL.framework.js.unityweb",
+          codeUrl: "Build/PixelLabWebGL.wasm.unityweb",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "Chu2uFanProject",
+          productName: "Chu2uDungeon PixelLab",
+          productVersion: "1.0.0",
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+        }, (progress) => {
+          const pct = Math.round(progress * 100);
+          progressFill.style.width = pct + "%";
+          loadingText.textContent = pct + "%";
+        }).then(() => {
+          loadingOverlay.style.display = "none";
+          syncViewportSize();
+          canvas.focus();
+        }).catch((err) => {
+          loadingText.style.color = "#f06a78";
+          loadingText.textContent = "加载失败：" + err;
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
