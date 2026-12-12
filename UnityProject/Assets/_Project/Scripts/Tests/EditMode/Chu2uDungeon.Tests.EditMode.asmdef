@@ -2,6 +2,7 @@
     "name": "Chu2uDungeon.Tests.EditMode",
     "rootNamespace": "Chu2uDungeon.Tests.EditMode",
     "references": [
+        "Chu2uDungeon.Editor",
         "Chu2uDungeon.PixelWorld",
         "Chu2uDungeon.Persistence",
         "Chu2uDungeon.Core",
@@ -10,6 +11,7 @@
         "Chu2uDungeon.Battle",
         "Chu2uDungeon.Presentation",
         "Chu2uDungeon.Rendering",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

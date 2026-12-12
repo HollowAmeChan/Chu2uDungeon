@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Chu2uDungeon.Core.Database;
 using UnityEngine;
 
 namespace Chu2uDungeon.PixelWorld
@@ -24,24 +26,35 @@ namespace Chu2uDungeon.PixelWorld
     public struct TheaterCharacterEntry
     {
         public string id;
+        public string entityId;
+        public string personaId;
         public string displayName;
+        public string costumeDisplayName;
+        public string projectGroupKey;
+        public string projectGroupLabel;
+        public string displayProjectLabel;
+        public string defaultWeaponId;
+        public string[] legacyIds;
+        public string[] tags;
         public TheaterCharacterCategory category;
         public GameObject actor;
         public Vector3 zone1FocusPosition;
         public bool hasZone1Focus;
+
+        public string ResolvedEntityId => !string.IsNullOrWhiteSpace(entityId) ? entityId : id;
     }
 
     /// <summary>
     /// Drives the Zone4 Action & Physics Theater in PixelStabilityLab:
-    /// - Data-driven scalable character registry (supports Streamers, SP Hidden characters, and Fans)
-    /// - Drives 5 Layer-1 physics motion tracks (Stationary, Shuttle Sprint+Stop, Continuous Hop, Knockback Impulse, 16-Dir Rapid Turn)
-    ///   to stress-test PixelSpringBone twin-tails/tails & floor collision at locked 53 px/m.
+    /// - Data-driven scalable character registry backed by GameMasterDatabase (supports Streamers, SP Hidden characters, and Fans)
+    /// - Drives 5 Layer-1 physics motion tracks + FriendsWine 120 BPM overlay to stress-test PixelSpringBone at locked 53 px/m.
     /// </summary>
     public sealed class PixelTheaterStageController : MonoBehaviour
     {
+        public GameMasterDatabase masterDatabase;
         public TheaterCharacterEntry[] characterEntries = Array.Empty<TheaterCharacterEntry>();
         public GameObject[] characterActors = Array.Empty<GameObject>();
-        public int activeCharacterIndex = 1; // Default: Chu2u (twin-tails + tail)
+        public int activeCharacterIndex = 0;
         public TheaterPhysicsTrackMode trackMode = TheaterPhysicsTrackMode.Stationary;
 
         private float _trackTime;
@@ -71,6 +84,28 @@ namespace Chu2uDungeon.PixelWorld
                 if (characterEntries == null || activeCharacterIndex < 0 || activeCharacterIndex >= characterEntries.Length)
                     return "未选择";
                 return characterEntries[activeCharacterIndex].displayName;
+            }
+        }
+
+        public string ActiveEntityId
+        {
+            get
+            {
+                EnsureCached();
+                if (characterEntries == null || activeCharacterIndex < 0 || activeCharacterIndex >= characterEntries.Length)
+                    return string.Empty;
+                return characterEntries[activeCharacterIndex].ResolvedEntityId ?? string.Empty;
+            }
+        }
+
+        public string ActivePersonaId
+        {
+            get
+            {
+                EnsureCached();
+                if (characterEntries == null || activeCharacterIndex < 0 || activeCharacterIndex >= characterEntries.Length)
+                    return string.Empty;
+                return characterEntries[activeCharacterIndex].personaId ?? string.Empty;
             }
         }
 
@@ -104,16 +139,131 @@ namespace Chu2uDungeon.PixelWorld
             return characterEntries[index];
         }
 
-        public void GetIndicesByCategory(int categoryFilter, System.Collections.Generic.List<int> output)
+        public int FindIndexByEntityId(string idOrLegacy)
+        {
+            EnsureCached();
+            if (characterEntries == null || string.IsNullOrWhiteSpace(idOrLegacy))
+                return -1;
+
+            string needle = idOrLegacy.Trim();
+            for (int i = 0; i < characterEntries.Length; i++)
+            {
+                var entry = characterEntries[i];
+                if (string.Equals(entry.entityId, needle, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(entry.id, needle, StringComparison.OrdinalIgnoreCase))
+                    return i;
+
+                if (entry.legacyIds != null)
+                {
+                    for (int a = 0; a < entry.legacyIds.Length; a++)
+                    {
+                        if (string.Equals(entry.legacyIds[a], needle, StringComparison.OrdinalIgnoreCase))
+                            return i;
+                    }
+                }
+            }
+
+            if (masterDatabase != null && masterDatabase.TryGetCharacter(needle, out var dbChar))
+            {
+                for (int i = 0; i < characterEntries.Length; i++)
+                {
+                    if (string.Equals(characterEntries[i].ResolvedEntityId, dbChar.entityId, StringComparison.Ordinal))
+                        return i;
+                }
+            }
+
+            return -1;
+        }
+
+        public bool SelectByEntityId(string idOrLegacy)
+        {
+            int idx = FindIndexByEntityId(idOrLegacy);
+            if (idx < 0) return false;
+            SelectCharacter(idx);
+            return true;
+        }
+
+        public void GetSiblingCostumeIndices(int index, List<int> output)
+        {
+            output.Clear();
+            EnsureCached();
+            if (characterEntries == null || index < 0 || index >= characterEntries.Length)
+                return;
+
+            string personaId = characterEntries[index].personaId;
+            if (string.IsNullOrWhiteSpace(personaId))
+            {
+                output.Add(index);
+                return;
+            }
+
+            for (int i = 0; i < characterEntries.Length; i++)
+            {
+                if (string.Equals(characterEntries[i].personaId, personaId, StringComparison.Ordinal))
+                    output.Add(i);
+            }
+        }
+
+        public void GetDistinctProjectGroups(List<string> keys, List<string> labels)
+        {
+            keys.Clear();
+            labels.Clear();
+            EnsureCached();
+            if (characterEntries == null) return;
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < characterEntries.Length; i++)
+            {
+                string key = characterEntries[i].projectGroupKey;
+                if (string.IsNullOrWhiteSpace(key) || !seen.Add(key))
+                    continue;
+                keys.Add(key);
+                labels.Add(!string.IsNullOrWhiteSpace(characterEntries[i].projectGroupLabel)
+                    ? characterEntries[i].projectGroupLabel
+                    : key);
+            }
+        }
+
+        public void GetIndicesByCategory(int categoryFilter, List<int> output)
+        {
+            FilterIndices(categoryFilter, null, null, output);
+        }
+
+        public void FilterIndices(int categoryFilter, string projectGroupKey, string searchQuery, List<int> output)
         {
             output.Clear();
             EnsureCached();
             if (characterEntries == null) return;
+
+            bool hasGroup = !string.IsNullOrWhiteSpace(projectGroupKey);
+            bool hasQuery = !string.IsNullOrWhiteSpace(searchQuery);
+            string needle = hasQuery ? searchQuery.Trim() : null;
+
             for (int i = 0; i < characterEntries.Length; i++)
             {
-                if (categoryFilter < 0 || (int)characterEntries[i].category == categoryFilter)
-                    output.Add(i);
+                var entry = characterEntries[i];
+                if (categoryFilter >= 0 && (int)entry.category != categoryFilter)
+                    continue;
+                if (hasGroup && !string.Equals(entry.projectGroupKey, projectGroupKey, StringComparison.Ordinal))
+                    continue;
+                if (hasQuery && !MatchesEntrySearch(entry, needle))
+                    continue;
+                output.Add(i);
             }
+        }
+
+        private static bool MatchesEntrySearch(in TheaterCharacterEntry entry, string needle)
+        {
+            return EntitySearch.Contains(entry.displayName, needle) ||
+                   EntitySearch.Contains(entry.costumeDisplayName, needle) ||
+                   EntitySearch.Contains(entry.entityId, needle) ||
+                   EntitySearch.Contains(entry.id, needle) ||
+                   EntitySearch.Contains(entry.personaId, needle) ||
+                   EntitySearch.Contains(entry.displayProjectLabel, needle) ||
+                   EntitySearch.Contains(entry.projectGroupLabel, needle) ||
+                   EntitySearch.Contains(entry.defaultWeaponId, needle) ||
+                   EntitySearch.ContainsAny(entry.legacyIds, needle) ||
+                   EntitySearch.ContainsAny(entry.tags, needle);
         }
 
         public void SelectNextCharacter(int delta)

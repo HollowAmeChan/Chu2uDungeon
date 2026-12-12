@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_XiaoKioi
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: XiaoKioi
+  uniqueExpressionLabels:
+  - "16 \u5446\u6EDE\u76EF"
+  - "17 \u559D\u5976\u5F00\u5FC3"
+  - "18 \u5E7D\u7075\u5413\u4EBA"
+  - "19 \u8C46\u8C46\u661F\u661F\u773C"
+  - "20 \u8FF7\u7CCA\u8C46\u8C46"
+  - "21 \u9F13\u816E\u5976\u51F6"
+  - "22 \u840C\u840C\u7728\u773C"
+  - "23 \u7C89\u7EA2\u7231\u5FC3"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 17
+  - animId: 8
+    expressionSlot: 21
+  - animId: 9
+    expressionSlot: 18
+  - animId: 13
+    expressionSlot: 16
+  - animId: 4
+    expressionSlot: 18
+  - animId: 5
+    expressionSlot: 17
+  - animId: 19
+    expressionSlot: 19
+  - animId: 18
+    expressionSlot: 23

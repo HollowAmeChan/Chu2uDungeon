@@ -1,0 +1,203 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &482623358027504004
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2079767318710888751}
+  m_Layer: 0
+  m_Name: XiaoKioiGuitar_Tilt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2079767318710888751
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 482623358027504004}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: -0.22495104, w: 0.97437006}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6325954390427311674}
+  m_Father: {fileID: 5871362107051425305}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1865951742421901706
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4691852780044998661}
+  - component: {fileID: 8060215786590502329}
+  m_Layer: 0
+  m_Name: PF_Weapon_XiaoKioiGuitar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4691852780044998661
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1865951742421901706}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5871362107051425305}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8060215786590502329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1865951742421901706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0710e1ccdb972274fba93845dea1bb32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.PixelFloatingGemMotion
+  gemPivot: {fileID: 5871362107051425305}
+  orbitShards: []
+  anchorCharacterOffset: {x: 0.395, y: -0.04, z: 0.155}
+  followStiffness: 24
+  followDamping: 0.78
+  maxDriftRadius: 0.14
+  minFloorHeight: 0.22
+  maxTeleportDistance: 1
+  faceTopDownCamera: 0
+  topDownPitchDeg: -12
+  hoverAmplitudeY: 0.012
+  hoverAmplitudeX: 0.004
+  yawRockDeg: 4.5
+  rollRockDeg: 3
+  pitchRockDeg: 2
+  velocityTiltGain: 12
+  maxVelocityTiltDeg: 15
+  hoverSpeed: 2.25
+  orbitRadius: 0.12
+  orbitVerticalAmp: 0.02
+  orbitSpeed: 1
+  phaseOffset: 0.2
+  quantizeTo12Fps: 1
+  clock:
+    timeMode: 1
+    fps: 12
+--- !u!1 &7520310780010316957
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5871362107051425305}
+  m_Layer: 0
+  m_Name: XiaoKioiGuitar_FloatRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5871362107051425305
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7520310780010316957}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.013046783, y: 0.0063066557, z: 0.025867853, w: 0.99956036}
+  m_LocalPosition: {x: 0.0039585996, y: 0.002384032, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2079767318710888751}
+  m_Father: {fileID: 4691852780044998661}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &5782894037988243921
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2079767318710888751}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7635826562936255635, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 557c9a79cb7fc864185f899b2989aae5, type: 2}
+    - target: {fileID: 919132149155446097, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+      propertyPath: m_Name
+      value: XiaoKioiGuitar_Body
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+--- !u!4 &6325954390427311674 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+  m_PrefabInstance: {fileID: 5782894037988243921}
+  m_PrefabAsset: {fileID: 0}

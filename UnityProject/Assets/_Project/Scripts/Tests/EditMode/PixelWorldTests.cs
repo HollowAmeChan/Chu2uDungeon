@@ -1203,5 +1203,25 @@ namespace Chu2uDungeon.Tests.EditMode
                 Object.DestroyImmediate(inst);
             }
         }
+
+        [Test]
+        public void PixelOutlineRendererFeature_InjectsBeforeTransparentsSoBubblesAndVfxOccludeOutlines()
+        {
+            var feature = ScriptableObject.CreateInstance<PixelOutlineRendererFeature>();
+            try
+            {
+                feature.outlineCompositeShader = Shader.Find("Hidden/Chu2u/PixelOutlineComposite");
+                Assert.IsNotNull(feature.outlineCompositeShader, "Hidden/Chu2u/PixelOutlineComposite shader must exist");
+                feature.Create();
+                Assert.AreEqual(
+                    UnityEngine.Rendering.Universal.RenderPassEvent.BeforeRenderingTransparents,
+                    feature.OutlinePassEvent,
+                    "PixelOutlinePass must run at BeforeRenderingTransparents so emotion bubbles, VFX strips, translucent veils & FacePlate occlude opaque outlines cleanly");
+            }
+            finally
+            {
+                Object.DestroyImmediate(feature);
+            }
+        }
     }
 }

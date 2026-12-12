@@ -487,15 +487,21 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
 
         public SandboxActorAgent FindAffiliatedStreamer(SandboxActorAgent fanAgent)
         {
-            if (fanAgent?.Definition == null || string.IsNullOrEmpty(fanAgent.Definition.affiliatedStreamerId))
+            var fan = fanAgent?.Definition;
+            if (fan == null || fan.category != SandboxActorCategory.Fan)
                 return null;
 
-            string targetId = fanAgent.Definition.affiliatedStreamerId;
             for (int i = 0; i < _agents.Count; i++)
             {
                 SandboxActorAgent candidate = _agents[i];
-                if (candidate == null || candidate == fanAgent) continue;
-                if (string.Equals(candidate.ActorId, targetId, StringComparison.Ordinal))
+                if (candidate == null || candidate.Definition == null ||
+                    candidate.Definition.category == SandboxActorCategory.Fan)
+                    continue;
+
+                // Any costume of the same streamer qualifies. Older catalogs only carry an actor ID.
+                if (!string.IsNullOrEmpty(fan.personaId)
+                    ? string.Equals(candidate.Definition.personaId, fan.personaId, StringComparison.Ordinal)
+                    : candidate.Definition.MatchesId(fan.affiliatedStreamerId))
                     return candidate;
             }
             return null;

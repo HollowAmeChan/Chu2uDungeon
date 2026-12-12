@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Rongrongmin_AngelBoss_DreamEye
+  m_Shader: {fileID: 4800000, guid: eca6ddb55fa0c214192d085079063d67, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MatCapTex:
+        m_Texture: {fileID: 2800000, guid: 6edd91369e606934a8aebbebe6de8522, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CoreDepthStrength: 0.34
+    - _DreamCloudStrength: 0.14
+    - _DreamSparkleScale: 10.5
+    - _DreamSparkleStrength: 0.32
+    - _EmissionBoost: 0.12
+    - _EyeMatCapStrength: 0.38
+    - _InnerFresnelPower: 1.55
+    - _InnerFresnelStrength: 0.66
+    - _InternalOutlineMask: 0.5
+    - _IsEye: 1
+    - _MatCapStrength: 0.56
+    - _RimFeather: 0.12
+    - _RimPower: 2.45
+    - _RimStrength: 0.68
+    - _RimThreshold: 0.32
+    - _StencilRef: 0
+    - _UnseenBrightness: 0.36
+    - _UnseenDesaturate: 0.58
+    - _Visibility: 1
+    m_Colors:
+    - _BaseColor: {r: 0.97999996, g: 0.94, b: 0.94, a: 1}
+    - _CoreTint: {r: 0.95, g: 0.8399999, b: 0.88, a: 1}
+    - _DreamSparkleColor: {r: 1, g: 0.96999997, b: 1, a: 1}
+    - _EyeColor: {r: 0.68, g: 0.24, b: 0.42, a: 1}
+    - _EyeRimColor: {r: 1, g: 0.95, b: 0.98, a: 1}
+    - _InnerFresnelColor: {r: 1, g: 0.78, b: 0.87, a: 1}
+    - _MatCapColor: {r: 1, g: 0.96, b: 0.99, a: 1}
+    - _RimColor: {r: 1, g: 0.96, b: 0.98999995, a: 1}
+    - _ShadowTint: {r: 0.82, g: 0.75, b: 0.8399999, a: 1}
+    - _UnseenTint: {r: 0.56, g: 0.65, b: 0.86, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

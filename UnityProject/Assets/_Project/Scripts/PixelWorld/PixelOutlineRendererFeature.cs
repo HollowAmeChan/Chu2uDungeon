@@ -12,6 +12,13 @@ namespace Chu2uDungeon.PixelWorld
         Material material;
         PixelOutlinePass pass;
 
+        /// <summary>
+        /// Injection point of the screen-space pixel outline pass (strictly BeforeRenderingTransparents
+        /// so emotion bubbles, VFX strips, translucent veils, energy shields & FacePlate render cleanly
+        /// over opaque outlines without outline bleed-through while keeping Hair Stencil Ref 4 intact).
+        /// </summary>
+        public RenderPassEvent OutlinePassEvent => pass != null ? pass.renderPassEvent : RenderPassEvent.BeforeRenderingTransparents;
+
         public override void Create()
         {
             CoreUtils.Destroy(material);
@@ -32,7 +39,10 @@ namespace Chu2uDungeon.PixelWorld
             public PixelOutlinePass(Material material)
             {
                 this.material = material;
-                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+                // Run after Opaques + Skybox and strictly BEFORE Transparents so opaque silhouettes & internal lines
+                // composite underneath emotion bubbles, VFX strips, translucent veils, force fields & FacePlate
+                // while preserving intermediate cameraDepth + Hair Stencil (Ref 4) for DrawTransparentObjects!
+                renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
                 requiresIntermediateTexture = true;
                 ConfigureInput(ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal);
             }
@@ -55,18 +65,15 @@ namespace Chu2uDungeon.PixelWorld
                 var depth = resources.cameraDepthTexture;
                 var normals = resources.cameraNormalsTexture;
                 if (!src.IsValid() || !depth.IsValid() || !normals.IsValid()) return;
-                var desc = src.GetDescriptor(graph);
-                var dst = resources.backBufferColor;
                 bool alreadyAtTarget = resources.isActiveTargetBackBuffer;
                 // A swapchain image cannot be sampled. A persistent camera RenderTexture can.
                 if (alreadyAtTarget && !camera.camera.targetTexture) return;
-                bool direct = dir.LowResolution && dst.IsValid() && !src.Equals(dst);
-                if (!direct)
-                {
-                    desc.depthBufferBits = DepthBits.None;
-                    desc.name = "Pixel outline composite";
-                    dst = graph.CreateTexture(desc);
-                }
+
+                var desc = src.GetDescriptor(graph);
+                desc.depthBufferBits = DepthBits.None;
+                desc.name = "Pixel outline composite";
+                var dst = graph.CreateTexture(desc);
+
                 using (var builder = graph.AddRasterRenderPass<PassData>("Pixel world outline", out var data))
                 {
                     data.destination = dst;
@@ -109,14 +116,13 @@ namespace Chu2uDungeon.PixelWorld
                         ctx.cmd.DrawProcedural(Matrix4x4.identity,p.material,0,MeshTopology.Triangles,3,1,block);
                     });
                 }
-                if (direct) resources.SwitchActiveTexturesToBackbuffer();
+
+                // Never call SwitchActiveTexturesToBackbuffer() here: DrawTransparentObjects runs next and
+                // requires the active intermediate cameraDepth attachment (with Hair Stencil Ref 4) intact!
+                if (alreadyAtTarget)
+                    graph.AddBlitPass(dst, resources.backBufferColor, Vector2.one, Vector2.zero, passName: "Resolve pixel outline");
                 else
-                {
                     resources.cameraColor = dst;
-                    // URP skips FinalBlit once the active target is the backbuffer.
-                    if (alreadyAtTarget)
-                        graph.AddBlitPass(dst, resources.backBufferColor, Vector2.one, Vector2.zero, passName: "Resolve pixel outline");
-                }
             }
         }
     }

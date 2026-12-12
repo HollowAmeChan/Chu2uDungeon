@@ -1,0 +1,76 @@
+{
+  "creature": "Qimingzhe",
+  "ear_height_meters": 0.56,
+  "body_width_meters": 0.6698,
+  "total_width_with_tail_meters": 0.8548,
+  "depth_meters": 0.6444,
+  "pivots_unity_lh": {
+    "Tail": [
+      -0.28713,
+      0.14871,
+      0.00142
+    ],
+    "TailTipLocal": [
+      -0.21878,
+      0.33069,
+      -0.00078
+    ],
+    "WitchHat": [
+      -0.042,
+      0.50252,
+      -0.014
+    ],
+    "WitchHatTip": [
+      -0.038,
+      0.16,
+      -0.02
+    ],
+    "WitchHatTipLocal": [
+      -0.112,
+      0.11,
+      -0.048
+    ],
+    "EmotionFX": [
+      0.0,
+      0.6,
+      0.0
+    ]
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 810,
+      "tris": 1496
+    },
+    "Tail": {
+      "file": "Part_Tail.obj",
+      "verts": 132,
+      "tris": 246
+    },
+    "PixelShades": {
+      "file": "Part_PixelShades.obj",
+      "verts": 136,
+      "tris": 204
+    },
+    "WitchHat": {
+      "file": "Part_WitchHat.obj",
+      "verts": 540,
+      "tris": 1052
+    },
+    "WitchHatTip": {
+      "file": "Part_WitchHatTip.obj",
+      "verts": 74,
+      "tris": 144
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 117,
+      "tris": 192
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

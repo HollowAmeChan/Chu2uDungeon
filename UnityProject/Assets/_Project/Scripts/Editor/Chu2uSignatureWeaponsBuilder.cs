@@ -31,6 +31,12 @@ namespace Chu2uDungeon.Editor
         public const string IzayoiGearMatPath = PaletteMatDir + "/M_Weapon_IzayoiGear.mat";
         public const string LikoAlienPistolMatPath = PaletteMatDir + "/M_Weapon_LikoAlienPistol.mat";
         public const string PrimogemCrystalMatPath = PaletteMatDir + "/M_Weapon_PrimogemCrystal.mat";
+        public const string KioiLanternMatPath = PaletteMatDir + "/M_Weapon_KioiLantern.mat";
+        public const string KioiLanternGlassMatPath = PaletteMatDir + "/M_Weapon_KioiLantern_Glass.mat";
+        public const string KioiLanternFlameMatPath = PaletteMatDir + "/M_Weapon_KioiLantern_Flame.mat";
+        public const string XiaoKioiGuitarMatPath = PaletteMatDir + "/M_Weapon_XiaoKioiGuitar.mat";
+        public const string MeiScytheMatPath = PaletteMatDir + "/M_Weapon_MeiScythe.mat";
+        public const string MeiScytheWingMatPath = PaletteMatDir + "/M_Weapon_MeiScythe_Wing.mat";
 
         [MenuItem("Chu2u/Weapons/Rebuild All Signature Weapons & Catalog")]
         public static CharacterWeaponCatalog BuildAllSignatureWeapons()
@@ -45,6 +51,12 @@ namespace Chu2uDungeon.Editor
             Material izayoiGearMat = BuildOrLoadIzayoiGearMaterial();
             Material likoPistolMat = BuildOrLoadLikoAlienPistolMaterial();
             Material primogemMat = BuildOrLoadPrimogemCrystalMaterial();
+            Material kioiLanternMat = BuildOrLoadKioiLanternMaterial();
+            Material kioiLanternGlassMat = BuildOrLoadKioiLanternGlassMaterial();
+            Material kioiLanternFlameMat = BuildOrLoadKioiLanternFlameMaterial();
+            Material xiaoKioiGuitarMat = BuildOrLoadXiaoKioiGuitarMaterial();
+            Material meiScytheMat = BuildOrLoadMeiScytheMaterial();
+            Material meiScytheWingMat = BuildOrLoadMeiScytheWingMaterial();
             Material masterPropMat = AssetDatabase.LoadAssetAtPath<Material>($"{PaletteMatDir}/M_Chu2u_PaletteMaster.mat");
             Mesh legacyWandMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/_Project/Art/Models/Props/Mesh_Prop_StarWand.asset");
 
@@ -60,6 +72,9 @@ namespace Chu2uDungeon.Editor
             BuildSimpleWeaponPrefab("IzayoiBackWagasa", "Weapon_IzayoiBackWagasa.obj", izayoiGearMat);
             GameObject pfLikoAlienPistol = BuildSimpleWeaponPrefab("LikoAlienPistol", "Weapon_LikoAlienPistol.obj", likoPistolMat);
             GameObject pfPrimogemCrystal = BuildPrimogemCrystalPrefab(primogemMat);
+            GameObject pfKioiLantern = BuildKioiLanternPrefab(kioiLanternMat, kioiLanternGlassMat, kioiLanternFlameMat);
+            GameObject pfXiaoKioiGuitar = BuildXiaoKioiGuitarPrefab(xiaoKioiGuitarMat);
+            GameObject pfMeiScythe = BuildMeiScythePrefab(meiScytheMat, meiScytheWingMat);
 
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(DefaultCatalogPath);
             if (catalog == null)
@@ -251,6 +266,57 @@ namespace Chu2uDungeon.Editor
                     sfxTag = "sfx_primogem_chime",
                     showDuringVictory = false
                 },
+                new WeaponDefinition
+                {
+                    weaponId = "KioiLantern",
+                    displayName = "悬浮幽焰提灯",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfKioiLantern,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_KioiLantern_Body.obj"),
+                    fallbackMaterial = kioiLanternMat,
+                    // Large upright mystical floating lantern via PixelFloatingGemMotion (clear front-right open air, NO chain, ZERO floor drag, bold orbiting sparks!)
+                    localPositionOffset = Vector3.zero,
+                    localEulerOffset = Vector3.zero,
+                    localScale = Vector3.one * 1.58f,
+                    slashTintColor = new Color(0.58f, 0.94f, 0.96f, 1f),
+                    castAccentColor = new Color(0.68f, 0.78f, 1.00f, 1f),
+                    sfxTag = "sfx_lantern_wisp",
+                    showDuringVictory = false
+                },
+                new WeaponDefinition
+                {
+                    weaponId = "XiaoKioiGuitar",
+                    displayName = "蔚蓝幽灵电吉他",
+                    slot = WeaponEquipSlot.LeftHand,
+                    weaponPrefab = pfXiaoKioiGuitar,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_XiaoKioiGuitar.obj"),
+                    fallbackMaterial = xiaoKioiGuitarMat,
+                    // Mounted natively on HandLSocket (decoupled from right-hand tool animations!), slung low across cloak matching reference photo (ZERO face occlusion!)
+                    localPositionOffset = Vector3.zero,
+                    localEulerOffset = Vector3.zero,
+                    localScale = Vector3.one * 0.88f,
+                    slashTintColor = new Color(0.24f, 0.62f, 1.00f, 1f),
+                    castAccentColor = new Color(0.46f, 0.94f, 0.88f, 1f),
+                    sfxTag = "sfx_guitar_chord",
+                    showDuringVictory = false
+                },
+                new WeaponDefinition
+                {
+                    weaponId = "MeiScythe",
+                    displayName = "圣白蝶翼大镰刀",
+                    slot = WeaponEquipSlot.RightHand,
+                    weaponPrefab = pfMeiScythe,
+                    fallbackMesh = LoadPrimaryMesh("Weapon_MeiScythe_Body.obj"),
+                    fallbackMaterial = meiScytheMat,
+                    // Heroic diagonal scythe hold fanned cleanly outward to Mei's right side (zero face overlap, broadside crescent blade + glowing butterfly wings visible in Front/3-4/Back!)
+                    localPositionOffset = new Vector3(0.148f, 0.105f, 0.032f),
+                    localEulerOffset = new Vector3(-16f, 52f, -20f),
+                    localScale = Vector3.one * 1.04f,
+                    slashTintColor = new Color(0.95f, 0.56f, 0.98f, 1f),
+                    castAccentColor = new Color(0.86f, 0.62f, 1.00f, 1f),
+                    sfxTag = "sfx_scythe_crescent",
+                    showDuringVictory = false
+                },
             };
 
             // Canonical character bindings: left hand stays cleanly empty by default (Guard projects a forward Force-Field Barrier VFX!)
@@ -272,6 +338,9 @@ namespace Chu2uDungeon.Editor
                 new CharacterWeaponBinding { characterId = "Mizuki",               defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "MizukiWitch",          defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
                 new CharacterWeaponBinding { characterId = "MizukiJirai",          defaultRightWeaponId = "PrimogemCrystal", defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "Kioi",                 defaultRightWeaponId = "KioiLantern",     defaultLeftWeaponId = "" },
+                new CharacterWeaponBinding { characterId = "XiaoKioi",             defaultRightWeaponId = "",                defaultLeftWeaponId = "XiaoKioiGuitar" },
+                new CharacterWeaponBinding { characterId = "Mei",                  defaultRightWeaponId = "MeiScythe",       defaultLeftWeaponId = "" },
             };
 
             EditorUtility.SetDirty(catalog);
@@ -282,8 +351,8 @@ namespace Chu2uDungeon.Editor
         public static CharacterWeaponCatalog LoadOrBuildCatalog()
         {
             var cat = AssetDatabase.LoadAssetAtPath<CharacterWeaponCatalog>(DefaultCatalogPath);
-            if (cat != null && cat.weapons != null && cat.weapons.Length >= 11 &&
-                cat.characterBindings != null && cat.characterBindings.Length >= 16 &&
+            if (cat != null && cat.weapons != null && cat.weapons.Length >= 14 &&
+                cat.characterBindings != null && cat.characterBindings.Length >= 19 &&
                 cat.GetWeapon("CosmicCatPillow")?.weaponPrefab != null &&
                 cat.GetWeapon("GreatGohei")?.weaponPrefab != null &&
                 cat.GetWeapon("KaguraSuzu")?.weaponPrefab != null &&
@@ -293,6 +362,9 @@ namespace Chu2uDungeon.Editor
                 cat.GetWeapon("IzayoiKatana")?.weaponPrefab != null &&
                 cat.GetWeapon("LikoAlienPistol")?.weaponPrefab != null &&
                 cat.GetWeapon("PrimogemCrystal")?.weaponPrefab != null &&
+                cat.GetWeapon("KioiLantern")?.weaponPrefab != null &&
+                cat.GetWeapon("XiaoKioiGuitar")?.weaponPrefab != null &&
+                cat.GetWeapon("MeiScythe")?.weaponPrefab != null &&
                 cat.GetWeapon("MiniShield") == null)
             {
                 return cat;
@@ -923,6 +995,412 @@ namespace Chu2uDungeon.Editor
                 floorOffsetY: 0.02f,
                 breezeAmplitude: breezeAmp,
                 breezePhase: breezePhase);
+        }
+
+        private static Material BuildOrLoadKioiLanternMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_KioiLantern_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for KioiLantern.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(KioiLanternMatPath);
+            if (mat == null) { mat = new Material(toonShader); AssetDatabase.CreateAsset(mat, KioiLanternMatPath); }
+            else { mat.shader = toonShader; }
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.76f, 0.80f, 0.92f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.22f, 0.24f, 0.34f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildOrLoadKioiLanternGlassMaterial()
+        {
+            Shader veilShader = Shader.Find("Chu2u/PixelTranslucentVeil");
+            if (veilShader == null) veilShader = Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(KioiLanternGlassMatPath);
+            if (mat == null) { mat = new Material(veilShader); AssetDatabase.CreateAsset(mat, KioiLanternGlassMatPath); }
+            else { mat.shader = veilShader; }
+            mat.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            mat.SetColor("_BaseColor", new Color(0.56f, 0.62f, 0.92f, 0.44f));
+            if (mat.HasProperty("_AlphaScale")) mat.SetFloat("_AlphaScale", 1.0f);
+            if (mat.HasProperty("_FresnelColor")) mat.SetColor("_FresnelColor", new Color(0.84f, 0.94f, 1.0f, 1.0f));
+            if (mat.HasProperty("_FresnelPower")) mat.SetFloat("_FresnelPower", 2.2f);
+            if (mat.HasProperty("_FresnelStrength")) mat.SetFloat("_FresnelStrength", 0.38f);
+            if (mat.HasProperty("_ShadowTint")) mat.SetColor("_ShadowTint", new Color(0.56f, 0.58f, 0.82f, 1.0f));
+            if (mat.HasProperty("_AmbientLift")) mat.SetFloat("_AmbientLift", 0.30f);
+            if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", new Color(0.08f, 0.12f, 0.24f, 0f));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildOrLoadKioiLanternFlameMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_KioiLantern_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for KioiLantern flame.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(KioiLanternFlameMatPath);
+            if (mat == null) { mat = new Material(toonShader); AssetDatabase.CreateAsset(mat, KioiLanternFlameMatPath); }
+            else { mat.shader = toonShader; }
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.66f, 0.94f, 0.98f, 1f));
+            mat.SetFloat("_AmbientStrength", 0.65f);
+            mat.SetColor("_RimColor", new Color(0.86f, 1.0f, 0.98f, 0.85f));
+            mat.SetFloat("_RimPower", 1.8f);
+            mat.SetColor("_EmissionColor", new Color(0.38f, 0.74f, 0.80f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            // Profile 0.50 (Luminous Glow Contour): glowing cyan-white contour inside translucent glass!
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0.50f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>
+        /// Builds Kioi's Large Floating Ghost-Flame Lantern (`悬浮幽焰提灯`) via PixelFloatingGemMotion:
+        ///   - Chainless upright mystical levitation cleanly beside Kioi's right sleeve (ZERO floor collision or wild swinging!)
+        ///   - Scaled up boldly (1.38x) so silver crown ring, dark-indigo frame, smoky glass & glowing spiral ghost-flame read super crisply at 53 px/m!
+        ///   - 4 large luminous cyan-white ghost-flame motes orbiting dynamically in 3D at 12 FPS!
+        /// </summary>
+        private static GameObject BuildKioiLanternPrefab(Material bodyMat, Material glassMat, Material flameMat)
+        {
+            string prefabPath = $"{WeaponPrefabDir}/PF_Weapon_KioiLantern.prefab";
+            var root = new GameObject("PF_Weapon_KioiLantern");
+            try
+            {
+                var floatPivot = new GameObject("KioiLantern_FloatRoot").transform;
+                floatPivot.SetParent(root.transform, false);
+                floatPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+                // Center the lantern body visually around floatPivot (0, 0, 0) so hover & 3D orbit motes encircle the glowing flame core!
+                var lanternBodyRoot = new GameObject("KioiLantern_Center").transform;
+                lanternBodyRoot.SetParent(floatPivot, false);
+                lanternBodyRoot.SetLocalPositionAndRotation(new Vector3(0f, 0.145f, 0f), Quaternion.identity);
+
+                // Decorative floating silver top ring crown (no dangling chain!)
+                var crownRing = new GameObject("KioiLantern_TopRing").transform;
+                crownRing.SetParent(lanternBodyRoot, false);
+                crownRing.SetLocalPositionAndRotation(new Vector3(0f, 0.032f, 0f), Quaternion.identity);
+                MountObjPart(crownRing, "Weapon_KioiLantern_Handle.obj", "KioiLantern_Handle", bodyMat);
+
+                MountObjPart(lanternBodyRoot, "Weapon_KioiLantern_Body.obj", "KioiLantern_Body", bodyMat);
+
+                Transform glassT = MountObjPart(lanternBodyRoot, "Weapon_KioiLantern_Glass.obj", "KioiLantern_Glass", glassMat);
+                foreach (var mr in glassT.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+
+                // Bold glowing spiral ghost-flame core inside lantern (Profile 0.50 luminous white-cyan rim!)
+                var flamePivot = new GameObject("KioiLantern_FlamePivot").transform;
+                flamePivot.SetParent(lanternBodyRoot, false);
+                flamePivot.SetLocalPositionAndRotation(new Vector3(0f, -0.148f, 0f), Quaternion.identity);
+                flamePivot.localScale = Vector3.one * 1.18f;
+                Transform flameT = MountObjPart(flamePivot, "Weapon_KioiLantern_Flame.obj", "KioiLantern_Flame", flameMat);
+                foreach (var mr in flameT.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                }
+
+                // 4 bold glowing cyan-white ghost-flame motes orbiting magically around the floating lantern in 12 FPS!
+                var orbitMotes = new Transform[4];
+                float[] moteScales = { 2.25f, 1.90f, 2.10f, 1.75f };
+                for (int mi = 0; mi < orbitMotes.Length; mi++)
+                {
+                    var mp = new GameObject($"KioiLantern_OrbitMote_{mi}").transform;
+                    mp.SetParent(root.transform, false);
+                    mp.localScale = Vector3.one * moteScales[mi];
+                    Transform mt = MountObjPart(mp, "Weapon_KioiLantern_Mote.obj", $"Mote_{mi}", flameMat);
+                    foreach (var mr in mt.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        mr.shadowCastingMode = ShadowCastingMode.Off;
+                        mr.receiveShadows = false;
+                    }
+                    orbitMotes[mi] = mp;
+                }
+
+                // Upright mystical levitation in clear front-right open air beside Kioi (outside veil & sleeve, y >= 0.48m -> ZERO floor contact ever!)
+                var gemMotion = root.AddComponent<PixelFloatingGemMotion>();
+                gemMotion.Configure(
+                    floatPivot,
+                    orbitMotes,
+                    charOffset: new Vector3(0.32f, 0.22f, 0.44f),
+                    stiffness: 20f,
+                    damping: 0.76f,
+                    driftRadius: 0.18f,
+                    topDownPitch: -10f,
+                    billboardTopDown: false,
+                    hoverAmpY: 0.028f,
+                    hoverAmpX: 0.008f,
+                    yawRock: 8f,
+                    rollRock: 4.5f,
+                    pitchRock: 3.5f,
+                    speed: 2.05f,
+                    radius: 0.28f,
+                    vertAmp: 0.10f,
+                    orbSpeed: 2.05f,
+                    phase: 0.35f,
+                    minFloorH: 0.48f);
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null) throw new System.InvalidOperationException($"Failed to save KioiLantern prefab: {prefabPath}");
+                return saved;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Material BuildOrLoadXiaoKioiGuitarMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_XiaoKioiGuitar_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for XiaoKioiGuitar.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(XiaoKioiGuitarMatPath);
+            if (mat == null) { mat = new Material(toonShader); AssetDatabase.CreateAsset(mat, XiaoKioiGuitarMatPath); }
+            else { mat.shader = toonShader; }
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetColor("_ShadowTint", new Color(0.76f, 0.80f, 0.92f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.16f, 0.20f, 0.34f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>
+        /// Builds XiaoKioi's Cobalt Royal-Blue Electric Bass Guitar (`蔚蓝幽灵电吉他`):
+        ///   - Pure upright floating hold via PixelFloatingGemMotion (100% decoupled from ArmR swing for armless XiaoKioi!)
+        ///   - Slung cleanly diagonally across her snowy ghost cloak: cobalt body viewer-left, maple headstock slanting up-right!
+        /// </summary>
+        private static GameObject BuildXiaoKioiGuitarPrefab(Material guitarMat)
+        {
+            string prefabPath = $"{WeaponPrefabDir}/PF_Weapon_XiaoKioiGuitar.prefab";
+            var root = new GameObject("PF_Weapon_XiaoKioiGuitar");
+            try
+            {
+                var floatPivot = new GameObject("XiaoKioiGuitar_FloatRoot").transform;
+                floatPivot.SetParent(root.transform, false);
+                floatPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+                var tiltPivot = new GameObject("XiaoKioiGuitar_Tilt").transform;
+                tiltPivot.SetParent(floatPivot, false);
+                // Matches reference photo: cobalt body rests at viewer lower-left cloak hem, neck slants cleanly up-right past lower collar (ZERO face occlusion!)
+                tiltPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, 0f, -26f));
+                MountObjPart(tiltPivot, "Weapon_XiaoKioiGuitar.obj", "XiaoKioiGuitar_Body", guitarMat);
+
+                var gemMotion = root.AddComponent<PixelFloatingGemMotion>();
+                gemMotion.Configure(
+                    floatPivot,
+                    System.Array.Empty<Transform>(),
+                    charOffset: new Vector3(0.395f, -0.040f, 0.155f),
+                    stiffness: 24f,
+                    damping: 0.78f,
+                    driftRadius: 0.14f,
+                    topDownPitch: -12f,
+                    billboardTopDown: false,
+                    hoverAmpY: 0.012f,
+                    hoverAmpX: 0.004f,
+                    yawRock: 4.5f,
+                    rollRock: 3.0f,
+                    pitchRock: 2.0f,
+                    speed: 2.25f,
+                    radius: 0.12f,
+                    vertAmp: 0.02f,
+                    orbSpeed: 1.0f,
+                    phase: 0.2f,
+                    minFloorH: 0.22f);
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null) throw new System.InvalidOperationException($"Failed to save XiaoKioiGuitar prefab: {prefabPath}");
+                return saved;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Material BuildOrLoadMeiScytheMaterial()
+        {
+            Texture2D palTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_MeiScythe_Palette.png", TextureWrapMode.Clamp, false);
+            Shader toonShader = Shader.Find("Chu2u/PixelToonLit");
+            if (toonShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelToonLit shader for MeiScythe.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MeiScytheMatPath);
+            if (mat == null) { mat = new Material(toonShader); AssetDatabase.CreateAsset(mat, MeiScytheMatPath); }
+            else { mat.shader = toonShader; }
+            mat.SetTexture("_BaseMap", palTex);
+            mat.SetColor("_BaseColor", Color.white);
+            // Cool pale-lavender shadow tint so the holy-white engraved crescent blade stays crisp & sculpted at 53 px/m!
+            mat.SetColor("_ShadowTint", new Color(0.74f, 0.72f, 0.88f, 1f));
+            mat.SetColor("_OutlineColor", new Color(0.24f, 0.18f, 0.34f, 1f));
+            mat.SetFloat("_OutlineWidth", 0f);
+            mat.SetFloat("_Visibility", 1f);
+            mat.SetFloat("_DitherFade", 1f);
+            mat.SetFloat("_EnableSphereDither", 0f);
+            if (mat.HasProperty("_StencilRef")) mat.SetFloat("_StencilRef", 0f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 1f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material BuildOrLoadMeiScytheWingMaterial()
+        {
+            Texture2D wingTex = Chu2uCoreAssetsBuilder.ImportPixelTexture($"{WeaponsArtDir}/Tex_Weapon_MeiScythe_Wing.png", TextureWrapMode.Clamp, true);
+            Shader wingShader = Shader.Find("Chu2u/PixelLuminousWing");
+            if (wingShader == null)
+                wingShader = Shader.Find("Chu2u/PixelToonLit");
+            if (wingShader == null)
+                throw new System.InvalidOperationException("Missing Chu2u/PixelLuminousWing shader for MeiScythe.");
+
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MeiScytheWingMatPath);
+            if (mat == null) { mat = new Material(wingShader); AssetDatabase.CreateAsset(mat, MeiScytheWingMatPath); }
+            else { mat.shader = wingShader; }
+            mat.SetTexture("_BaseMap", wingTex);
+            mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", new Color(0.98f, 0.68f, 1.00f, 1f));
+            if (mat.HasProperty("_GlowStrength")) mat.SetFloat("_GlowStrength", 0.42f);
+            if (mat.HasProperty("_PulseSpeed")) mat.SetFloat("_PulseSpeed", 2.4f);
+            if (mat.HasProperty("_PulseAmount")) mat.SetFloat("_PulseAmount", 0.20f);
+            if (mat.HasProperty("_AlphaCutoff")) mat.SetFloat("_AlphaCutoff", 0.25f);
+            if (mat.HasProperty("_InternalOutlineMask")) mat.SetFloat("_InternalOutlineMask", 0.50f);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>
+        /// Builds Mei's Holy-White Butterfly-Wing Crescent Scythe (`圣白蝶翼大镰刀`):
+        ///   - ~1.51m silver-white shaft + massive carved crescent blade + purple rose pommel + crystal spike
+        ///   - 3 floating holy-white diamond crystals (12 FPS hover & shimmer)
+        ///   - Luminous pink-lavender butterfly wings (3-part 12 FPS flutter breathing, _InternalOutlineMask = 0.50 bright white edge)
+        ///   - Dual 2-segment PixelSpringBone ribbon streamers (blade wrap streamer + pommel purple ribbon) with floor collision!
+        /// </summary>
+        private static GameObject BuildMeiScythePrefab(Material bodyMat, Material wingMat)
+        {
+            string prefabPath = $"{WeaponPrefabDir}/PF_Weapon_MeiScythe.prefab";
+            var root = new GameObject("PF_Weapon_MeiScythe");
+            try
+            {
+                MountObjPart(root.transform, "Weapon_MeiScythe_Body.obj", "MeiScythe_Body", bodyMat);
+
+                var crystalsPivot = new GameObject("MeiScythe_CrystalsPivot").transform;
+                crystalsPivot.SetParent(root.transform, false);
+                crystalsPivot.SetLocalPositionAndRotation(new Vector3(0.060f, 0.960f, 0.000f), Quaternion.identity);
+                MountObjPart(crystalsPivot, "Weapon_MeiScythe_Crystals.obj", "MeiScythe_Crystals", bodyMat);
+
+                var wingBase = new GameObject("MeiScythe_WingBase").transform;
+                wingBase.SetParent(root.transform, false);
+                wingBase.SetLocalPositionAndRotation(new Vector3(0.064f, 0.768f, 0.000f), Quaternion.identity);
+
+                var wingUpperPivot = new GameObject("MeiScythe_WingUpperPivot").transform;
+                wingUpperPivot.SetParent(wingBase, false);
+                wingUpperPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Transform wu = MountObjPart(wingUpperPivot, "Weapon_MeiScythe_WingUpper.obj", "MeiScythe_WingUpper", wingMat);
+                foreach (var mr in wu.GetComponentsInChildren<MeshRenderer>(true)) { mr.shadowCastingMode = ShadowCastingMode.Off; }
+
+                var wingLowerPivot = new GameObject("MeiScythe_WingLowerPivot").transform;
+                wingLowerPivot.SetParent(wingBase, false);
+                wingLowerPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Transform wl = MountObjPart(wingLowerPivot, "Weapon_MeiScythe_WingLower.obj", "MeiScythe_WingLower", wingMat);
+                foreach (var mr in wl.GetComponentsInChildren<MeshRenderer>(true)) { mr.shadowCastingMode = ShadowCastingMode.Off; }
+
+                var wingPetalPivot = new GameObject("MeiScythe_WingPetalPivot").transform;
+                wingPetalPivot.SetParent(wingBase, false);
+                wingPetalPivot.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Transform wp = MountObjPart(wingPetalPivot, "Weapon_MeiScythe_WingPetal.obj", "MeiScythe_WingPetal", wingMat);
+                foreach (var mr in wp.GetComponentsInChildren<MeshRenderer>(true)) { mr.shadowCastingMode = ShadowCastingMode.Off; }
+
+                var scytheMotion = root.AddComponent<PixelScytheWingAndCrystalMotion>();
+                scytheMotion.Configure(
+                    crystalsPivot,
+                    wingUpperPivot,
+                    wingLowerPivot,
+                    wingPetalPivot,
+                    hoverAmpY: 0.018f,
+                    rollDeg: 4.5f,
+                    flapYaw: 12.5f,
+                    flapRoll: 5.0f,
+                    flapSpeed: 2.55f,
+                    phase: 0.30f);
+
+                // Blade-collar white bandage streamer (2-segment PixelSpringBone)
+                var br0 = new GameObject("MeiScythe_BladeRibbon_0").transform;
+                br0.SetParent(root.transform, false);
+                br0.SetLocalPositionAndRotation(new Vector3(-0.025f, 0.725f, 0.036f), Quaternion.identity);
+                MountObjPart(br0, "Weapon_MeiScythe_BladeRibbon_0.obj", "BladeRibbon_0", bodyMat);
+
+                var br1 = new GameObject("MeiScythe_BladeRibbon_1").transform;
+                br1.SetParent(br0, false);
+                br1.SetLocalPositionAndRotation(new Vector3(0.000f, -0.160f, 0.000f), Quaternion.identity);
+                MountObjPart(br1, "Weapon_MeiScythe_BladeRibbon_1.obj", "BladeRibbon_1", bodyMat);
+
+                var sbBladeRib = br0.gameObject.AddComponent<PixelSpringBone>();
+                sbBladeRib.ConfigureChain(
+                    new[] { br0, br1 },
+                    new Vector3(-0.020f, -0.150f, 0.000f),
+                    springStiffness: 0.36f, dampingRatio: 0.42f, gravity: 1.05f, maxConeDeg: 38f,
+                    tipScale: 1.0f, excludeRoot: false, colliders: null, colliderTipRadius: 0.020f,
+                    floorCollision: true, floorRef: root.transform, floorOffsetY: -0.60f,
+                    breezeAmplitude: 0.24f, breezePhase: 0.45f);
+
+                // Pommel purple rose ribbon streamer (2-segment PixelSpringBone)
+                var pr0 = new GameObject("MeiScythe_PommelRibbon_0").transform;
+                pr0.SetParent(root.transform, false);
+                pr0.SetLocalPositionAndRotation(new Vector3(0.000f, -0.305f, -0.020f), Quaternion.identity);
+                MountObjPart(pr0, "Weapon_MeiScythe_PommelRibbon_0.obj", "PommelRibbon_0", bodyMat);
+
+                var pr1 = new GameObject("MeiScythe_PommelRibbon_1").transform;
+                pr1.SetParent(pr0, false);
+                pr1.SetLocalPositionAndRotation(new Vector3(0.000f, -0.140f, 0.000f), Quaternion.identity);
+                MountObjPart(pr1, "Weapon_MeiScythe_PommelRibbon_1.obj", "PommelRibbon_1", bodyMat);
+
+                var sbPommelRib = pr0.gameObject.AddComponent<PixelSpringBone>();
+                sbPommelRib.ConfigureChain(
+                    new[] { pr0, pr1 },
+                    new Vector3(0.000f, -0.150f, 0.000f),
+                    springStiffness: 0.34f, dampingRatio: 0.44f, gravity: 1.10f, maxConeDeg: 34f,
+                    tipScale: 1.0f, excludeRoot: false, colliders: null, colliderTipRadius: 0.018f,
+                    floorCollision: true, floorRef: root.transform, floorOffsetY: -0.25f,
+                    breezeAmplitude: 0.22f, breezePhase: 1.85f);
+
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null) throw new System.InvalidOperationException($"Failed to save MeiScythe prefab: {prefabPath}");
+                return saved;
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
     }
 }

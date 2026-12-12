@@ -95,14 +95,16 @@ namespace Chu2uDungeon.Presentation
             if (binding != null)
             {
                 rightWeapon = string.IsNullOrEmpty(binding.defaultRightWeaponId)
-                    ? GetWeapon("PlaceholderWand")
+                    ? null
                     : GetWeapon(binding.defaultRightWeaponId);
-                leftWeapon = GetWeapon(binding.defaultLeftWeaponId);
+                leftWeapon = string.IsNullOrEmpty(binding.defaultLeftWeaponId)
+                    ? null
+                    : GetWeapon(binding.defaultLeftWeaponId);
             }
 
-            // Characters without a signature weapon yet cleanly fall back to the original generic placeholder wand stick!
-            // Left hand remains cleanly empty by default (Guard uses two-handed brace + projected Force-Field Barrier VFX!).
-            if (rightWeapon == null) rightWeapon = GetWeapon("PlaceholderWand");
+            // Only fall back to PlaceholderWand when NEITHER hand has a signature weapon configured!
+            // Characters with a LeftHand-only signature weapon (e.g. XiaoKioi's floating guitar) keep HandRSocket cleanly empty!
+            if (rightWeapon == null && leftWeapon == null) rightWeapon = GetWeapon("PlaceholderWand");
             return rightWeapon != null || leftWeapon != null;
         }
 

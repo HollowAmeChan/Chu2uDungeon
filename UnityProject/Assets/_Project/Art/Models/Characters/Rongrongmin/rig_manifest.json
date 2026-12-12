@@ -1,0 +1,69 @@
+{
+  "creature": "Rongrongmin",
+  "height_meters": 0.58,
+  "width_meters": 0.5627,
+  "depth_meters": 0.6649,
+  "hover_base_y": 0.3,
+  "pivots_unity_lh": {
+    "EarL": [
+      -0.15332,
+      0.46006,
+      0.1056
+    ],
+    "EarR": [
+      0.14952,
+      0.4633,
+      0.10672
+    ],
+    "Tail": [
+      -0.11576,
+      0.16902,
+      -0.20081
+    ],
+    "EyeL": [
+      -0.08814,
+      0.33154,
+      0.27359
+    ],
+    "EyeR": [
+      0.08814,
+      0.3362,
+      0.2736
+    ],
+    "AngelHalo": [
+      -0.0,
+      0.675,
+      0.19842
+    ],
+    "TailHalo": [
+      -0.13217,
+      0.32304,
+      -0.35644
+    ],
+    "ChestHeart": [
+      -0.0,
+      0.11285,
+      0.31757
+    ],
+    "EmotionFX": [
+      -0.0,
+      0.645,
+      0.18842
+    ]
+  },
+  "counts": {
+    "Body_faces": 1426,
+    "Body_caps": 3,
+    "EarL_faces": 164,
+    "EarL_caps": 1,
+    "EarR_faces": 169,
+    "EarR_caps": 1,
+    "Tail_faces": 281,
+    "Tail_caps": 2,
+    "EyeL_faces": 151,
+    "EyeR_faces": 122,
+    "Nose_faces": 102,
+    "Bow_faces": 372,
+    "Collar_faces_extracted": 65
+  }
+}

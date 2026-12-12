@@ -79,14 +79,14 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             if (newDefinition == null || newDefinition.prefab == null)
                 return;
 
-            string previousActorId = _state != null ? _state.actorId : string.Empty;
+            const string ghostWave = "CosmicCat_GhostWave";
+            bool leavingGhost = _definition != null && _definition.MatchesId(ghostWave) &&
+                                !newDefinition.MatchesId(ghostWave);
             _definition = newDefinition;
             _state.actorId = newDefinition.actorId;
 
             BuildOrReplaceModel(newDefinition, emotionBubbleMaterial, _currentFps);
-            if (_rigAdapter != null &&
-                string.Equals(previousActorId, "CosmicCat_GhostWave", System.StringComparison.Ordinal) &&
-                !string.Equals(newDefinition.actorId, "CosmicCat_GhostWave", System.StringComparison.Ordinal))
+            if (_rigAdapter != null && leavingGhost)
             {
                 _state.specialToggleA = _rigAdapter.DefaultSpecialToggleA;
             }

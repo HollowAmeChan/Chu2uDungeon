@@ -165,5 +165,13 @@ namespace Chu2uDungeon.Tests.EditMode
                 PixelSingleFingerAction.Pan, Vector3.forward, Vector3.right, 34f, 1f / 53f, vis, rect, 390f, 5.14f);
             Assert.IsTrue(released.resetViewRequested);
         }
+
+        [Test]
+        public void ShiftWasdBoostsKeyboardCameraPanSpeed()
+        {
+            Assert.AreEqual(3f, PixelCameraDirector.ComputeKeyboardPanSpeed(3f, 7f, shiftHeld: false));
+            Assert.AreEqual(21f, PixelCameraDirector.ComputeKeyboardPanSpeed(3f, 7f, shiftHeld: true));
+            Assert.AreEqual(3f, PixelCameraDirector.ComputeKeyboardPanSpeed(3f, 0.5f, shiftHeld: true));
+        }
     }
 }

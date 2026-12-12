@@ -14,8 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Chu2uDungeon.PixelWorld::Chu2uDungeon.PixelWorld.Sandbox.SandboxActorCatalog
   emotionBubbleMaterial: {fileID: 2100000, guid: c27f9758a4a818f48ad0772e849b848e, type: 2}
   definitions:
-  - actorId: Chu2u
+  - actorId: STD_VR_MAIN_28_CHU2U_BASE
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u7FBD\u557E"
+    costumeDisplayName: "\u539F\u7248\u5C45\u5BB6"
+    legacyIds:
+    - Chu2u
+    tags:
+    - STD
+    - "VirtuaReal 28\u671F"
+    - BASE
+    - "\u539F\u7248\u5C45\u5BB6"
+    - VR
+    - VirtuaReal
+    - "28\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u5C45\u5BB6"
+    defaultWeaponId: WPN_COSMICCAT_PILLOW
+    sortOrder: 0
     category: 0
     speciesGroupId: Chu2u
     affiliatedStreamerId: 
@@ -24,8 +46,30 @@ MonoBehaviour:
     pickHeight: 1.32
     defaultScale: 1
     capabilities: 1013
-  - actorId: Chu2uAlien
-    displayName: "\u7FBD\u557E(\u5916\u661F\u4EBA\u5916\u5957)"
+  - actorId: STD_VR_MAIN_28_CHU2U_ALIEN
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
+    displayName: "\u7FBD\u557E \xB7 \u5916\u661F\u5916\u5957"
+    costumeDisplayName: "\u5916\u661F\u5916\u5957"
+    legacyIds:
+    - Chu2uAlien
+    tags:
+    - STD
+    - "VirtuaReal 28\u671F"
+    - ALIEN
+    - "\u5916\u661F\u5916\u5957"
+    - VR
+    - VirtuaReal
+    - "28\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u5916\u661F"
+    defaultWeaponId: WPN_COSMICCAT_PILLOW
+    sortOrder: 1
     category: 0
     speciesGroupId: Chu2u
     affiliatedStreamerId: 
@@ -34,68 +78,30 @@ MonoBehaviour:
     pickHeight: 1.34
     defaultScale: 1
     capabilities: 1013
-  - actorId: Hazel
-    displayName: "\u7070\u6CFD\u6EE1"
-    category: 0
-    speciesGroupId: Hazel
-    affiliatedStreamerId: 
-    prefab: {fileID: 5529882127076882914, guid: 9abae86a78951c14f8b1044bb36b2c13, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: HazelChef
-    displayName: "\u7070\u6CFD\u6EE1(\u53A8\u5A18\u670D)"
-    category: 0
-    speciesGroupId: Hazel
-    affiliatedStreamerId: 
-    prefab: {fileID: 6963124557948462579, guid: dd39f94ac28ddfd4bb572c7286dc00e0, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: HazelSchool
-    displayName: "\u7070\u6CFD\u6EE1(\u6821\u670D)"
-    category: 0
-    speciesGroupId: Hazel
-    affiliatedStreamerId: 
-    prefab: {fileID: 70692898624561080, guid: 202286b81bc02de4c8bbecea688f042d, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: HazelWhiteDress
-    displayName: "\u7070\u6CFD\u6EE1(\u767D\u8FDE\u8863\u88D9)"
-    category: 0
-    speciesGroupId: Hazel
-    affiliatedStreamerId: 
-    prefab: {fileID: 3093061133151527574, guid: 49528fd230c929d419ce39af88461005, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: Izayoi
-    displayName: "\u5341\u516D\u8424"
-    category: 0
-    speciesGroupId: Izayoi
-    affiliatedStreamerId: 
-    prefab: {fileID: 7268262315662478439, guid: 605205e490593a342a93ab1da6345c71, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.32
-    defaultScale: 1
-    capabilities: 757
-  - actorId: Kloa
-    displayName: Kloa
-    category: 0
-    speciesGroupId: Kloa
-    affiliatedStreamerId: 
-    prefab: {fileID: 74247333963689422, guid: 747b8f5652fc1a043a90f4dbe4923c5b, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: KomatsuMidori
+  - actorId: STD_VR_MAIN_28_KOMATSUMIDORI_BASE
+    personaId: STD_VR_MAIN_28_KOMATSUMIDORI
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u677E\u7EFF"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - KomatsuMidori
+    tags:
+    - STD
+    - "VirtuaReal 28\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "28\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u56ED\u827A"
+    defaultWeaponId: WPN_WATERING_CAN
+    sortOrder: 2
     category: 0
     speciesGroupId: KomatsuMidori
     affiliatedStreamerId: 
@@ -104,48 +110,30 @@ MonoBehaviour:
     pickHeight: 1.28
     defaultScale: 1
     capabilities: 757
-  - actorId: Liko
-    displayName: Liko
-    category: 0
-    speciesGroupId: Liko
-    affiliatedStreamerId: 
-    prefab: {fileID: 8218323062673586810, guid: 83b0e258837c87c499c9123431bfa669, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.3
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: Mizuki
-    displayName: "\u5F25\u6708"
-    category: 0
-    speciesGroupId: Mizuki
-    affiliatedStreamerId: 
-    prefab: {fileID: 754116523420227542, guid: c46a0dd703f99df43a0c43261c2f29f2, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.32
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: MizukiJirai
-    displayName: "\u5F25\u6708(\u5730\u96F7\u670D)"
-    category: 0
-    speciesGroupId: Mizuki
-    affiliatedStreamerId: 
-    prefab: {fileID: 8400630746952955425, guid: 7cc78232f05ba20478186a224b413d30, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.45
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: MizukiWitch
-    displayName: "\u5F25\u6708(\u9B54\u5973\u670D)"
-    category: 0
-    speciesGroupId: Mizuki
-    affiliatedStreamerId: 
-    prefab: {fileID: 956887004063686509, guid: ec088426f1bda4242b1d13b05f81eb8e, type: 3}
-    footprintRadius: 0.36
-    pickHeight: 1.44
-    defaultScale: 1
-    capabilities: 1013
-  - actorId: Sumire
+  - actorId: STD_VR_MAIN_28_SUMIRE_BASE
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u679D\u5807"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Sumire
+    tags:
+    - STD
+    - "VirtuaReal 28\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "28\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u7D2B\u85E4"
+    defaultWeaponId: WPN_WISTERIA_GRIMOIRE
+    sortOrder: 3
     category: 0
     speciesGroupId: Sumire
     affiliatedStreamerId: 
@@ -154,28 +142,508 @@ MonoBehaviour:
     pickHeight: 1.3
     defaultScale: 1
     capabilities: 757
-  - actorId: Buxianghuola
-    displayName: "\u4E0D\u54CD\u56AF\u5566"
-    category: 1
-    speciesGroupId: Buxianghuola
+  - actorId: STD_VR_MAIN_27_HAZEL_BASE
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7070\u6CFD\u6EE1"
+    costumeDisplayName: "\u539F\u7248\u6821\u670D"
+    legacyIds:
+    - HazelSchool
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - BASE
+    - "\u539F\u7248\u6821\u670D"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u98CE\u7EAA"
+    - "\u6821\u670D"
+    defaultWeaponId: WPN_MEGAPHONE
+    sortOrder: 4
+    category: 0
+    speciesGroupId: Hazel
     affiliatedStreamerId: 
-    prefab: {fileID: 4536468839493970147, guid: 7286dbceb394a53468177111b0f3c6f8, type: 3}
+    prefab: {fileID: 70692898624561080, guid: 202286b81bc02de4c8bbecea688f042d, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_27_HAZEL_NAVY
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7070\u6CFD\u6EE1 \xB7 \u6D77\u519B\u670D"
+    costumeDisplayName: "\u6D77\u519B\u670D"
+    legacyIds:
+    - Hazel
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - NAVY
+    - "\u6D77\u519B\u670D"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u98CE\u7EAA"
+    - "\u6D77\u519B"
+    defaultWeaponId: WPN_MEGAPHONE
+    sortOrder: 5
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 5529882127076882914, guid: 9abae86a78951c14f8b1044bb36b2c13, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_27_HAZEL_CHEF
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7070\u6CFD\u6EE1 \xB7 \u53A8\u5A18\u670D"
+    costumeDisplayName: "\u53A8\u5A18\u670D"
+    legacyIds:
+    - HazelChef
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - CHEF
+    - "\u53A8\u5A18\u670D"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u98CE\u7EAA"
+    - "\u53A8\u5A18"
+    defaultWeaponId: WPN_MEGAPHONE
+    sortOrder: 6
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 6963124557948462579, guid: dd39f94ac28ddfd4bb572c7286dc00e0, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_27_HAZEL_WHITEDRESS
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7070\u6CFD\u6EE1 \xB7 \u767D\u8FDE\u8863\u88D9"
+    costumeDisplayName: "\u767D\u8FDE\u8863\u88D9"
+    legacyIds:
+    - HazelWhiteDress
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - WHITEDRESS
+    - "\u767D\u8FDE\u8863\u88D9"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u98CE\u7EAA"
+    - "\u767D\u88D9"
+    defaultWeaponId: WPN_MEGAPHONE
+    sortOrder: 7
+    category: 0
+    speciesGroupId: Hazel
+    affiliatedStreamerId: 
+    prefab: {fileID: 3093061133151527574, guid: 49528fd230c929d419ce39af88461005, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_27_IZAYOI_BASE
+    personaId: STD_VR_MAIN_27_IZAYOI
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u5341\u516D\u8424"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Izayoi
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u548C\u98CE"
+    defaultWeaponId: WPN_IZAYOI_KATANA
+    sortOrder: 8
+    category: 0
+    speciesGroupId: Izayoi
+    affiliatedStreamerId: 
+    prefab: {fileID: 7268262315662478439, guid: 605205e490593a342a93ab1da6345c71, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.32
+    defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_27_LIKO_BASE
+    personaId: STD_VR_MAIN_27_LIKO
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u8389\u853B"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Liko
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u5916\u661F"
+    defaultWeaponId: WPN_LIKO_ALIEN_PISTOL
+    sortOrder: 9
+    category: 0
+    speciesGroupId: Liko
+    affiliatedStreamerId: 
+    prefab: {fileID: 8218323062673586810, guid: 83b0e258837c87c499c9123431bfa669, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_27_KLOA_BASE
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u514B\u7F57\u96C5"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Kloa
+    tags:
+    - STD
+    - "VirtuaReal 27\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "27\u671F"
+    - "\u6709\u7C89\u4E1D"
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: WPN_PLACEHOLDER_WAND
+    sortOrder: 10
+    category: 0
+    speciesGroupId: Kloa
+    affiliatedStreamerId: 
+    prefab: {fileID: 74247333963689422, guid: 747b8f5652fc1a043a90f4dbe4923c5b, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.3
+    defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_26_MOFU_BASE
+    personaId: STD_VR_MAIN_26_MOFU
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u72AC\u7ED2"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Mofu
+    tags:
+    - STD
+    - "VirtuaReal 26\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "26\u671F"
+    - "\u6709\u7C89\u4E1D"
+    - "\u68A6\u5883"
+    defaultWeaponId: WPN_PLACEHOLDER_WAND
+    sortOrder: 11
+    category: 0
+    speciesGroupId: Mofu
+    affiliatedStreamerId: 
+    prefab: {fileID: 7449224263020583419, guid: 7cc207d080ef95e40905ac6b1b776f90, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.26
+    defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_26_KIOI_BASE
+    personaId: STD_VR_MAIN_26_KIOI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u67DA\u96E8"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Kioi
+    tags:
+    - STD
+    - "VirtuaReal 26\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "26\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u5E7D\u7130"
+    defaultWeaponId: WPN_KIOI_LANTERN
+    sortOrder: 12
+    category: 0
+    speciesGroupId: Kioi
+    affiliatedStreamerId: 
+    prefab: {fileID: 8176489943251078940, guid: be825645f209cf740b2f7b206df01707, type: 3}
     footprintRadius: 0.36
     pickHeight: 1.28
     defaultScale: 1
     capabilities: 1013
-  - actorId: BuxianghuolaSwimsuit
-    displayName: "\u4E0D\u54CD\u56AF\u5566(\u590F\u65E5)"
-    category: 1
-    speciesGroupId: Buxianghuola
+  - actorId: STD_VR_MAIN_26_KIOI_MINI
+    personaId: STD_VR_MAIN_26_KIOI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u5C0F\u67DA\u96E8"
+    costumeDisplayName: "\u5E7C\u6001\u8584\u7EB1"
+    legacyIds:
+    - XiaoKioi
+    tags:
+    - STD
+    - "VirtuaReal 26\u671F"
+    - MINI
+    - "\u5E7C\u6001\u8584\u7EB1"
+    - VR
+    - VirtuaReal
+    - "26\u671F"
+    - "\u5E7C\u6001"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u8584\u7EB1"
+    - "\u5409\u4ED6"
+    defaultWeaponId: WPN_XIAOKIOI_GUITAR
+    sortOrder: 13
+    category: 0
+    speciesGroupId: Kioi
     affiliatedStreamerId: 
-    prefab: {fileID: 5077674421606685569, guid: d14cb7db894912a49a919bbef5045239, type: 3}
+    prefab: {fileID: 34648263380380186, guid: e26e713feab712b41a904f3718cb600b, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 1.1
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_26_NORI_BASE
+    personaId: STD_VR_MAIN_26_NORI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u80FD\u80FD"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Nori
+    tags:
+    - STD
+    - "VirtuaReal 26\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "26\u671F"
+    - "\u6709\u7C89\u4E1D"
+    - "\u706F\u6CE1"
+    defaultWeaponId: WPN_PLACEHOLDER_WAND
+    sortOrder: 14
+    category: 0
+    speciesGroupId: Nori
+    affiliatedStreamerId: 
+    prefab: {fileID: 770960075179044902, guid: 1bd8cbf2f85f3144ebd3a3788eb8bc6e, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.24
+    defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_25_MEI_BASE
+    personaId: STD_VR_MAIN_25_MEI
+    projectCode: VR
+    generation: 25
+    projectGroupKey: VR_MAIN_25
+    projectGroupLabel: "VR 25\u671F"
+    displayProjectLabel: "VirtuaReal 25\u671F"
+    displayName: "\u547D\u4F9D"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Mei
+    tags:
+    - STD
+    - "VirtuaReal 25\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "25\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u8774\u8776"
+    defaultWeaponId: WPN_MEI_SCYTHE
+    sortOrder: 15
+    category: 0
+    speciesGroupId: Mei
+    affiliatedStreamerId: 
+    prefab: {fileID: 3351369227355729498, guid: 082b170920d67fb4abbdce678e0fc497, type: 3}
     footprintRadius: 0.36
     pickHeight: 1.28
     defaultScale: 1
+    capabilities: 757
+  - actorId: STD_VR_MAIN_20_MIZUKI_BASE
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5F25\u6708"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Mizuki
+    tags:
+    - STD
+    - "VirtuaReal 20\u671F"
+    - BASE
+    - "\u539F\u7248"
+    - VR
+    - VirtuaReal
+    - "20\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u661F\u6676"
+    defaultWeaponId: WPN_PRIMOGEM_CRYSTAL
+    sortOrder: 16
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 754116523420227542, guid: c46a0dd703f99df43a0c43261c2f29f2, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.32
+    defaultScale: 1
     capabilities: 1013
-  - actorId: Diudiu
+  - actorId: STD_VR_MAIN_20_MIZUKI_WITCH
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5F25\u6708 \xB7 \u9B54\u5973\u670D"
+    costumeDisplayName: "\u9B54\u5973\u670D"
+    legacyIds:
+    - MizukiWitch
+    tags:
+    - STD
+    - "VirtuaReal 20\u671F"
+    - WITCH
+    - "\u9B54\u5973\u670D"
+    - VR
+    - VirtuaReal
+    - "20\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u9B54\u5973"
+    defaultWeaponId: WPN_PRIMOGEM_CRYSTAL
+    sortOrder: 17
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 956887004063686509, guid: ec088426f1bda4242b1d13b05f81eb8e, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.44
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: STD_VR_MAIN_20_MIZUKI_JIRAI
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5F25\u6708 \xB7 \u5730\u96F7\u670D"
+    costumeDisplayName: "\u5730\u96F7\u670D"
+    legacyIds:
+    - MizukiJirai
+    tags:
+    - STD
+    - "VirtuaReal 20\u671F"
+    - JIRAI
+    - "\u5730\u96F7\u670D"
+    - VR
+    - VirtuaReal
+    - "20\u671F"
+    - "\u6709\u4E13\u6B66"
+    - "\u6709\u7C89\u4E1D"
+    - "\u5730\u96F7"
+    defaultWeaponId: WPN_PRIMOGEM_CRYSTAL
+    sortOrder: 18
+    category: 0
+    speciesGroupId: Mizuki
+    affiliatedStreamerId: 
+    prefab: {fileID: 8400630746952955425, guid: 7cc78232f05ba20478186a224b413d30, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.45
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: SP_NONE_NONE_00_DIUDIU_BASE
+    personaId: SP_NONE_NONE_00_DIUDIU
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u4E2A\u4EBA\u52BF"
     displayName: "\u4E22\u4E22\u4E0D\u4E22\u4E22"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - Diudiu
+    tags:
+    - SP
+    - "\u4E2A\u4EBA\u52BF"
+    - BASE
+    - "\u539F\u7248"
+    - "\u6709\u4E13\u6B66"
+    - "\u6599\u7406"
+    defaultWeaponId: WPN_GIANT_STEEL_SPOON
+    sortOrder: 19
     category: 1
     speciesGroupId: Diudiu
     affiliatedStreamerId: 
@@ -184,8 +652,83 @@ MonoBehaviour:
     pickHeight: 1.3
     defaultScale: 1
     capabilities: 757
-  - actorId: KuonRei
+  - actorId: SP_NONE_NONE_00_BUXIANGHUOLA_BASE
+    personaId: SP_NONE_NONE_00_BUXIANGHUOLA
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u4E2A\u4EBA\u52BF"
+    displayName: "\u4E0D\u54CD\u56AF\u5566"
+    costumeDisplayName: "\u5DEB\u5973\u5973\u4EC6"
+    legacyIds:
+    - Buxianghuola
+    tags:
+    - SP
+    - "\u4E2A\u4EBA\u52BF"
+    - BASE
+    - "\u5DEB\u5973\u5973\u4EC6"
+    - "\u6709\u4E13\u6B66"
+    - "\u5DEB\u5973"
+    - "\u5973\u4EC6"
+    defaultWeaponId: WPN_GREAT_GOHEI
+    sortOrder: 20
+    category: 1
+    speciesGroupId: Buxianghuola
+    affiliatedStreamerId: 
+    prefab: {fileID: 4536468839493970147, guid: 7286dbceb394a53468177111b0f3c6f8, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.28
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: SP_NONE_NONE_00_BUXIANGHUOLA_SWIMSUIT
+    personaId: SP_NONE_NONE_00_BUXIANGHUOLA
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u4E2A\u4EBA\u52BF"
+    displayName: "\u4E0D\u54CD\u56AF\u5566 \xB7 \u590F\u65E5"
+    costumeDisplayName: "\u590F\u65E5\u6CF3\u88C5"
+    legacyIds:
+    - BuxianghuolaSwimsuit
+    tags:
+    - SP
+    - "\u4E2A\u4EBA\u52BF"
+    - SWIMSUIT
+    - "\u590F\u65E5\u6CF3\u88C5"
+    - "\u6709\u4E13\u6B66"
+    - "\u590F\u65E5"
+    - "\u6CF3\u88C5"
+    defaultWeaponId: WPN_KAGURASUZU
+    sortOrder: 21
+    category: 1
+    speciesGroupId: Buxianghuola
+    affiliatedStreamerId: 
+    prefab: {fileID: 5077674421606685569, guid: d14cb7db894912a49a919bbef5045239, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 1.28
+    defaultScale: 1
+    capabilities: 1013
+  - actorId: SP_NONE_NONE_00_KUONREI_BASE
+    personaId: SP_NONE_NONE_00_KUONREI
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u7EB8\u7247\u4EBA\u8BA1\u5212"
     displayName: "\u4E45\u8FDC\u6FAA"
+    costumeDisplayName: "\u539F\u7248"
+    legacyIds:
+    - KuonRei
+    tags:
+    - SP
+    - "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    - BASE
+    - "\u539F\u7248"
+    - "\u6709\u7C89\u4E1D"
+    defaultWeaponId: WPN_PLACEHOLDER_WAND
+    sortOrder: 22
     category: 1
     speciesGroupId: KuonRei
     affiliatedStreamerId: 
@@ -193,59 +736,58 @@ MonoBehaviour:
     footprintRadius: 0.36
     pickHeight: 1.24
     defaultScale: 1
-    capabilities: 757
-  - actorId: XiaoRei
+    capabilities: 1013
+  - actorId: SP_NONE_NONE_00_KUONREI_MINI
+    personaId: SP_NONE_NONE_00_KUONREI
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u7EB8\u7247\u4EBA\u8BA1\u5212"
     displayName: "\u5C0F\u6FAA"
+    costumeDisplayName: "\u5E7C\u6001"
+    legacyIds:
+    - XiaoRei
+    tags:
+    - SP
+    - "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    - MINI
+    - "\u5E7C\u6001"
+    - "\u6709\u7C89\u4E1D"
+    defaultWeaponId: WPN_PLACEHOLDER_WAND
+    sortOrder: 23
     category: 1
-    speciesGroupId: XiaoRei
+    speciesGroupId: KuonRei
     affiliatedStreamerId: 
     prefab: {fileID: 4442845607165528002, guid: aec15d34a1cf2bc4898fa9eae268666e, type: 3}
     footprintRadius: 0.34
     pickHeight: 1.25
     defaultScale: 1
-    capabilities: 757
-  - actorId: Chlorophyll_EmoDark
-    displayName: "\u53F6\u7EFF\u7D20\xB7Emo\u6697"
-    category: 2
-    speciesGroupId: Chlorophyll
-    affiliatedStreamerId: KomatsuMidori
-    prefab: {fileID: 2609613883792558748, guid: ce6c8c5b1613bcb4b9b17a7cb11677ff, type: 3}
-    footprintRadius: 0.34
-    pickHeight: 0.95
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Chlorophyll_GoldenSprout
-    displayName: "\u53F6\u7EFF\u7D20\xB7\u91D1\u82BD"
-    category: 2
-    speciesGroupId: Chlorophyll
-    affiliatedStreamerId: KomatsuMidori
-    prefab: {fileID: 18401247878564821, guid: 1be76fc7156ba564e9d676e0e9b31351, type: 3}
-    footprintRadius: 0.34
-    pickHeight: 0.95
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Chlorophyll_MossBoss
-    displayName: "\u53F6\u7EFF\u7D20\xB7\u82D4\u85D3Boss"
-    category: 2
-    speciesGroupId: Chlorophyll
-    affiliatedStreamerId: KomatsuMidori
-    prefab: {fileID: 8201965633595383569, guid: caf4be38e9f6c4c4eb9af3458685ba8b, type: 3}
-    footprintRadius: 0.52
-    pickHeight: 1.45
-    defaultScale: 1.6
-    capabilities: 826
-  - actorId: Chlorophyll_Standard
-    displayName: "\u53F6\u7EFF\u7D20\xB7\u6807\u51C6"
-    category: 2
-    speciesGroupId: Chlorophyll
-    affiliatedStreamerId: KomatsuMidori
-    prefab: {fileID: 5317662423602292453, guid: 991b8350d121a6345b6f5ccb25322650, type: 3}
-    footprintRadius: 0.34
-    pickHeight: 0.95
-    defaultScale: 1
-    capabilities: 826
-  - actorId: CosmicCat_Blue
+    capabilities: 1013
+  - actorId: MON_COSMICCAT_BLUE
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u84DD"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_Blue
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - BLUE
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 0
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -254,8 +796,31 @@ MonoBehaviour:
     pickHeight: 0.9
     defaultScale: 1
     capabilities: 826
-  - actorId: CosmicCat_GhostWave
+  - actorId: MON_COSMICCAT_GHOSTWAVE
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u7535\u6CE2\u5E7D\u7075"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_GhostWave
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - GHOSTWAVE
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u5E7D\u7075"
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 1
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -264,8 +829,30 @@ MonoBehaviour:
     pickHeight: 0.96
     defaultScale: 1
     capabilities: 826
-  - actorId: CosmicCat_Green
+  - actorId: MON_COSMICCAT_GREEN
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u7EFF"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_Green
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - GREEN
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 2
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -274,8 +861,30 @@ MonoBehaviour:
     pickHeight: 0.9
     defaultScale: 1
     capabilities: 826
-  - actorId: CosmicCat_Purple
+  - actorId: MON_COSMICCAT_PURPLE
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u7D2B"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_Purple
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - PURPLE
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 3
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -284,8 +893,30 @@ MonoBehaviour:
     pickHeight: 0.9
     defaultScale: 1
     capabilities: 826
-  - actorId: CosmicCat_Red
+  - actorId: MON_COSMICCAT_RED
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u7EA2"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_Red
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - RED
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 4
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -294,8 +925,30 @@ MonoBehaviour:
     pickHeight: 0.9
     defaultScale: 1
     capabilities: 826
-  - actorId: CosmicCat_Yellow
+  - actorId: MON_COSMICCAT_YELLOW
+    personaId: STD_VR_MAIN_28_CHU2U
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5B87\u5B99\u732B\xB7\u9EC4"
+    costumeDisplayName: 
+    legacyIds:
+    - CosmicCat_Yellow
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5B87\u5B99\u732B"
+    - CosmicCat
+    - YELLOW
+    - "\u7FBD\u557E"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 5
     category: 2
     speciesGroupId: CosmicCat
     affiliatedStreamerId: Chu2u
@@ -304,168 +957,160 @@ MonoBehaviour:
     pickHeight: 0.9
     defaultScale: 1
     capabilities: 826
-  - actorId: Huluobo
-    displayName: "\u80E1\u841D\u535C(\u8E72\u5750\u5C0F\u5154)"
+  - actorId: MON_CHLOROPHYLL_EMODARK
+    personaId: STD_VR_MAIN_28_KOMATSUMIDORI
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
+    displayName: "\u53F6\u7EFF\u7D20\xB7Emo\u6697"
+    costumeDisplayName: 
+    legacyIds:
+    - Chlorophyll_EmoDark
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u53F6\u7EFF\u7D20"
+    - Chlorophyll
+    - EMODARK
+    - "\u5C0F\u677E\u7EFF"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u690D\u7269"
+    defaultWeaponId: 
+    sortOrder: 6
     category: 2
-    speciesGroupId: Huluobo
-    affiliatedStreamerId: Liko
-    prefab: {fileID: 6824345723861742907, guid: 83193e1f7672cc047aaf3822e3d2b7af, type: 3}
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 2609613883792558748, guid: ce6c8c5b1613bcb4b9b17a7cb11677ff, type: 3}
     footprintRadius: 0.34
-    pickHeight: 0.96
+    pickHeight: 0.95
     defaultScale: 1
     capabilities: 826
-  - actorId: Huluobo_CarrotBoss
-    displayName: "\u80E1\u841D\u535C(\u72C2\u70EDBoss)"
+  - actorId: MON_CHLOROPHYLL_GOLDENSPROUT
+    personaId: STD_VR_MAIN_28_KOMATSUMIDORI
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u91D1\u82BD"
+    costumeDisplayName: 
+    legacyIds:
+    - Chlorophyll_GoldenSprout
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u53F6\u7EFF\u7D20"
+    - Chlorophyll
+    - GOLDENSPROUT
+    - "\u5C0F\u677E\u7EFF"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u690D\u7269"
+    defaultWeaponId: 
+    sortOrder: 7
     category: 2
-    speciesGroupId: Huluobo
-    affiliatedStreamerId: Liko
-    prefab: {fileID: 796822694902311363, guid: 2e35c9aed4b5ab4478e0d07fde55f025, type: 3}
-    footprintRadius: 0.54
-    pickHeight: 1.6
-    defaultScale: 1.6
-    capabilities: 826
-  - actorId: Huluobo_Headphones
-    displayName: "\u80E1\u841D\u535C(\u6A59\u8272\u8033\u673A)"
-    category: 2
-    speciesGroupId: Huluobo
-    affiliatedStreamerId: Liko
-    prefab: {fileID: 538788323517286584, guid: cd03bba551915b346b50ab4e23bd0758, type: 3}
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 18401247878564821, guid: 1be76fc7156ba564e9d676e0e9b31351, type: 3}
     footprintRadius: 0.34
-    pickHeight: 1.04
+    pickHeight: 0.95
     defaultScale: 1
     capabilities: 826
-  - actorId: Lingjuli
-    displayName: "\u6FAA\u62D2\u79BB(\u68D5\u8033\u5C0F\u767D\u732B)"
+  - actorId: MON_CHLOROPHYLL_MOSSBOSS
+    personaId: STD_VR_MAIN_28_KOMATSUMIDORI
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u82D4\u85D3Boss"
+    costumeDisplayName: 
+    legacyIds:
+    - Chlorophyll_MossBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u53F6\u7EFF\u7D20"
+    - Chlorophyll
+    - MOSSBOSS
+    - "\u5C0F\u677E\u7EFF"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - Boss
+    - "\u690D\u7269"
+    defaultWeaponId: 
+    sortOrder: 8
     category: 2
-    speciesGroupId: Lingjuli
-    affiliatedStreamerId: KuonRei
-    prefab: {fileID: 610507557723569944, guid: 4384ffc8e3ecf81458524ffaf34d5188, type: 3}
-    footprintRadius: 0.34
-    pickHeight: 0.92
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Lingjuli_DigitalBoss
-    displayName: "\u6FAA\u62D2\u79BB(\u6570\u5B57\u751F\u547DBoss)"
-    category: 2
-    speciesGroupId: Lingjuli
-    affiliatedStreamerId: KuonRei
-    prefab: {fileID: 39225391364929194, guid: 278e6edaee15f6c4f9634e4a482f5de3, type: 3}
-    footprintRadius: 0.54
-    pickHeight: 1.5
-    defaultScale: 1.6
-    capabilities: 826
-  - actorId: Lingjuli_Dog
-    displayName: "\u6FAA\u62D2\u79BB\xB7\u53D8\u79CD(\u5C0F\u767D\u72D7)"
-    category: 2
-    speciesGroupId: Lingjuli
-    affiliatedStreamerId: KuonRei
-    prefab: {fileID: 3601915111699915073, guid: a65fd4c053e90f943ae5b0c87f64a870, type: 3}
-    footprintRadius: 0.35
-    pickHeight: 0.88
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Lvdong_BerryGelatoBoss
-    displayName: "\u7EFF\u51BB\xB7\u8393\u679CBoss"
-    category: 2
-    speciesGroupId: Lvdong
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 4152144873371415556, guid: e04657950ab9a82418a3490375b0d299, type: 3}
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 8201965633595383569, guid: caf4be38e9f6c4c4eb9af3458685ba8b, type: 3}
     footprintRadius: 0.52
-    pickHeight: 1.55
+    pickHeight: 1.45
     defaultScale: 1.6
     capabilities: 826
-  - actorId: Lvdong_EmeraldMint
-    displayName: "\u7EFF\u51BB\xB7\u7FE1\u7FE0\u8584\u8377"
+  - actorId: MON_CHLOROPHYLL_STANDARD
+    personaId: STD_VR_MAIN_28_KOMATSUMIDORI
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
+    displayName: "\u53F6\u7EFF\u7D20\xB7\u6807\u51C6"
+    costumeDisplayName: 
+    legacyIds:
+    - Chlorophyll_Standard
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u53F6\u7EFF\u7D20"
+    - Chlorophyll
+    - STANDARD
+    - "\u5C0F\u677E\u7EFF"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u690D\u7269"
+    defaultWeaponId: 
+    sortOrder: 9
     category: 2
-    speciesGroupId: Lvdong
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 6667862763630497908, guid: 826c524afe5585343967389ff8e8e1aa, type: 3}
-    footprintRadius: 0.35
-    pickHeight: 1.05
+    speciesGroupId: Chlorophyll
+    affiliatedStreamerId: KomatsuMidori
+    prefab: {fileID: 5317662423602292453, guid: 991b8350d121a6345b6f5ccb25322650, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.95
     defaultScale: 1
     capabilities: 826
-  - actorId: Lvdong_YuzuSoda
-    displayName: "\u7EFF\u51BB\xB7\u67DA\u5B50\u6C7D\u6C34"
-    category: 2
-    speciesGroupId: Lvdong
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 7437043353538719739, guid: d492ae721730ee848a90237755df4b6a, type: 3}
-    footprintRadius: 0.35
-    pickHeight: 1.05
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Giant_CherryBoss
-    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6A31\u6843Boss"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 4407144711873477813, guid: 918be9b95d407d9408639b6f6b09333b, type: 3}
-    footprintRadius: 0.48
-    pickHeight: 1.85
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Giant_Standard
-    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6807\u51C6"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 7326325142119878271, guid: 0312bbbf098f09f49b195ffa10689c7c, type: 3}
-    footprintRadius: 0.48
-    pickHeight: 1.85
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Large_MintCream
-    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u8584\u8377\u5976\u6CB9"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 7220357235300196904, guid: 1b03fed0d79491d45bbf1fc41aa5220f, type: 3}
-    footprintRadius: 0.38
-    pickHeight: 1.25
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Large_Standard
-    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u53E0\u53E0"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 4324189840438587146, guid: 8d3d390645757144e99b52006a8c50eb, type: 3}
-    footprintRadius: 0.38
-    pickHeight: 1.25
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Small_MintCream
-    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u8584\u8377\u5976\u6CB9"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 6448635021903349880, guid: de22b17bd00371d4c8317aca1fd0ba52, type: 3}
-    footprintRadius: 0.32
-    pickHeight: 0.8
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Small_ShadowInk
-    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6697\u5F71\u58A8"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 7850843983400938561, guid: b8aaa671229fed14d9f3b5773124df52, type: 3}
-    footprintRadius: 0.32
-    pickHeight: 0.8
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Manqu_Small_Standard
-    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6807\u51C6"
-    category: 2
-    speciesGroupId: Manqu
-    affiliatedStreamerId: Hazel
-    prefab: {fileID: 9122268154839641534, guid: 8cbbf78e14e661c4dbf18ae0b3c5a1aa, type: 3}
-    footprintRadius: 0.32
-    pickHeight: 0.8
-    defaultScale: 1
-    capabilities: 826
-  - actorId: PinkAxolotl_Adult_CherryBoss
+  - actorId: MON_PINKAXOLOTL_ADULT_CHERRYBOSS
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u6A31\u6843Boss"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Adult_CherryBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - ADULT_CHERRYBOSS
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - Boss
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 10
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -474,8 +1119,30 @@ MonoBehaviour:
     pickHeight: 1.55
     defaultScale: 1.6
     capabilities: 826
-  - actorId: PinkAxolotl_Adult_InkNight
+  - actorId: MON_PINKAXOLOTL_ADULT_INKNIGHT
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u58A8\u591C"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Adult_InkNight
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - ADULT_INKNIGHT
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 11
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -484,8 +1151,30 @@ MonoBehaviour:
     pickHeight: 1.05
     defaultScale: 1
     capabilities: 826
-  - actorId: PinkAxolotl_Adult_LavenderCave
+  - actorId: MON_PINKAXOLOTL_ADULT_LAVENDERCAVE
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u85B0\u8863\u8349"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Adult_LavenderCave
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - ADULT_LAVENDERCAVE
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 12
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -494,8 +1183,30 @@ MonoBehaviour:
     pickHeight: 1.05
     defaultScale: 1
     capabilities: 826
-  - actorId: PinkAxolotl_Adult_SakuraPink
+  - actorId: MON_PINKAXOLOTL_ADULT_SAKURAPINK
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u6210\u4F53\u6A31\u7C89"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Adult_SakuraPink
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - ADULT_SAKURAPINK
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 13
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -504,8 +1215,31 @@ MonoBehaviour:
     pickHeight: 1.05
     defaultScale: 1
     capabilities: 826
-  - actorId: PinkAxolotl_Baby_LavenderCave
+  - actorId: MON_PINKAXOLOTL_BABY_LAVENDERCAVE
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u5E7C\u5D3D\u85B0\u8863\u8349"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Baby_LavenderCave
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - BABY_LAVENDERCAVE
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u5E7C\u6001"
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 14
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -514,8 +1248,31 @@ MonoBehaviour:
     pickHeight: 0.78
     defaultScale: 1
     capabilities: 826
-  - actorId: PinkAxolotl_Baby_SakuraPink
+  - actorId: MON_PINKAXOLOTL_BABY_SAKURAPINK
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u5E7C\u5D3D\u6A31\u7C89"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_Baby_SakuraPink
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - BABY_SAKURAPINK
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u5E7C\u6001"
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 15
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -524,8 +1281,30 @@ MonoBehaviour:
     pickHeight: 0.78
     defaultScale: 1
     capabilities: 826
-  - actorId: PinkAxolotl_HatchEgg_SakuraPink
+  - actorId: MON_PINKAXOLOTL_HATCHEGG_SAKURAPINK
+    personaId: STD_VR_MAIN_28_SUMIRE
+    projectCode: VR
+    generation: 28
+    projectGroupKey: VR_MAIN_28
+    projectGroupLabel: "VR 28\u671F"
+    displayProjectLabel: "VirtuaReal 28\u671F"
     displayName: "\u5C0F\u7C89\u8788\xB7\u7834\u58F3\u5F69\u86CB"
+    costumeDisplayName: 
+    legacyIds:
+    - PinkAxolotl_HatchEgg_SakuraPink
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u7C89\u8788"
+    - PinkAxolotl
+    - HATCHEGG_SAKURAPINK
+    - "\u679D\u5807"
+    - STD
+    - "VirtuaReal 28\u671F"
+    - "28\u671F"
+    - VR
+    - "\u6C34\u751F"
+    defaultWeaponId: 
+    sortOrder: 16
     category: 2
     speciesGroupId: PinkAxolotl
     affiliatedStreamerId: Sumire
@@ -534,38 +1313,449 @@ MonoBehaviour:
     pickHeight: 0.92
     defaultScale: 1
     capabilities: 826
-  - actorId: Xiaobotu
-    displayName: "\u5C0F\u535A\u5154(\u535A\u58EB\u5E3D)"
+  - actorId: MON_LVDONG_BERRYGELATOBOSS
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7EFF\u51BB\xB7\u8393\u679CBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Lvdong_BerryGelatoBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7EFF\u51BB"
+    - Lvdong
+    - BERRYGELATOBOSS
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - Boss
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 17
     category: 2
-    speciesGroupId: Xiaobotu
-    affiliatedStreamerId: Mizuki
-    prefab: {fileID: 8020531801705291674, guid: bc9e1e06c13297146875a7cf42e03b88, type: 3}
-    footprintRadius: 0.32
-    pickHeight: 0.92
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Xiaobotu_Witch
-    displayName: "\u5C0F\u535A\u5154(\u9B54\u5973\u5E3D)"
-    category: 2
-    speciesGroupId: Xiaobotu
-    affiliatedStreamerId: Mizuki
-    prefab: {fileID: 4553687268608935862, guid: 147c9ef4488740d4698e97fb34170225, type: 3}
-    footprintRadius: 0.32
-    pickHeight: 0.98
-    defaultScale: 1
-    capabilities: 826
-  - actorId: Xiaobotu_Witch_StarlightBoss
-    displayName: "\u5C0F\u535A\u5154(\u661F\u5149Boss)"
-    category: 2
-    speciesGroupId: Xiaobotu
-    affiliatedStreamerId: Mizuki
-    prefab: {fileID: 8320232704450927837, guid: 4c7bd19d757ead34096d725f9e579d10, type: 3}
-    footprintRadius: 0.5
-    pickHeight: 1.5
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4152144873371415556, guid: e04657950ab9a82418a3490375b0d299, type: 3}
+    footprintRadius: 0.52
+    pickHeight: 1.55
     defaultScale: 1.6
     capabilities: 826
-  - actorId: Yatuanzi_Black
+  - actorId: MON_LVDONG_EMERALDMINT
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7EFF\u51BB\xB7\u7FE1\u7FE0\u8584\u8377"
+    costumeDisplayName: 
+    legacyIds:
+    - Lvdong_EmeraldMint
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7EFF\u51BB"
+    - Lvdong
+    - EMERALDMINT
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 18
+    category: 2
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 6667862763630497908, guid: 826c524afe5585343967389ff8e8e1aa, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_LVDONG_YUZUSODA
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u7EFF\u51BB\xB7\u67DA\u5B50\u6C7D\u6C34"
+    costumeDisplayName: 
+    legacyIds:
+    - Lvdong_YuzuSoda
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7EFF\u51BB"
+    - Lvdong
+    - YUZUSODA
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 19
+    category: 2
+    speciesGroupId: Lvdong
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7437043353538719739, guid: d492ae721730ee848a90237755df4b6a, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 1.05
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_GIANT_CHERRYBOSS
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6A31\u6843Boss"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Giant_CherryBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - GIANT_CHERRYBOSS
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - Boss
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 20
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4407144711873477813, guid: 918be9b95d407d9408639b6f6b09333b, type: 3}
+    footprintRadius: 0.48
+    pickHeight: 1.85
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_GIANT_STANDARD
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5DE8\u578B\u6807\u51C6"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Giant_Standard
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - GIANT_STANDARD
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 21
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7326325142119878271, guid: 0312bbbf098f09f49b195ffa10689c7c, type: 3}
+    footprintRadius: 0.48
+    pickHeight: 1.85
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_LARGE_MINTCREAM
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u8584\u8377\u5976\u6CB9"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Large_MintCream
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - LARGE_MINTCREAM
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 22
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7220357235300196904, guid: 1b03fed0d79491d45bbf1fc41aa5220f, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 1.25
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_LARGE_STANDARD
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5927\u53F7\u53E0\u53E0"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Large_Standard
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - LARGE_STANDARD
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 23
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 4324189840438587146, guid: 8d3d390645757144e99b52006a8c50eb, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 1.25
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_SMALL_MINTCREAM
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u8584\u8377\u5976\u6CB9"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Small_MintCream
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - SMALL_MINTCREAM
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 24
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 6448635021903349880, guid: de22b17bd00371d4c8317aca1fd0ba52, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_SMALL_SHADOWINK
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6697\u5F71\u58A8"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Small_ShadowInk
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - SMALL_SHADOWINK
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 25
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 7850843983400938561, guid: b8aaa671229fed14d9f3b5773124df52, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_MANQU_SMALL_STANDARD
+    personaId: STD_VR_MAIN_27_HAZEL
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u6EE1\u533A\xB7\u5C0F\u53F7\u6807\u51C6"
+    costumeDisplayName: 
+    legacyIds:
+    - Manqu_Small_Standard
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6EE1\u533A"
+    - Manqu
+    - SMALL_STANDARD
+    - "\u7070\u6CFD\u6EE1"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u679C\u51BB"
+    defaultWeaponId: 
+    sortOrder: 26
+    category: 2
+    speciesGroupId: Manqu
+    affiliatedStreamerId: Hazel
+    prefab: {fileID: 9122268154839641534, guid: 8cbbf78e14e661c4dbf18ae0b3c5a1aa, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.8
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_HULUOBO_STANDARD
+    personaId: STD_VR_MAIN_27_LIKO
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u80E1\u841D\u535C(\u8E72\u5750\u5C0F\u5154)"
+    costumeDisplayName: 
+    legacyIds:
+    - Huluobo
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80E1\u841D\u535C"
+    - Huluobo
+    - STANDARD
+    - "\u8389\u853B"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 27
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 6824345723861742907, guid: 83193e1f7672cc047aaf3822e3d2b7af, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_HULUOBO_CARROTBOSS
+    personaId: STD_VR_MAIN_27_LIKO
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u80E1\u841D\u535C(\u72C2\u70EDBoss)"
+    costumeDisplayName: 
+    legacyIds:
+    - Huluobo_CarrotBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80E1\u841D\u535C"
+    - Huluobo
+    - CARROTBOSS
+    - "\u8389\u853B"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - Boss
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 28
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 796822694902311363, guid: 2e35c9aed4b5ab4478e0d07fde55f025, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.6
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: MON_HULUOBO_HEADPHONES
+    personaId: STD_VR_MAIN_27_LIKO
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
+    displayName: "\u80E1\u841D\u535C(\u6A59\u8272\u8033\u673A)"
+    costumeDisplayName: 
+    legacyIds:
+    - Huluobo_Headphones
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80E1\u841D\u535C"
+    - Huluobo
+    - HEADPHONES
+    - "\u8389\u853B"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 29
+    category: 2
+    speciesGroupId: Huluobo
+    affiliatedStreamerId: Liko
+    prefab: {fileID: 538788323517286584, guid: cd03bba551915b346b50ab4e23bd0758, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 1.04
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_YATUANZI_BLACK
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u9ED1\u7164\u7403"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_Black
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - BLACK
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 30
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -574,8 +1764,31 @@ MonoBehaviour:
     pickHeight: 0.98
     defaultScale: 1
     capabilities: 826
-  - actorId: Yatuanzi_GiantBoss
+  - actorId: MON_YATUANZI_GIANTBOSS
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u67E0\u6AAC\u5927\u9B54\u738BBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_GiantBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - GIANTBOSS
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - Boss
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 31
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -584,8 +1797,30 @@ MonoBehaviour:
     pickHeight: 1.52
     defaultScale: 1.55
     capabilities: 826
-  - actorId: Yatuanzi_Lavender
+  - actorId: MON_YATUANZI_LAVENDER
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u9999\u828B\u7D2B"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_Lavender
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - LAVENDER
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 32
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -594,8 +1829,30 @@ MonoBehaviour:
     pickHeight: 0.98
     defaultScale: 1
     capabilities: 826
-  - actorId: Yatuanzi_Lemon
+  - actorId: MON_YATUANZI_LEMON
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u67E0\u6AAC\u9EC4"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_Lemon
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - LEMON
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 33
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -604,8 +1861,30 @@ MonoBehaviour:
     pickHeight: 0.98
     defaultScale: 1
     capabilities: 826
-  - actorId: Yatuanzi_Mint
+  - actorId: MON_YATUANZI_MINT
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u8584\u8377\u9752"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_Mint
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - MINT
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 34
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -614,8 +1893,30 @@ MonoBehaviour:
     pickHeight: 0.98
     defaultScale: 1
     capabilities: 826
-  - actorId: Yatuanzi_Pink
+  - actorId: MON_YATUANZI_PINK
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u6A31\u82B1\u7C89"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_Pink
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - PINK
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 35
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
@@ -624,13 +1925,620 @@ MonoBehaviour:
     pickHeight: 0.98
     defaultScale: 1
     capabilities: 826
-  - actorId: Yatuanzi_White
+  - actorId: MON_YATUANZI_WHITE
+    personaId: STD_VR_MAIN_27_KLOA
+    projectCode: VR
+    generation: 27
+    projectGroupKey: VR_MAIN_27
+    projectGroupLabel: "VR 27\u671F"
+    displayProjectLabel: "VirtuaReal 27\u671F"
     displayName: "\u96C5\u56E2\u5B50\xB7\u5723\u6D01\u767D"
+    costumeDisplayName: 
+    legacyIds:
+    - Yatuanzi_White
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96C5\u56E2\u5B50"
+    - Yatuanzi
+    - WHITE
+    - "\u514B\u7F57\u96C5"
+    - STD
+    - "VirtuaReal 27\u671F"
+    - "27\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    defaultWeaponId: 
+    sortOrder: 36
     category: 2
     speciesGroupId: Yatuanzi
     affiliatedStreamerId: Kloa
     prefab: {fileID: 4972578971412394437, guid: f0a41c905a83bf143b5e31597c4fe0aa, type: 3}
     footprintRadius: 0.34
     pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_RONGRONGMIN_STANDARD
+    personaId: STD_VR_MAIN_26_MOFU
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u7ED2\u7ED2\u6C11\xB7\u68A6\u5883\u98DE\u72D7"
+    costumeDisplayName: 
+    legacyIds:
+    - Rongrongmin
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7ED2\u7ED2\u6C11"
+    - Rongrongmin
+    - STANDARD
+    - "\u72AC\u7ED2"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u68A6\u5883"
+    defaultWeaponId: 
+    sortOrder: 37
+    category: 2
+    speciesGroupId: Rongrongmin
+    affiliatedStreamerId: Mofu
+    prefab: {fileID: 8498246074572975430, guid: 61493c0da64b09542bd64c7adf7f0a79, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_RONGRONGMIN_ANGELBOSS
+    personaId: STD_VR_MAIN_26_MOFU
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u7ED2\u7ED2\u6C11\xB7\u68A6\u5883\u5929\u4F7FBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Rongrongmin_AngelBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7ED2\u7ED2\u6C11"
+    - Rongrongmin
+    - ANGELBOSS
+    - "\u72AC\u7ED2"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - Boss
+    - "\u6D6E\u7A7A"
+    - "\u68A6\u5883"
+    defaultWeaponId: 
+    sortOrder: 38
+    category: 2
+    speciesGroupId: Rongrongmin
+    affiliatedStreamerId: Mofu
+    prefab: {fileID: 3603535636975268877, guid: 9ce1637bdd144614e8108e7ba600acb4, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.52
+    defaultScale: 1.55
+    capabilities: 826
+  - actorId: MON_RONGRONGMIN_MIDNIGHT
+    personaId: STD_VR_MAIN_26_MOFU
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u7ED2\u7ED2\u6C11\xB7\u6697\u591C\u5C0F\u9ED1\u72D7"
+    costumeDisplayName: 
+    legacyIds:
+    - Rongrongmin_Midnight
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u7ED2\u7ED2\u6C11"
+    - Rongrongmin
+    - MIDNIGHT
+    - "\u72AC\u7ED2"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u68A6\u5883"
+    defaultWeaponId: 
+    sortOrder: 39
+    category: 2
+    speciesGroupId: Rongrongmin
+    affiliatedStreamerId: Mofu
+    prefab: {fileID: 962993628188610452, guid: 9b1dc533eeed18243b63ed324179942f, type: 3}
+    footprintRadius: 0.36
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_YUZHULING_STANDARD
+    personaId: STD_VR_MAIN_26_KIOI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u96E8\u70DB\u7075\xB7\u82B1\u73AF\u5B8C\u5168\u4F53"
+    costumeDisplayName: 
+    legacyIds:
+    - Yuzhuling
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96E8\u70DB\u7075"
+    - Yuzhuling
+    - STANDARD
+    - "\u67DA\u96E8"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u5E7D\u7130"
+    defaultWeaponId: 
+    sortOrder: 40
+    category: 2
+    speciesGroupId: Yuzhuling
+    affiliatedStreamerId: Kioi
+    prefab: {fileID: 4340198314972267379, guid: e209a2ed04c0cf446a6f389a96c08efb, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_YUZHULING_CLASSIC
+    personaId: STD_VR_MAIN_26_KIOI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u96E8\u70DB\u7075\xB7\u7ECF\u5178\u5C0F\u5341\u5B57"
+    costumeDisplayName: 
+    legacyIds:
+    - Yuzhuling_Classic
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96E8\u70DB\u7075"
+    - Yuzhuling
+    - CLASSIC
+    - "\u67DA\u96E8"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u5E7D\u7130"
+    defaultWeaponId: 
+    sortOrder: 41
+    category: 2
+    speciesGroupId: Yuzhuling
+    affiliatedStreamerId: Kioi
+    prefab: {fileID: 7461021196998520642, guid: 9a39996e854f7d64691b1e83e38fab60, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 0.96
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_YUZHULING_FLAMEBOSS
+    personaId: STD_VR_MAIN_26_KIOI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u96E8\u70DB\u7075\xB7\u5E7D\u7130\u7F8A\u738BBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Yuzhuling_FlameBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u96E8\u70DB\u7075"
+    - Yuzhuling
+    - FLAMEBOSS
+    - "\u67DA\u96E8"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - Boss
+    - "\u6D6E\u7A7A"
+    - "\u5E7D\u7130"
+    defaultWeaponId: 
+    sortOrder: 42
+    category: 2
+    speciesGroupId: Yuzhuling
+    affiliatedStreamerId: Kioi
+    prefab: {fileID: 4774967811138654837, guid: 2ccbd1170105c1f46824aad02d95c14e, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.54
+    defaultScale: 1.55
+    capabilities: 826
+  - actorId: MON_NENGLIANGQIU_STANDARD
+    personaId: STD_VR_MAIN_26_NORI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u80FD\u4EAE\u7403\xB7\u6696\u9EC4\u706F\u6CE1"
+    costumeDisplayName: 
+    legacyIds:
+    - Nengliangqiu
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80FD\u4EAE\u7403"
+    - Nengliangqiu
+    - STANDARD
+    - "\u80FD\u80FD"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u706F\u6CE1"
+    defaultWeaponId: 
+    sortOrder: 43
+    category: 2
+    speciesGroupId: Nengliangqiu
+    affiliatedStreamerId: Nori
+    prefab: {fileID: 3070990382714390841, guid: a988e54c49ae23a46bcefe63112d7844, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_NENGLIANGQIU_HYPERCYAN
+    personaId: STD_VR_MAIN_26_NORI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u80FD\u4EAE\u7403\xB7\u51B0\u84DD\u8FC7\u8F7D"
+    costumeDisplayName: 
+    legacyIds:
+    - Nengliangqiu_HyperCyan
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80FD\u4EAE\u7403"
+    - Nengliangqiu
+    - HYPERCYAN
+    - "\u80FD\u80FD"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - "\u6D6E\u7A7A"
+    - "\u706F\u6CE1"
+    defaultWeaponId: 
+    sortOrder: 44
+    category: 2
+    speciesGroupId: Nengliangqiu
+    affiliatedStreamerId: Nori
+    prefab: {fileID: 625230818429112884, guid: d05f6f21480c285468add8d5fa9b13d4, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_NENGLIANGQIU_MEGABULBBOSS
+    personaId: STD_VR_MAIN_26_NORI
+    projectCode: VR
+    generation: 26
+    projectGroupKey: VR_MAIN_26
+    projectGroupLabel: "VR 26\u671F"
+    displayProjectLabel: "VirtuaReal 26\u671F"
+    displayName: "\u80FD\u4EAE\u7403\xB7\u63A2\u7167\u706F\u738BBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Nengliangqiu_MegaBulbBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u80FD\u4EAE\u7403"
+    - Nengliangqiu
+    - MEGABULBBOSS
+    - "\u80FD\u80FD"
+    - STD
+    - "VirtuaReal 26\u671F"
+    - "26\u671F"
+    - VR
+    - Boss
+    - "\u6D6E\u7A7A"
+    - "\u706F\u6CE1"
+    defaultWeaponId: 
+    sortOrder: 45
+    category: 2
+    speciesGroupId: Nengliangqiu
+    affiliatedStreamerId: Nori
+    prefab: {fileID: 8704372464877657867, guid: c2785a2efea3cf84e8e741dacfe15a3d, type: 3}
+    footprintRadius: 0.52
+    pickHeight: 1.54
+    defaultScale: 1.55
+    capabilities: 826
+  - actorId: MON_QIMINGZHE_STANDARD
+    personaId: STD_VR_MAIN_25_MEI
+    projectCode: VR
+    generation: 25
+    projectGroupKey: VR_MAIN_25
+    projectGroupLabel: "VR 25\u671F"
+    displayProjectLabel: "VirtuaReal 25\u671F"
+    displayName: "\u5951\u547D\u8005\xB7\u5446\u840C\u9ED1\u732B\u7403"
+    costumeDisplayName: 
+    legacyIds:
+    - Qimingzhe
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5951\u547D\u8005"
+    - Qimingzhe
+    - STANDARD
+    - "\u547D\u4F9D"
+    - STD
+    - "VirtuaReal 25\u671F"
+    - "25\u671F"
+    - VR
+    - "\u9ED1\u732B"
+    defaultWeaponId: 
+    sortOrder: 46
+    category: 2
+    speciesGroupId: Qimingzhe
+    affiliatedStreamerId: Mei
+    prefab: {fileID: 6059245303523957070, guid: 956a5277825a55d4fb2063002d3ece9e, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 0.86
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_QIMINGZHE_MEGABOSS
+    personaId: STD_VR_MAIN_25_MEI
+    projectCode: VR
+    generation: 25
+    projectGroupKey: VR_MAIN_25
+    projectGroupLabel: "VR 25\u671F"
+    displayProjectLabel: "VirtuaReal 25\u671F"
+    displayName: "\u5951\u547D\u8005\xB7\u4E07\u5723\u5DEB\u5E3D\u738BBoss"
+    costumeDisplayName: 
+    legacyIds:
+    - Qimingzhe_MegaBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5951\u547D\u8005"
+    - Qimingzhe
+    - MEGABOSS
+    - "\u547D\u4F9D"
+    - STD
+    - "VirtuaReal 25\u671F"
+    - "25\u671F"
+    - VR
+    - Boss
+    - "\u9ED1\u732B"
+    defaultWeaponId: 
+    sortOrder: 47
+    category: 2
+    speciesGroupId: Qimingzhe
+    affiliatedStreamerId: Mei
+    prefab: {fileID: 2860114850027391118, guid: 4006bdd72be46c64598778cbe7f88f55, type: 3}
+    footprintRadius: 0.58
+    pickHeight: 1.48
+    defaultScale: 1.55
+    capabilities: 826
+  - actorId: MON_QIMINGZHE_SHADES
+    personaId: STD_VR_MAIN_25_MEI
+    projectCode: VR
+    generation: 25
+    projectGroupKey: VR_MAIN_25
+    projectGroupLabel: "VR 25\u671F"
+    displayProjectLabel: "VirtuaReal 25\u671F"
+    displayName: "\u5951\u547D\u8005\xB7\u50CF\u7D20\u58A8\u955C\u5927\u4F6C"
+    costumeDisplayName: 
+    legacyIds:
+    - Qimingzhe_Shades
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5951\u547D\u8005"
+    - Qimingzhe
+    - SHADES
+    - "\u547D\u4F9D"
+    - STD
+    - "VirtuaReal 25\u671F"
+    - "25\u671F"
+    - VR
+    - "\u9ED1\u732B"
+    defaultWeaponId: 
+    sortOrder: 48
+    category: 2
+    speciesGroupId: Qimingzhe
+    affiliatedStreamerId: Mei
+    prefab: {fileID: 789199055814817460, guid: 0e0c72849d1a1e84c9c85d62d3aea373, type: 3}
+    footprintRadius: 0.38
+    pickHeight: 0.86
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_XIAOBOTU_STANDARD
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5C0F\u535A\u5154(\u535A\u58EB\u5E3D)"
+    costumeDisplayName: 
+    legacyIds:
+    - Xiaobotu
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u535A\u5154"
+    - Xiaobotu
+    - STANDARD
+    - "\u5F25\u6708"
+    - STD
+    - "VirtuaReal 20\u671F"
+    - "20\u671F"
+    - VR
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 49
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 8020531801705291674, guid: bc9e1e06c13297146875a7cf42e03b88, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.92
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_XIAOBOTU_WITCH
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5C0F\u535A\u5154(\u9B54\u5973\u5E3D)"
+    costumeDisplayName: 
+    legacyIds:
+    - Xiaobotu_Witch
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u535A\u5154"
+    - Xiaobotu
+    - WITCH
+    - "\u5F25\u6708"
+    - STD
+    - "VirtuaReal 20\u671F"
+    - "20\u671F"
+    - VR
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 50
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 4553687268608935862, guid: 147c9ef4488740d4698e97fb34170225, type: 3}
+    footprintRadius: 0.32
+    pickHeight: 0.98
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_XIAOBOTU_WITCH_STARLIGHTBOSS
+    personaId: STD_VR_MAIN_20_MIZUKI
+    projectCode: VR
+    generation: 20
+    projectGroupKey: VR_MAIN_20
+    projectGroupLabel: "VR 20\u671F"
+    displayProjectLabel: "VirtuaReal 20\u671F"
+    displayName: "\u5C0F\u535A\u5154(\u661F\u5149Boss)"
+    costumeDisplayName: 
+    legacyIds:
+    - Xiaobotu_Witch_StarlightBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u5C0F\u535A\u5154"
+    - Xiaobotu
+    - WITCH_STARLIGHTBOSS
+    - "\u5F25\u6708"
+    - STD
+    - "VirtuaReal 20\u671F"
+    - "20\u671F"
+    - VR
+    - Boss
+    - "\u5C0F\u5154"
+    defaultWeaponId: 
+    sortOrder: 51
+    category: 2
+    speciesGroupId: Xiaobotu
+    affiliatedStreamerId: Mizuki
+    prefab: {fileID: 8320232704450927837, guid: 4c7bd19d757ead34096d725f9e579d10, type: 3}
+    footprintRadius: 0.5
+    pickHeight: 1.5
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: MON_LINGJULI_STANDARD
+    personaId: SP_NONE_NONE_00_KUONREI
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    displayName: "\u6FAA\u62D2\u79BB(\u68D5\u8033\u5C0F\u767D\u732B)"
+    costumeDisplayName: 
+    legacyIds:
+    - Lingjuli
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6FAA\u62D2\u79BB"
+    - Lingjuli
+    - STANDARD
+    - "\u4E45\u8FDC\u6FAA"
+    - SP
+    - "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    - "\u6570\u5B57\u751F\u547D"
+    defaultWeaponId: 
+    sortOrder: 52
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 610507557723569944, guid: 4384ffc8e3ecf81458524ffaf34d5188, type: 3}
+    footprintRadius: 0.34
+    pickHeight: 0.92
+    defaultScale: 1
+    capabilities: 826
+  - actorId: MON_LINGJULI_DIGITALBOSS
+    personaId: SP_NONE_NONE_00_KUONREI
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    displayName: "\u6FAA\u62D2\u79BB(\u6570\u5B57\u751F\u547DBoss)"
+    costumeDisplayName: 
+    legacyIds:
+    - Lingjuli_DigitalBoss
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6FAA\u62D2\u79BB"
+    - Lingjuli
+    - DIGITALBOSS
+    - "\u4E45\u8FDC\u6FAA"
+    - SP
+    - "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    - Boss
+    - "\u6570\u5B57\u751F\u547D"
+    defaultWeaponId: 
+    sortOrder: 53
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 39225391364929194, guid: 278e6edaee15f6c4f9634e4a482f5de3, type: 3}
+    footprintRadius: 0.54
+    pickHeight: 1.5
+    defaultScale: 1.6
+    capabilities: 826
+  - actorId: MON_LINGJULI_DOG
+    personaId: SP_NONE_NONE_00_KUONREI
+    projectCode: NONE
+    generation: 0
+    projectGroupKey: SP_NONE
+    projectGroupLabel: "SP \u9690\u85CF"
+    displayProjectLabel: "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    displayName: "\u6FAA\u62D2\u79BB\xB7\u53D8\u79CD(\u5C0F\u767D\u72D7)"
+    costumeDisplayName: 
+    legacyIds:
+    - Lingjuli_Dog
+    tags:
+    - "\u7C89\u4E1D"
+    - "\u6FAA\u62D2\u79BB"
+    - Lingjuli
+    - DOG
+    - "\u4E45\u8FDC\u6FAA"
+    - SP
+    - "\u7EB8\u7247\u4EBA\u8BA1\u5212"
+    - "\u6570\u5B57\u751F\u547D"
+    defaultWeaponId: 
+    sortOrder: 54
+    category: 2
+    speciesGroupId: Lingjuli
+    affiliatedStreamerId: KuonRei
+    prefab: {fileID: 3601915111699915073, guid: a65fd4c053e90f943ae5b0c87f64a870, type: 3}
+    footprintRadius: 0.35
+    pickHeight: 0.88
     defaultScale: 1
     capabilities: 826

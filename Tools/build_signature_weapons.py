@@ -1381,6 +1381,242 @@ def build_liko_alien_pistol():
     print(f"  LikoAlienPistol : verts={vl:4d}, tris={tl:4d} (+ dedicated palette {os.path.getsize(pal_path)} B)")
 
 
+# =============================================================================
+# 12. KIOI LANTERN (幽焰提灯 — 柚雨 & 小柚雨专属武器)
+#    Faithful to kioi_04_lantern_weapon_closeup.png + anti-53px/m chunky silhouette:
+#      - Weapon_KioiLantern_Handle.obj: rigid silver carrying loop + top hook at HandRSocket (0,0,0)
+#      - Weapon_KioiLantern_Body.obj: swinging pendulum cage (dark slate-indigo dome cap & saucer base,
+#        4 thick silver arched frame ribs, ice-blue 4-petal flowers w/ gold center!) pivoted at (0,-0.042,0)
+#      - Weapon_KioiLantern_Glass.obj: smooth tapered periwinkle-violet translucent glass jar
+#      - Weapon_KioiLantern_Flame.obj: glowing spiral mint-cyan central ghost wisp!
+# =============================================================================
+KIOI_LANTERN_PALETTE = [
+    ("SlateCapDark",     ( 64,  68,  88)),  # 0  deep slate-indigo lantern dome top & heavy saucer base
+    ("SlateCapMid",      ( 96, 102, 128)),  # 1  mid slate-blue bevel highlight on cap & base
+    ("SilverFrame",      (204, 210, 224)),  # 2  crisp luminous silver-pewter carrying ring & 4 thick ribs
+    ("SilverShade",      (152, 160, 180)),  # 3  cool silver underside/collar shadow
+    ("IceFlowerLight",   (208, 232, 248)),  # 4  signature ice-blue 4-petal flower petals
+    ("IceFlowerShade",   (166, 198, 224)),  # 5  deeper ice-blue petal inner fold
+    ("FlowerGold",       (232, 202, 128)),  # 6  warm champagne-gold flower center & collar rivets
+    ("GlassTintIndigo",  (138, 146, 206)),  # 7  translucent smoky lavender-indigo glass dome tint
+    ("WispCoreMint",     (236, 255, 250)),  # 8  radiant frosty mint-white spiral ghost-flame core
+    ("WispMidCyan",      (154, 232, 246)),  # 9  luminous ghostly aqua-cyan outer spiral flame
+    ("WispOuterViolet",  (152, 168, 228)),  # 10 ethereal lavender-blue flame coil base
+    ("SilverBright",     (232, 236, 246)),  # 11 bright silver rim highlight
+    ("DarkTrim",         ( 48,  52,  70)),  # 12 deep dark shadow accent
+    ("GlassRimPale",     (188, 198, 240)),  # 13 pale glass rim
+    ("PetalWhite",       (238, 246, 254)),  # 14 crisp bright ice-white petal tip
+    ("GoldShade",        (188, 156,  88)),  # 15 deeper antique gold
+]
+
+
+def build_kioi_lantern():
+    pal_path = os.path.join(OUT_DIR, "Tex_Weapon_KioiLantern_Palette.png")
+    write_custom_palette_png(pal_path, KIOI_LANTERN_PALETTE)
+
+    # --- 1. Handle (rigidly held at HandRSocket (0, 0, 0)): compact silver grip loop + swivel hook ---
+    mh = LowPolyMesh("Weapon_KioiLantern_Handle")
+    bail_pts = []
+    n_bail = 12
+    for i in range(n_bail + 1):
+        t = i / float(n_bail)
+        ang = 2.0 * math.pi * t
+        bx = 0.032 * math.cos(ang)
+        by = -0.004 + 0.032 * math.sin(ang)
+        bail_pts.append((bx, by, 0.0))
+    for i in range(n_bail):
+        p0, p1 = bail_pts[i], bail_pts[i + 1]
+        mid = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, 0.0)
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        seg_l = math.hypot(dx, dy) + 0.006
+        rz = math.degrees(math.atan2(dy, dx)) - 90.0
+        mh.add_cylinder(mid, 0.0105, 0.0105, seg_l, 8, pal=2, euler_deg=(0, 0, rz))
+    mh.add_faceted_sphere((0.0, -0.036, 0.0), 0.013, 0.013, 0.013, pal=11, lat=3, lon=8)
+    vh, th = mh.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Handle.obj"))
+
+    # --- 1B. Single Compact Gravity-Simulated Silver Chain Link (`Chain0`: 0.044m short drop -> ZERO floor drag!) ---
+    mc = LowPolyMesh("Weapon_KioiLantern_Chain0")
+    for sx in (-0.015, 0.015):
+        mc.add_cylinder((sx, -0.022, 0.0), 0.0085, 0.0085, 0.034, 6, pal=2)
+    mc.add_cylinder((0.0, -0.006, 0.0), 0.0085, 0.0085, 0.034, 6, pal=11, euler_deg=(0, 0, 90))
+    mc.add_cylinder((0.0, -0.038, 0.0), 0.0085, 0.0085, 0.034, 6, pal=3, euler_deg=(0, 0, 90))
+    vc0, tc0 = mc.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Chain0.obj"))
+
+    # --- 2. Compact Pendulum Body Cage (height ~0.255m -> hangs cleanly off ground!) ---
+    mb = LowPolyMesh("Weapon_KioiLantern_Body")
+    mb.add_cylinder((0.0, -0.010, 0.0), 0.024, 0.016, 0.022, 10, pal=0)
+    mb.add_cylinder((0.0, -0.028, 0.0), 0.042, 0.026, 0.020, 10, pal=0)
+    mb.add_cylinder((0.0, -0.042, 0.0), 0.054, 0.044, 0.016, 10, pal=1)
+    mb.add_cylinder((0.0, -0.058, 0.0), 0.068, 0.062, 0.020, 12, pal=2)
+    mb.add_cylinder((0.0, -0.070, 0.0), 0.062, 0.066, 0.010, 12, pal=3)
+
+    rib_angles = [45.0, 135.0, 225.0, 315.0]
+    rib_ys = [-0.060, -0.104, -0.154, -0.200, -0.226]
+    rib_rs = [0.064,  0.086,  0.094,  0.088,  0.070]
+    for deg in rib_angles:
+        rad = math.radians(deg)
+        ca, sa = math.cos(rad), math.sin(rad)
+        for i in range(len(rib_ys) - 1):
+            p0 = (ca * rib_rs[i], rib_ys[i], sa * rib_rs[i])
+            p1 = (ca * rib_rs[i + 1], rib_ys[i + 1], sa * rib_rs[i + 1])
+            mid = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5)
+            dv = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+            seg_l = math.sqrt(dv[0] ** 2 + dv[1] ** 2 + dv[2] ** 2) + 0.008
+            horiz = math.hypot(dv[0], dv[2])
+            pitch = math.degrees(math.atan2(horiz, -dv[1]))
+            mb.add_cylinder(mid, 0.0115, 0.0115, seg_l, 8, pal=2, euler_deg=(0, -deg, -pitch))
+        mb.add_faceted_sphere((ca * 0.086, -0.210, sa * 0.086), 0.013, 0.013, 0.013, pal=11, lat=3, lon=6)
+
+    mb.add_cylinder((0.0, -0.218, 0.0), 0.078, 0.078, 0.012, 12, pal=2)
+    mb.add_cylinder((0.0, -0.232, 0.0), 0.082, 0.070, 0.018, 12, pal=1)
+    mb.add_cylinder((0.0, -0.246, 0.0), 0.066, 0.080, 0.014, 12, pal=0)
+    mb.add_faceted_sphere((0.0, -0.258, 0.0), 0.024, 0.015, 0.024, pal=0, lat=3, lon=8)
+
+    def add_ice_flower(fc, fscale=1.0, yaw_deg=0.0):
+        for pd in (0.0, 90.0, 180.0, 270.0):
+            pr = math.radians(pd)
+            lx = math.cos(pr) * 0.023 * fscale
+            ly = math.sin(pr) * 0.023 * fscale
+            yr = math.radians(yaw_deg)
+            wx = fc[0] + lx * math.cos(yr)
+            wy = fc[1] + ly
+            wz = fc[2] - lx * math.sin(yr)
+            mb.add_faceted_sphere((wx, wy, wz), 0.019 * fscale, 0.019 * fscale, 0.010 * fscale, pal=4, lat=3, lon=8)
+        mb.add_faceted_sphere(fc, 0.011 * fscale, 0.011 * fscale, 0.012 * fscale, pal=6, lat=3, lon=8)
+
+    add_ice_flower((0.042, -0.060, 0.060), fscale=1.18, yaw_deg=32.0)
+    add_ice_flower((-0.042, -0.060, -0.060), fscale=1.02, yaw_deg=212.0)
+    add_ice_flower((-0.052, -0.222, 0.054), fscale=0.80, yaw_deg=-38.0)
+
+    vb, tb = mb.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Body.obj"))
+
+    # --- 3. Translucent Tapered Periwinkle-Indigo Glass Chamber (compact y = -0.074 .. -0.216) ---
+    mg = LowPolyMesh("Weapon_KioiLantern_Glass")
+    mg.add_cylinder((0.0, -0.098, 0.0), 0.066, 0.054, 0.048, 12, pal=7)
+    mg.add_cylinder((0.0, -0.146, 0.0), 0.072, 0.066, 0.052, 12, pal=7)
+    mg.add_cylinder((0.0, -0.194, 0.0), 0.064, 0.072, 0.046, 12, pal=7)
+    vg, tg = mg.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Glass.obj"))
+
+    # --- 4. Glowing Central Spiral Ghost-Flame Core (center at y = -0.150) ---
+    mf = LowPolyMesh("Weapon_KioiLantern_Flame")
+    mf.add_faceted_sphere((0.0, -0.010, 0.0), 0.032, 0.036, 0.032, pal=9, lat=4, lon=10)
+    mf.add_faceted_sphere((0.0, -0.006, 0.0), 0.023, 0.027, 0.023, pal=8, lat=4, lon=10)
+    mf.add_cylinder((0.004, 0.024, 0.0), 0.021, 0.005, 0.044, 8, pal=8, euler_deg=(0, 0, -10))
+    mf.add_cylinder((-0.005, 0.052, 0.0), 0.007, 0.002, 0.022, 6, pal=8, euler_deg=(0, 0, 16))
+    mf.add_faceted_sphere((-0.021, -0.018, 0.014), 0.014, 0.014, 0.014, pal=10, lat=3, lon=8)
+    mf.add_faceted_sphere((0.019, -0.022, -0.012), 0.013, 0.013, 0.013, pal=10, lat=3, lon=8)
+    vf, tf = mf.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Flame.obj"))
+
+    # --- 5. Tiny Glowing Diamond Ghost-Mote Particle (`Weapon_KioiLantern_Mote.obj`) ---
+    mm = LowPolyMesh("Weapon_KioiLantern_Mote")
+    mm.add_cylinder((0.0,  0.011, 0.0), 0.013, 0.001, 0.022, 4, pal=8)
+    mm.add_cylinder((0.0, -0.011, 0.0), 0.001, 0.013, 0.022, 4, pal=9)
+    vm, tm = mm.write_obj(os.path.join(OUT_DIR, "Weapon_KioiLantern_Mote.obj"))
+
+    print(f"  KioiLantern     : handle={vh}v/{th}t, chain0={vc0}v, body={vb}v/{tb}t, glass={vg}v/{tg}t, flame={vf}v/{tf}t, mote={vm}v/{tm}t (+ palette {os.path.getsize(pal_path)} B)")
+    return {
+        "chain0_offset_lh": [0.0, -0.036, 0.0],
+        "body_offset_lh": [0.0, -0.044, 0.0],
+        "flame_offset_from_body_lh": [0.0, -0.150, 0.0],
+        "spring_tip_lh": [0.0, -0.240, 0.0],
+    }
+
+
+# =============================================================================
+# 13. XIAOKIOI ELECTRIC BASS GUITAR (蔚蓝幽灵电吉他 — 小柚雨专属武器!)
+#    Faithful to official XiaoKioi bass reference (cobalt royal-blue Jazz/Precision offset body,
+#    crisp snowy-white curved pickguard, dark rosewood fretboard w/ silver frets & 4 strings,
+#    warm honey-maple bass headstock w/ 4 silver tuning pegs, twin black pickups & silver bridge!).
+#    Centered near neck-body heel (0, 0, 0); body sits at -X/-Y, neck slants cleanly up-right (+X/+Y)!
+# =============================================================================
+XIAOKIOI_GUITAR_PALETTE = [
+    ("CobaltBlue",       ( 22,  92, 186)),  # 0  iconic vibrant royal cobalt-blue electric bass body!
+    ("CobaltLight",      ( 48, 126, 224)),  # 1  crisp cobalt top bevel highlight
+    ("CobaltDeep",       ( 14,  58, 134)),  # 2  deep cobalt side rim / lower body depth
+    ("PickguardWhite",   (248, 250, 255)),  # 3  snowy-white sculpted Jazz-bass pickguard
+    ("PickguardShade",   (222, 228, 240)),  # 4  cool white pickguard edge
+    ("MapleWood",        (198, 128,  60)),  # 5  warm honey-maple bass headstock & back of neck
+    ("MapleShade",       (154,  92,  38)),  # 6  deeper caramel-maple headstock edge
+    ("RosewoodFret",     ( 74,  48,  38)),  # 7  rich dark espresso-rosewood fretboard
+    ("RosewoodDeep",     ( 50,  32,  26)),  # 8  darker rosewood edge
+    ("PickupCharcoal",   ( 34,  38,  46)),  # 9  matte ink-black pickups & volume/tone control knobs
+    ("SilverHardware",   (212, 218, 232)),  # 10 luminous silver bridge plate, control jack & 4 tuning pegs
+    ("SilverBright",     (240, 244, 252)),  # 11 crisp silver fret bars & bass strings
+    ("SilverShade",      (154, 162, 180)),  # 12 deeper metallic bridge shadow
+    ("MintAccent",       ( 88, 226, 198)),  # 13 tiny mint-cyan ghost pick / strap button accent!
+    ("DotInlay",         (238, 236, 224)),  # 14 warm pearl fretboard dot inlays
+    ("DarkShadow",       ( 24,  28,  36)),  # 15 crisp dark bridge slot
+]
+
+
+def build_xiaokioi_guitar():
+    pal_path = os.path.join(OUT_DIR, "Tex_Weapon_XiaoKioiGuitar_Palette.png")
+    write_custom_palette_png(pal_path, XIAOKIOI_GUITAR_PALETTE)
+
+    m = LowPolyMesh("Weapon_XiaoKioiGuitar")
+    # Build guitar horizontally along +X (body at x = -0.28..+0.02, neck x = +0.02..+0.42, headstock x = +0.42..+0.58)
+    # Front face looks toward +Z!
+    # 1. Offset Double-Cutaway Cobalt Royal-Blue Bass Body (thick 0.048m anti-53px/m swallow!)
+    # Main wide lower bout + waist + upper/lower cutaway horns
+    m.add_box((-0.175, -0.015, 0.0), (0.235, 0.215, 0.048), pal=0)                              # Core cobalt body
+    m.add_faceted_sphere((-0.265, -0.015, 0.0), 0.115, 0.118, 0.026, pal=0, lat=4, lon=10)      # Round rear bout
+    m.add_faceted_sphere((-0.160,  0.075, 0.0), 0.095, 0.072, 0.025, pal=1, lat=3, lon=8)       # Upper rounded shoulder
+    m.add_faceted_sphere((-0.165, -0.095, 0.0), 0.105, 0.075, 0.025, pal=2, lat=3, lon=8)       # Lower rounded bout
+    # Iconic upper horn (reaching forward along neck) & shorter lower horn!
+    m.add_box((-0.035,  0.088, 0.0), (0.118, 0.056, 0.046), pal=1, euler_deg=(0, 0, -14))       # Upper cutaway horn
+    m.add_faceted_sphere((0.020,  0.078, 0.0), 0.032, 0.028, 0.024, pal=1, lat=3, lon=8)        # Upper horn tip + strap pin
+    m.add_box((-0.065, -0.082, 0.0), (0.088, 0.048, 0.046), pal=0, euler_deg=(0, 0,  18))       # Lower cutaway horn
+    m.add_faceted_sphere((-0.020, -0.072, 0.0), 0.026, 0.024, 0.024, pal=0, lat=3, lon=8)       # Lower horn tip
+    # Cute mint strap buttons on rear & upper horn!
+    m.add_cylinder((-0.378, -0.015, 0.0), 0.012, 0.012, 0.020, 8, pal=13, euler_deg=(0, 0, 90))
+    m.add_cylinder(( 0.048,  0.076, 0.0), 0.010, 0.010, 0.018, 8, pal=13, euler_deg=(0, 0, 90))
+
+    # 2. Crisp Snowy-White Sculpted Pickguard (raised +0.008m on +Z front face -> unmistakable cobalt+white contrast!)
+    m.add_box((-0.125, -0.005, 0.026), (0.168, 0.155, 0.010), pal=3)
+    m.add_faceted_sphere((-0.175, -0.015, 0.026), 0.078, 0.082, 0.006, pal=3, lat=3, lon=8)
+    m.add_box((-0.055,  0.056, 0.026), (0.085, 0.044, 0.010), pal=3, euler_deg=(0, 0, -14))
+    m.add_box((-0.078, -0.065, 0.026), (0.075, 0.042, 0.010), pal=4, euler_deg=(0, 0,  14))
+
+    # 3. Hardware on Front Face: Silver Bridge Plate, Twin Black Pickups, Control Plate + Black Knobs!
+    # Chunky silver bridge plate near rear bout
+    m.add_box((-0.268,  0.000, 0.028), (0.058, 0.088, 0.014), pal=10)
+    m.add_box((-0.254,  0.000, 0.036), (0.016, 0.072, 0.010), pal=11)                           # Bridge saddles bar
+    # Twin bold charcoal-black pickups (neck + bridge Jazz pickups!)
+    m.add_box((-0.172,  0.000, 0.034), (0.028, 0.092, 0.014), pal=9)
+    m.add_box((-0.096,  0.000, 0.034), (0.028, 0.088, 0.014), pal=9)
+    # Lower control plate + 2 black volume/tone knobs (just like reference!)
+    m.add_box((-0.180, -0.082, 0.030), (0.092, 0.032, 0.010), pal=10, euler_deg=(0, 0, 16))
+    m.add_cylinder((-0.205, -0.088, 0.038), 0.014, 0.014, 0.016, 8, pal=9, euler_deg=(90, 0, 0))
+    m.add_cylinder((-0.158, -0.075, 0.038), 0.014, 0.014, 0.016, 8, pal=9, euler_deg=(90, 0, 0))
+
+    # 4. Warm Maple Neck + Rich Rosewood Fretboard + Bold Silver Frets & 4 Bass Strings (`x = -0.02 .. +0.41`)
+    m.add_box((0.195, 0.000, -0.004), (0.435, 0.056, 0.024), pal=5)                             # Maple neck back
+    m.add_box((0.195, 0.000,  0.014), (0.432, 0.058, 0.014), pal=7)                             # Rosewood fretboard top
+    # Crisp bright silver fret bars along neck (8 bold spaced frets readable at 53 px/m!)
+    for fx in (0.03, 0.085, 0.14, 0.195, 0.25, 0.305, 0.355, 0.402):
+        m.add_box((fx, 0.000, 0.023), (0.008, 0.060, 0.006), pal=11)
+    # 4 crisp bass strings running from silver bridge (-0.255) to headstock nut (+0.405)!
+    for sy in (-0.018, -0.006, 0.006, 0.018):
+        m.add_box((0.075, sy, 0.028), (0.655, 0.005, 0.005), pal=11)
+
+    # 5. Warm Honey-Maple Classic Bass Headstock + 4 Chunky Silver Tuning Pegs (`x = +0.41 .. +0.58`)
+    m.add_box((0.485,  0.008, 0.004), (0.145, 0.082, 0.024), pal=5, euler_deg=(0, 0, 8))        # Main maple headstock
+    m.add_faceted_sphere((0.558,  0.016, 0.004), 0.044, 0.044, 0.014, pal=5, lat=3, lon=8)      # Rounded bass headstock tip
+    # 4 chunky anti-53px/m silver clover tuning pegs sticking cleanly out the upper edge!
+    for i, px in enumerate((0.435, 0.472, 0.508, 0.544)):
+        py_base = 0.048 + i * 0.006
+        m.add_cylinder((px, py_base, 0.006), 0.008, 0.008, 0.032, 6, pal=10)                    # Tuning post
+        m.add_box((px, py_base + 0.022, 0.006), (0.024, 0.022, 0.012), pal=11)                  # Clover tuning key!
+
+    # Mirror X (keeping front +Z facing forward!) so when held by 180-deg facing XiaoKioi,
+    # the cobalt body sits on viewer-left and maple headstock slants UP to viewer-right (matching reference photo!)
+    m.verts = [(-x, y, z) for (x, y, z) in m.verts]
+    m.faces = [list(reversed(fa)) for fa in m.faces]
+
+    vg, tg = m.write_obj(os.path.join(OUT_DIR, "Weapon_XiaoKioiGuitar.obj"))
+    print(f"  XiaoKioiGuitar  : verts={vg:4d}, tris={tg:4d} (+ dedicated palette {os.path.getsize(pal_path)} B)")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     pal_path = os.path.join(OUT_DIR, "Tex_Weapons_Palette.png")
@@ -1397,12 +1633,15 @@ def main():
     build_megaphone()
     build_izayoi_katana_and_back_gear()
     build_liko_alien_pistol()
+    kioi_lantern_info = build_kioi_lantern()
+    build_xiaokioi_guitar()
 
     manifest = {
         "palette": [name for name, _ in WEAPON_PALETTE],
         "cosmic_cat_pillow_chains": pillow_chains,
         "great_gohei_chains": gohei_chains,
         "kagura_suzu_chains": suzu_chains,
+        "kioi_lantern": kioi_lantern_info,
     }
     manifest_path = os.path.join(OUT_DIR, "weapons_manifest.json")
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as f:

@@ -1,0 +1,76 @@
+{
+  "creature": "Nengliangqiu",
+  "total_height_meters": 0.64,
+  "shell_width_meters": 0.4893,
+  "shell_depth_meters": 0.4174,
+  "hover_base_y": 0.28,
+  "pivots_unity_lh": {
+    "FootL": [
+      -0.06874,
+      0.13826,
+      0.04804
+    ],
+    "FootR": [
+      0.09576,
+      0.1342,
+      0.047
+    ],
+    "Antenna": [
+      -0.00662,
+      0.52495,
+      0.07897
+    ],
+    "AntennaTipLocal": [
+      -0.14877,
+      0.06894,
+      -0.013
+    ],
+    "EmotionFX": [
+      0.0,
+      0.58,
+      0.0
+    ]
+  },
+  "parts": {
+    "Body": {
+      "file": "Part_Body.obj",
+      "verts": 225,
+      "tris": 428
+    },
+    "FootL": {
+      "file": "Part_FootL.obj",
+      "verts": 91,
+      "tris": 178
+    },
+    "FootR": {
+      "file": "Part_FootR.obj",
+      "verts": 91,
+      "tris": 178
+    },
+    "AntennaWire": {
+      "file": "Part_AntennaWire.obj",
+      "verts": 74,
+      "tris": 144
+    },
+    "AntennaBulb": {
+      "file": "Part_AntennaBulb.obj",
+      "verts": 26,
+      "tris": 48
+    },
+    "BossScrewBase": {
+      "file": "Part_BossScrewBase.obj",
+      "verts": 162,
+      "tris": 320
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 117,
+      "tris": 192
+    },
+    "EmotionFX": {
+      "file": "Part_EmotionFX.obj",
+      "verts": 4,
+      "tris": 2
+    }
+  }
+}

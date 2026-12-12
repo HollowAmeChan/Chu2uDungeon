@@ -152,7 +152,14 @@ Shader "Hidden/Chu2u/PixelOutlineComposite"
                             float concY = sameU * smoothstep(0.06, 0.24, vn.y - vnU.y) * smoothstep(0.18, 0.52, 1.0 - dot(vn, vnU));
                             float concaveEdge = max(concX, concY);
 
-                            internalMask = max(overlapEdge, concaveEdge);
+                            // C. Material-driven articulated accent boundary (e.g. profile 0.85 white hair flower vs 1.00 hair):
+                            //    Produces a spotless 1px post-process inner outline strictly on the accent part's edge (ZERO mesh shell clipping!)
+                            float matDiff = max(
+                                max(intL * step(0.08, abs(profileC - profileL)), intR * step(0.08, abs(profileC - profileR))),
+                                max(intU * step(0.08, abs(profileC - profileU)), intD * step(0.08, abs(profileC - profileD))));
+                            float accentBoundary = matDiff * step(profileC, 0.92);
+
+                            internalMask = max(max(overlapEdge, concaveEdge), accentBoundary);
                         }
 
                         if (internalMask > 0.04)

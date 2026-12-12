@@ -1,0 +1,388 @@
+{
+  "character": "Mei",
+  "height_meters": 1.3106,
+  "translucent_twintail_veil": true,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.34,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.676,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.676,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.676,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.676,
+      0.0
+    ],
+    "Ahoge": [
+      -0.01229,
+      1.17689,
+      0.08689
+    ],
+    "ArmL": [
+      0.154,
+      0.555,
+      0.03098
+    ],
+    "ArmR": [
+      -0.154,
+      0.555,
+      0.03074
+    ],
+    "LegL": [
+      0.09069,
+      0.35566,
+      0.01737
+    ],
+    "LegR": [
+      -0.08813,
+      0.35566,
+      0.01739
+    ],
+    "TwinTailL_0": [
+      0.24994,
+      0.93837,
+      -0.11833
+    ],
+    "TwinTailL_1": [
+      0.29842,
+      0.72,
+      -0.16737
+    ],
+    "TwinTailL_2": [
+      0.39732,
+      0.49,
+      -0.16719
+    ],
+    "TwinTailR_0": [
+      -0.25141,
+      0.93837,
+      -0.11885
+    ],
+    "TwinTailR_1": [
+      -0.30116,
+      0.72,
+      -0.16757
+    ],
+    "TwinTailR_2": [
+      -0.39912,
+      0.49,
+      -0.16755
+    ],
+    "TwinTailVeilL_0": [
+      0.24994,
+      0.93837,
+      -0.11833
+    ],
+    "TwinTailVeilL_1": [
+      0.29842,
+      0.72,
+      -0.16737
+    ],
+    "TwinTailVeilL_2": [
+      0.39732,
+      0.49,
+      -0.16719
+    ],
+    "TwinTailVeilR_0": [
+      -0.25141,
+      0.93837,
+      -0.11885
+    ],
+    "TwinTailVeilR_1": [
+      -0.30116,
+      0.72,
+      -0.16757
+    ],
+    "TwinTailVeilR_2": [
+      -0.39912,
+      0.49,
+      -0.16755
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.34,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.676,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.676,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.676,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.676,
+      0.0
+    ],
+    "Ahoge": [
+      0.01229,
+      1.17689,
+      0.08689
+    ],
+    "ArmL": [
+      -0.154,
+      0.555,
+      0.03098
+    ],
+    "ArmR": [
+      0.154,
+      0.555,
+      0.03074
+    ],
+    "LegL": [
+      -0.09069,
+      0.35566,
+      0.01737
+    ],
+    "LegR": [
+      0.08813,
+      0.35566,
+      0.01739
+    ],
+    "TwinTailL_0": [
+      -0.24994,
+      0.93837,
+      -0.11833
+    ],
+    "TwinTailL_1": [
+      -0.29842,
+      0.72,
+      -0.16737
+    ],
+    "TwinTailL_2": [
+      -0.39732,
+      0.49,
+      -0.16719
+    ],
+    "TwinTailR_0": [
+      0.25141,
+      0.93837,
+      -0.11885
+    ],
+    "TwinTailR_1": [
+      0.30116,
+      0.72,
+      -0.16757
+    ],
+    "TwinTailR_2": [
+      0.39912,
+      0.49,
+      -0.16755
+    ],
+    "TwinTailVeilL_0": [
+      -0.24994,
+      0.93837,
+      -0.11833
+    ],
+    "TwinTailVeilL_1": [
+      -0.29842,
+      0.72,
+      -0.16737
+    ],
+    "TwinTailVeilL_2": [
+      -0.39732,
+      0.49,
+      -0.16719
+    ],
+    "TwinTailVeilR_0": [
+      0.25141,
+      0.93837,
+      -0.11885
+    ],
+    "TwinTailVeilR_1": [
+      0.30116,
+      0.72,
+      -0.16757
+    ],
+    "TwinTailVeilR_2": [
+      0.39912,
+      0.49,
+      -0.16755
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "Ahoge": [
+      -0.01562,
+      0.12215,
+      0.03456
+    ],
+    "TwinTailL_0": [
+      -0.04849,
+      -0.21837,
+      -0.04904
+    ],
+    "TwinTailL_1": [
+      -0.09889,
+      -0.23,
+      0.00018
+    ],
+    "TwinTailL_2": [
+      0.05076,
+      -0.2265,
+      -0.04837
+    ],
+    "TwinTailR_0": [
+      0.04975,
+      -0.21837,
+      -0.04871
+    ],
+    "TwinTailR_1": [
+      0.09795,
+      -0.23,
+      2e-05
+    ],
+    "TwinTailR_2": [
+      -0.05062,
+      -0.22652,
+      -0.04802
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 855,
+      "polys": 950,
+      "tris": 1288
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 1641,
+      "polys": 1768,
+      "tris": 2983
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 976,
+      "polys": 397,
+      "tris": 621
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 441,
+      "polys": 477,
+      "tris": 746
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 462,
+      "polys": 498,
+      "tris": 783
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 190,
+      "polys": 194,
+      "tris": 340
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 190,
+      "polys": 195,
+      "tris": 340
+    },
+    "Ahoge": {
+      "file": "Part_Ahoge.obj",
+      "verts": 42,
+      "polys": 33,
+      "tris": 63
+    },
+    "TwinTailL_0": {
+      "file": "Part_TwinTailL_0.obj",
+      "verts": 131,
+      "polys": 85,
+      "tris": 136
+    },
+    "TwinTailL_1": {
+      "file": "Part_TwinTailL_1.obj",
+      "verts": 176,
+      "polys": 132,
+      "tris": 230
+    },
+    "TwinTailL_2": {
+      "file": "Part_TwinTailL_2.obj",
+      "verts": 167,
+      "polys": 165,
+      "tris": 299
+    },
+    "TwinTailR_0": {
+      "file": "Part_TwinTailR_0.obj",
+      "verts": 132,
+      "polys": 84,
+      "tris": 135
+    },
+    "TwinTailR_1": {
+      "file": "Part_TwinTailR_1.obj",
+      "verts": 180,
+      "polys": 130,
+      "tris": 230
+    },
+    "TwinTailR_2": {
+      "file": "Part_TwinTailR_2.obj",
+      "verts": 168,
+      "polys": 166,
+      "tris": 300
+    },
+    "TwinTailVeilL_0": {
+      "file": "Part_TwinTailVeilL_0.obj",
+      "verts": 162,
+      "polys": 144,
+      "tris": 288
+    },
+    "TwinTailVeilL_1": {
+      "file": "Part_TwinTailVeilL_1.obj",
+      "verts": 162,
+      "polys": 144,
+      "tris": 288
+    },
+    "TwinTailVeilR_0": {
+      "file": "Part_TwinTailVeilR_0.obj",
+      "verts": 162,
+      "polys": 144,
+      "tris": 288
+    },
+    "TwinTailVeilR_1": {
+      "file": "Part_TwinTailVeilR_1.obj",
+      "verts": 162,
+      "polys": 144,
+      "tris": 288
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

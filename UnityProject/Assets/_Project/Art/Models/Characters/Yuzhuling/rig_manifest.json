@@ -1,0 +1,79 @@
+{
+  "creature": "Yuzhuling",
+  "height_meters": 0.66,
+  "width_meters": 0.696,
+  "depth_meters": 0.3887,
+  "hover_base_y": 0.23,
+  "ear_flower_on_ear_l": false,
+  "pivots_unity_lh": {
+    "EarL": [
+      -0.19283,
+      0.42092,
+      0.01545
+    ],
+    "EarR": [
+      0.19242,
+      0.42168,
+      0.01558
+    ],
+    "HornL": [
+      -0.09621,
+      0.51847,
+      0.12482
+    ],
+    "HornR": [
+      0.09621,
+      0.51847,
+      0.12482
+    ],
+    "RibbonL": [
+      -0.05519,
+      0.15573,
+      0.08173
+    ],
+    "RibbonR": [
+      0.05499,
+      0.15573,
+      0.08177
+    ],
+    "RibbonL_SpringTip": [
+      -0.01467,
+      -0.21514,
+      -0.00091
+    ],
+    "RibbonR_SpringTip": [
+      0.01482,
+      -0.21514,
+      -0.00094
+    ],
+    "WispL": [
+      -0.34,
+      0.44,
+      0.06
+    ],
+    "WispR": [
+      0.34,
+      0.4,
+      0.04
+    ],
+    "EmotionFX": [
+      -0.0,
+      0.64,
+      0.02
+    ]
+  },
+  "counts": {
+    "Body_faces": 1844,
+    "Body_caps": 6,
+    "BodyClassic_faces": 848,
+    "BodyClassic_caps": 6,
+    "EarL_faces": 149,
+    "EarR_faces": 150,
+    "EarFlower_faces": 184,
+    "HornL_faces": 148,
+    "HornR_faces": 151,
+    "RibbonL_faces": 173,
+    "RibbonR_faces": 174,
+    "WispOrb_faces": 120
+  }
+}

@@ -189,5 +189,27 @@
         0.0
       ]
     }
+  },
+  "kioi_lantern": {
+    "chain0_offset_lh": [
+      0.0,
+      -0.036,
+      0.0
+    ],
+    "body_offset_lh": [
+      0.0,
+      -0.044,
+      0.0
+    ],
+    "flame_offset_from_body_lh": [
+      0.0,
+      -0.15,
+      0.0
+    ],
+    "spring_tip_lh": [
+      0.0,
+      -0.24,
+      0.0
+    ]
   }
 }

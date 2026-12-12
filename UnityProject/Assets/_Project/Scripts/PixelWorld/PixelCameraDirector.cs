@@ -25,6 +25,8 @@ namespace Chu2uDungeon.PixelWorld
         public PixelOutlineMode outline = PixelOutlineMode.DepthAndCrease;
         public PixelOutlineSettings settings = new PixelOutlineSettings();
         public bool enableCameraSnap = true, enableSubpixelCompensation = true, autoPan;
+        public float keyboardPanSpeed = 3f;
+        public float keyboardFastPanMultiplier = 7f;
         public bool adaptiveScreenAspect;
         public float minZoomOverride;
         public float maxZoomOverride;
@@ -296,6 +298,8 @@ namespace Chu2uDungeon.PixelWorld
             if (gesture.resetViewRequested)
                 OnResetViewRequested?.Invoke();
         }
+        public static float ComputeKeyboardPanSpeed(float baseSpeed, float fastMultiplier, bool shiftHeld)
+            => shiftHeld ? baseSpeed * Mathf.Max(1f, fastMultiplier) : baseSpeed;
         void ReadInput()
         {
             bool blockKeyboard = SuppressKeyboardAndScrollInput || IsTypingInUiInputField();
@@ -306,9 +310,11 @@ namespace Chu2uDungeon.PixelWorld
             var k = Keyboard.current;
             var m = Mouse.current;
             Vector2 move = Vector2.zero;
+            bool shiftHeld = false;
             if (k != null && !blockKeyboard)
             {
                 move = new Vector2(k.dKey.ReadValue() - k.aKey.ReadValue(), k.wKey.ReadValue() - k.sKey.ReadValue());
+                shiftHeld = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
                 if (k.pKey.wasPressedThisFrame) autoPan = !autoPan;
                 if (orbit == PixelOrbitMode.Smooth)
                     orbitOffset += (k.eKey.ReadValue() - k.qKey.ReadValue()) * 60 * Time.deltaTime;
@@ -326,7 +332,8 @@ namespace Chu2uDungeon.PixelWorld
                 if (scroll != 0)
                     targetZoom = Mathf.Clamp(targetZoom * Mathf.Pow(1.12f, Mathf.Sign(scroll)), EffectiveMinZoom, EffectiveMaxZoom);
             }
-            focus += Quaternion.Euler(0, transform.eulerAngles.y, 0) * new Vector3(move.x, 0, move.y).normalized * (3 * Time.deltaTime);
+            float moveSpeed = ComputeKeyboardPanSpeed(keyboardPanSpeed, keyboardFastPanMultiplier, shiftHeld);
+            focus += Quaternion.Euler(0, transform.eulerAngles.y, 0) * new Vector3(move.x, 0, move.y).normalized * (moveSpeed * Time.unscaledDeltaTime);
             if (autoPan) focus += new Vector3(1, 0, 1).normalized * (.65f * Time.deltaTime);
         }
         void LateUpdate()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Chu2uDungeon.Core.Database;
 using Chu2uDungeon.PixelWorld.Sandbox;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -18,6 +19,7 @@ namespace Chu2uDungeon.PixelWorld
         public CosmicCatPixelMotion[] cats;
         public PixelPolicyNode[] policies;
         public PixelTheaterStageController theaterController;
+        public PixelLabDirectory labDirectory;
         public Vector3 characterZoneFocus = new Vector3(0.95f, 0.25f, 0.35f);
         public Vector3 characterCloseupFocus = new Vector3(-1.35f, 0.45f, 1.15f);
         public Vector3 fansZoneFocus = new Vector3(34.8f, 0.25f, 0.1f);
@@ -26,6 +28,7 @@ namespace Chu2uDungeon.PixelWorld
         public Vector3 freeSandboxFocus = new Vector3(-76f, 0.35f, 0.0f);
         public SandboxWorldController sandboxWorld;
         public SandboxInteractionController sandboxInteraction;
+        public PixelLabClickInspector clickInspector;
 
         static readonly string[] Presets = { "原版高清", "实验A 无对齐", "实验B 相机补偿", "实验C 物体策略", "实验D 主体抽帧", "实验E 完全体" };
         static readonly string[] Descriptions = {
@@ -53,12 +56,25 @@ namespace Chu2uDungeon.PixelWorld
         RectTransform drawerShell, drawerContent, mobileTheaterTabRow;
         ScrollRect drawerScrollRect;
         RectTransform mobileBottomBar, mobileQuickCharRow, mobileQuickExploreRow, mobileQuickTheaterRow, mobileQuickSandboxRow;
-        RectTransform characterPickerOverlay, characterPickerCard, characterPickerContent;
+        RectTransform characterPickerOverlay, characterPickerCard, characterPickerContent, characterPickerGroupRow;
+        InputField characterPickerSearchInput;
         SandboxDebugUiView sandboxUiView;
+        PixelLabEntityPopup entityPopup;
+        float nextPopupLiveRefresh;
         Text telemetry, mobileTelemetry, theaterFrameLabel;
         Text desktopHideBtnLabel, mobileDrawerBtnLabel;
         Text theaterCharPickerTriggerLabel, zone1CharFocusTriggerLabel, characterPickerTitleLabel;
+        Text zone1MetaInfoLabel, theaterMetaInfoLabel;
         Text mobileZone1CharLabel, mobileTheaterCharLabel, mobileExploreAngleLabel;
+        readonly List<string> pickerGroupKeys = new List<string>();
+        readonly List<string> pickerGroupLabels = new List<string>();
+        readonly List<(string key, Image bg, Text lbl)> pickerGroupChipVisuals = new List<(string, Image, Text)>();
+        readonly List<int> siblingScratch = new List<int>();
+        readonly List<LabBayRecord> bayScratch = new List<LabBayRecord>();
+        readonly List<MonsterDatabaseEntry> monsterScratch = new List<MonsterDatabaseEntry>();
+        bool pickerGroupsBuilt;
+        string characterPickerGroupFilter = string.Empty;
+        string focusedFanEntityId = string.Empty;
         bool buildTheaterSections;
         bool hudVisible = true;
         bool mobileDrawerOpen;
@@ -97,6 +113,8 @@ namespace Chu2uDungeon.PixelWorld
         public int ZoneIndex => zoneIndex;
         public PixelResponsiveLayoutMode LayoutMode => layoutMode;
         public bool IsMobileLayout => PixelResponsiveLayoutDetector.IsMobile(layoutMode);
+        public bool IsEntityPopupOpen => entityPopup != null && entityPopup.IsOpen;
+        public string InspectedEntityId => entityPopup != null ? entityPopup.BoundEntityId : string.Empty;
 
         public void SetLayoutModePreference(PixelLayoutModePreference pref)
         {
@@ -187,6 +205,7 @@ namespace Chu2uDungeon.PixelWorld
             // Scalable Popup Character Picker Modal (shared by Theater & Zone 1 Character Focus)
             BuildCharacterPickerPopup();
             EnsureSandboxUiInitialized();
+            EnsureEntityInspectorInitialized();
 
             if (director != null)
                 director.OnResetViewRequested += ResetCurrentZoneCamera;
@@ -201,6 +220,11 @@ namespace Chu2uDungeon.PixelWorld
         {
             if (director != null)
                 director.OnResetViewRequested -= ResetCurrentZoneCamera;
+            if (clickInspector != null)
+            {
+                clickInspector.OnEntityClicked -= HandleLabEntityClicked;
+                clickInspector.OnEmptyGroundClicked -= HandleLabEmptyGroundClicked;
+            }
         }
 
         void ParseUrlLayoutPreference()
@@ -452,7 +476,11 @@ namespace Chu2uDungeon.PixelWorld
             SyncPanelVisibility();
             if (desktopHideBtnLabel != null)
                 desktopHideBtnLabel.text = hudVisible ? "收起[H]" : "展开[H]";
-            if (!hudVisible) CloseCharacterPicker();
+            if (!hudVisible)
+            {
+                CloseCharacterPicker();
+                entityPopup?.Close(notify: true);
+            }
         }
 
         void ToggleMobileDrawer()
@@ -553,15 +581,177 @@ namespace Chu2uDungeon.PixelWorld
             }
         }
 
+        void EnsureEntityInspectorInitialized()
+        {
+            if (labDirectory == null)
+                labDirectory = FindFirstObjectByType<PixelLabDirectory>(FindObjectsInactive.Include);
+            if (clickInspector == null)
+                clickInspector = GetComponent<PixelLabClickInspector>() ?? gameObject.AddComponent<PixelLabClickInspector>();
+
+            clickInspector.director = director;
+            clickInspector.labDirectory = labDirectory;
+            clickInspector.OnEntityClicked -= HandleLabEntityClicked;
+            clickInspector.OnEntityClicked += HandleLabEntityClicked;
+            clickInspector.OnEmptyGroundClicked -= HandleLabEmptyGroundClicked;
+            clickInspector.OnEmptyGroundClicked += HandleLabEmptyGroundClicked;
+
+            if (entityPopup == null && canvasRect != null)
+            {
+                entityPopup = new PixelLabEntityPopup(canvasRect, font, new PixelLabEntityPopup.Callbacks
+                {
+                    OnSendCharacterToTheater = SendEntityToTheaterById,
+                    OnFocusBayEntity = id =>
+                    {
+                        FocusBayByEntityId(id);
+                        InspectEntityById(id);
+                    },
+                    OnFocusCloseupEntity = FocusCloseupByEntityId,
+                    OnJumpToAffiliatedFans = JumpPersonaToFanBay,
+                    OnJumpToAffiliatedStreamer = JumpPersonaToStreamerBay,
+                    OnSpawnInSandbox = SpawnEntityInSandboxById,
+                    OnClosed = () => clickInspector?.SetHighlightedEntity(null)
+                });
+            }
+        }
+
+        void HandleLabEntityClicked(PixelLabClickableEntity clickable)
+        {
+            if (clickable == null) return;
+            EnsureEntityInspectorInitialized();
+            entityPopup?.Show(clickable, labDirectory);
+            if (clickable.zoneKind == LabZoneKind.Characters && theaterController != null)
+            {
+                int idx = theaterController.FindIndexByEntityId(clickable.entityId);
+                if (idx >= 0)
+                {
+                    zone1FocusedCharIndex = idx;
+                    focusedFanEntityId = string.Empty;
+                    UpdateCharacterTriggerLabels();
+                }
+            }
+            else if (clickable.zoneKind == LabZoneKind.FansAndMonsters)
+            {
+                focusedFanEntityId = clickable.entityId;
+                zone1FocusedCharIndex = -1;
+                UpdateCharacterTriggerLabels();
+            }
+            RefreshUi();
+        }
+
+        void HandleLabEmptyGroundClicked()
+        {
+            entityPopup?.Close(notify: true);
+        }
+
+        public bool InspectEntityById(string entityId, bool preferCarousel = false)
+        {
+            EnsureEntityInspectorInitialized();
+            if (labDirectory == null || string.IsNullOrWhiteSpace(entityId))
+                return false;
+
+            PixelLabClickableEntity best = null;
+            var list = labDirectory.clickableEntities;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var c = list[i];
+                if (c == null || !string.Equals(c.entityId, entityId, StringComparison.Ordinal))
+                    continue;
+                if (best == null)
+                    best = c;
+                if (preferCarousel && c.mascotCarousel != null && c.mascotCarousel.IsCarousel)
+                {
+                    best = c;
+                    break;
+                }
+                if (!preferCarousel && !c.isRawBaseline && (c.mascotCarousel == null || !c.mascotCarousel.IsCarousel))
+                {
+                    best = c;
+                    break;
+                }
+            }
+
+            if (best == null) return false;
+            clickInspector?.SetHighlightedEntity(best);
+            HandleLabEntityClicked(best);
+            return true;
+        }
+
+        public void CloseEntityPopup()
+        {
+            entityPopup?.Close(notify: true);
+        }
+
+        void SendEntityToTheaterById(string entityId)
+        {
+            if (theaterController == null || string.IsNullOrWhiteSpace(entityId)) return;
+            int idx = theaterController.FindIndexByEntityId(entityId);
+            if (idx >= 0)
+                EnterTheater(idx);
+        }
+
+        void FocusCloseupByEntityId(string entityId)
+        {
+            if (labDirectory == null || director == null || string.IsNullOrWhiteSpace(entityId))
+                return;
+            if (!labDirectory.TryGetBay(entityId, out var bay))
+                return;
+
+            director.ResetOrbit();
+            director.focus = bay.closeupPosition;
+            director.angle = PixelCameraAnglePreset.BattleCloseup;
+            director.SetZoom(PixelGrid.BattleZoom, instant: true);
+        }
+
+        void JumpPersonaToStreamerBay(string personaId)
+        {
+            if (string.IsNullOrWhiteSpace(personaId))
+            {
+                FocusZone(0);
+                return;
+            }
+            var db = labDirectory != null ? labDirectory.masterDatabase : theaterController?.masterDatabase;
+            if (db != null)
+            {
+                var chars = new List<CharacterDatabaseEntry>();
+                db.GetCharactersByPersona(personaId, chars);
+                if (chars.Count > 0 && FocusBayByEntityId(chars[0].entityId))
+                    return;
+            }
+            FocusZone(0);
+        }
+
+        void SpawnEntityInSandboxById(string entityId)
+        {
+            if (string.IsNullOrWhiteSpace(entityId)) return;
+            FocusZone(5);
+            EnsureSandboxUiInitialized();
+            if (sandboxWorld != null)
+            {
+                var agent = sandboxWorld.SpawnActorNearFocus(entityId, selectAfterSpawn: true);
+                if (agent != null)
+                    sandboxWorld.FocusCameraOnAgent(agent);
+            }
+        }
+
         void BuildStandardLabSections()
         {
-            Group("角色聚焦（支持大量 SP 角色快速定位）");
+            Group("角色 / 粉丝展位聚焦（ID字典定位 + 横扩网格）");
             var focusRow = Row(panel, height: 22);
             focusRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             AddCompactButton(focusRow, "<", 26f, () => CycleZone1CharacterFocus(-1));
             zone1CharFocusTriggerLabel = AddFlexButton(focusRow, "聚焦: 全员总览  ▼", () => OpenCharacterPicker(forZone1: true),
                 () => characterPickerOpen && characterPickerForZone1, fontSize: 11);
             AddCompactButton(focusRow, ">", 26f, () => CycleZone1CharacterFocus(1));
+
+            zone1MetaInfoLabel = Label(Row(panel, height: 16), "总览 · 按企划/期数横向分列 (每列上限16)", 9);
+            zone1MetaInfoLabel.color = new Color(0.64f, 0.90f, 0.82f);
+            zone1MetaInfoLabel.alignment = TextAnchor.MiddleLeft;
+
+            var linkRow = Row(panel, height: 20);
+            Button(linkRow, "送演播台", SendFocusedCharacterToTheater, fontSize: 10);
+            Button(linkRow, "同人衣装", CycleFocusedSiblingCostume, fontSize: 10);
+            Button(linkRow, "关联粉丝", JumpToAffiliatedFanBay, fontSize: 10);
+            Button(linkRow, "悬浮标牌", ToggleFloorPlaques, () => labDirectory == null || labDirectory.PlaquesVisible, fontSize: 10);
 
             Group("实验预设");
             for (int row = 0; row < 3; row++)
@@ -649,6 +839,15 @@ namespace Chu2uDungeon.PixelWorld
             theaterCharPickerTriggerLabel = AddFlexButton(charRow, "当前: 羽啾  ▼", () => OpenCharacterPicker(forZone1: false),
                 () => characterPickerOpen && !characterPickerForZone1, fontSize: 11);
             AddCompactButton(charRow, ">", 26f, () => TheaterCycleCharacter(1));
+
+            theaterMetaInfoLabel = Label(Row(theaterLeftPanel, trackVisibility: false, height: 15), "ID: -", 9);
+            theaterMetaInfoLabel.color = new Color(0.64f, 0.90f, 0.82f);
+            theaterMetaInfoLabel.alignment = TextAnchor.MiddleLeft;
+
+            var theaterLinkRow = Row(theaterLeftPanel, trackVisibility: false, height: 20);
+            Button(theaterLinkRow, "同人衣装", CycleTheaterSiblingCostume, fontSize: 10);
+            Button(theaterLinkRow, "回原展位", JumpTheaterActorToZone1Bay, fontSize: 10);
+            Button(theaterLinkRow, "关联粉丝", JumpTheaterActorToFanBay, fontSize: 10);
 
             var loopRow = Row(theaterLeftPanel, trackVisibility: false);
             Button(loopRow, "循环 Loop", () => TheaterSetLoop(true), () => theaterLoop);
@@ -768,9 +967,13 @@ namespace Chu2uDungeon.PixelWorld
                 return;
             }
             characterPickerForZone1 = forZone1;
+            if (!forZone1 && characterPickerCategoryFilter == 2)
+                characterPickerCategoryFilter = -1;
             characterPickerOpen = true;
+            entityPopup?.Close(notify: true);
             characterPickerOverlay.gameObject.SetActive(true);
             characterPickerOverlay.SetAsLastSibling();
+            EnsurePickerGroupChips();
             RebuildCharacterPickerList();
             RefreshUi();
         }
@@ -790,9 +993,149 @@ namespace Chu2uDungeon.PixelWorld
             RefreshUi();
         }
 
+        public void SetCharacterPickerProjectGroup(string groupKey)
+        {
+            characterPickerGroupFilter = groupKey ?? string.Empty;
+            RebuildCharacterPickerList();
+            RefreshUi();
+        }
+
+        public void ToggleFloorPlaques()
+        {
+            if (labDirectory == null)
+                labDirectory = FindFirstObjectByType<PixelLabDirectory>(FindObjectsInactive.Include);
+            if (labDirectory != null)
+                labDirectory.SetPlaquesVisible(!labDirectory.PlaquesVisible);
+            RefreshUi();
+        }
+
+        public void SendFocusedCharacterToTheater()
+        {
+            if (theaterController == null || theaterController.CharacterCount == 0) return;
+            int targetIdx = zone1FocusedCharIndex >= 0 && zone1FocusedCharIndex < theaterController.CharacterCount
+                ? zone1FocusedCharIndex
+                : theaterController.ActiveCharacterIndex;
+            EnterTheater(targetIdx);
+        }
+
+        public void CycleFocusedSiblingCostume()
+        {
+            if (theaterController == null || zone1FocusedCharIndex < 0) return;
+            theaterController.GetSiblingCostumeIndices(zone1FocusedCharIndex, siblingScratch);
+            if (siblingScratch.Count <= 1) return;
+            int pos = siblingScratch.IndexOf(zone1FocusedCharIndex);
+            int nextIdx = siblingScratch[(pos + 1) % siblingScratch.Count];
+            FocusZone1Character(nextIdx);
+        }
+
+        public void CycleTheaterSiblingCostume()
+        {
+            if (theaterController == null) return;
+            int cur = theaterController.ActiveCharacterIndex;
+            theaterController.GetSiblingCostumeIndices(cur, siblingScratch);
+            if (siblingScratch.Count <= 1) return;
+            int pos = siblingScratch.IndexOf(cur);
+            int nextIdx = siblingScratch[(pos + 1) % siblingScratch.Count];
+            TheaterSelectCharacter(nextIdx);
+        }
+
+        public void JumpTheaterActorToZone1Bay()
+        {
+            if (theaterController == null || theaterController.CharacterCount == 0) return;
+            FocusZone1Character(theaterController.ActiveCharacterIndex);
+        }
+
+        public void JumpToAffiliatedFanBay()
+        {
+            if (theaterController == null || zone1FocusedCharIndex < 0)
+            {
+                FocusZone(2);
+                return;
+            }
+            var entry = theaterController.GetCharacterEntry(zone1FocusedCharIndex);
+            JumpPersonaToFanBay(entry.personaId);
+        }
+
+        public void JumpTheaterActorToFanBay()
+        {
+            if (theaterController == null) { FocusZone(2); return; }
+            JumpPersonaToFanBay(theaterController.ActivePersonaId);
+        }
+
+        void JumpPersonaToFanBay(string personaId)
+        {
+            if (labDirectory == null)
+                labDirectory = FindFirstObjectByType<PixelLabDirectory>(FindObjectsInactive.Include);
+            if (labDirectory != null && !string.IsNullOrWhiteSpace(personaId))
+            {
+                labDirectory.GetBaysByPersona(personaId, bayScratch);
+                for (int i = 0; i < bayScratch.Count; i++)
+                {
+                    if (bayScratch[i].zoneKind == LabZoneKind.FansAndMonsters)
+                    {
+                        FocusFanBay(bayScratch[i]);
+                        return;
+                    }
+                }
+            }
+            FocusZone(2);
+        }
+
+        public bool FocusBayByEntityId(string idOrLegacy)
+        {
+            if (labDirectory == null)
+                labDirectory = FindFirstObjectByType<PixelLabDirectory>(FindObjectsInactive.Include);
+            if (labDirectory == null || !labDirectory.TryGetBay(idOrLegacy, out var bay))
+                return false;
+
+            if (bay.zoneKind == LabZoneKind.FansAndMonsters)
+            {
+                FocusFanBay(bay);
+                return true;
+            }
+
+            if (theaterController != null)
+            {
+                int idx = theaterController.FindIndexByEntityId(bay.entityId);
+                if (idx >= 0)
+                {
+                    FocusZone1Character(idx);
+                    return true;
+                }
+            }
+
+            FocusZone(0);
+            if (director != null)
+            {
+                director.ResetOrbit();
+                director.focus = bay.focusPosition;
+                director.angle = PixelCameraAnglePreset.ExploreOblique;
+                director.SetZoom(1.15f, instant: true);
+            }
+            UpdateCharacterTriggerLabels();
+            RefreshUi();
+            return true;
+        }
+
+        void FocusFanBay(LabBayRecord bay)
+        {
+            if (bay == null) return;
+            focusedFanEntityId = bay.entityId;
+            zone1FocusedCharIndex = -1;
+            FocusZone(2);
+            if (director != null)
+            {
+                director.ResetOrbit();
+                director.focus = bay.focusPosition;
+                director.angle = PixelCameraAnglePreset.ExploreOblique;
+                director.SetZoom(1.15f, instant: true);
+            }
+            UpdateCharacterTriggerLabels();
+            RefreshUi();
+        }
+
         void BuildCharacterPickerPopup()
         {
-            // Fullscreen semi-transparent backdrop that dismisses the popup when clicked outside
             characterPickerOverlay = Rect("CharacterPickerOverlay", canvasRect);
             characterPickerOverlay.anchorMin = Vector2.zero;
             characterPickerOverlay.anchorMax = Vector2.one;
@@ -804,11 +1147,11 @@ namespace Chu2uDungeon.PixelWorld
             backdropBtn.transition = Selectable.Transition.None;
             backdropBtn.onClick.AddListener(CloseCharacterPicker);
 
-            // Centered modal card (286 x 376 desktop; dynamically expanded on mobile)
+            // Centered modal card (372 x 468 desktop; dynamically expanded on mobile)
             var modal = Rect("PickerCard", characterPickerOverlay);
             characterPickerCard = modal;
             modal.anchorMin = modal.anchorMax = modal.pivot = new Vector2(0.5f, 0.5f);
-            modal.sizeDelta = new Vector2(286f, 376f);
+            modal.sizeDelta = new Vector2(372f, 468f);
             modal.anchoredPosition = Vector2.zero;
             var modalImg = modal.gameObject.AddComponent<UnityEngine.UI.Image>();
             modalImg.color = new Color(0.065f, 0.09f, 0.135f, 0.98f);
@@ -829,9 +1172,8 @@ namespace Chu2uDungeon.PixelWorld
             hGroup.childForceExpandHeight = true;
 
             var titleHolder = Rect("TitleHolder", header);
-            var titleLe = titleHolder.gameObject.AddComponent<LayoutElement>();
-            titleLe.flexibleWidth = 1f;
-            characterPickerTitleLabel = Label(titleHolder, "选择角色", 13);
+            titleHolder.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            characterPickerTitleLabel = Label(titleHolder, "选择角色 / 粉丝", 13);
             characterPickerTitleLabel.color = new Color(0.66f, 0.94f, 0.86f);
             characterPickerTitleLabel.alignment = TextAnchor.MiddleLeft;
 
@@ -843,7 +1185,7 @@ namespace Chu2uDungeon.PixelWorld
             tabRow.anchorMax = new Vector2(1f, 1f);
             tabRow.pivot = new Vector2(0.5f, 1f);
             tabRow.anchoredPosition = new Vector2(0f, -36f);
-            tabRow.sizeDelta = new Vector2(-12f, 24f);
+            tabRow.sizeDelta = new Vector2(-12f, 23f);
             var tabLayout = tabRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             tabLayout.spacing = 3f;
             tabLayout.childControlWidth = true;
@@ -856,12 +1198,36 @@ namespace Chu2uDungeon.PixelWorld
             Button(tabRow, "SP隐藏", () => SetCharacterPickerCategory(1),  () => characterPickerCategoryFilter == 1,  fontSize: 11);
             Button(tabRow, "粉丝",   () => SetCharacterPickerCategory(2),  () => characterPickerCategoryFilter == 2,  fontSize: 11);
 
+            // Project / Generation quick chips row
+            characterPickerGroupRow = Rect("ProjectGroupChips", modal);
+            characterPickerGroupRow.anchorMin = new Vector2(0f, 1f);
+            characterPickerGroupRow.anchorMax = new Vector2(1f, 1f);
+            characterPickerGroupRow.pivot = new Vector2(0.5f, 1f);
+            characterPickerGroupRow.anchoredPosition = new Vector2(0f, -63f);
+            characterPickerGroupRow.sizeDelta = new Vector2(-12f, 21f);
+            var groupLayout = characterPickerGroupRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            groupLayout.spacing = 2f;
+            groupLayout.childControlWidth = true;
+            groupLayout.childForceExpandWidth = true;
+            groupLayout.childControlHeight = true;
+            groupLayout.childForceExpandHeight = true;
+
+            // Live Search InputField (name / costume / entityId / legacyId / project / tags)
+            characterPickerSearchInput = SandboxUiStyle.CreateInputField(modal, font, "搜索名称 / 永久ID / 企划 / Tag...", 11);
+            var searchRt = (RectTransform)characterPickerSearchInput.transform;
+            searchRt.anchorMin = new Vector2(0f, 1f);
+            searchRt.anchorMax = new Vector2(1f, 1f);
+            searchRt.pivot = new Vector2(0.5f, 1f);
+            searchRt.anchoredPosition = new Vector2(0f, -88f);
+            searchRt.sizeDelta = new Vector2(-12f, 24f);
+            characterPickerSearchInput.onValueChanged.AddListener(_ => RebuildCharacterPickerList());
+
             // ScrollView (strict uGUI ScrollRect -> Viewport [Mask+Image] -> Content [VLG+CSF])
             var scrollGo = Rect("CharacterScrollView", modal);
             scrollGo.anchorMin = new Vector2(0f, 0f);
             scrollGo.anchorMax = new Vector2(1f, 1f);
             scrollGo.offsetMin = new Vector2(6f, 8f);
-            scrollGo.offsetMax = new Vector2(-6f, -66f);
+            scrollGo.offsetMax = new Vector2(-6f, -118f);
             var scrollBg = scrollGo.gameObject.AddComponent<UnityEngine.UI.Image>();
             scrollBg.color = new Color(0.04f, 0.055f, 0.085f, 0.96f);
             var scrollRect = scrollGo.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
@@ -903,79 +1269,213 @@ namespace Chu2uDungeon.PixelWorld
             characterPickerOverlay.gameObject.SetActive(false);
         }
 
+        void EnsurePickerGroupChips()
+        {
+            if (pickerGroupsBuilt || characterPickerGroupRow == null || theaterController == null) return;
+            pickerGroupsBuilt = true;
+            pickerGroupChipVisuals.Clear();
+            for (int i = characterPickerGroupRow.childCount - 1; i >= 0; i--)
+                Destroy(characterPickerGroupRow.GetChild(i).gameObject);
+
+            theaterController.GetDistinctProjectGroups(pickerGroupKeys, pickerGroupLabels);
+            AddPickerGroupChip(string.Empty, "全期");
+            for (int i = 0; i < pickerGroupKeys.Count; i++)
+            {
+                string lbl = pickerGroupLabels[i];
+                if (lbl.StartsWith("VR ", StringComparison.OrdinalIgnoreCase)) lbl = lbl.Substring(3).Replace("期", "");
+                else if (lbl.Contains("SP")) lbl = "SP";
+                AddPickerGroupChip(pickerGroupKeys[i], lbl);
+            }
+        }
+
+        void AddPickerGroupChip(string key, string label)
+        {
+            string captured = key;
+            var go = Rect("Chip_" + label, characterPickerGroupRow);
+            var img = go.gameObject.AddComponent<Image>();
+            img.color = Inactive;
+            var btn = go.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            btn.onClick.AddListener(() => SetCharacterPickerProjectGroup(captured));
+            var txt = Label(go, label, 9);
+            pickerGroupChipVisuals.Add((captured, img, txt));
+        }
+
+        void RefreshPickerGroupChipVisuals()
+        {
+            for (int i = 0; i < pickerGroupChipVisuals.Count; i++)
+            {
+                bool active = string.Equals(pickerGroupChipVisuals[i].key, characterPickerGroupFilter, StringComparison.Ordinal);
+                pickerGroupChipVisuals[i].bg.color = active ? Active : Inactive;
+                pickerGroupChipVisuals[i].lbl.color = active ? Color.white : new Color(0.84f, 0.88f, 0.92f);
+            }
+        }
+
         void RebuildCharacterPickerList()
         {
             if (characterPickerContent == null) return;
+            EnsurePickerGroupChips();
+            RefreshPickerGroupChipVisuals();
             for (int i = characterPickerContent.childCount - 1; i >= 0; i--)
                 Destroy(characterPickerContent.GetChild(i).gameObject);
 
-            int totalCount = theaterController != null ? theaterController.CharacterCount : 0;
-            if (characterPickerTitleLabel != null)
-            {
-                string modeTag = characterPickerForZone1 ? "角色区快速聚焦" : "演播台角色选择";
-                characterPickerTitleLabel.text = $"{modeTag} ({totalCount})";
-            }
+            string searchQuery = characterPickerSearchInput != null ? characterPickerSearchInput.text : string.Empty;
+            bool includeCharacters = characterPickerCategoryFilter != 2;
+            bool includeFans = characterPickerForZone1 && (characterPickerCategoryFilter == -1 || characterPickerCategoryFilter == 2);
 
-            if (characterPickerForZone1)
+            if (characterPickerForZone1 && string.IsNullOrWhiteSpace(searchQuery) && string.IsNullOrEmpty(characterPickerGroupFilter))
             {
                 CreatePickerItemRow(
-                    "[总览] 全员队列总览",
-                    zone1FocusedCharIndex < 0,
+                    "[总览] 全员队列总览 (Zone 1)",
+                    "回到默认全角色总览视角",
+                    zone1FocusedCharIndex < 0 && string.IsNullOrEmpty(focusedFanEntityId),
                     () =>
                     {
+                        focusedFanEntityId = string.Empty;
                         FocusZone1Character(-1);
                         CloseCharacterPicker();
                     });
             }
 
-            pickerFilteredIndices.Clear();
-            if (theaterController != null)
-                theaterController.GetIndicesByCategory(characterPickerCategoryFilter, pickerFilteredIndices);
+            int shownCount = 0;
+            if (includeCharacters && theaterController != null)
+            {
+                theaterController.FilterIndices(characterPickerCategoryFilter, characterPickerGroupFilter, searchQuery, pickerFilteredIndices);
+                var db = theaterController.masterDatabase != null ? theaterController.masterDatabase : labDirectory?.masterDatabase;
+                for (int k = 0; k < pickerFilteredIndices.Count; k++)
+                {
+                    int charIdx = pickerFilteredIndices[k];
+                    var entry = theaterController.GetCharacterEntry(charIdx);
+                    string badge = !string.IsNullOrWhiteSpace(entry.projectGroupLabel)
+                        ? entry.projectGroupLabel
+                        : PixelTheaterStageController.GetCategoryLabel(entry.category);
+                    bool isSelected = characterPickerForZone1
+                        ? (zone1FocusedCharIndex == charIdx)
+                        : (theaterController.ActiveCharacterIndex == charIdx);
+                    string mark = isSelected ? "● " : "";
 
-            if (pickerFilteredIndices.Count == 0)
+                    string weaponTag = string.Empty;
+                    int fanCount = 0;
+                    if (db != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(entry.defaultWeaponId) && db.TryGetWeapon(entry.defaultWeaponId, out var w) && !w.isPlaceholder)
+                            weaponTag = $" · 专武:{w.displayName}";
+                        db.GetMonstersByPersona(entry.personaId, monsterScratch);
+                        fanCount = monsterScratch.Count;
+                    }
+                    string fanTag = fanCount > 0 ? $" · 粉丝:{fanCount}" : string.Empty;
+                    string subLine = $"{entry.ResolvedEntityId}{weaponTag}{fanTag}";
+
+                    CreatePickerItemRow(
+                        $"{mark}[{badge}] {entry.displayName}",
+                        subLine,
+                        isSelected,
+                        () =>
+                        {
+                            focusedFanEntityId = string.Empty;
+                            if (characterPickerForZone1)
+                                FocusZone1Character(charIdx);
+                            else
+                                TheaterSelectCharacter(charIdx);
+                            CloseCharacterPicker();
+                        });
+                    shownCount++;
+                }
+            }
+
+            if (includeFans)
+            {
+                if (labDirectory == null)
+                    labDirectory = FindFirstObjectByType<PixelLabDirectory>(FindObjectsInactive.Include);
+                var db = labDirectory != null ? labDirectory.masterDatabase : theaterController?.masterDatabase;
+                if (labDirectory != null)
+                {
+                    labDirectory.GetBaysByZone(LabZoneKind.FansAndMonsters, bayScratch);
+                    var seenSpecies = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < bayScratch.Count; i++)
+                    {
+                        var bay = bayScratch[i];
+                        string speciesKey = !string.IsNullOrWhiteSpace(bay.costumeDisplayName) ? bay.costumeDisplayName : bay.entityId;
+                        if (!seenSpecies.Add(speciesKey)) continue;
+                        if (!string.IsNullOrEmpty(characterPickerGroupFilter) &&
+                            !string.Equals(bay.columnGroupKey, characterPickerGroupFilter, StringComparison.Ordinal))
+                            continue;
+
+                        bool matchSearch = string.IsNullOrWhiteSpace(searchQuery) ||
+                            EntitySearch.Contains(bay.displayName, searchQuery) ||
+                            EntitySearch.Contains(bay.costumeDisplayName, searchQuery) ||
+                            EntitySearch.Contains(bay.entityId, searchQuery) ||
+                            EntitySearch.Contains(bay.personaId, searchQuery) ||
+                            EntitySearch.Contains(bay.columnGroupLabel, searchQuery) ||
+                            EntitySearch.ContainsAny(bay.legacyIds, searchQuery);
+                        if (!matchSearch) continue;
+
+                        string ownerName = "野生";
+                        if (db != null && !string.IsNullOrWhiteSpace(bay.personaId))
+                        {
+                            var chars = new List<CharacterDatabaseEntry>();
+                            db.GetCharactersByPersona(bay.personaId, chars);
+                            if (chars.Count > 0) ownerName = chars[0].displayName;
+                        }
+
+                        var capturedBay = bay;
+                        bool isSel = string.Equals(focusedFanEntityId, bay.entityId, StringComparison.Ordinal);
+                        CreatePickerItemRow(
+                            $"{(isSel ? "● " : "")}[粉丝 · {bay.columnGroupLabel}] {speciesKey}",
+                            $"{bay.entityId} · 归属:{ownerName} ({bay.personaId})",
+                            isSel,
+                            () =>
+                            {
+                                FocusFanBay(capturedBay);
+                                CloseCharacterPicker();
+                            });
+                        shownCount++;
+                    }
+                }
+            }
+
+            if (characterPickerTitleLabel != null)
+            {
+                string modeTag = characterPickerForZone1 ? "展位目录定位" : "演播台角色选择";
+                characterPickerTitleLabel.text = $"{modeTag} ({shownCount})";
+            }
+
+            if (shownCount == 0)
             {
                 var emptyRow = Rect("EmptyHint", characterPickerContent);
                 emptyRow.sizeDelta = new Vector2(0f, 34f);
-                var hint = Label(emptyRow, "当前分组暂无已登记角色", 11);
+                var hint = Label(emptyRow, "当前筛选条件下无匹配条目", 11);
                 hint.color = new Color(0.62f, 0.68f, 0.75f);
-                return;
-            }
-
-            for (int k = 0; k < pickerFilteredIndices.Count; k++)
-            {
-                int charIdx = pickerFilteredIndices[k];
-                var entry = theaterController.GetCharacterEntry(charIdx);
-                string catTag = PixelTheaterStageController.GetCategoryLabel(entry.category);
-                bool isSelected = characterPickerForZone1
-                    ? (zone1FocusedCharIndex == charIdx)
-                    : (theaterController.ActiveCharacterIndex == charIdx);
-                string mark = isSelected ? "● " : "";
-                CreatePickerItemRow(
-                    $"{mark}[{catTag}] {entry.displayName}",
-                    isSelected,
-                    () =>
-                    {
-                        if (characterPickerForZone1)
-                            FocusZone1Character(charIdx);
-                        else
-                            TheaterSelectCharacter(charIdx);
-                        CloseCharacterPicker();
-                    });
             }
         }
 
-        void CreatePickerItemRow(string text, bool selected, Action onClick)
+        void CreatePickerItemRow(string titleText, string subText, bool selected, Action onClick)
         {
             var row = Rect("PickerItem", characterPickerContent);
-            row.sizeDelta = new Vector2(0f, IsMobileLayout ? 38f : 28f);
+            row.sizeDelta = new Vector2(0f, IsMobileLayout ? 48f : 40f);
             var img = row.gameObject.AddComponent<UnityEngine.UI.Image>();
             img.color = selected ? Active : Inactive;
             var btn = row.gameObject.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick());
-            var lbl = Label(row, "  " + text, IsMobileLayout ? 14 : 12);
+
+            var topRt = Rect("Top", row);
+            topRt.anchorMin = new Vector2(0f, 0.44f);
+            topRt.anchorMax = new Vector2(1f, 1f);
+            topRt.offsetMin = new Vector2(8f, 0f);
+            topRt.offsetMax = new Vector2(-6f, -2f);
+            var lbl = Label(topRt, titleText, IsMobileLayout ? 13 : 11);
             lbl.alignment = TextAnchor.MiddleLeft;
-            lbl.color = selected ? Color.white : new Color(0.88f, 0.92f, 0.96f);
+            lbl.color = selected ? Color.white : new Color(0.92f, 0.96f, 0.98f);
+
+            var subRt = Rect("Sub", row);
+            subRt.anchorMin = new Vector2(0f, 0f);
+            subRt.anchorMax = new Vector2(1f, 0.48f);
+            subRt.offsetMin = new Vector2(8f, 1f);
+            subRt.offsetMax = new Vector2(-6f, 0f);
+            var subLbl = Label(subRt, subText, IsMobileLayout ? 10 : 9);
+            subLbl.alignment = TextAnchor.MiddleLeft;
+            subLbl.color = selected ? new Color(0.84f, 0.98f, 0.92f) : new Color(0.62f, 0.76f, 0.78f);
         }
 
         public void TheaterCycleCharacter(int delta)
@@ -992,6 +1492,7 @@ namespace Chu2uDungeon.PixelWorld
         public void FocusZone1Character(int charIndex)
         {
             zone1FocusedCharIndex = charIndex;
+            focusedFanEntityId = string.Empty;
             if (zoneIndex != 0 && zoneIndex != 1)
                 FocusZone(0);
 
@@ -1008,7 +1509,11 @@ namespace Chu2uDungeon.PixelWorld
                 else
                 {
                     var entry = theaterController.GetCharacterEntry(charIndex);
-                    director.focus = entry.hasZone1Focus ? entry.zone1FocusPosition : characterZoneFocus;
+                    Vector3 targetFocus = entry.hasZone1Focus ? entry.zone1FocusPosition : characterZoneFocus;
+                    if (labDirectory != null && labDirectory.TryGetBay(entry.ResolvedEntityId, out var bay))
+                        targetFocus = zoneIndex == 1 ? bay.closeupPosition : bay.focusPosition;
+
+                    director.focus = targetFocus;
                     director.angle = zoneIndex == 1 ? PixelCameraAnglePreset.BattleCloseup : PixelCameraAnglePreset.ExploreOblique;
                     director.SetZoom(zoneIndex == 1 ? PixelGrid.BattleZoom : 1.15f, instant: true);
                 }
@@ -1021,7 +1526,6 @@ namespace Chu2uDungeon.PixelWorld
         {
             int count = theaterController != null ? theaterController.CharacterCount : 0;
             if (count <= 0) return;
-            // Cycle across [-1 (Overview), 0 .. count-1]
             int totalStates = count + 1;
             int curState = zone1FocusedCharIndex + 1;
             int nextState = ((curState + delta) % totalStates + totalStates) % totalStates;
@@ -1043,6 +1547,12 @@ namespace Chu2uDungeon.PixelWorld
                 }
             }
 
+            if (theaterMetaInfoLabel != null && theaterController != null && theaterController.CharacterCount > 0)
+            {
+                var entry = theaterController.GetCharacterEntry(theaterController.ActiveCharacterIndex);
+                theaterMetaInfoLabel.text = $"{entry.ResolvedEntityId} · {entry.displayProjectLabel}";
+            }
+
             if (mobileTheaterCharLabel != null)
             {
                 mobileTheaterCharLabel.text = (theaterController != null && theaterController.CharacterCount > 0)
@@ -1056,10 +1566,30 @@ namespace Chu2uDungeon.PixelWorld
                 {
                     var entry = theaterController.GetCharacterEntry(zone1FocusedCharIndex);
                     zone1CharFocusTriggerLabel.text = $"聚焦: {entry.displayName}  ▼";
+                    if (zone1MetaInfoLabel != null)
+                    {
+                        string gridTag = labDirectory != null && labDirectory.TryGetBay(entry.ResolvedEntityId, out var bay)
+                            ? $"列{bay.columnIndex:00}-行{bay.rowIndex:00}"
+                            : entry.projectGroupLabel;
+                        zone1MetaInfoLabel.text = $"{entry.ResolvedEntityId} | {gridTag}";
+                    }
+                }
+                else if (!string.IsNullOrEmpty(focusedFanEntityId) && labDirectory != null && labDirectory.TryGetBay(focusedFanEntityId, out var fanBay))
+                {
+                    zone1CharFocusTriggerLabel.text = $"聚焦: {fanBay.costumeDisplayName}  ▼";
+                    if (zone1MetaInfoLabel != null)
+                        zone1MetaInfoLabel.text = $"{fanBay.entityId} | 粉丝列{fanBay.columnIndex:00}-行{fanBay.rowIndex:00}";
                 }
                 else
                 {
                     zone1CharFocusTriggerLabel.text = "聚焦: 全员总览  ▼";
+                    if (zone1MetaInfoLabel != null)
+                    {
+                        var db = labDirectory != null ? labDirectory.masterDatabase : theaterController?.masterDatabase;
+                        zone1MetaInfoLabel.text = db != null
+                            ? $"主库: {db.characters.Count}角色 · {db.monsters.Count}粉丝 · {db.weapons.Count}专武"
+                            : "总览 · 横向分列网格 (单列上限16)";
+                    }
                 }
             }
 
@@ -1273,13 +1803,21 @@ namespace Chu2uDungeon.PixelWorld
             bool inTheater = idx == 4;
             bool inSandbox = idx == 5;
             CloseCharacterPicker();
+            entityPopup?.Close(notify: true);
             EnsureSandboxUiInitialized();
+            EnsureEntityInspectorInitialized();
 
             if (IsMobileLayout)
                 mobileDrawerOpen = false;
 
             if (sandboxInteraction != null)
                 sandboxInteraction.isSandboxActive = inSandbox;
+            if (clickInspector != null)
+            {
+                clickInspector.isInspectionEnabled = (idx == 0 || idx == 1 || idx == 2) && !characterPickerOpen;
+                clickInspector.restrictToZone = true;
+                clickInspector.activeZoneFilter = idx == 2 ? LabZoneKind.FansAndMonsters : LabZoneKind.Characters;
+            }
 
             if (inTheater)
             {
@@ -1582,11 +2120,11 @@ namespace Chu2uDungeon.PixelWorld
             if (characterPickerCard != null)
             {
                 if (layoutMode == PixelResponsiveLayoutMode.Desktop)
-                    characterPickerCard.sizeDelta = new Vector2(286f, 376f);
+                    characterPickerCard.sizeDelta = new Vector2(372f, 468f);
                 else if (layoutMode == PixelResponsiveLayoutMode.MobilePortrait)
-                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(364f, canvasSize.x - 24f), Mathf.Min(520f, canvasSize.y - topBarTotalH - bottomBarTotalH - 28f));
+                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(380f, canvasSize.x - 20f), Mathf.Min(540f, canvasSize.y - topBarTotalH - bottomBarTotalH - 24f));
                 else
-                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(340f, canvasSize.x - 40f), Mathf.Min(336f, canvasSize.y - topBarTotalH - safeBottom - 16f));
+                    characterPickerCard.sizeDelta = new Vector2(Mathf.Min(380f, canvasSize.x - 40f), Mathf.Min(356f, canvasSize.y - topBarTotalH - safeBottom - 16f));
             }
 
             SyncPanelVisibility();
@@ -1596,6 +2134,7 @@ namespace Chu2uDungeon.PixelWorld
                 director.verticalScreenFramingBias = portraitBottomOpen && (zoneIndex == 4 || zoneIndex == 1) ? 0.21f : 0f;
             }
             sandboxUiView?.ApplyResponsiveLayout(layoutMode, canvasSize, topBarTotalH, bottomBarTotalH);
+            entityPopup?.ApplyResponsiveLayout(layoutMode, canvasSize, topBarTotalH, bottomBarTotalH);
             UpdateDesktopDrawerHeight();
             if (characterPickerOpen)
                 RebuildCharacterPickerList();
@@ -1618,6 +2157,8 @@ namespace Chu2uDungeon.PixelWorld
         {
             for (int i = 0; i < chibiRigs.Count; i++)
             {
+                if (chibiRigs[i] is MonoBehaviour mb && mb.GetComponent<PixelLabMascotCarousel>() != null)
+                    continue;
                 chibiRigs[i].SetPoseOverride(poseOverride);
                 chibiRigs[i].SetExpressionOverride(exprOverride);
             }
@@ -1706,9 +2247,21 @@ namespace Chu2uDungeon.PixelWorld
             UpdateResponsiveLayout(force: false);
 
             var es = EventSystem.current;
-            if (es != null && es.currentSelectedGameObject != null &&
-                es.currentSelectedGameObject.GetComponent<InputField>() != null)
+            bool typingInInput = es != null && es.currentSelectedGameObject != null &&
+                                 es.currentSelectedGameObject.GetComponent<InputField>() != null;
+            if (director != null)
+                director.SuppressKeyboardAndScrollInput = typingInInput || characterPickerOpen || (sandboxUiView != null && sandboxUiView.IsAnyModalOpen);
+            if (clickInspector != null)
             {
+                clickInspector.isInspectionEnabled = (zoneIndex == 0 || zoneIndex == 1 || zoneIndex == 2) && !characterPickerOpen;
+                clickInspector.restrictToZone = true;
+                clickInspector.activeZoneFilter = zoneIndex == 2 ? LabZoneKind.FansAndMonsters : LabZoneKind.Characters;
+            }
+            if (typingInInput)
+            {
+                var kb = Keyboard.current;
+                if (kb != null && kb.escapeKey.wasPressedThisFrame && characterPickerOpen)
+                    CloseCharacterPicker();
                 return;
             }
 
@@ -1722,6 +2275,7 @@ namespace Chu2uDungeon.PixelWorld
                 if (k.escapeKey.wasPressedThisFrame)
                 {
                     if (characterPickerOpen) CloseCharacterPicker();
+                    entityPopup?.Close(notify: true);
                     sandboxUiView?.CloseAllModals();
                 }
                 if (k.tabKey.wasPressedThisFrame && hudVisible && (zoneIndex == 0 || zoneIndex == 1 || zoneIndex == 4))
@@ -1758,6 +2312,12 @@ namespace Chu2uDungeon.PixelWorld
                 var r = theaterController.ActiveRig;
                 string status = r.IsPlaybackPaused ? "暂停" : $"{r.PlaybackSpeed:0.##}x";
                 theaterFrameLabel.text = $"帧 {r.CurrentAnimFrame + 1:00}/{r.CurrentAnimFrameCount:00} | 表{r.ActiveExpressionIndex:00} | {status}";
+            }
+
+            if (Time.unscaledTime >= nextPopupLiveRefresh && entityPopup != null && entityPopup.IsOpen)
+            {
+                nextPopupLiveRefresh = Time.unscaledTime + 0.22f;
+                entityPopup.RefreshLiveStatus();
             }
 
             if (Time.unscaledTime < nextUpdate) return;

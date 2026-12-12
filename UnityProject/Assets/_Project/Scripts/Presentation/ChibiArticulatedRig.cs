@@ -482,6 +482,12 @@ namespace Chu2uDungeon.Presentation
             {
                 leftHandPropRoot = spawned;
                 equippedLeftWeaponId = def.weaponId ?? "";
+                if (string.IsNullOrEmpty(equippedRightWeaponId))
+                {
+                    weaponSlashTint = def.slashTintColor;
+                    weaponSfxTag = def.sfxTag ?? "";
+                    showRightWeaponDuringVictory = def.showDuringVictory;
+                }
             }
             return spawned;
         }
@@ -810,10 +816,13 @@ namespace Chu2uDungeon.Presentation
                 emotionBubble.SetBubble(resolvedBubble);
             }
 
-            // Socket Props visibility (with clean PixelSpringBone reset on activation for ribboned weapons like KaguraSuzu!)
-            if (rightHandPropRoot != null)
+            // Socket Props visibility (supports RightHand, LeftHand-only, AND Dual-Wield signature loadouts seamlessly!)
+            bool hasRightProp = rightHandPropRoot != null;
+            bool hasLeftProp = leftHandPropRoot != null;
+            bool primaryShowSignal = _forceRightProp || kf.showRightHandProp || (showRightWeaponDuringVictory && animId == ChibiAnimId.Victory);
+            if (hasRightProp)
             {
-                bool showR = _forceRightProp || kf.showRightHandProp || (showRightWeaponDuringVictory && animId == ChibiAnimId.Victory);
+                bool showR = primaryShowSignal;
                 if (rightHandPropRoot.activeSelf != showR)
                 {
                     rightHandPropRoot.SetActive(showR);
@@ -826,9 +835,14 @@ namespace Chu2uDungeon.Presentation
                         backSheathedHiltRoot.SetActive(showSheathed);
                 }
             }
-            if (leftHandPropRoot != null)
+            if (hasLeftProp)
             {
-                bool showL = _forceLeftProp || kf.showLeftHandProp;
+                // Left-hand weapon mounts natively to HandLSocket (decoupled from right-hand tool animations!):
+                //   - Left-only signature weapon users (e.g. XiaoKioi) automatically show during weapon/combat poses;
+                //   - Dual-wield characters show left weapon via kf.showLeftHandProp, _forceLeftProp, or WeaponShowcase!
+                bool showL = _forceLeftProp || kf.showLeftHandProp
+                    || (!hasRightProp && primaryShowSignal)
+                    || (hasRightProp && animId == ChibiAnimId.WeaponShowcase);
                 if (leftHandPropRoot.activeSelf != showL)
                 {
                     leftHandPropRoot.SetActive(showL);
@@ -913,7 +927,7 @@ namespace Chu2uDungeon.Presentation
 
             if (guardBarrierPlayer != null)
             {
-                if (_forceLeftProp || kf.vfxTrigger == ChibiVfxTrigger.GuardBarrier)
+                if (kf.vfxTrigger == ChibiVfxTrigger.GuardBarrier || (_forceLeftProp && leftHandPropRoot == null))
                 {
                     int barrierFrame = kf.vfxTrigger == ChibiVfxTrigger.GuardBarrier ? kf.vfxFrame : (Mathf.Abs(resolvedTick) % 4);
                     guardBarrierPlayer.ShowFrame(0, barrierFrame, resolvedTick);

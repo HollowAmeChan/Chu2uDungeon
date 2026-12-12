@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Nengliangqiu_Standard_AntennaBulb
+  m_Shader: {fileID: 4800000, guid: a7b875ba02adfc14bbd16eb810f12677, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MatCapTex:
+        m_Texture: {fileID: 2800000, guid: 6edd91369e606934a8aebbebe6de8522, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BulbPartMode: 1
+    - _CoreEmission: 0.74
+    - _FlashBoost: 0
+    - _InnerFresnelPower: 1.75
+    - _InnerFresnelStrength: 0.48
+    - _InternalOutlineMask: 0.5
+    - _MatCapStrength: 0.58
+    - _PulseAmplitude: 0.1
+    - _PulseSpeed: 2.8
+    - _RimFeather: 0.12
+    - _RimPower: 2.65
+    - _RimStrength: 0.6
+    - _RimThreshold: 0.34
+    - _ShellInnerGlow: 0.24
+    - _StencilRef: 0
+    - _UnseenBrightness: 0.36
+    - _UnseenDesaturate: 0.58
+    - _Visibility: 1
+    m_Colors:
+    - _CoreColor: {r: 1, g: 0.84, b: 0.34, a: 1}
+    - _CoreHotColor: {r: 1, g: 0.96, b: 0.72, a: 1}
+    - _InnerFresnelColor: {r: 1, g: 0.92, b: 0.58, a: 1}
+    - _MatCapColor: {r: 1, g: 0.98, b: 0.9, a: 1}
+    - _RimColor: {r: 1, g: 0.99, b: 0.94, a: 1}
+    - _ShellColor: {r: 0.98, g: 0.96, b: 0.9, a: 1}
+    - _ShellShadeTint: {r: 0.84, g: 0.81, b: 0.85, a: 1}
+    - _UnseenTint: {r: 0.56, g: 0.65, b: 0.86, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

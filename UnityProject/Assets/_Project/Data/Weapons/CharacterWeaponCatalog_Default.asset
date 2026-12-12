@@ -156,6 +156,45 @@ MonoBehaviour:
     castAccentColor: {r: 0.96, g: 0.72, b: 0.94, a: 1}
     sfxTag: sfx_primogem_chime
     showDuringVictory: 0
+  - weaponId: KioiLantern
+    displayName: "\u60AC\u6D6E\u5E7D\u7130\u63D0\u706F"
+    slot: 0
+    weaponPrefab: {fileID: 307461695753595867, guid: 9e5459388be280347835c9c0863aa691, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: a9f8023efcd629b48929f0f2c32b788f, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 794a6c09c74db124eb3dc67dd28abd07, type: 2}
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 1.58, y: 1.58, z: 1.58}
+    slashTintColor: {r: 0.58, g: 0.94, b: 0.96, a: 1}
+    castAccentColor: {r: 0.68, g: 0.78, b: 1, a: 1}
+    sfxTag: sfx_lantern_wisp
+    showDuringVictory: 0
+  - weaponId: XiaoKioiGuitar
+    displayName: "\u851A\u84DD\u5E7D\u7075\u7535\u5409\u4ED6"
+    slot: 1
+    weaponPrefab: {fileID: 1865951742421901706, guid: 648fa0856a2111b4198cdf95a176c413, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: 6611b19cd6bc0714cb3f7bc4eaf688c6, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: 557c9a79cb7fc864185f899b2989aae5, type: 2}
+    localPositionOffset: {x: 0, y: 0, z: 0}
+    localEulerOffset: {x: 0, y: 0, z: 0}
+    localScale: {x: 0.88, y: 0.88, z: 0.88}
+    slashTintColor: {r: 0.24, g: 0.62, b: 1, a: 1}
+    castAccentColor: {r: 0.46, g: 0.94, b: 0.88, a: 1}
+    sfxTag: sfx_guitar_chord
+    showDuringVictory: 0
+  - weaponId: MeiScythe
+    displayName: "\u5723\u767D\u8776\u7FFC\u5927\u9570\u5200"
+    slot: 0
+    weaponPrefab: {fileID: 1874447784838802734, guid: 3b8a522de32956d42adc28df68001d41, type: 3}
+    fallbackMesh: {fileID: -2432090755550338912, guid: eed3e4a2bc1f71f4c841ea6ceaf141a8, type: 3}
+    fallbackMaterial: {fileID: 2100000, guid: d55ddfaca22f4f347a2be1f68b1e48de, type: 2}
+    localPositionOffset: {x: 0.148, y: 0.105, z: 0.032}
+    localEulerOffset: {x: -16, y: 52, z: -20}
+    localScale: {x: 1.04, y: 1.04, z: 1.04}
+    slashTintColor: {r: 0.95, g: 0.56, b: 0.98, a: 1}
+    castAccentColor: {r: 0.86, g: 0.62, b: 1, a: 1}
+    sfxTag: sfx_scythe_crescent
+    showDuringVictory: 0
   characterBindings:
   - characterId: Chu2u
     defaultRightWeaponId: CosmicCatPillow
@@ -204,4 +243,13 @@ MonoBehaviour:
     defaultLeftWeaponId: 
   - characterId: MizukiJirai
     defaultRightWeaponId: PrimogemCrystal
+    defaultLeftWeaponId: 
+  - characterId: Kioi
+    defaultRightWeaponId: KioiLantern
+    defaultLeftWeaponId: 
+  - characterId: XiaoKioi
+    defaultRightWeaponId: 
+    defaultLeftWeaponId: XiaoKioiGuitar
+  - characterId: Mei
+    defaultRightWeaponId: MeiScythe
     defaultLeftWeaponId: 

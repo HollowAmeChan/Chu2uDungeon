@@ -41,9 +41,18 @@ URP Forward+ 的 `_CameraNormalsTexture` 底层格式为 `R8G8B8A8_SNorm`（或 
 | **`0.00`** | `< 0.125` | `Scene`（默认） | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **关闭** | 开启（远离角色处） | `0`（被 Actor 保护） | 地板、墙体、场景家具、静态道具 |
 | **`0.25`** | `[0.125, 0.375)` | `SoftChromaticActor` | **柔和同色系浅加深外轮廓**（`color * 0.58`，无纯黑锚点，亮暗地板均清晰） | **关闭** | **关闭** | **`1`**（零地板外环） | **毛绒/纯白/深炭黑圆润粉丝与小怪**（叶绿素、小粉螈、满区、小博兔、胡萝卜、雅团子、澪拒离、绿冻头顶蛋糕）+ **多切面水晶宝石专武**（弥月 `PrimogemCrystal`，防黑线割裂宝石切面） |
 | **`0.50`** | `[0.375, 0.750)` | `LuminousWhiteActor` | **高明度奶白/微同色亮白外轮廓**（`lerp(color*1.15, white, 0.86~0.94)`） | **关闭**（绝不勾中间黑圈） | **关闭** | **`1`**（零地板外环） | **宇宙猫（图案实心果冻 `CosmicCatSolidJelly`）、绿冻（无渐变多层菲涅尔果冻 `LvdongSolidJelly`）、发光圣光背环（克罗雅 `M_Kloa_BackHalo`，环宽 ≥ 6 cm 约 3.5 px 包住金渐层核心，禁误设 `0.00` 黑边）、幽灵/电波/能量体** |
-| **`1.00`** | `>= 0.750` | `ArticulatedCharacter` | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **开启**（项目锁定 `柔和内线 0.65`） | 开启 | **`1`**（零地板外环） | **所有 Q 版人形角色**（羽啾、小松绿、枝堇） |
+| **`0.85`** | `[0.750, 0.920]` | `ArticulatedAccent` | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **开启 + 跨材质边界 1px 强描边**（与 `1.00` 角色本体交界处自动勾出干净 1px 暗线） | 开启 | **`1`**（零地板外环） | **贴合亮发/浅衣的高亮头饰**（如柚雨 `M_Kioi_HairFlower` 纯白四瓣发花，彻底杜绝黑色几何壳穿模） |
+| **`1.00`** | `> 0.920` | `ArticulatedCharacter` | 标准深色内描边（`color * _Ink.x` + 深紫黑锚点） | **开启**（项目锁定 `柔和内线 0.65`） | 开启 | **`1`**（零地板外环） | **所有 Q 版人形角色**（羽啾、小松绿、枝堇） |
 
-### 2.3 三层合成与防渗色保护规则
+### 2.3 三层合成、透明贴片遮挡与防渗色保护规则
+
+- **注入时机铁律（`RenderPassEvent.BeforeRenderingTransparents`）**：
+  - [PixelOutlineRendererFeature.cs](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Scripts/PixelWorld/PixelOutlineRendererFeature.cs) 严格在不透明与天空盒之后、**所有透明渲染（`DrawTransparentObjects`）之前**执行屏幕空间描边合成；
+  - 合成结果写入同格式无深度临时颜色目标并替换 `resources.cameraColor`（**绝不提前调用 `SwitchActiveTexturesToBackbuffer()`**），确保原始 `resources.cameraDepth`（含不透明深度与头发 `Stencil Ref 4`）完整保留给随后的透明 Pass；
+  - **零额外掩码 RT、零额外 DrawCall 一举解决三类透明贴片叠加问题**：
+    1. **情绪泡泡 / 刀光 / 电波弧等实心像素贴片（`Chu2u/PixelSpriteStripUnlit`）**：经硬件 `ZTest LEqual` 绘制在已描边场景之上，当泡泡位于角色/物体前方时 **100% 干净遮挡后处理描边**（零黑/白描边疤痕透穿泡泡），当位于更近前景角色后方时仍被前景角色及其描边自然遮挡；
+    2. **半透明头纱 / 能量护盾 / 噪波火焰与光柱（`PixelTranslucentVeil`、`PixelGuardBarrierVfx`、`PixelAuraNoiseVfx`、`CosmicJelly`）**：平滑叠加在已描边角色之上（既保留纱/盾后角色剪影，又绝不会在亮白盾边/火焰/薄纱表面盖上黑描边）；
+    3. **表情贴片与透刘海眉眼（`Chu2u/PixelFacePlate`）**：头发 `Stencil Ref 4` 完整保留，眉眼在刘海内线之后叠加，彻底杜绝刘海内部折线切穿眼球。
 
 在 [Chu2u_PixelOutlineComposite.shader](file:///d:/Unity_ProjectGame/Chu2uDungeon/UnityProject/Assets/_Project/Art/Shaders/Chu2u_PixelOutlineComposite.shader#L56-L145) 中，每个像素严格按以下顺序判定：
 

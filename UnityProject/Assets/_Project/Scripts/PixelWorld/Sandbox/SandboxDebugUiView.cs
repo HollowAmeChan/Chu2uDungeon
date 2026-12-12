@@ -194,7 +194,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             if (_summaryLabel != null)
             {
                 string status = string.IsNullOrEmpty(_world.LastStatusMessage)
-                    ? "左键点击选人/长按拖拽移位 · 右键旋转 · WASD平移 · Del删 · R转"
+                    ? "左键点击选人/长按拖拽移位 · 右键旋转 · WASD(Shift加速)平移 · Del删 · R转"
                     : _world.LastStatusMessage;
                 _summaryLabel.text = $"实体 {_world.ActorCount} | {status}";
                 _summaryLabel.color = _world.LastStatusIsWarning

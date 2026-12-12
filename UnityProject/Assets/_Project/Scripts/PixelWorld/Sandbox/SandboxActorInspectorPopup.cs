@@ -22,6 +22,7 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
         private RectTransform _root;
         private RectTransform _content;
         private UnityEngine.UI.Text _titleLabel;
+        private UnityEngine.UI.Text _idMetaLabel;
         private UnityEngine.UI.Text _coordLabel;
         private UnityEngine.UI.Text _facingLabel;
         private SandboxActorAgent _boundAgent;
@@ -100,9 +101,19 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             SandboxActorDefinition def = _boundAgent.Definition;
             if (_titleLabel != null)
             {
-                string cat = def != null ? SandboxActorCatalog.GetCategoryLabel(def.category) : "实体";
+                string cat = def != null && !string.IsNullOrWhiteSpace(def.projectGroupLabel)
+                    ? def.projectGroupLabel
+                    : (def != null ? SandboxActorCatalog.GetCategoryLabel(def.category) : "实体");
                 string name = def != null ? def.displayName : s.actorId;
                 _titleLabel.text = $"[{cat}] {name}";
+            }
+            if (_idMetaLabel != null)
+            {
+                string idStr = def != null ? def.actorId : s.actorId;
+                string projStr = def != null && !string.IsNullOrWhiteSpace(def.displayProjectLabel)
+                    ? $" · {def.displayProjectLabel}"
+                    : string.Empty;
+                _idMetaLabel.text = $"ID: {idStr}{projStr}";
             }
             if (_coordLabel != null)
                 _coordLabel.text = $"坐标 X:{s.localPosition.x:0.00}m  Z:{s.localPosition.y:0.00}m";
@@ -173,7 +184,12 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
             ISandboxRigAdapter adapter = agent.RigAdapter;
             SandboxActorDefinition def = agent.Definition;
 
-            // 1. Space, Facing & Scale
+            // 1. Identity, Space, Facing & Scale
+            var idRt = SandboxUiStyle.CreateRect("EntityIdMetaLabel", _content);
+            idRt.sizeDelta = new Vector2(0f, 17f);
+            idRt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().minHeight = 17f;
+            _idMetaLabel = SandboxUiStyle.CreateLabel(idRt, _font, "ID: -", 9, TextAnchor.MiddleLeft, new Color(0.62f, 0.90f, 0.82f));
+
             SandboxUiStyle.CreateSectionHeader(_content, _font, "空间位姿、16向朝向与体型缩放");
             var coordRt = SandboxUiStyle.CreateRect("CoordLabel", _content);
             coordRt.sizeDelta = new Vector2(0f, 18f);
@@ -205,20 +221,32 @@ namespace Chu2uDungeon.PixelWorld.Sandbox
                     () => _boundAgent != null && Mathf.Abs(_boundAgent.State.scale - sc) < 0.03f, 10);
             }
 
-            // 2. Variant Hot-Swap (when speciesGroupId has >= 2 siblings)
-            if (def != null && !string.IsNullOrEmpty(def.speciesGroupId) && _world != null && _world.catalog != null)
+            // 2. Sibling Costume / Species Variant Hot-Swap (supports personaId for Characters AND speciesGroupId for Fans!)
+            if (def != null && _world != null && _world.catalog != null)
             {
-                _world.catalog.GetVariantSiblings(def.speciesGroupId, _variantScratch);
-                if (_variantScratch.Count > 1)
+                string siblingKey = def.category != SandboxActorCategory.Fan && !string.IsNullOrWhiteSpace(def.personaId)
+                    ? def.personaId
+                    : def.speciesGroupId;
+                if (!string.IsNullOrWhiteSpace(siblingKey))
                 {
-                    SandboxUiStyle.CreateSectionHeader(_content, _font, $"同物种变体热切换 ({def.speciesGroupId})");
-                    BuildWrappedGrid(_variantScratch.Count, 2, (idx, row) =>
+                    _world.catalog.GetVariantSiblings(siblingKey, _variantScratch);
+                    if (_variantScratch.Count > 1)
                     {
-                        SandboxActorDefinition v = _variantScratch[idx];
-                        string targetId = v.actorId;
-                        AddStateButton(row, v.displayName, () => SwapVariant(targetId),
-                            () => _boundAgent != null && string.Equals(_boundAgent.ActorId, targetId, StringComparison.Ordinal), 10);
-                    });
+                        string swapHeader = def.category != SandboxActorCategory.Fan
+                            ? $"同人物衣装热切换 ({_variantScratch.Count}套)"
+                            : $"同物种变体热切换 ({def.speciesGroupId} · {_variantScratch.Count})";
+                        SandboxUiStyle.CreateSectionHeader(_content, _font, swapHeader);
+                        BuildWrappedGrid(_variantScratch.Count, 2, (idx, row) =>
+                        {
+                            SandboxActorDefinition v = _variantScratch[idx];
+                            string targetId = v.actorId;
+                            string btnTitle = def.category != SandboxActorCategory.Fan && !string.IsNullOrWhiteSpace(v.costumeDisplayName)
+                                ? v.costumeDisplayName
+                                : v.displayName;
+                            AddStateButton(row, btnTitle, () => SwapVariant(targetId),
+                                () => _boundAgent != null && string.Equals(_boundAgent.ActorId, targetId, StringComparison.Ordinal), 10);
+                        });
+                    }
                 }
             }
 

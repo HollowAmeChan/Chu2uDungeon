@@ -1,0 +1,402 @@
+{
+  "character": "Kioi",
+  "height_meters": 1.3024,
+  "translucent_veil": true,
+  "unified_veil_backhair": true,
+  "floating_wisps": true,
+  "ribbon_trails": true,
+  "pivots_obj_rh": {
+    "Torso": [
+      0.0,
+      0.34,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "Hair": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "HeadAcc": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "SideFlowers": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "VeilCap": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "FacePlate": [
+      0.0,
+      0.688,
+      0.0
+    ],
+    "ArmL": [
+      0.11995,
+      0.5333,
+      -0.00275
+    ],
+    "ArmR": [
+      -0.11698,
+      0.54739,
+      -0.00132
+    ],
+    "LegL": [
+      0.07593,
+      0.35,
+      0.00016
+    ],
+    "LegR": [
+      -0.07709,
+      0.35,
+      0.00312
+    ],
+    "Tail": [
+      0.0,
+      1.15,
+      -0.15
+    ],
+    "Tail_0": [
+      0.0,
+      1.15,
+      -0.15
+    ],
+    "Veil_0": [
+      0.0,
+      1.15,
+      -0.15
+    ],
+    "RibbonTrailL_0": [
+      0.085,
+      0.495,
+      -0.145
+    ],
+    "RibbonTrailL_1": [
+      0.23075,
+      0.37546,
+      -0.18388
+    ],
+    "RibbonTrailL_2": [
+      0.2898,
+      0.24965,
+      -0.25549
+    ],
+    "RibbonTrailR_0": [
+      -0.085,
+      0.495,
+      -0.145
+    ],
+    "RibbonTrailR_1": [
+      -0.23075,
+      0.37546,
+      -0.18388
+    ],
+    "RibbonTrailR_2": [
+      -0.2898,
+      0.24965,
+      -0.25549
+    ],
+    "WillOWispL": [
+      0.465,
+      0.895,
+      0.045
+    ],
+    "WillOWispR": [
+      -0.465,
+      0.895,
+      0.045
+    ]
+  },
+  "pivots_unity_lh": {
+    "Torso": [
+      -0.0,
+      0.34,
+      0.0
+    ],
+    "Head": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "Hair": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "HeadAcc": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "SideFlowers": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "VeilCap": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "FacePlate": [
+      -0.0,
+      0.688,
+      0.0
+    ],
+    "ArmL": [
+      -0.11995,
+      0.5333,
+      -0.00275
+    ],
+    "ArmR": [
+      0.11698,
+      0.54739,
+      -0.00132
+    ],
+    "LegL": [
+      -0.07593,
+      0.35,
+      0.00016
+    ],
+    "LegR": [
+      0.07709,
+      0.35,
+      0.00312
+    ],
+    "Tail": [
+      -0.0,
+      1.15,
+      -0.15
+    ],
+    "Tail_0": [
+      -0.0,
+      1.15,
+      -0.15
+    ],
+    "Veil_0": [
+      -0.0,
+      1.15,
+      -0.15
+    ],
+    "RibbonTrailL_0": [
+      -0.085,
+      0.495,
+      -0.145
+    ],
+    "RibbonTrailL_1": [
+      -0.23075,
+      0.37546,
+      -0.18388
+    ],
+    "RibbonTrailL_2": [
+      -0.2898,
+      0.24965,
+      -0.25549
+    ],
+    "RibbonTrailR_0": [
+      0.085,
+      0.495,
+      -0.145
+    ],
+    "RibbonTrailR_1": [
+      0.23075,
+      0.37546,
+      -0.18388
+    ],
+    "RibbonTrailR_2": [
+      0.2898,
+      0.24965,
+      -0.25549
+    ],
+    "WillOWispL": [
+      -0.465,
+      0.895,
+      0.045
+    ],
+    "WillOWispR": [
+      0.465,
+      0.895,
+      0.045
+    ]
+  },
+  "spring_tips_unity_lh": {
+    "Tail_0": [
+      -0.0,
+      -1.07731,
+      -0.22416
+    ],
+    "Veil_0": [
+      -0.0,
+      -1.07731,
+      -0.22416
+    ],
+    "RibbonTrailL_0": [
+      -0.14575,
+      -0.11954,
+      -0.03888
+    ],
+    "RibbonTrailL_1": [
+      -0.05905,
+      -0.12581,
+      -0.07161
+    ],
+    "RibbonTrailL_2": [
+      -0.0542,
+      -0.11406,
+      -0.07733
+    ],
+    "RibbonTrailR_0": [
+      0.14575,
+      -0.11954,
+      -0.03888
+    ],
+    "RibbonTrailR_1": [
+      0.05905,
+      -0.12581,
+      -0.07161
+    ],
+    "RibbonTrailR_2": [
+      0.0542,
+      -0.11406,
+      -0.07733
+    ]
+  },
+  "parts": {
+    "Torso": {
+      "file": "Part_Torso.obj",
+      "verts": 891,
+      "polys": 1172,
+      "tris": 1604
+    },
+    "Hair": {
+      "file": "Part_Hair.obj",
+      "verts": 1387,
+      "polys": 1463,
+      "tris": 2540
+    },
+    "HeadAcc": {
+      "file": "Part_HeadAcc.obj",
+      "verts": 236,
+      "polys": 225,
+      "tris": 448
+    },
+    "SideFlowers": {
+      "file": "Part_SideFlowers.obj",
+      "verts": 132,
+      "polys": 214,
+      "tris": 256
+    },
+    "ArmL": {
+      "file": "Part_ArmL.obj",
+      "verts": 241,
+      "polys": 323,
+      "tris": 427
+    },
+    "ArmR": {
+      "file": "Part_ArmR.obj",
+      "verts": 251,
+      "polys": 348,
+      "tris": 456
+    },
+    "LegL": {
+      "file": "Part_LegL.obj",
+      "verts": 221,
+      "polys": 257,
+      "tris": 430
+    },
+    "LegR": {
+      "file": "Part_LegR.obj",
+      "verts": 121,
+      "polys": 125,
+      "tris": 220
+    },
+    "Tail_0": {
+      "file": "Part_Tail_0.obj",
+      "verts": 429,
+      "polys": 454,
+      "tris": 820
+    },
+    "VeilCap": {
+      "file": "Part_VeilCap.obj",
+      "verts": 168,
+      "polys": 140,
+      "tris": 280
+    },
+    "Veil_0": {
+      "file": "Part_Veil_0.obj",
+      "verts": 841,
+      "polys": 784,
+      "tris": 1568
+    },
+    "RibbonTrailL_0": {
+      "file": "Part_RibbonTrailL_0.obj",
+      "verts": 146,
+      "polys": 132,
+      "tris": 264
+    },
+    "RibbonTrailL_1": {
+      "file": "Part_RibbonTrailL_1.obj",
+      "verts": 156,
+      "polys": 142,
+      "tris": 284
+    },
+    "RibbonTrailL_2": {
+      "file": "Part_RibbonTrailL_2.obj",
+      "verts": 136,
+      "polys": 122,
+      "tris": 244
+    },
+    "RibbonTrailR_0": {
+      "file": "Part_RibbonTrailR_0.obj",
+      "verts": 146,
+      "polys": 132,
+      "tris": 264
+    },
+    "RibbonTrailR_1": {
+      "file": "Part_RibbonTrailR_1.obj",
+      "verts": 156,
+      "polys": 142,
+      "tris": 284
+    },
+    "RibbonTrailR_2": {
+      "file": "Part_RibbonTrailR_2.obj",
+      "verts": 136,
+      "polys": 122,
+      "tris": 244
+    },
+    "WillOWispL": {
+      "file": "Part_WillOWispL.obj",
+      "verts": 396,
+      "polys": 376,
+      "tris": 752
+    },
+    "WillOWispR": {
+      "file": "Part_WillOWispR.obj",
+      "verts": 396,
+      "polys": 376,
+      "tris": 752
+    },
+    "Head": {
+      "file": "Part_Head.obj",
+      "verts": 146,
+      "polys": 144,
+      "tris": 286
+    },
+    "FacePlate": {
+      "file": "Part_FacePlate.obj",
+      "verts": 45,
+      "polys": 32,
+      "tris": 64
+    }
+  }
+}

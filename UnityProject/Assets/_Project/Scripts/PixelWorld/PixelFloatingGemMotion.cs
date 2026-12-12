@@ -91,7 +91,8 @@ namespace Chu2uDungeon.PixelWorld
             float radius = 0.280f,
             float vertAmp = 0.072f,
             float orbSpeed = 1.55f,
-            float phase = 0.25f)
+            float phase = 0.25f,
+            float minFloorH = 0.26f)
         {
             gemPivot = mainGemPivot;
             orbitShards = shards;
@@ -99,6 +100,7 @@ namespace Chu2uDungeon.PixelWorld
             followStiffness = Mathf.Clamp(stiffness, 8f, 45f);
             followDamping = Mathf.Clamp(damping, 0.25f, 1.4f);
             maxDriftRadius = Mathf.Clamp(driftRadius, 0.05f, 0.55f);
+            minFloorHeight = Mathf.Clamp(minFloorH, 0.05f, 0.60f);
             topDownPitchDeg = Mathf.Clamp(topDownPitch, -45f, 15f);
             faceTopDownCamera = billboardTopDown;
             hoverAmplitudeY = Mathf.Clamp(hoverAmpY, 0f, 0.08f);

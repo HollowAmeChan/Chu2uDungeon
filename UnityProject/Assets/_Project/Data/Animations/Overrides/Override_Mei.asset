@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbef4e4e58d728141b33320355518a65, type: 3}
+  m_Name: Override_Mei
+  m_EditorClassIdentifier: Chu2uDungeon.Presentation::Chu2uDungeon.Presentation.ChibiAnimOverrideSet
+  characterId: Mei
+  uniqueExpressionLabels:
+  - "16 \u864E\u7259\u751C\u7B11"
+  - "17 \u8393\u679C\u7728\u773C"
+  - "18 \u9F13\u816E\u6C14\u547C"
+  - "19 \u9B3C\u8138\u5410\u820C"
+  - "20 SOS\u614C\u5F20"
+  - "21 \u4FCF\u76AE\u5C0F\u7259"
+  - "22 \u73AB\u7470\u5FAE\u7F9E"
+  - "23 \u661F\u68A6\u5FC3\u773C"
+  clipOverrides: []
+  expressionOverrides:
+  - animId: 3
+    expressionSlot: 16
+  - animId: 8
+    expressionSlot: 21
+  - animId: 9
+    expressionSlot: 17
+  - animId: 13
+    expressionSlot: 18
+  - animId: 4
+    expressionSlot: 20
+  - animId: 5
+    expressionSlot: 16
+  - animId: 19
+    expressionSlot: 19
+  - animId: 18
+    expressionSlot: 23
